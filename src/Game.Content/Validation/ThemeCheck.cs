@@ -17,6 +17,8 @@ namespace Game.Content.Validation;
 /// <para>Outfits (T-708): their pieces are worn pieces; (warning) an outfit that takes a colour none of its pieces is painted with.</para>
 /// <para>Appearance (T-706): <c>recolor</c> and <c>hides_hair</c>; a job's pieces are worn pieces; a body with its largest face and hairstyle stays inside the §9
 /// character budgets; (warnings) a body with no skin paint, or no cloth paint while a job has a cloth colour, and a face or hairstyle with a texture of its own.</para>
+/// <para>Audio licences (T-813): every audio file in a theme folder of the chain has a complete record in its <c>audio/licences.json</c>, which matches the
+/// file when it names a hash; (warning) a sound the manifest uses whose record does not confirm commercial use.</para>
 /// Every finding names the manifest, the key, the reason and, where there is one, the fix.
 /// </summary>
 public static class ThemeCheck
@@ -59,6 +61,7 @@ public static class ThemeCheck
         contract.Run();
         CheckAppearance(database, chain, rigs, bodyRigs, contract, issues);
         CheckCharacterImages(database, chain, contract, issues);
+        CheckAudioLicences(chain, issues);
 
         var missing = chain.Select(m => m.Fallback("missing")).FirstOrDefault(k => k is not null);
         foreach (var item in database.Items.All)
@@ -77,6 +80,57 @@ public static class ThemeCheck
     /// <summary>Every asset key content names (for reports such as <c>tools/themeimport</c>'s list of keys a theme leaves to <c>default</c>).</summary>
     public static IReadOnlySet<string> KeysContentUses(ContentDatabase database) =>
         Rules.ContentWalker.Assets(database).Where(a => !string.IsNullOrEmpty(a.Key)).Select(a => a.Key!).ToHashSet(StringComparer.Ordinal);
+
+    // ---------------- T-813: audio licence records ----------------
+
+    private static void CheckAudioLicences(List<Manifest> chain, List<ValidationIssue> issues)
+    {
+        foreach (var manifest in chain)
+        {
+            var recordFile = manifest.DisplayPath[..manifest.DisplayPath.LastIndexOf('/')] + "/" + AudioLicences.RelativePath;
+            void Add(ValidationSeverity severity, string path, string code, string message) =>
+                issues.Add(new ValidationIssue(severity, recordFile, 0, 0, path, code, message));
+
+            Dictionary<string, AudioRecord> records;
+            try
+            {
+                records = new Dictionary<string, AudioRecord>(StringComparer.Ordinal);
+                foreach (var record in AudioLicences.Load(manifest.ThemeDir))
+                    if (!records.TryAdd(record.File, record))
+                        Add(ValidationSeverity.Error, record.File, ValidationCodes.ThemeAudioLicence, $"{record.File}: has two licence records; keep one");
+            }
+            catch (InvalidDataException e)
+            {
+                Add(ValidationSeverity.Error, AudioLicences.RelativePath, ValidationCodes.ThemeAudioLicence, $"the audio licence record cannot be read: {e.Message}");
+                continue;
+            }
+
+            // Every audio file in the folder ships with the theme, whether a manifest entry names it or not.
+            if (!Directory.Exists(manifest.ThemeDir)) continue;
+            foreach (var path in Directory.EnumerateFiles(manifest.ThemeDir, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+            {
+                if (!AudioLicences.Extensions.Contains(Path.GetExtension(path).ToLowerInvariant())) continue;
+                var relative = Path.GetRelativePath(manifest.ThemeDir, path).Replace(Path.DirectorySeparatorChar, '/');
+                if (!records.TryGetValue(relative, out var record))
+                {
+                    Add(ValidationSeverity.Error, relative, ValidationCodes.ThemeAudioLicence,
+                        $"{relative}: no licence record in {recordFile}; make the sound with tools/soundgen, or add a line saying where it came from and its licence (docs/THEMES.md §5)");
+                    continue;
+                }
+                var empty = AudioLicences.Missing(record);
+                if (empty.Count > 0)
+                    Add(ValidationSeverity.Error, relative, ValidationCodes.ThemeAudioLicence, $"{relative}: its licence record leaves {string.Join(", ", empty)} empty");
+                if (record.Sha256 is { } hash)
+                {
+                    var bytes = File.ReadAllBytes(path);
+                    if (!LfsPointer.Is(bytes) && !string.Equals(AudioLicences.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase))
+                        Add(ValidationSeverity.Error, relative, ValidationCodes.ThemeAudioLicence, $"{relative}: is not the file its licence record was written for (its SHA-256 differs); record the file that is there now");
+                }
+                if (!record.CommercialUseConfirmed && manifest.Uses(relative))
+                    Add(ValidationSeverity.Warning, relative, ValidationCodes.WarnAudioLicence, $"{relative}: commercial use is not confirmed for it ({record.Licence}); check the licence before publishing");
+            }
+        }
+    }
 
     // ---------------- T-405: equipment and clips ----------------
 
@@ -653,6 +707,12 @@ public static class ThemeCheck
         }
 
         public string DisplayPath { get; }
+
+        public string ThemeDir => _themeDir;
+
+        /// <summary>True when an entry names the file.</summary>
+        public bool Uses(string relative) => Entries.Values.Any(e => Text(e, "file") == relative
+            || (e.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array && files.EnumerateArray().Any(f => f.ValueKind == JsonValueKind.String && f.GetString() == relative)));
 
         public Dictionary<string, JsonElement> Entries { get; } = new(StringComparer.Ordinal);
 

@@ -54,3 +54,6 @@ logs/
 
 # ---------- Generated client bundle (export-client) ----------
 /build/
+
+# Takes and review pages written by tools/soundgen (T-813); the chosen sounds are copied into the theme
+/soundgen-out/

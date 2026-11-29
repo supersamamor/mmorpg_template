@@ -163,7 +163,8 @@ public static class Importer
             foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 var relative = Path.GetRelativePath(themeDir, file).Replace('\\', '/');
-                if (!outputs.ContainsKey(relative) && !relative.EndsWith(".import", StringComparison.Ordinal)) stale.Add(relative);
+                // The sound sheet and the licence record are written by hand or by tools/soundgen, not mapped (T-813).
+                if (!outputs.ContainsKey(relative) && !relative.EndsWith(".import", StringComparison.Ordinal) && relative is not (AudioLicences.RelativePath or "audio/sounds.yaml")) stale.Add(relative);
             }
         }
         stale.Sort(StringComparer.Ordinal);

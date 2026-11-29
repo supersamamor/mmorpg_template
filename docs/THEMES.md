@@ -160,6 +160,12 @@ pixels per cell, the same both ways), at most 2048 pixels a side. The client dra
 transparent pixels read as "nowhere to walk". `-Check` then reports it as stale (it is not the export's), so keep the export's picture in `default` and put the painted one in the fork's theme, which the
 client looks up first (§7.7). Like any texture, it must show only what every player may see: no spawn areas, no secret rooms the grid does not have (hard rule 11).
 
+### 1.11 Audio (T-304, T-813)
+
+Sounds are reached only by asset key (`sfx.*`, `ambience.*`, `music.*`); a theme's manifest maps each to OGG Vorbis files (ARCHITECTURE §7.8, §8). The `audio` rule of `validate` checks the entries and
+that every key content uses is listed. **Every audio file in a theme folder needs a line in the theme's licence record, `audio/licences.json`** — **checked** (`theme.audio_licence`), for every file
+there (`.ogg`, `.wav`, `.mp3` and other audio types), whether a manifest entry names it or not, since every file ships. §5 says how sounds are made and what the record holds.
+
 ## 2. Variants
 
 One model can serve several keys. A variant entry names another entry's key in `variant_of` and draws that model, optionally changed:
@@ -288,3 +294,121 @@ which rule failed and what to do.
 mesh and clip names; a slime whose root bone has no `Armature`; a sword; an icon), imports it, and checks that the fixed mapping meets the contract, that a
 second run changes nothing, and that without the fixes each rule fails with its fix. No pack is downloaded by the tests. A trial with a real pack needs the
 project owner's approval first (licence, size): put it in the git-ignored `packs/` folder and write the theme as `eval-<name>`.
+
+## 5. Sounds: generating them, and their licences (T-813)
+
+> **Before publishing, you must check the licence of the service or model each sound came from, for your own plan, and that it allows commercial use.** The tool records what applied; it cannot
+> decide that for you, and the record is not legal advice. Terms change: read them on the day you make the sounds, and keep a copy.
+
+`tools/soundgen` makes a theme's sounds from its **sound sheet**, `themes/<theme>/audio/sounds.yaml` (a theme without one uses `default`'s): for every audio key a prompt in plain words, a kind, a
+length and whether it loops, and per kind the loudness and size targets. Prompts describe the sound itself; never name another game, band, song or product (original art only). The game never
+reads the sheet. **The tool installs and downloads nothing**, and the repository ships no generated sounds: `default` still plays the silent placeholder until the owner chooses.
+
+### 5.1 Back-ends
+
+| `--backend` | What it is | Music | What you do first |
+|---|---|---|---|
+| `placeholder` | Plain synthesized tones and noise, no network, no model. For proving the pipeline (and CI); not for shipping | stand-in only | nothing |
+| `audiogen` | Meta AudioCraft's AudioGen, run on this PC | no | install the package and download the model (below) |
+| `elevenlabs` | ElevenLabs' hosted sound-effects API (paid service) | no | create an account and a key, set it in the environment |
+
+- **`audiogen`: read its licence first.** AudioCraft's code is MIT, but the **model weights are CC-BY-NC 4.0 (NonCommercial)** (AudioCraft README and the `facebook/audiogen-medium` model card,
+  read 2026-11-29). That licence does not permit commercial use of the model, so treat AudioGen sounds as prototypes unless you have established that your use is allowed.
+  AudioCraft needs **Python 3.9 and PyTorch 2.1.0** (its README); give it a virtual environment of its own. With `uv`:
+
+  ```powershell
+  uv venv --python 3.9 --seed C:\audiocraft
+  ```
+  ```powershell
+  C:\audiocraft\Scripts\python.exe -m pip install "torch==2.1.0" setuptools wheel audiocraft
+  ```
+  ```powershell
+  C:\audiocraft\Scripts\python.exe -c "from audiocraft.models import AudioGen; AudioGen.get_pretrained('facebook/audiogen-medium')"
+  ```
+
+  The first command may download Python 3.9, the second the packages, the third the model and its text encoder (several GB); you run them, the tool never does. These steps have **not been run** by
+  the project. The tool checks for the package and for the model's files in the Hugging Face cache (`HF_HOME` / `HF_HUB_CACHE` are honoured; it expects the `t5-large` text encoder) and stops with
+  the command to run when one is missing. It starts the model with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. It writes WAV files with Python's standard library.
+- **`elevenlabs`.** The key is read from the environment variable `ELEVENLABS_API_KEY` **only**: no option, no file. It is sent in one header to `https://api.elevenlabs.io/v1/sound-generation`
+  (redirects are not followed), is blanked from every error message, and is not handed to other programs. Never put it in a file of the repository. Set it for the PowerShell window you work in:
+
+  ```powershell
+  $env:ELEVENLABS_API_KEY = '<your key>'
+  ```
+
+  It asks for raw PCM, `pcm_24000` by default (the API's reference page says 44.1 kHz PCM needs the Pro tier; it says nothing about lower rates on lower tiers). With a plan that has it, add
+  `--output-format pcm_44100`. One sound is at most 30 s. Each take is a request your plan pays for. The tool was built from the API's reference page and **has never called it**.
+- **Music.** Neither AI back-end makes music: both refuse the `music.*` keys, and a run over the whole sheet leaves them out. Music needs another tool (a music generator, a composer, a licensed
+  library), which the owner chooses; until then the keys stay silent, or take placeholder takes for trying the loop and the volume. A file made another way goes into the theme by hand: OGG Vorbis
+  under `audio/`, the manifest entry (with `"loop": true`), and a line in the licence record (§5.4). It gets none of the post-processing of §5.2.
+
+### 5.2 Generating, listening, choosing
+
+Make takes (add `--backend audiogen --python C:\audiocraft\Scripts\python.exe` for the local model; `--key a,b` for some keys only):
+
+```powershell
+dotnet run --project tools/soundgen -- generate --backend elevenlabs --kind sfx,ui,ambience --variations 3
+```
+
+Listen: open `http://127.0.0.1:7891/` yourself; Ctrl+C stops the server.
+
+```powershell
+dotnet run --project tools/soundgen -- review --serve
+```
+
+Keep a take, then check the theme. `list` shows each key, what the theme plays and how many takes it has.
+
+```powershell
+dotnet run --project tools/soundgen -- choose --key sfx.skill.heal --take elevenlabs-2 --commercial-use-confirmed "<the plan and terms you checked, and when>"
+```
+```powershell
+dotnet run --project src/Game.Tools -- validate
+```
+
+- **Takes** go to `soundgen-out/<theme>/<key>/` (ignored by Git, never exported), each an `.ogg` and a `.json` with its record. Generating again adds takes; it never overwrites one.
+- **Post-processing**, the same for every back-end: down to the kind's channel count (a mono source stays mono) and 44.1 kHz; silence trimmed from both ends (under -50 dB of the sound's peak);
+  a one-shot cut to its target length at most and faded at both ends; a loop cut to the target and its seam closed with a 1.5 s equal-power cross-fade; loudness (ITU-R BS.1770) brought to the
+  kind's target under a -1.5 dBFS peak ceiling with a limiter (a very peaky sound may stay quieter; the tool says so); encoded as OGG Vorbis at the best quality that fits the kind's size budget.
+
+  | Kind | Loudness | Most per file | Channels |
+  |---|---|---|---|
+  | `sfx` (combat, skills, creatures, items, fanfares) | -16 LUFS | 64 KB | 1 |
+  | `ui` (taps, panels, pickups) | -20 LUFS | 32 KB | 1 |
+  | `ambience` (loop) | -26 LUFS | 768 KB | up to 2 |
+  | `music` (loop) | -18 LUFS | 1536 KB | up to 2 |
+
+  All of a theme's audio together is at most **8 MB** (`format.theme_budget_kb`), 4 % of the 200 MB install budget (ARCHITECTURE §9); `choose` refuses to pass it. Effects decoded in memory stay far
+  under §9's 48 MB. The encoder is the tool's own (C#, no ffmpeg): it is simpler than libvorbis, so at the same size it sounds somewhat worse. Listen to the take: it is the file that ships.
+- **Review.** `review` writes `soundgen-out/<theme>/review.html`; `review --serve` serves the same page on 127.0.0.1 only. For each key: the prompt, what the theme plays now and every take, each
+  with a player, its numbers, its licence record and the command that keeps it. The page changes nothing.
+- **Choosing** copies the take to `themes/<theme>/audio/<the key, dots as folders>.ogg`, writes its record, points the manifest entry at it (`loop` for loops; other fields such as `volume_db` stay)
+  and removes the key's earlier chosen files that nothing names. Several takes (`--take elevenlabs-1,elevenlabs-3`) become the entry's `files`, one picked at random each time. `.ogg` files are in
+  Git LFS. `tools/themegen` leaves chosen sounds, the sheet and the record alone.
+- If a prompt does not work, edit the sheet and generate again. The record keeps the prompt each file was made from.
+
+### 5.3 Trying the pipeline without a model or a key
+
+```powershell
+dotnet run --project tools/soundgen -- generate --backend placeholder
+```
+```powershell
+dotnet run --project tools/soundgen -- review --serve
+```
+
+### 5.4 The licence record
+
+`themes/<theme>/audio/licences.json`, one record on a line:
+
+| Field | Meaning |
+|---|---|
+| `file` | The file, relative to the theme folder |
+| `backend`, `service`, `version` | `audiogen`, `elevenlabs`, `placeholder`, or your own word; the model or service and its version |
+| `prompt` | The text it was made from, or what it is |
+| `date` | The day it was made |
+| `licence` | The terms that applied; `choose --commercial-use-confirmed` adds your words |
+| `commercial_use_confirmed` | `true` only when the owner confirmed it for their plan. `false` on a sound the theme plays is a **warning** (`warn.audio_licence`) |
+| `sha256` | Optional: when present, the file must still match it, so a replaced file needs a new record |
+| `key` | Optional: the asset key it was made for |
+
+`validate` **fails** a theme when an audio file in its folder has no record, a record leaves one of `backend`, `service`, `version`, `prompt`, `date` or `licence` empty or names a hash the file does
+not have, or the record file cannot be read. It checks that a record is there, not that what it says is true. `themeimport` copies a pack's sounds but writes no records: add them by hand.

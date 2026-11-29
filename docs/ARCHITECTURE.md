@@ -1324,6 +1324,9 @@ Every sound is an **asset key** resolved by the theme (§8), so replacing a soun
   prefix (`sfx.` for monster, item, skill, default and event sounds; `music.`, `ambience.` for maps); categories, weapon types, events and buses
   are known terms; `volume_db` is within -60 to 12; `pitch` is `[min, max]` with 0 < min ≤ max; `files` is not empty and every file ends in `.ogg`.
   The manifest is theme data and is **not** in the client bundle; the bundle carries only the content's sound keys.
+- **Made by a tool, with a licence record** (T-813): `tools/soundgen` makes takes from the theme's sound sheet (a local model, a hosted API or a placeholder synthesizer), post-processes them to
+  OGG Vorbis at 44.1 kHz within per-file budgets and 8 MB a theme, and copies the chosen ones into the theme. `validate`'s theme check fails an audio file without a line in
+  `audio/licences.json` (THEMES.md §1.11, §5).
 
 ### 7.9 Look: storybook toon (ADR-003)
 T-222 draws ADR-003's storybook toon in the Mobile renderer. Pure parts in `client/Core/Theme/RenderLook.cs` (tested), drawing in `client/Scene/Theme/ToonLook.cs`.
@@ -1398,7 +1401,7 @@ entity kind (`player`, `monster`, `npc`, `item`), then `fallbacks.missing` (a vi
 whose content names no model uses the kind stand-in silently. `fallbacks` is a table like `audio`, not an asset key.
 
 **Generated placeholder pack** (ADR-002 row 31): `themes/default` holds one real file per manifest key, written by `dotnet run --project tools/themegen` (`-- --check` verifies).
-Models are low-poly rigs (five shared rigs) with LOD0 and LOD1 and one material; icons are 64x64 PNG, sounds one silent OGG, effects an empty `.tscn`. Map scenes are not generated: they are authored (§5.3).
+Models are low-poly rigs (five shared rigs) with LOD0 and LOD1 and one material; icons are 64x64 PNG, sounds one silent OGG (until the owner chooses real ones, THEMES.md §5), effects an empty `.tscn`. Map scenes are not generated: they are authored (§5.3).
 **Colours** (T-222, ADR-003 point 4): with a `palette.json` in the theme, the model's colours are **vertex colours** taken from the palette (a job's or a creature's identity colours;
 gear and other creatures pick two palette colours by a hash of the key) and the material's base colour is white, so the toon material (§7.9) multiplies them and a dressed
 character's pieces bake into one surface. Icons and portraits are still a flat colour taken from the key's hash (`KeyColor`). Without a `palette.json` the old behaviour stands: one material

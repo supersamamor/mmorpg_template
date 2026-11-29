@@ -1,0 +1,177 @@
+# The sound sheet of this theme (T-813, docs/THEMES.md §5): one line of plain words for every audio key, and what the finished file must be.
+# tools/soundgen reads it; the game never does. Edit a prompt, generate again, listen, choose.
+# Prompts describe the sound itself. Never name another game, film, band, song or product, and never ask for something "like" one.
+version: 1
+
+format:
+  sample_rate: 44100      # what the client mixes at; the file format is OGG Vorbis
+  peak_db: -1.5           # no sample louder than this (dBFS)
+  trim_db: -50            # silence at both ends is what stays this far under the sound's own peak
+  loop_fade_seconds: 1.5  # the cross-fade that closes a loop (a source is asked for this much longer)
+  theme_budget_kb: 8192   # all audio of the theme together: 4 % of the 200 MB install budget (ARCHITECTURE §9)
+
+# loudness_lufs: integrated loudness after ITU-R BS.1770. max_kb: the most one file may weigh. channels: at most this many (a mono source stays mono).
+kinds:
+  sfx:      { loudness_lufs: -16, max_kb: 64,   channels: 1 }
+  ui:       { loudness_lufs: -20, max_kb: 32,   channels: 1 }
+  ambience: { loudness_lufs: -26, max_kb: 768,  channels: 2 }
+  music:    { loudness_lufs: -18, max_kb: 1536, channels: 2 }
+
+sounds:
+  # ---- interface ----
+  sfx.ui.tap:
+    kind: ui
+    seconds: 0.12
+    prompt: A single soft wooden click for a button press. Short, dry, gentle and friendly. No reverb.
+  sfx.ui.open:
+    kind: ui
+    seconds: 0.35
+    prompt: A light paper unfolding with a small rising chime, for a menu opening. Warm and quick.
+  sfx.ui.close:
+    kind: ui
+    seconds: 0.3
+    prompt: A light paper folding with a small falling tone, for a menu closing. Soft and quick.
+  sfx.ui.error:
+    kind: ui
+    seconds: 0.35
+    prompt: Two short low muted wooden knocks that say something is not allowed. Gentle, never harsh.
+
+  # ---- game events ----
+  sfx.event.item_acquired:
+    kind: ui
+    seconds: 0.5
+    prompt: A small bright pickup sound, a cloth pouch rustle with one clear glassy ping. Cheerful.
+  sfx.event.level_up:
+    kind: sfx
+    seconds: 2.0
+    prompt: A joyful rising flourish of bells and plucked strings with a shimmering tail, celebrating a character growing stronger.
+  sfx.event.job_level_up:
+    kind: sfx
+    seconds: 1.6
+    prompt: A proud short rising chime of mallets and a soft horn, smaller than a big fanfare, for a new rank in a trade.
+  sfx.event.quest_complete:
+    kind: sfx
+    seconds: 2.2
+    prompt: A warm resolved musical sting on harp, bells and wooden flute, saying a task is done. Satisfying and calm at the end.
+
+  # ---- items ----
+  sfx.item.use.potion:
+    kind: sfx
+    seconds: 0.8
+    prompt: A cork popping from a small glass bottle, then two quick swallows of liquid.
+  sfx.item.equip.metal:
+    kind: sfx
+    seconds: 0.6
+    prompt: A small metal buckle and blade being put on, a short clean clink with leather creak.
+  sfx.item.equip.cloth:
+    kind: sfx
+    seconds: 0.6
+    prompt: Thick cloth and a leather strap being pulled on, a soft rustle and one snug tug.
+
+  # ---- weapons ----
+  sfx.weapon.swing.light:
+    kind: sfx
+    seconds: 0.3
+    prompt: A quick thin whoosh of a light blade cutting the air once. No impact.
+  sfx.weapon.swing.heavy:
+    kind: sfx
+    seconds: 0.5
+    prompt: A slow deep whoosh of a heavy weapon swung through the air once. No impact.
+  sfx.weapon.swing.shot:
+    kind: sfx
+    seconds: 0.4
+    prompt: A wooden bow string released once with a tight twang and the arrow leaving.
+  sfx.weapon.impact.slash:
+    kind: sfx
+    seconds: 0.35
+    prompt: One sharp slicing hit of a blade on tough hide. Crisp, short, not gory.
+  sfx.weapon.impact.blunt:
+    kind: sfx
+    seconds: 0.35
+    prompt: One solid dull thud of a wooden club or a fist hitting a padded body. Short and weighty.
+  sfx.weapon.impact.pierce:
+    kind: sfx
+    seconds: 0.3
+    prompt: One quick pointed stab into leather, a tight snap with a small thud. Not gory.
+
+  # ---- skills ----
+  sfx.skill.slash:
+    kind: sfx
+    seconds: 0.7
+    prompt: A fast bright whoosh and slicing strike with a faint magical ring, for a special attack.
+  sfx.skill.slam:
+    kind: sfx
+    seconds: 1.1
+    prompt: A heavy ground slam, a deep thump with a spreading shockwave and falling pebbles.
+  sfx.skill.fire:
+    kind: sfx
+    seconds: 1.1
+    prompt: A small bolt of fire thrown, a quick ignition, a rushing flame and a crackling burst.
+  sfx.skill.heal:
+    kind: sfx
+    seconds: 1.4
+    prompt: A gentle healing spell, soft rising chimes and an airy shimmer, calm and kind.
+  sfx.skill.buff:
+    kind: sfx
+    seconds: 1.2
+    prompt: A strengthening spell, a low hum swelling upward into one firm ringing tone.
+  sfx.skill.summon:
+    kind: sfx
+    seconds: 1.4
+    prompt: A small plant creature being called up, soil crumbling, vines creaking and a bubbly magical swell.
+  sfx.skill.warp:
+    kind: sfx
+    seconds: 1.5
+    prompt: A teleport, a swirling rising rush of air and glassy tones that vanishes suddenly.
+
+  # ---- creatures ----
+  sfx.monster.aggro.generic:
+    kind: sfx
+    seconds: 0.8
+    prompt: A small wild creature noticing an intruder, one short annoyed grunt and chirp. Playful, not frightening.
+  sfx.monster.aggro.wasp:
+    kind: sfx
+    seconds: 0.9
+    prompt: One large angry wasp, its wing buzz rising sharply as it turns to attack.
+  sfx.monster.hit.generic:
+    kind: sfx
+    seconds: 0.35
+    prompt: A small creature's short yelp as it is struck once. Cartoon-gentle, not distressing.
+  sfx.monster.hit.slime:
+    kind: sfx
+    seconds: 0.35
+    prompt: One wet rubbery squish of a jelly blob being struck.
+  sfx.monster.die.generic:
+    kind: sfx
+    seconds: 1.0
+    prompt: A small creature defeated, a soft falling squeak, a puff of air and a light thud. Gentle, not gory.
+  sfx.monster.die.slime:
+    kind: sfx
+    seconds: 1.0
+    prompt: A jelly blob bursting and deflating, a wet pop followed by a few small drips.
+
+  # ---- map ambience (loops) ----
+  ambience.map.starter_meadow:
+    kind: ambience
+    seconds: 20
+    loop: true
+    prompt: A sunny open meadow, a light breeze in tall grass, a few small birds far apart and soft insects. Peaceful and even, no voices, no music, no sudden sounds.
+  ambience.map.thistle_hollow:
+    kind: ambience
+    seconds: 20
+    loop: true
+    prompt: A shaded wooded hollow, slow wind through dry thistles and leaves, distant insects, an occasional drip and one far bird. Quiet and a little uneasy, no voices, no music.
+
+  # ---- music (loops) ----
+  # Neither AI sound-effect back-end makes music: soundgen refuses these two with audiogen and elevenlabs. They are for a music tool the owner picks
+  # (docs/THEMES.md §5); until then the placeholder back-end can fill them.
+  music.map.starter_meadow:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original gentle adventure music for a sunny meadow. Wooden flute, plucked strings and soft hand percussion, a major key, relaxed walking pace, hopeful, made to repeat for a long time without tiring.
+  music.map.thistle_hollow:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original quiet exploring music for a shady hollow. Low whistle, mallets and bowed strings, a minor key, slow pace, curious and slightly tense but not dark, made to repeat for a long time without tiring.
