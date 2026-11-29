@@ -152,6 +152,14 @@ public sealed class Hud
     private int _slotFontPx = 13, _slotFontMinPx = 9;
     private float _slotPadPx = 6;
     private readonly HotbarModel? _hotbarModel;
+    // T-815: a long press on a filled slot, then drag: the skill follows the finger above it, the slot under the finger is lit, a drop outside the bar cancels.
+    private readonly HotbarDrag _drag;
+    private readonly Button _ghost = new() { MouseFilter = Control.MouseFilterEnum.Ignore, FocusMode = Control.FocusModeEnum.None, Visible = false,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart, ClipText = false, ZIndex = 100 };
+    private int _dragOver = -1;
+    private Tween? _ghostTween;
+    private static readonly Color DragSourceColor = new(1, 1, 1, 0.4f);
+    private static readonly Color DragOverColor = new(0.55f, 1f, 0.85f);
 
     private readonly PanelContainer _info = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly Label _infoTitle = Wrapped();
@@ -200,6 +208,7 @@ public sealed class Hud
         _viewport = parent.GetViewport();
         _window = parent.GetWindow();
         _hotbarModel = session?.Hotbar;
+        _drag = new HotbarDrag(config.LongPressSeconds, 0);
         _prefs = UserPrefsStore.Load();
         _scale = _prefs.EffectiveUiScale(config);
 
@@ -289,6 +298,7 @@ public sealed class Hud
             var slot = new Button { ToggleMode = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, ClipText = false };
             var index = i;
             slot.Pressed += () => OnSlotPressed(index, slot);
+            slot.GuiInput += input => OnSlotInput(index, slot, input);   // T-815: a long press and drag rearranges the bar
             var sweep = new ColorRect { Color = new Color(0, 0, 0, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
             sweep.SetAnchorsPreset(Control.LayoutPreset.TopWide);
             sweep.AnchorBottom = 0;
@@ -361,6 +371,8 @@ public sealed class Hud
         _interactive.Add(_soundButton);
         _interactive.Add(_bagButton);
         _interactive.Add(_panelButton);
+
+        _root.AddChild(_ghost);   // T-815: last, over everything; never in _interactive (it takes no touch)
 
         ApplyLayout();
         _viewport.SizeChanged += ApplyLayout;
@@ -747,6 +759,7 @@ public sealed class Hud
         _metrics = metrics;
         _hasMetrics = true;
         _scale = scale;
+        CancelDrag(animate: false);   // T-815: the slots move: a drag under way ends
         var unit = metrics.UnitsPerDp;
         float Dp(double dp) => (float)(dp * scale * unit);
         float Target(double dp) => (float)(TouchTargetRules.TargetDp(metrics.Platform, dp, scale) * unit);
@@ -941,6 +954,7 @@ public sealed class Hud
         }
 
         RefreshStatuses(world);
+        TickDrag();
         if (_hotbarModel is not null && (_hotbarVersion != _hotbarModel.Version || _pendingShown != ui.PendingSkill)) RefreshHotbar();
         _bag?.Refresh();
         _skillPanel?.Refresh();
@@ -1442,7 +1456,7 @@ public sealed class Hud
                 if (name is not null) FitSlotFont(_slots[i], name);
                 HotbarTextWrites++;
             }
-            _slots[i].Modulate = !view.IsEmpty && view.DisplayKey == _pendingShown ? new Color(1f, 0.9f, 0.5f) : RestColor(view);
+            _slots[i].Modulate = SlotColor(i, view);
             // The cooldown sweep (T-502): a dark veil over the slot, shrinking as the cooldown runs out; the anchors follow the slot's layout.
             _sweeps[i].AnchorBottom = (float)view.Cooldown;
             _sweeps[i].Visible = view.Cooldown > 0;
@@ -1467,9 +1481,229 @@ public sealed class Hud
 
     private static Color RestColor(HotbarSlotView view) => view.IsEmpty ? new Color(1, 1, 1, 0.6f) : view.Usable ? Colors.White : new Color(1, 1, 1, 0.7f);
 
+    /// <summary>What a slot looks like: lifted off while dragged from, lit while the finger is over it (T-815), gold while its skill waits for a target.</summary>
+    private Color SlotColor(int index, HotbarSlotView view) =>
+        _drag.Dragging && index == _drag.Source ? DragSourceColor
+        : _drag.Dragging && index == _dragOver ? DragOverColor
+        : !view.IsEmpty && view.DisplayKey == _pendingShown ? new Color(1f, 0.9f, 0.5f)
+        : RestColor(view);
+
+    // ---- T-815: drag to rearrange ----
+
+    /// <summary>
+    /// The slot's own input, before the button's. Mouse events only: on a phone the engine sends a touch as these too (the button presses on them), so touch and mouse
+    /// go one way. A press-down starts the hold, a slide past the slop gives it up, the lift ends a drag; the button's own press still comes after a lift and is swallowed
+    /// when that lift ended a drag.
+    /// </summary>
+    private void OnSlotInput(int index, Button slot, InputEvent input)
+    {
+        if (_hotbarModel is null) return;
+        switch (input)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                var at = slot.GetGlobalRect().Position + button.Position;
+                if (button.Pressed)
+                {
+                    CancelDrag(animate: false);
+                    _drag.Down(index, _hotbarModel.CanDrag(index) && _session?.Connection.Phase == ConnectionPhase.Online, at.X, at.Y, Clocks.View());
+                }
+                else
+                {
+                    DragPointer(at);
+                    EndDrag();
+                }
+                break;
+            case InputEventMouseMotion motion:
+                DragPointer(slot.GetGlobalRect().Position + motion.Position);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The pointer is at <paramref name="at"/> (canvas): the ghost follows it while a drag runs, and the slot under it is lit. Allocates nothing (measured by the ui run).
+    /// Public for the scripted runs, which drive a drag through the slot's own input or straight through here.
+    /// </summary>
+    public void DragPointer(Vector2 at)
+    {
+        _drag.MoveTo(at.X, at.Y);
+        if (!_drag.Dragging) return;
+        PlaceGhost(at);
+        var over = SlotUnder(at);
+        if (over == _dragOver) return;
+        _dragOver = over;
+        _hotbarVersion = -1;   // the lit slot moved: redraw the slots' colours
+    }
+
+    /// <summary>Once a frame: a hold long enough becomes a drag; a drag whose bar went away (a panel, the connection) ends.</summary>
+    private void TickDrag()
+    {
+        if (_hotbarModel is null || _drag.Source < 0) return;
+        if (_drag.Dragging && (_drag.Source >= _slots.Count || !_slots[_drag.Source].IsVisibleInTree() || _session?.Connection.Phase != ConnectionPhase.Online))
+        {
+            CancelDrag(animate: false);
+            return;
+        }
+        if (_drag.Holding && (_drag.Source >= _slots.Count || !_hotbarModel.CanDrag(_drag.Source) || !_slots[_drag.Source].IsVisibleInTree()))
+        {
+            _drag.Cancel();
+            return;
+        }
+        if (!_drag.Tick(Clocks.View())) return;
+        StartGhost(_drag.Source, null);
+        _hotbarModel.BeginDrag(_drag.Source);   // a skill waiting for its target stops waiting
+        DragStarts++;
+    }
+
+    /// <summary>The drag has started: the ghost takes the slot's size, font and skill name and appears over the finger.</summary>
+    private void StartGhost(int source, string? text)
+    {
+        _ghostTween?.Kill();
+        var slot = _slots[source];
+        var view = _hotbarModel!.Slot(source);
+        _ghost.Text = text ?? (view.IsEmpty ? string.Empty : _bundle?.NameOf(view.DisplayKey) ?? string.Empty);
+        _ghost.CustomMinimumSize = slot.CustomMinimumSize;
+        // The name at the slots' fitted font (every word fits the width, ADR-002 row 220), so a long name wraps between words and stays inside the slot's size.
+        if (_ghost.Text.Length > 0) FitSlotFont(_ghost, _ghost.Text);
+        else _ghost.AddThemeFontSizeOverride("font_size", _slotFontPx);
+        _ghost.Size = slot.CustomMinimumSize;
+        _ghost.Modulate = Colors.White;
+        _ghost.Visible = true;
+        var at = new Vector2((float)_drag.X, (float)_drag.Y);
+        PlaceGhost(at);
+        _dragOver = SlotUnder(at);
+        _hotbarVersion = -1;
+        Tap();
+    }
+
+    /// <summary>The ghost sits centred above the finger (so the finger never hides it), kept inside the safe area.</summary>
+    private void PlaceGhost(Vector2 at)
+    {
+        var size = _ghost.Size;
+        var safe = _metrics.Safe;
+        // Max of Min, not Mathf.Clamp: a safe area smaller than the ghost (the headless window before the first layout) must not throw; the left and top edges win.
+        var x = Mathf.Max((float)safe.X, Mathf.Min(at.X - size.X / 2, (float)(safe.X + safe.Width) - size.X));
+        var y = Mathf.Max((float)safe.Y, Mathf.Min(at.Y - size.Y * 1.25f, (float)(safe.Y + safe.Height) - size.Y));
+        _ghost.GlobalPosition = new Vector2(x, y);
+    }
+
+    /// <summary>The slot whose rectangle holds <paramref name="at"/>, or -1 (outside the bar).</summary>
+    private int SlotUnder(Vector2 at)
+    {
+        for (var i = 0; i < _slots.Count; i++)
+            if (_slots[i].IsVisibleInTree() && _slots[i].GetGlobalRect().HasPoint(at)) return i;
+        return -1;
+    }
+
+    /// <summary>The finger lifted: a drop on another slot swaps or moves, anywhere else the drag is cancelled. A lift with no drag is the slot's ordinary press.</summary>
+    private void EndDrag()
+    {
+        var source = _drag.Source;
+        var over = SlotUnder(new Vector2((float)_drag.X, (float)_drag.Y));
+        switch (_drag.Up(over))
+        {
+            case HotbarDragEnd.Dropped:
+                var moved = _hotbarModel!.Move(source, over);
+                _ghostTween?.Kill();
+                _ghost.Visible = false;
+                _dragOver = -1;
+                _hotbarVersion = -1;
+                if (!moved) break;
+                DragDrops++;
+                var target = _slots[over];
+                target.Modulate = new Color(1.6f, 1.6f, 1.6f, 1);
+                target.CreateTween().TweenProperty(target, "modulate", RestColor(_hotbarModel.Slot(over)), 0.18);
+                Tap();
+                break;
+            case HotbarDragEnd.Cancelled:
+                DragCancels++;
+                AnimateCancel(source);
+                break;
+        }
+    }
+
+    /// <summary>Ends a hold or a drag without a drop; <paramref name="animate"/>: the skill floats back to its slot and fades, as a cancelled drop does.</summary>
+    private void CancelDrag(bool animate)
+    {
+        var source = _drag.Source;
+        var was = _drag.Dragging;
+        _drag.Cancel();
+        if (!was) return;
+        DragCancels++;
+        if (animate) AnimateCancel(source);
+        else
+        {
+            _ghostTween?.Kill();
+            _ghost.Visible = false;
+        }
+        _dragOver = -1;
+        _hotbarVersion = -1;
+    }
+
+    /// <summary>A cancelled drag: the skill glides back onto its own slot in 0.15 s and fades out, so the player sees nothing moved.</summary>
+    private void AnimateCancel(int source)
+    {
+        _dragOver = -1;
+        _hotbarVersion = -1;
+        _ghostTween?.Kill();
+        if (source < 0 || source >= _slots.Count || !_ghost.Visible)
+        {
+            _ghost.Visible = false;
+            return;
+        }
+        _ghostTween = _ghost.CreateTween().SetParallel();
+        _ghostTween.TweenProperty(_ghost, "global_position", _slots[source].GetGlobalRect().Position, 0.15);
+        _ghostTween.TweenProperty(_ghost, "modulate:a", 0f, 0.15);
+        _ghostTween.Chain().TweenCallback(Callable.From(() => _ghost.Visible = false));
+    }
+
+    /// <summary>How many drags started (for the scripted runs).</summary>
+    public int DragStarts { get; private set; }
+
+    /// <summary>How many drags were dropped onto another slot and changed the bar (for the scripted runs).</summary>
+    public int DragDrops { get; private set; }
+
+    /// <summary>How many drags were cancelled (for the scripted runs).</summary>
+    public int DragCancels { get; private set; }
+
+    /// <summary>A drag is under way (for the scripted runs).</summary>
+    public bool Dragging => _drag.Dragging;
+
+    /// <summary>The slot lit under the finger, or -1 (for the scripted runs).</summary>
+    public int DragOver => _drag.Dragging ? _dragOver : -1;
+
+    /// <summary>The dragged skill that follows the finger (for the scripted runs).</summary>
+    public Button DragGhost => _ghost;
+
+    /// <summary>
+    /// For the layout check (T-815): a drag from slot 0 held over slot <paramref name="over"/> (or, with -1, past the right end of the bar), with the longest name on
+    /// the ghost, drawn as a real drag draws it. <see cref="ClearDragSample"/> ends it.
+    /// </summary>
+    public void ShowDragSample(int over)
+    {
+        if (_slots.Count == 0) return;
+        CancelDrag(animate: false);
+        var at = over >= 0 && over < _slots.Count
+            ? _slots[over].GetGlobalRect().GetCenter()
+            : new Vector2((float)(_metrics.Safe.X + _metrics.Safe.Width) - 1, _slots[^1].GetGlobalRect().GetCenter().Y);
+        _drag.Down(0, true, at.X, at.Y, double.NegativeInfinity);
+        _drag.Tick(0);
+        StartGhost(0, _sampleLongName);
+        DragPointer(at);
+        RefreshHotbar();
+    }
+
+    /// <summary>Ends <see cref="ShowDragSample"/>.</summary>
+    public void ClearDragSample()
+    {
+        CancelDrag(animate: false);
+        _drag.SwallowPress();
+        if (_hotbarModel is not null) RefreshHotbar();
+    }
+
     /// <summary>A slot was pressed: the model decides what it comes to; the client sends nothing yet (T-502 binds the activator).</summary>
     private void OnSlotPressed(int index, Button slot)
     {
+        if (_drag.SwallowPress()) return;   // T-815: this lift ended a drag: never a press
         Tap();
         LastHotbarPress = _hotbarModel!.Press(index);
         HotbarPresses++;

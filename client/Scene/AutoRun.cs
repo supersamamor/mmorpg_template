@@ -812,7 +812,7 @@ public sealed class AutoRun
         Press(hud.SkillsButton);
         await FramesAsync(3);
         Check(!panel.Open, "the skills button closes the panel");
-        var slot = book.ActiveSkills.ToList().IndexOf(attack!.SkillId);
+        var slot = book.SlotOf(attack!.SkillId);
         Check(slot >= 0 && hud.HotbarSlots[slot].Text.Contains(_main.Bundle!.NameOf(attack.SkillId), StringComparison.Ordinal), "the skill is on the skill bar");
 
         // Cast it: press the slot, tap a monster. A pick-up still under way (loot from the fights) walks the character and cancels a cast, so each attempt
@@ -874,6 +874,126 @@ public sealed class AutoRun
         Check(((IHotbarContent)book).Slot(slot).Usable, "the skill is usable again");
         await UntilAsync(() => hitsBefore > 0, 5, "the skill hit its target");
         Print($"skills: own cast bar seen {sawOwnBar}; hits by me {hitsBefore}; first job {firstJob}, now {book.JobId}");
+        await SkillBarDragAsync(attack.SkillId);
+    }
+
+    /// <summary>
+    /// T-815: the skill bar is the player's order. Through the slots' own input, as a finger would: a quick tap still uses the skill; a long press and drag swaps two
+    /// slots (the waiting skill stops waiting, the lift is no press); a drop off the bar changes nothing; the autopilot's skills follow; the order survives a dropped
+    /// socket (the resume) and a new login (from the device's preferences).
+    /// </summary>
+    private async Task SkillBarDragAsync(string attack)
+    {
+        var hud = _main.Hud!;
+        var book = Session.Skills;
+        var slots = hud.HotbarSlots;
+        // Two skills on the bar: learn one more active skill if only the attack is there.
+        if (Enumerable.Range(0, slots.Count).Count(i => book.SkillAt(i) is not null) < 2)
+        {
+            var more = book.Rows.FirstOrDefault(r => r.State == SkillState.Learnable && r.Level == 0 && _main.Bundle!.Skill(r.SkillId) is { Passive: false })?.SkillId;
+            Check(more is not null, "a second active skill to learn for the drag");
+            Session.LearnSkill(more!);
+            await UntilAsync(() => book.SlotOf(more!) >= 0, 10, "the second skill on the bar");
+        }
+        await FramesAsync(3);
+        string?[] Bar() => Enumerable.Range(0, slots.Count).Select(book.SkillAt).ToArray();
+        string Shown() => string.Join(" | ", Bar().Select(s => s is null ? "-" : _main.Bundle!.NameOf(s)));
+        var from = book.SlotOf(attack);
+        var to = Enumerable.Range(0, slots.Count).First(i => i != from && book.SkillAt(i) is not null);
+        var before = Bar();
+        Print($"skills: the bar before the drag: {Shown()}");
+
+        // A quick tap through the slot's input is still the press it always was: with no target, the attack waits for one. A move order first clears the target
+        // (the cast above may have left one, and a press with a living target casts at once).
+        var here = Own().Cell;
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            if (CurrentMap().IsWalkable(here.X + dx, here.Y + dy)) { await TapCellAsync(new GridCell(here.X + dx, here.Y + dy)); break; }
+        await UntilAsync(() => !Own().IsWalking && Session.Ui.Target is null && Session.Ui.PendingSkill is null, 10, "standing still with no target");
+        await UntilAsync(() => ((IHotbarContent)book).Slot(from).Usable, 10, "the attack ready");
+        var presses = hud.HotbarPresses;
+        var startsBefore = hud.DragStarts;
+        Pointer(slots[from], slots[from].GetGlobalRect().GetCenter(), true);
+        await FramesAsync(2);
+        Pointer(slots[from], slots[from].GetGlobalRect().GetCenter(), false);
+        Press(slots[from]);   // the engine's own press after a lift over the same button
+        await FramesAsync(2);
+        Check(hud.HotbarPresses == presses + 1 && hud.DragStarts == startsBefore, "a quick tap is a press and starts no drag");
+        Check(Session.Ui.PendingSkill == attack, $"and the attack waits for its target (pending {Session.Ui.PendingSkill})");
+
+        // Hold, then drag onto the other skill and drop: they swap. The wait for a target ends when the drag starts.
+        var starts = hud.DragStarts;
+        await DragAsync(slots[from], slots[to].GetGlobalRect().GetCenter(), to, true);
+        Check(hud.DragStarts == starts + 1, "the long press started a drag");
+        Check(Session.Ui.PendingSkill is null, "starting the drag ended the wait for a target");
+        Check(hud.HotbarPresses == presses + 1, "the lift that ended the drag was no press");
+        Check(book.SkillAt(to) == before[from] && book.SkillAt(from) == before[to], $"the two slots swapped: {Shown()}");
+        Check(slots[to].Text.Contains(_main.Bundle!.NameOf(attack), StringComparison.Ordinal), "the slot shows the moved skill");
+        var swapped = Bar();
+        Print($"skills: dragged slot {from + 1} onto slot {to + 1}: {Shown()}");
+
+        // A drop above the bar changes nothing.
+        var cancels = hud.DragCancels;
+        await DragAsync(slots[to], slots[to].GetGlobalRect().GetCenter() + new Vector2(0, -3 * slots[to].Size.Y), -1, false);
+        Check(hud.DragCancels == cancels + 1 && Bar().SequenceEqual(swapped), "a drop off the bar cancels and changes nothing");
+
+        // The autopilot reads the bar in slot order, so it follows.
+        var sent = new Game.Client.Core.Autopilot.AutopilotModel().BuildBattleStart(book, slots.Count).Skills.Select(s => s.Skill).ToArray();
+        Check(sent.SequenceEqual(swapped.Where(s => s is not null)!), $"the auto-battle start carries the new order ({string.Join(", ", sent)})");
+
+        // A dropped socket: the resume keeps the order.
+        _main.Socket!.Kill();
+        await UntilAsync(() => Session.Connection.Phase != ConnectionPhase.Online, 10, "noticing the dropped socket");
+        await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && book.Known, 20, "the resume");
+        await FramesAsync(3);
+        Check(Bar().SequenceEqual(swapped), $"the swapped order survives the reconnect: {Shown()}");
+
+        // The order is on the device: in the preferences file, under this character.
+        var key = ClientSession.SkillBarKey(_main.Config.DevName, null);
+        var stored = Session.SkillBarStore?.Load(key);
+        Check(stored is not null && stored.SequenceEqual(swapped), $"the preferences hold the swapped order under {key}");
+
+        // A new login: the order comes back from the device's preferences. Without a database the server keeps no character between logins (a dev login
+        // is a new character with no skills, so its bar is rightly empty); with one it brings the skills back and the bar must be the swapped one.
+        var learned = book.ActiveSkills.OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        Session.Logout(Clocks.Wall());
+        await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
+        await LoginAsync();
+        await UntilAsync(() => book.Known, 10, "the own skills after logging in again");
+        await FramesAsync(3);
+        if (book.ActiveSkills.OrderBy(s => s, StringComparer.Ordinal).SequenceEqual(learned))
+        {
+            Check(Bar().SequenceEqual(swapped), $"and a new login: {Shown()}");
+            Print($"skills: the swapped bar came back after a reconnect and a new login: {Shown()}");
+        }
+        else
+        {
+            Print($"skills: the swapped bar survived the reconnect and is stored on the device; the new login came back as a new character ({book.ActiveSkills.Count} skills: no database), so its bar is {Shown()}");
+        }
+    }
+
+    /// <summary>A pointer press or lift on a slot through its own input, at a canvas point (the engine sends a phone's touch to a button so).</summary>
+    private static void Pointer(Control slot, Vector2 at, bool pressed) =>
+        slot.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = at - slot.GetGlobalRect().Position });
+
+    /// <summary>A long press on <paramref name="slot"/>, a drag to <paramref name="end"/> in 12 frames and a lift there; the engine's press follows only when <paramref name="press"/>.</summary>
+    private async Task DragAsync(Button slot, Vector2 end, int over, bool press)
+    {
+        var start = slot.GetGlobalRect().GetCenter();
+        Pointer(slot, start, true);
+        await SecondsAsync(_main.Config.LongPressSeconds + 0.25);
+        Check(_main.Hud!.Dragging, "holding a filled slot starts a drag");
+        for (var i = 1; i <= 12; i++)
+        {
+            var at = start.Lerp(end, i / 12f);
+            slot.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseMotion { Position = at - slot.GetGlobalRect().Position });
+            await FrameAsync();
+        }
+        Check(_main.Hud.DragGhost.Visible && _main.Hud.DragGhost.GetGlobalRect().GetCenter().DistanceTo(end) < 2 * slot.Size.Y, "the dragged skill follows the finger");
+        Check(_main.Hud.DragOver == over, $"the slot under the finger is lit ({_main.Hud.DragOver}, expected {over})");
+        Pointer(slot, end, false);
+        if (press) Press(slot);   // the worst case: the engine's own press after the lift (it comes when the lift is over the same button): swallowed
+        await FramesAsync(2);
+        Check(!_main.Hud.Dragging, "the lift ends the drag");
     }
 
     private async Task ItemsRunAsync()
@@ -1712,7 +1832,7 @@ public sealed class AutoRun
         Session.LearnSkill(Heal);
         await UntilAsync(() => book.Level(Heal) >= 1, 10, "the supportive skill learned");
         await FramesAsync(3);
-        var slot = book.ActiveSkills.ToList().IndexOf(Heal);
+        var slot = book.SlotOf(Heal);
         Check(slot >= 0 && slot < hud.HotbarSlots.Count && hud.HotbarSlots[slot].Text.Contains(_main.Bundle!.NameOf(Heal), StringComparison.Ordinal), "the supportive skill is on the skill bar");
 
         // Next to the slimes, standing still.

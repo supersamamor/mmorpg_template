@@ -358,6 +358,7 @@ public sealed class UiRuns
         var combinations = 0;
         var failures = new List<string>();
         var corners = new List<string>();
+        var dragStates = 0;
         foreach (var screen in Screens)
             foreach (var notch in new[] { false, true })
                 foreach (var scale in scales)
@@ -416,6 +417,23 @@ public sealed class UiRuns
                         Hud.ShowAutopilotSample(Hud.AutopilotSample.Offline);
                         await FramesAsync(1);
                     }
+                    // T-815: a drag on the skill bar, as drawn: the ghost with the longest name over the first and the last slot and past the bar's right end (where it is
+                    // kept inside the safe area), the slot under the finger lit. The same rules as the rest of the HUD, with no allowance.
+                    if (what == "playing" && Hud.HotbarSlots.Count > 0)
+                    {
+                        foreach (var over in new[] { 0, Hud.HotbarSlots.Count - 1, -1 })
+                        {
+                            Hud.ShowDragSample(over);
+                            await FramesAsync(2);
+                            var where = over < 0 ? "past the bar's end" : $"over slot {over + 1}";
+                            if (!Hud.DragGhost.IsVisibleInTree() || Hud.DragOver != over)
+                                failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a drag {where} shows ghost {Hud.DragGhost.IsVisibleInTree()}, lit {Hud.DragOver}");
+                            foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag {where}: {problem}");
+                            dragStates++;
+                        }
+                        Hud.ClearDragSample();
+                        await FramesAsync(1);
+                    }
                     // T-901: the chat strip lies over no other part of the HUD, and with the keyboard up the open panel's field and buttons stay above it.
                     foreach (var name in Hud.ChatStripOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the chat strip: {name}");
                     if (Hud.Chat is { Open: true, SimulatedKeyboard: { } share } chat)
@@ -428,6 +446,7 @@ public sealed class UiRuns
                     Hud.Tracker.Text = longText;
                 }
         if (corners.Count > 0) Print("layout: the corner map (T-812): " + string.Join("; ", corners));
+        if (dragStates > 0) Print($"layout: {what}: {dragStates} skill bar drag states (T-815: over the first and last slot and past the bar's end)");
         Print($"layout: {what}: {combinations} combinations ({Screens.Length} screens x notch on/off x {scales.Count} scales), {failures.Count} problems");
         foreach (var line in failures.Take(12)) Print("layout: PROBLEM " + line);
         Check(failures.Count == 0, $"{what}: nothing cut off, outside the safe area, or under the touch minimum ({failures.Count} problems)");
@@ -517,9 +536,37 @@ public sealed class UiRuns
         slots[1].EmitSignal(BaseButton.SignalName.Pressed);
         await FramesAsync(2);
         Check(Hud.HotbarPresses == before + 1 && Hud.LastHotbarPress == HotbarPress.Empty, "pressing a slot reaches the model, which says it is empty");
+        int presses;
         Check(Session.Ui.Marker is null && Session.Ui.Target is null, "and sends no intent");
         var minimum = TouchTargetRules.MinTarget(Hud.Metrics.Platform) * Hud.Metrics.UnitsPerDp - 0.6;
         foreach (var slot in slots) Check(slot.Size.X >= minimum && slot.Size.Y >= minimum, $"slot {slot.Text} is at least {TouchTargetRules.MinTarget(Hud.Metrics.Platform)} dp");
+
+        // T-815: a hold on an empty slot starts no drag, and its lift is still the slot's press.
+        var starts = Hud.DragStarts;
+        var empty = slots[1];
+        empty.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = empty.Size / 2 });
+        await SecondsAsync(Config.LongPressSeconds + 0.2);
+        Check(!Hud.Dragging && Hud.DragStarts == starts, "holding an empty slot starts no drag");
+        empty.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = empty.Size / 2 });
+        presses = Hud.HotbarPresses;
+        empty.EmitSignal(BaseButton.SignalName.Pressed);
+        await FramesAsync(1);
+        Check(Hud.HotbarPresses == presses + 1, "and its lift is still a press");
+        before = Hud.HotbarPresses - 1;
+
+        // T-815, ARCHITECTURE §9: moving a drag allocates nothing. The ghost is moved along the whole bar and back, 240 pointer moves, every one through the slot hit test.
+        Hud.ShowDragSample(0);
+        await FramesAsync(1);
+        var from = slots[0].GetGlobalRect().GetCenter();
+        var to = slots[^1].GetGlobalRect().GetCenter() + new Vector2(slots[0].Size.X, 0);
+        for (var i = 0; i < 20; i++) Hud.DragPointer(from.Lerp(to, i / 19f));   // warm up
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) Hud.DragPointer(from.Lerp(to, Mathf.PingPong(i / 60f, 1f)));
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        Hud.ClearDragSample();
+        await FramesAsync(1);
+        Print($"hotbar: a drag moved 240 times along the bar allocated {allocated} bytes (T-815)");
+        Check(allocated == 0, $"moving a drag allocates nothing ({allocated} bytes)");
 
         if (DisplayServer.GetName() != "headless")
         {

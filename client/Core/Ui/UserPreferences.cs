@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using Game.Client.Core.Audio;
@@ -8,7 +9,8 @@ namespace Game.Client.Core.Ui;
 
 /// <summary>
 /// What the player chooses on this device (T-211, T-305): kept in the engine's per-user storage, never in <c>client_settings.json</c> (which ships with the build)
-/// and never on the server. The UI scale, the sound volumes per bus with the mute switch, and whether the corner minimap shows (T-812).
+/// and never on the server. The UI scale, the sound volumes per bus with the mute switch, whether the corner minimap shows (T-812), and each character's skill bar
+/// order (T-815).
 /// </summary>
 public sealed class UserPreferences
 {
@@ -20,6 +22,12 @@ public sealed class UserPreferences
 
     /// <summary>T-812: the corner minimap shows (the default); off, the full map is still the chat panel's Map button.</summary>
     public bool Minimap { get; set; } = true;
+
+    /// <summary>
+    /// T-815: the skill bar order of each character played on this device, by <c>ClientSession.SkillBarKey</c>: a skill id per slot, null for an empty one. Kept
+    /// as written: a skill that is no longer learned is emptied when the bar is fitted to the server's list, not here.
+    /// </summary>
+    public Dictionary<string, string?[]> SkillBars { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The volumes the player chose per bus (0–1), in the order of <see cref="BusMixer.Buses"/>; the mixer's defaults where none was chosen.</summary>
     public double[] Volumes { get; } = DefaultVolumes();
@@ -54,6 +62,11 @@ public sealed class UserPreferences
             {
                 var key = reader.GetString() ?? string.Empty;
                 reader.Read();
+                if (key == "skill_bars" && reader.TokenType == JsonTokenType.StartObject)
+                {
+                    ReadSkillBars(ref reader, result.SkillBars);
+                    continue;
+                }
                 if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray)
                 {
                     reader.Skip();
@@ -93,9 +106,51 @@ public sealed class UserPreferences
             writer.WriteBoolean("sound_muted", Muted);
             writer.WriteBoolean("minimap", Minimap);
             for (var i = 0; i < BusMixer.Buses.Length; i++) writer.WriteNumber("volume_" + BusMixer.Buses[i], Math.Round(Volumes[i], 3));
+            if (SkillBars.Count > 0)
+            {
+                writer.WriteStartObject("skill_bars");
+                var keys = new List<string>(SkillBars.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                foreach (var character in keys)
+                {
+                    writer.WriteStartArray(character);
+                    foreach (var skill in SkillBars[character])
+                        if (skill is null) writer.WriteNullValue();
+                        else writer.WriteStringValue(skill);
+                    writer.WriteEndArray();
+                }
+                writer.WriteEndObject();
+            }
             writer.WriteEndObject();
         }
         return buffer.WrittenSpan.ToArray();
+    }
+
+    /// <summary>
+    /// Reads <c>"skill_bars": { "character": [skill id or null, ...] }</c>, the reader on the object's start. A character whose value is not a list is left out; an entry
+    /// that is not a string is an empty slot; a list is cut at <see cref="Skills.SkillBarLayout.MaxStored"/>.
+    /// </summary>
+    private static void ReadSkillBars(ref Utf8JsonReader reader, Dictionary<string, string?[]> bars)
+    {
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var character = reader.GetString() ?? string.Empty;
+            reader.Read();
+            if (reader.TokenType != JsonTokenType.StartArray)
+            {
+                reader.Skip();
+                continue;
+            }
+            var slots = new List<string?>();
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                string? skill = null;
+                if (reader.TokenType == JsonTokenType.String) skill = reader.GetString();
+                else reader.Skip();
+                if (slots.Count < Skills.SkillBarLayout.MaxStored) slots.Add(skill is { Length: > 0 } ? skill : null);
+            }
+            if (character.Length > 0) bars[character] = slots.ToArray();
+        }
     }
 
     /// <inheritdoc />
