@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- T-813: makes the theme's sounds with an AI back-end (or plain placeholders), post-processes them to OGG Vorbis and records their licence. See ../../docs/THEMES.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Game.SoundGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The review page's loopback server. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Game.Content\Game.Content.csproj" />
+    <!-- The manifest is written the way the placeholder pack writes it. -->
+    <ProjectReference Include="..\themegen\ThemeGen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="audiogen_runner.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Game.Tests" />
+  </ItemGroup>
+</Project>

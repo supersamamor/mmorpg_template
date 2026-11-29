@@ -14,7 +14,7 @@ public static class Pack
     private const string Generator = "themegen (T-207)";
 
     /// <summary>Folders the generator owns inside a theme; files in them that it does not produce are stale.</summary>
-    public static readonly string[] OwnedFolders = { "models", "anims", "icons", "portraits", "audio", "vfx" };
+    public static readonly string[] OwnedFolders = { "models", "anims", "icons", "portraits", "vfx" }; // not audio: the sound sheet, licence record and chosen sounds live there (T-813)
 
     /// <summary>The theme the client falls back to for anything another theme leaves out.</summary>
     public const string DefaultTheme = "default";
@@ -41,6 +41,7 @@ public static class Pack
             if (key.StartsWith("minimap.", StringComparison.Ordinal)) continue; // minimap pictures are made by the map export (T-812): export-maps.ps1 -Check checks them
             if (entry["render"] is not null) continue; // the theme's render resources (T-222: toon material, outline, environment) are authored files too
             if (entry["variant_of"] is not null) continue; // a variant (T-224) draws its base's file: nothing to generate
+            if (IsChosenSound(key, entry, Path.Combine(themesDir, DefaultTheme))) continue; // a sound the owner chose (T-813, tools/soundgen): theirs, not the generator's
             var (path, bytes) = Make(key, entry, DefaultStyle, manifest, weaponTypes, palette);
             SetFile(entry, path);
             files[DefaultTheme + "/" + path] = bytes;
@@ -54,9 +55,24 @@ public static class Pack
                 testManifest[key] = copy;
             }
         }
-        files[DefaultTheme + "/asset-manifest.json"] = Json(manifest);
-        files[TestTheme + "/asset-manifest.json"] = Json(testManifest);
+        // Written even when every key has a sound of its own: it stays the placeholder for the next new key, and its licence record stays true.
+        files[DefaultTheme + "/" + SilentSound] = Media.SilentOgg();
+        files[DefaultTheme + "/asset-manifest.json"] = ManifestJson(manifest);
+        files[TestTheme + "/asset-manifest.json"] = ManifestJson(testManifest);
         return files;
+    }
+
+    private const string SilentSound = "audio/silence.ogg";
+
+    private static bool IsSound(string key) =>
+        key.StartsWith("sfx.", StringComparison.Ordinal) || key.StartsWith("music.", StringComparison.Ordinal) || key.StartsWith("ambience.", StringComparison.Ordinal);
+
+    /// <summary>True for a sound entry that names a file of its own that is there. The generator only ever makes the silent placeholder.</summary>
+    private static bool IsChosenSound(string key, JsonObject entry, string themeDir)
+    {
+        if (!IsSound(key)) return false;
+        var named = entry["files"] is JsonArray list ? list.Select(f => f!.GetValue<string>()) : new[] { entry["file"]?.GetValue<string>() ?? SilentSound };
+        return named.Any(f => f != SilentSound && File.Exists(Path.Combine(themeDir, f.Replace('/', Path.DirectorySeparatorChar))));
     }
 
     // The test theme redraws these (a character, a monster and the ground item); everything else comes from the default theme.
@@ -77,7 +93,8 @@ public static class Pack
         }
     }
 
-    private static byte[] Json(JsonObject manifest)
+    /// <summary>A manifest as the pack writes it; <c>tools/soundgen</c> writes it the same way, so its edit is a small diff.</summary>
+    public static byte[] ManifestJson(JsonObject manifest)
     {
         var options = new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" };
         var text = manifest.ToJsonString(options);
@@ -97,8 +114,7 @@ public static class Pack
         if (key.StartsWith("anim.", StringComparison.Ordinal)) return ($"anims/{rest}.glb", AnimLibrary(key, entry));
         if (key.StartsWith("icon.", StringComparison.Ordinal)) return ($"icons/{rest}.png", Media.Png(color, hash));
         if (key.StartsWith("portrait.", StringComparison.Ordinal)) return ($"portraits/{rest}.png", Media.Png(color, hash));
-        if (key.StartsWith("sfx.", StringComparison.Ordinal) || key.StartsWith("music.", StringComparison.Ordinal) || key.StartsWith("ambience.", StringComparison.Ordinal))
-            return ("audio/silence.ogg", Media.SilentOgg());
+        if (IsSound(key)) return (SilentSound, Media.SilentOgg());
         if (key.StartsWith("vfx.", StringComparison.Ordinal))
         {
             // The combat effects (T-303) each get a small scene of their own; the other effect keys share the empty placeholder until their tasks arrive.

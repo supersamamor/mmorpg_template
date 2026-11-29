@@ -92,6 +92,12 @@ public static class ValidationCodes
     public const string AudioPrefix = "audio.wrong_prefix";
     /// <summary>A sound entry of the manifest has a malformed shape (wrong type, unknown field).</summary>
     public const string AudioShape = "audio.shape";
+    /// <summary>A theme has an audio file without a complete licence record, or one that is not the file its record was written for (T-813).</summary>
+    public const string ThemeAudioLicence = "theme.audio_licence";
+
+    /// <summary>Warning: a sound a theme uses whose record does not confirm commercial use (T-813).</summary>
+    public const string WarnAudioLicence = "warn.audio_licence";
+
     /// <summary>A sound entry has no file, an empty list, or a file that is not <c>.ogg</c>.</summary>
     public const string AudioFile = "audio.file";
     /// <summary>A sound's volume or pitch is out of range.</summary>
