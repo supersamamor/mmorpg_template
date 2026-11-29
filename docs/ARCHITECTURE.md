@@ -1538,6 +1538,11 @@ the background, the picture (one texture rectangle) and every mark with the bord
 Headless (`-Run ui`): the per-frame refresh 7.9 µs with 19 marks, redrawn only when a mark or the window moved by a pixel (29 redraws in 61 frames with monsters walking in view); collecting the marks
 allocates nothing (a test). No camera, viewport or second render of the world: the picture is drawn once by the map export (§5.3); the meadow's is 192x128 pixels, 96 KB as RGBA8. Not run on a phone (ADR-002 row 112).
 
+**Skill bar drag (T-815, §7.4), measured** headless (`-Run ui`): moving a drag 240 times along the bar (the hit test over every slot, the ghost's placement, the lit slot) allocated
+**0 bytes** (`GC.GetAllocatedBytesForCurrentThread`); `HotbarDrag` and `SkillBarLayout` allocate nothing (tests). No node per drag (the ghost is one hidden button made with the HUD), the slots
+redraw colours only when the lit slot changes, and a start, a drop or a cancel's glide makes one tween each, as a press always did. The layout check draws the drag over the first and last slot
+and past the bar's end at every screen, notch and scale. Not run on a phone (ADR-002 row 112).
+
 ## 10. Networking on mobile
 
 - **TLS required:** `wss://` everywhere except local dev. Cleartext `ws://` is allowed only in

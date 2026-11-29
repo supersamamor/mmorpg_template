@@ -903,7 +903,12 @@ public sealed class AutoRun
         var before = Bar();
         Print($"skills: the bar before the drag: {Shown()}");
 
-        // A quick tap through the slot's input is still the press it always was: the attack waits for its target.
+        // A quick tap through the slot's input is still the press it always was: with no target, the attack waits for one. A move order first clears the target
+        // (the cast above may have left one, and a press with a living target casts at once).
+        var here = Own().Cell;
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            if (CurrentMap().IsWalkable(here.X + dx, here.Y + dy)) { await TapCellAsync(new GridCell(here.X + dx, here.Y + dy)); break; }
+        await UntilAsync(() => !Own().IsWalking && Session.Ui.Target is null && Session.Ui.PendingSkill is null, 10, "standing still with no target");
         await UntilAsync(() => ((IHotbarContent)book).Slot(from).Usable, 10, "the attack ready");
         var presses = hud.HotbarPresses;
         var startsBefore = hud.DragStarts;
@@ -942,14 +947,28 @@ public sealed class AutoRun
         await FramesAsync(3);
         Check(Bar().SequenceEqual(swapped), $"the swapped order survives the reconnect: {Shown()}");
 
-        // A new login: the order comes back from the device's preferences.
+        // The order is on the device: in the preferences file, under this character.
+        var key = ClientSession.SkillBarKey(_main.Config.DevName, null);
+        var stored = Session.SkillBarStore?.Load(key);
+        Check(stored is not null && stored.SequenceEqual(swapped), $"the preferences hold the swapped order under {key}");
+
+        // A new login: the order comes back from the device's preferences. Without a database the server keeps no character between logins (a dev login
+        // is a new character with no skills, so its bar is rightly empty); with one it brings the skills back and the bar must be the swapped one.
+        var learned = book.ActiveSkills.OrderBy(s => s, StringComparer.Ordinal).ToArray();
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
         await LoginAsync();
         await UntilAsync(() => book.Known, 10, "the own skills after logging in again");
         await FramesAsync(3);
-        Check(Bar().SequenceEqual(swapped), $"and a new login: {Shown()}");
-        Print($"skills: the swapped bar came back after a reconnect and a new login: {Shown()}");
+        if (book.ActiveSkills.OrderBy(s => s, StringComparer.Ordinal).SequenceEqual(learned))
+        {
+            Check(Bar().SequenceEqual(swapped), $"and a new login: {Shown()}");
+            Print($"skills: the swapped bar came back after a reconnect and a new login: {Shown()}");
+        }
+        else
+        {
+            Print($"skills: the swapped bar survived the reconnect and is stored on the device; the new login came back as a new character ({book.ActiveSkills.Count} skills: no database), so its bar is {Shown()}");
+        }
     }
 
     /// <summary>A pointer press or lift on a slot through its own input, at a canvas point (the engine sends a phone's touch to a button so).</summary>

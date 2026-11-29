@@ -1562,8 +1562,10 @@ public sealed class Hud
         var view = _hotbarModel!.Slot(source);
         _ghost.Text = text ?? (view.IsEmpty ? string.Empty : _bundle?.NameOf(view.DisplayKey) ?? string.Empty);
         _ghost.CustomMinimumSize = slot.CustomMinimumSize;
+        // The name at the slots' fitted font (every word fits the width, ADR-002 row 220), so a long name wraps between words and stays inside the slot's size.
+        if (_ghost.Text.Length > 0) FitSlotFont(_ghost, _ghost.Text);
+        else _ghost.AddThemeFontSizeOverride("font_size", _slotFontPx);
         _ghost.Size = slot.CustomMinimumSize;
-        _ghost.AddThemeFontSizeOverride("font_size", slot.GetThemeFontSize("font_size"));
         _ghost.Modulate = Colors.White;
         _ghost.Visible = true;
         var at = new Vector2((float)_drag.X, (float)_drag.Y);
@@ -1578,8 +1580,9 @@ public sealed class Hud
     {
         var size = _ghost.Size;
         var safe = _metrics.Safe;
-        var x = Mathf.Clamp(at.X - size.X / 2, (float)safe.X, (float)(safe.X + safe.Width) - size.X);
-        var y = Mathf.Clamp(at.Y - size.Y * 1.25f, (float)safe.Y, (float)(safe.Y + safe.Height) - size.Y);
+        // Max of Min, not Mathf.Clamp: a safe area smaller than the ghost (the headless window before the first layout) must not throw; the left and top edges win.
+        var x = Mathf.Max((float)safe.X, Mathf.Min(at.X - size.X / 2, (float)(safe.X + safe.Width) - size.X));
+        var y = Mathf.Max((float)safe.Y, Mathf.Min(at.Y - size.Y * 1.25f, (float)(safe.Y + safe.Height) - size.Y));
         _ghost.GlobalPosition = new Vector2(x, y);
     }
 
