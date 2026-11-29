@@ -936,11 +936,21 @@ One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, s
 - **Drag** (past the threshold) is neither tap nor long-press. **Pinch** (two fingers, past an 8 dp dead zone) and the scroll wheel zoom the camera inside its clamp;
   a pinch never taps, and neither does the finger left after it.
 - **UI first.** A touch that begins on a button, field or panel belongs to the UI until it ends and never reaches the world. A full-screen panel blocks everything.
-- **Hotbar** buttons call `HotbarModel.Press(slot)`. T-502 binds them to the skill bar: `SkillBook` is the `IHotbarContent` (the learned active skills in tree order, a slot's cooldown fraction, and a
+- **Hotbar** buttons call `HotbarModel.Press(slot)`. T-502 binds them to the skill bar: `SkillBook` is the `IHotbarContent` (the learned active skills in the player's slot order (T-815, below), a slot's cooldown fraction, and a
   version that moves every frame a cooldown runs) and `ClientSession.PressSkill` the activator. A skill on the caster is sent at once; one that needs an enemy is sent on the
   current target if it is alive, else it **waits for a tap** on one (the slot is lit and the flash says so; a second press cancels); a ground skill waits for a tap on the
   ground (a tap on an enemy aims at its cell). A tap on the ground while an enemy skill waits is a walk and cancels the wait. The slot shows a dark sweep over the
   cooldown and its whole seconds; a press during the cooldown is refused by the bar and sends nothing. Friendly skills that need a target are cast on the caster in v1.
+- **Skill bar order** (T-815, ADR-002 rows 560–569). The bar is the player's order, not tree order: `SkillBook.Bar` (`SkillBarLayout`) says which skill sits on which slot,
+  and `SkillAt`/`Slot` read it, so the cooldown sweep, a press and the autopilot's "skills in slot order" all follow it. **Long press, then drag:** a finger resting on a
+  filled slot for `long_press_seconds` (the info panel's hold) without sliding off starts a drag (`HotbarDrag`, engine-free); a quick tap never does and is still the
+  slot's press. The skill then follows the finger, drawn centred above it and kept inside the safe area; the slot under the finger is lit, the one it came from dimmed.
+  A lift over another slot swaps the two (or moves onto an empty one) through `HotbarModel.Move` → `IHotbarArranger` → `ClientSession.MoveSkillOnBar`; a lift anywhere
+  else, or back on its own slot, cancels (the skill glides back and fades in 0.15 s). The lift that ends a drag is never a press. A drag starting while a skill waits for
+  its target tap ends that wait first. The order is kept **on the device, per character** (`ISkillBarStore`; `skill_bars` in `user://preferences.json`, keyed
+  `character:<id>` for an account's character, `dev:<name>` for a dev login), never on the server: a new device shows tree order; a newly learned skill takes the first
+  empty slot (or waits off a full bar for one); a skill forgotten by a reset or gone from content leaves its slot empty and the rest stay. Mouse in development builds
+  goes the same way (press and hold, then drag), because on a phone the engine sends a touch to a button as mouse events.
 - A virtual joystick is backlog.
 
 ### 7.4 UI

@@ -47,9 +47,14 @@ public sealed class SkillBook : IHotbarContent
     private double _now;
     private int _version;
     private int _slotSerial;
+    private readonly SkillBarLayout _bar;
 
-    /// <summary>Creates an empty book (nothing learned until the server says).</summary>
-    public SkillBook(DisplayBundle bundle) => _bundle = bundle;
+    /// <summary>Creates an empty book (nothing learned until the server says) with a skill bar of <paramref name="barSlots"/> slots.</summary>
+    public SkillBook(DisplayBundle bundle, int barSlots = 12)
+    {
+        _bundle = bundle;
+        _bar = new SkillBarLayout(barSlots);
+    }
 
     /// <summary>The player's job id, or empty before the first <c>skills</c> message.</summary>
     public string JobId { get; private set; } = string.Empty;
@@ -67,12 +72,12 @@ public sealed class SkillBook : IHotbarContent
     public int Version => _version;
 
     /// <inheritdoc />
-    int IHotbarContent.Version => _version + _slotSerial;
+    int IHotbarContent.Version => _version + _slotSerial + _bar.Version;
 
     /// <summary>The learned level of a skill (0 when not learned).</summary>
     public int Level(string skillId) => _levels.TryGetValue(skillId, out var level) ? level : 0;
 
-    /// <summary>The learned active skills in tree order: what the skill bar shows.</summary>
+    /// <summary>The learned active skills in tree order: what the skill panel lists, and what a new device's skill bar shows (T-815: the bar is <see cref="Bar"/>).</summary>
     public IReadOnlyList<string> ActiveSkills => _active;
 
     /// <summary>The rows of the skill tree for the current job and its parents, parents first, in content order.</summary>
@@ -139,17 +144,44 @@ public sealed class SkillBook : IHotbarContent
 
     // ---- the skill bar ----
 
+    /// <summary>
+    /// The skill bar's order (T-815): the player's, per character, kept on the device. It follows the learned active skills (a new one takes the first empty slot, a
+    /// forgotten one leaves its slot empty) and a drag moves or swaps two slots. Cooldowns belong to the skill, so they move with it.
+    /// </summary>
+    public SkillBarLayout Bar => _bar;
+
+    /// <summary>Moves on every change to the bar's order, so the caller stores it only when it changed.</summary>
+    public int BarVersion => _bar.Version;
+
+    /// <summary>Takes the stored order of the character about to play (null: none on this device, so the bar fills in tree order). Before the first <c>skills</c> message.</summary>
+    public void RestoreBar(IReadOnlyList<string?>? stored)
+    {
+        _bar.Restore(stored);
+        if (Known) _bar.Arrange(_active);
+        _slotSerial++;
+    }
+
+    /// <summary>A drag on the bar (T-815): swaps two slots, or moves a skill onto an empty one. False when nothing changed.</summary>
+    public bool MoveOnBar(int from, int to)
+    {
+        if (!Known || !_bar.Move(from, to)) return false;
+        _slotSerial++;
+        return true;
+    }
+
     /// <inheritdoc />
     public HotbarSlotView Slot(int index)
     {
-        if (index < 0 || index >= _active.Count) return default;
-        var id = _active[index];
+        if (SkillAt(index) is not { } id) return default;
         var left = CooldownFraction(id);
         return new HotbarSlotView(id, left, left <= 0);
     }
 
-    /// <summary>The skill on a bar slot, or null for an empty one.</summary>
-    public string? SkillAt(int index) => index >= 0 && index < _active.Count ? _active[index] : null;
+    /// <summary>The skill on a bar slot, or null for an empty one (and for every slot before the server's list).</summary>
+    public string? SkillAt(int index) => Known ? _bar[index] : null;
+
+    /// <summary>The bar slot that holds <paramref name="skillId"/>, or -1.</summary>
+    public int SlotOf(string skillId) => Known ? _bar.IndexOf(skillId) : -1;
 
     // ---- the tree ----
 
@@ -181,6 +213,8 @@ public sealed class SkillBook : IHotbarContent
                 if (level > 0 && !skill.Passive) _active.Add(entry.SkillId);
             }
         }
+        // T-815: the bar follows only the server's list: before it (a new login) the stored order is kept as it was restored.
+        if (Known) _bar.Arrange(_active);
     }
 
     private readonly record struct Cooldown(double Ends, double Duration);

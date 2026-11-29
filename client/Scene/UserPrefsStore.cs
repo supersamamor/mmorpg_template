@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Game.Client.Core.Skills;
 using Game.Client.Core.Ui;
 using Godot;
 
@@ -38,5 +40,25 @@ public static class UserPrefsStore
             return;
         }
         file.StoreBuffer(preferences.ToJson());
+    }
+}
+
+/// <summary>
+/// T-815: each character's skill bar order, in the same preferences file as the other choices. As the HUD and the sound settings do (ADR-002 row 537), a save reads what
+/// is stored and writes only this character's order over it, so no copy of the file overwrites another's newer choice.
+/// </summary>
+public sealed class SkillBarPrefs : ISkillBarStore
+{
+    /// <inheritdoc />
+    public IReadOnlyList<string?>? Load(string character) => UserPrefsStore.Load().SkillBars.TryGetValue(character, out var slots) ? slots : null;
+
+    /// <inheritdoc />
+    public void Save(string character, IReadOnlyList<string?> slots)
+    {
+        var stored = UserPrefsStore.Load();
+        var copy = new string?[slots.Count];
+        for (var i = 0; i < copy.Length; i++) copy[i] = slots[i];
+        stored.SkillBars[character] = copy;
+        UserPrefsStore.Save(stored);
     }
 }

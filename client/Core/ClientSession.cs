@@ -39,11 +39,12 @@ public sealed class ClientSession
         Connection = new ConnectionMachine(config, random);
         World = new WorldView(config);
         Ui = new UiState(config, bundle) { StartedBattle = () => Autopilot.StartedBattle };   // T-811: a refused auto-battle start is told as such
-        Skills = new SkillBook(bundle);
+        Skills = new SkillBook(bundle, config.HotbarSlots);
         Stats = new StatBook();
         Wardrobe = new WardrobeBook(bundle);
         Hotbar = new HotbarModel(config.HotbarSlots);
-        Hotbar.Bind(Skills, new SkillActivator(this));
+        var activator = new SkillActivator(this);
+        Hotbar.Bind(Skills, activator, activator);
         Numbers = new DamageNumberPool(config.MaxDamageNumbers, config.DamageNumberSeconds, config.DamageNumberLaneSeconds);
         World.Combat.Impact += Numbers.OnImpact;
     }
@@ -129,6 +130,44 @@ public sealed class ClientSession
     public void BackToLogin() => Connection.BackToLogin();
 
     private string? _characterId;   // the character of an account's login, or null for a dev login
+    private string? _barKey;        // T-815: whose skill bar order this is, on this device
+    private int _barStored;
+
+    /// <summary>
+    /// Where the skill bar's order is kept on this device (T-815), per character; null keeps it for this session only. Set before the first login. The server never
+    /// sees the order: quest autopilot and auto-battle get the skills in slot order from <see cref="Skills"/>, so they follow it.
+    /// </summary>
+    public ISkillBarStore? SkillBarStore { get; set; }
+
+    /// <summary>
+    /// The key of a character's skill bar order on the device (T-815): its id for an account's character, its name for a dev login. Pure, for the tests and the store.
+    /// </summary>
+    public static string SkillBarKey(string name, string? characterId) => characterId is { Length: > 0 } ? "character:" + characterId : "dev:" + name;
+
+    /// <summary>
+    /// A drag on the skill bar (T-815): swaps two slots or moves a skill onto an empty one, and stores the new order on the device. False when nothing changed. The
+    /// cooldowns stay with their skills.
+    /// </summary>
+    public bool MoveSkillOnBar(int from, int to)
+    {
+        if (!Skills.MoveOnBar(from, to)) return false;
+        StoreBar();
+        return true;
+    }
+
+    /// <summary>A drag on the skill bar started (T-815): a skill waiting for its target tap stops waiting first, so the drop cannot be taken for that tap.</summary>
+    public void SkillDragStarted()
+    {
+        if (Ui.PendingSkill is not null) Ui.ClearPending();
+    }
+
+    /// <summary>Stores the bar's order when it moved since it was last stored or restored (a drag, a learned or forgotten skill).</summary>
+    private void StoreBar()
+    {
+        if (_barKey is null || Skills.BarVersion == _barStored || !Skills.Known) return;
+        _barStored = Skills.BarVersion;
+        SkillBarStore?.Save(_barKey, Skills.Bar.Slots);
+    }
 
     private void Start(string name, string? characterId, double wallNow)
     {
@@ -142,6 +181,9 @@ public sealed class ClientSession
         Quests.Reset();
         Autopilot.Reset();
         Skills.Reset();
+        _barKey = SkillBarKey(name, characterId);
+        Skills.RestoreBar(SkillBarStore?.Load(_barKey));
+        _barStored = Skills.BarVersion;
         Stats.Reset();
         Wardrobe.Reset();
         Chat.Clear();
@@ -455,6 +497,7 @@ public sealed class ClientSession
                 break;
             case SkillsMessage skills:
                 Skills.Apply(skills, viewNow);
+                StoreBar();   // T-815: a learned or forgotten skill changed the bar
                 break;
             case StatsMessage stats:
                 Stats.Apply(stats);
@@ -925,12 +968,16 @@ public sealed class ClientSession
     /// <summary>A player was tapped in the world: the party panel offers to invite it (nothing goes to the server yet).</summary>
     public void TapPlayer(long entity) => Party.Tap(entity);
 
-    /// <summary>Binds the skill bar's slots to <see cref="PressSkill"/>.</summary>
-    private sealed class SkillActivator(ClientSession session) : IHotbarActivator
+    /// <summary>Binds the skill bar's slots to <see cref="PressSkill"/>, and a drag between them to <see cref="MoveSkillOnBar"/> (T-815).</summary>
+    private sealed class SkillActivator(ClientSession session) : IHotbarActivator, IHotbarArranger
     {
         public void Activate(int index)
         {
             if (session.Skills.SkillAt(index) is { } skill) session.PressSkill(skill, session._lastViewNow);
         }
+
+        public bool Move(int from, int to) => session.MoveSkillOnBar(from, to);
+
+        public void DragStarted() => session.SkillDragStarted();
     }
 }

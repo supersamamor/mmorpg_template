@@ -48,6 +48,19 @@ public interface IHotbarActivator
     void Activate(int index);
 }
 
+/// <summary>
+/// T-815: what a drag between two slots does. The skill bar keeps the order on the device (the server never needs it); quest autopilot and auto-battle read the
+/// skills in slot order, so they follow it.
+/// </summary>
+public interface IHotbarArranger
+{
+    /// <summary>Swaps the two slots, or moves onto an empty one. False when nothing changed.</summary>
+    bool Move(int from, int to);
+
+    /// <summary>A drag has started: whatever waits for a press to finish (a skill waiting for its target) is cancelled.</summary>
+    void DragStarted();
+}
+
 /// <summary>What pressing a slot came to.</summary>
 public enum HotbarPress
 {
@@ -69,6 +82,7 @@ public sealed class HotbarModel
 {
     private IHotbarContent _content = EmptyContent.Instance;
     private IHotbarActivator? _activator;
+    private IHotbarArranger? _arranger;
     private int _bindings;
 
     /// <summary>Creates a hotbar with <paramref name="slotCount"/> empty slots.</summary>
@@ -83,13 +97,27 @@ public sealed class HotbarModel
     /// <summary>The slot at <paramref name="index"/>; an empty view for an index out of range.</summary>
     public HotbarSlotView Slot(int index) => index >= 0 && index < SlotCount ? _content.Slot(index) : default;
 
-    /// <summary>T-502 binds what the slots hold and what a press does. Binding null goes back to empty slots.</summary>
-    public void Bind(IHotbarContent? content, IHotbarActivator? activator)
+    /// <summary>T-502 binds what the slots hold and what a press does, T-815 what a drag does. Binding null goes back to empty slots.</summary>
+    public void Bind(IHotbarContent? content, IHotbarActivator? activator, IHotbarArranger? arranger = null)
     {
         _content = content ?? EmptyContent.Instance;
         _activator = activator;
+        _arranger = arranger;
         _bindings++;
     }
+
+    /// <summary>T-815: true when a drag may start from slot <paramref name="index"/>: it holds something (usable or not: a cooldown moves with its skill) and a drag means something.</summary>
+    public bool CanDrag(int index) => _arranger is not null && index >= 0 && index < SlotCount && !_content.Slot(index).IsEmpty;
+
+    /// <summary>T-815: a drag from slot <paramref name="index"/> has started (cancels a skill waiting for its target).</summary>
+    public void BeginDrag(int index)
+    {
+        if (CanDrag(index)) _arranger!.DragStarted();
+    }
+
+    /// <summary>T-815: the drag from <paramref name="from"/> was dropped on <paramref name="to"/>: swap or move. False when nothing changed (no such slot, empty, the same one).</summary>
+    public bool Move(int from, int to) =>
+        from >= 0 && from < SlotCount && to >= 0 && to < SlotCount && from != to && CanDrag(from) && _arranger!.Move(from, to);
 
     /// <summary>A slot was pressed. Only a usable, filled slot reaches the activator.</summary>
     public HotbarPress Press(int index)
