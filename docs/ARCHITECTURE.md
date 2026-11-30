@@ -1062,7 +1062,7 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   - **No world list.** A server that answers `GET /account/worlds` with 404 and no account error (one from before T-819) is shown as one world, "This server", status Open, with no count; its
     character requests name no world and it is played at the configured address. A single process that answers with one world is just that one row.
   - **Checked** in the `-Run ui` matrix (rows for every status with 20 wide letters each and the marks, and an empty list), and by the `worlds` e2e run (two server processes on one database,
-    ADR-002 row 636). **§9:** a frame with the select open allocates nothing: 0 bytes in 240 in-process frames of the session's update and the HUD's refresh in the `ui` run, and 0 bytes in about
+    ADR-002 row 692). **§9:** a frame with the select open allocates nothing: 0 bytes in 240 in-process frames of the session's update and the HUD's refresh in the `ui` run, and 0 bytes in about
     90 whole frames (`Main.Allocations`) of the `worlds` run against live servers. The automatic refresh is one small request per 30 s while the select shows; nothing while playing.
 - **Character creation** (T-706, `client/Scene/CreationPanel.cs`, view model `client/Core/Accounts/CharacterCreator.cs`). "New character" in the character list opens it (`AccountScreen.Creation`, a
   screen of the client's own: the server is asked nothing until Create). Left: the turning 3D preview (`LookView`, §7.5.1) and Random; right: the name, then Body, Face, Hairstyle, Skin tone and Hair
@@ -1071,7 +1071,7 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   column. The options are the bundle's only, and the server decides: every refusal is said on the line and keeps the choices; Back keeps them too, as does a session that ended by itself; a created character or
   signing out starts over from the defaults. **Switching gender** keeps the colours, and a face or hairstyle the other gender has as well; else it takes the one last chosen for that gender, else its default.
   **Random** draws gender, face, hairstyle and both colours from the injected RNG and keeps the name. The screen has a solid background (the HUD's empty hotbar would show through the panel's veil).
-  **Character select** shows a picture of each character (the same `LookView`, still) beside its name and job. Both are in the `-Run ui` matrix with the longest words: 0 problems in 48 combinations each.
+  **Character select** shows a picture of each character (the same `LookView`, still) beside its name and job. Both are in the `-Run ui` matrix with the longest words: 0 problems in 48 combinations each; the server select (T-820) too, with every status and with an empty list.
 - **Bag** (T-401, `client/Scene/InventoryPanel.cs`, view model `client/Core/Items/InventoryView.cs`). The Bag button (top right, while online) opens a panel
   over the safe area: the entry count, the weight line and bar (coloured when `burdened` or `overweight`), the ten equipment slots, and the carried entries as
   buttons with icon (theme `icon.*` key from the bundle), name and count, in a scroll container (a phone at 1.5x scrolls), then the selected entry's
