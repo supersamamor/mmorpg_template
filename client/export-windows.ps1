@@ -46,7 +46,8 @@ function Get-BuildStamp {
             @(Get-ChildItem $path -File | Where-Object { $_.Extension -ne ".ps1" -or $_.Name -eq "export-windows.ps1" }) +
             @(Get-ChildItem $path -Directory | Where-Object { @(".godot", "exports", "bundle", "themes", "bin", "obj", "build") -notcontains $_.Name } |
                     ForEach-Object { Get-ChildItem $_.FullName -Recurse -File })
-        } else { @(Get-ChildItem $path -Recurse -File) }
+        } elseif (Test-Path $path -PathType Leaf) { @(Get-Item $path) }   # T-826: a file never recurses (Windows PowerShell 5.1 would search the whole repository, worktrees too, for its name)
+        else { @(Get-ChildItem $path -Recurse -File) }
         foreach ($file in $files) {
             if ($file.Extension -eq ".import" -or $file.FullName -match '[\\/](bin|obj)[\\/]') { continue }
             $lines.Add(("{0}|{1}|{2}" -f $file.FullName.Substring($root.Length), $file.Length, $file.LastWriteTimeUtc.Ticks))
