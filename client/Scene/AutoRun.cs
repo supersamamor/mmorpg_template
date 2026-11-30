@@ -52,7 +52,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
-        Array.IndexOf(args, "--e2e-storage") >= 0 ||
+        Array.IndexOf(args, "--e2e-storage") >= 0 || Array.IndexOf(args, "--e2e-worlds") >= 0 ||
         Array.IndexOf(args, "--measure") >= 0;
 
     /// <summary>For a refused bundle: save a picture of the refusal screen if asked, then quit.</summary>
@@ -112,6 +112,7 @@ public sealed partial class AutoRun
             else if (Value("--e2e-guild-join") is { } founder) await new GuildRuns(_main, () => ShotAsync(), Value("--e2e-guild-ids")).MemberAsync(founder);   // T-904, T-905's merchant
             else if (Array.IndexOf(_args, "--e2e-guild") >= 0) await new GuildRuns(_main, () => ShotAsync()).FounderAsync();
             else if (Array.IndexOf(_args, "--e2e-storage") >= 0) await new StorageRuns(_main, Value("--e2e-storage-ids")).RunAsync();   // T-818
+            else if (WorldRuns.Args(_args) is { } worlds) await new WorldRuns(_main, worlds.Alpha, worlds.Beta, ShotAsync).RunAsync();   // T-820
             else if (Value("--e2e-chat-listen") is { } speaker) await new ChatRuns(_main, () => ShotAsync()).ListenerAsync(speaker);   // T-901
             else if (Array.IndexOf(_args, "--e2e-chat") >= 0) await new ChatRuns(_main, () => ShotAsync()).SpeakerAsync();
             else if (Value("--e2e-appearance-watch") is { } looks) await new LookRuns(_main, ShotAsync).WatcherAsync(looks);
@@ -160,7 +161,7 @@ public sealed partial class AutoRun
 
         Type(screen.Password, password);
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await FramesAsync(3);
         Check(accounts.Characters.Count == 0 && accounts.Slots > 0, "a new account has no characters and some slots");
         Print($"account: registered; {accounts.Slots} free slots, names of {accounts.NameMin} to {accounts.NameMax} letters");
@@ -183,10 +184,11 @@ public sealed partial class AutoRun
 
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
-        await UntilAsync(() => !accounts.Busy && accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters, 10, "back at the character list");
+        await UntilAsync(() => !accounts.Busy && screen.ReachCharacters(), 10, "back at the character list");
         await FramesAsync(3);
         Check(screen.Open && accounts.Characters.Count == 1, "log out leads back to the character list");
 
+        await ToServersAsync();
         Press(screen.SignOutButton);
         await UntilAsync(() => !accounts.Busy && accounts.Screen == Game.Client.Core.Accounts.AccountScreen.SignIn, 10, "signing out");
         Check(!accounts.SignedIn, "the session token is dropped");
@@ -198,7 +200,7 @@ public sealed partial class AutoRun
         Check(accounts.Error == AccountErrors.InvalidCredentials, "a wrong password is refused, was " + accounts.Notice + " " + accounts.Error);
         Type(screen.Password, password);
         Press(screen.SignInButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the character list after signing in again");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after signing in again");
         await FramesAsync(3);
         Check(accounts.Characters.Count == 1 && accounts.Characters[0].Id == character.Id, "the same character is there");
         Press(screen.Rows[0].Play);
@@ -233,7 +235,7 @@ public sealed partial class AutoRun
         Check(accounts.Error == AccountErrors.InvalidCredentials, "the old password is refused, was " + accounts.Notice + " " + accounts.Error);
         Type(screen.Password, fresh);
         Press(screen.SignInButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "signing in with the new password");
+        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Worlds && !accounts.Busy, 15, "signing in with the new password");   // the password is on the server select
 
         // And back through this client's own screen.
         await FramesAsync(3);
@@ -254,7 +256,7 @@ public sealed partial class AutoRun
         Type(fields.New, password);
         Type(fields.Repeat, password);
         Press(fields.Change);
-        await UntilAsync(() => !accounts.Busy && accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters, 15, "the password changed back");
+        await UntilAsync(() => !accounts.Busy && screen.ReachCharacters(), 15, "the password changed back");
         Check(accounts.Notice == Game.Client.Core.Accounts.AccountNotice.PasswordChanged && accounts.SignedIn, "and this device stays signed in");
         await FramesAsync(3);
         Press(screen.Rows[0].Play);
@@ -265,6 +267,7 @@ public sealed partial class AutoRun
         // T-703: delete the account (it is this run's own), be refused, take it back, and delete it again.
         async Task DeleteAsync(string what)
         {
+            await ToServersAsync();   // T-820: deleting the account is on the server select
             await FramesAsync(3);
             Press(screen.DeletionButtons.Open);
             await FramesAsync(3);
@@ -291,10 +294,18 @@ public sealed partial class AutoRun
         Check(screen.DeletionButtons.Keep.IsVisibleInTree(), "keeping it is offered");
         Type(screen.Password, password);
         Press(screen.DeletionButtons.Keep);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the account kept");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the account kept");
         Check(accounts.Characters.Count == 1 && accounts.Characters[0].Id == character.Id, "and its character is there");
         Print("account: kept, and deleted again at the end");
         await DeleteAsync("second");
+
+        async Task ToServersAsync()
+        {
+            if (accounts.Screen != Game.Client.Core.Accounts.AccountScreen.Characters) return;
+            Press(screen.WorldButtons.ChangeServer);
+            await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Worlds && !accounts.Busy, 10, "the server select");
+            await FramesAsync(3);
+        }
     }
 
     /// <summary>
@@ -313,7 +324,7 @@ public sealed partial class AutoRun
         screen.Username.Text = username;
         screen.Password.Text = password;
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await LookRuns.CreateAsync(_main, "Kick" + tag);
         Press(screen.Rows[0].Play);
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && World.Own is not null && _main.LoadedMap == World.MapId, 15, "entering the world");
@@ -333,7 +344,7 @@ public sealed partial class AutoRun
         screen.Username.Text = username;
         screen.Password.Text = password;
         Press(screen.SignInButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "signing in again");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "signing in again");
         Press(screen.Rows[0].Play);
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && World.Own is not null, 15, "entering the world again");
         Print($"kick: signed in again and back in the world as entity {World.OwnId}");
@@ -357,7 +368,7 @@ public sealed partial class AutoRun
         screen.Username.Text = username;
         screen.Password.Text = password;
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await LookRuns.CreateAsync(_main, "Mod" + tag);
         Press(screen.Rows[0].Play);
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && World.Own is not null && _main.LoadedMap == World.MapId && Session.Inventory.Entries.Count > 0, 15,
@@ -396,7 +407,7 @@ public sealed partial class AutoRun
 
         // The script lifts the ban when asked; it cannot say when it has, so the client tries to sign in until it may.
         Print("@ moderation-unban:" + username);
-        for (var attempt = 0; accounts.Screen != Game.Client.Core.Accounts.AccountScreen.Characters; attempt++)
+        for (var attempt = 0; accounts.Screen == Game.Client.Core.Accounts.AccountScreen.SignIn; attempt++)
         {
             if (attempt >= 30) throw new InvalidOperationException("still refused after the ban was to be lifted: " + accounts.Error);
             await SecondsAsync(1);
@@ -405,6 +416,7 @@ public sealed partial class AutoRun
             Press(screen.SignInButton);
             await UntilAsync(() => !accounts.Busy, 15, "an answer to signing in");
         }
+        await UntilAsync(() => screen.ReachCharacters(), 15, "the character list");   // T-820: through the server select
         Press(screen.Rows[0].Play);
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && World.Own is not null, 15, "entering the world again");
         await UntilAsync(() => given.All(g => Session.Inventory.Find(g.Id) is not null), 10, "the given item, saved");
@@ -430,7 +442,7 @@ public sealed partial class AutoRun
         static void Type(LineEdit field, string value) => field.Text = value;
         screen.Password.Text = Guid.NewGuid().ToString("N"); // thrown away with the run
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await FramesAsync(3);
         await LookRuns.CreateAsync(_main, "Keep" + tag);
         Press(screen.Rows[0].Play);
@@ -491,7 +503,7 @@ public sealed partial class AutoRun
         var refusals = new List<ConnectionNotice>();
         while (clock.Elapsed.TotalSeconds < 60)
         {
-            await UntilAsync(() => !accounts.Busy && accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Characters && screen.Rows[0].Play.IsVisibleInTree(), 20, "the character list");
+            await UntilAsync(() => !accounts.Busy && screen.ReachCharacters() && screen.Rows[0].Play.IsVisibleInTree(), 20, "the character list");
             await FramesAsync(5);
             Press(screen.Rows[0].Play);
             await UntilAsync(() => Session.Connection.Phase is ConnectionPhase.Online or ConnectionPhase.LoginScreen && Session.Connection.Notice != ConnectionNotice.ResumeFailed, 20, "an answer");

@@ -42,7 +42,7 @@ public sealed class WardrobeRuns
         Fill(screen.Username, "e2e-" + tag);
         Fill(screen.Password, Guid.NewGuid().ToString("N")); // thrown away with the run
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await LookRuns.CreateAsync(_main, "Dress" + tag);
         await EnterAsync(screen);
         Check(Session.Wardrobe.Known && Session.Wardrobe.Owned.Count == 0, "a new character owns no outfit");
@@ -98,7 +98,7 @@ public sealed class WardrobeRuns
 
         // Out and back in: it is still on. Then off.
         Session.Logout(Clocks.Wall());
-        await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen && !accounts.Busy && accounts.Screen == AccountScreen.Characters, 15, "back at the character list");
+        await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen && !accounts.Busy && screen.ReachCharacters(), 15, "back at the character list");
         await FramesAsync(3);
         await EnterAsync(screen);
         await UntilAsync(() => World.Own!.Outfit.Any(s => s.Slot == row.Slot && s.Outfit == outfit), 10, "the outfit after signing in again");

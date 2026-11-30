@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Text.Json;
 using Game.Shared.Protocol;
+using Game.Shared.Vocabulary;
 
 namespace Game.Client.Core.Accounts;
 
@@ -35,6 +36,9 @@ public enum AccountCall
 
     /// <summary>Take the deletion back and sign in (T-703).</summary>
     Keep,
+
+    /// <summary>List the worlds for the server select (T-820).</summary>
+    Worlds,
 }
 
 /// <summary>One request to the account endpoints. It may hold a password or a token: never log one, and drop it once sent.</summary>
@@ -120,6 +124,7 @@ public static class AccountJson
     public static byte[] Write(CreateCharacterRequest request) => Object(w =>
     {
         w.WriteString("name", request.Name);
+        if (request.World is { Length: > 0 } world) w.WriteString("world", world);   // T-820: left out, the world answering
         if (request.Appearance is not { } choice) return;
         w.WriteStartObject("appearance");
         if (choice.Gender is not null) w.WriteString("gender", choice.Gender);
@@ -140,6 +145,26 @@ public static class AccountJson
         var list = new List<CharacterRecord>();
         foreach (var item in root.GetProperty("characters").EnumerateArray()) list.Add(Character(item));
         return new CharactersAnswer(root.GetProperty("slots").GetInt32(), root.GetProperty("name_min").GetInt32(), root.GetProperty("name_max").GetInt32(), list);
+    });
+
+    /// <summary>
+    /// Reads the world list (T-820), or null. A world whose id is not a world id is left out (it would go into a URL); a name longer than a world name may be is cut to
+    /// <see cref="WorldIds.MaxNameLength"/>, so a wrong row cannot break the screen's layout. A missing <c>address</c> is null: the address signed in on.
+    /// </summary>
+    public static WorldsAnswer? ReadWorlds(byte[] utf8) => Read(utf8, root =>
+    {
+        var list = new List<WorldRecord>();
+        foreach (var item in root.GetProperty("worlds").EnumerateArray())
+        {
+            var id = Text(item, "id");
+            if (!WorldIds.IsValid(id)) continue;
+            var name = Text(item, "name");
+            if (name.Length > WorldIds.MaxNameLength) name = name.Substring(0, WorldIds.MaxNameLength);
+            var address = item.TryGetProperty("address", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+            list.Add(new WorldRecord(id, name.Length > 0 ? name : id, address, Text(item, "status"), item.GetProperty("new_characters").GetBoolean(), Math.Max(0, item.GetProperty("characters").GetInt32())));
+        }
+        var current = root.TryGetProperty("current", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() ?? string.Empty : string.Empty;
+        return new WorldsAnswer(current, list);
     });
 
     /// <summary>Reads a refusal, or null.</summary>

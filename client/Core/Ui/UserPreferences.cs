@@ -10,7 +10,7 @@ namespace Game.Client.Core.Ui;
 /// <summary>
 /// What the player chooses on this device (T-211, T-305): kept in the engine's per-user storage, never in <c>client_settings.json</c> (which ships with the build)
 /// and never on the server. The UI scale, the sound volumes per bus with the mute switch, whether the corner minimap shows (T-812), and each character's skill bar
-/// order (T-815).
+/// order (T-815), and each account's last world (T-820).
 /// </summary>
 public sealed class UserPreferences
 {
@@ -34,6 +34,12 @@ public sealed class UserPreferences
     /// <see cref="SkillBars"/>. Without an entry nothing is kept off, so an older file reads as before. A skill no longer learned is forgotten when the bar is fitted.
     /// </summary>
     public Dictionary<string, string[]> SkillBarsOff { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// T-820: the world last played by each account on this device, by <see cref="Accounts.AccountFlow.AccountKey"/> (a hash: the file names no account); the server select
+    /// chooses it by default. A world id that is not one is left out when read.
+    /// </summary>
+    public Dictionary<string, string> LastWorlds { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The volumes the player chose per bus (0–1), in the order of <see cref="BusMixer.Buses"/>; the mixer's defaults where none was chosen.</summary>
     public double[] Volumes { get; } = DefaultVolumes();
@@ -83,6 +89,18 @@ public sealed class UserPreferences
                         foreach (var id in pair.Value)
                             if (id is not null) ids.Add(id);
                         result.SkillBarsOff[pair.Key] = ids.ToArray();
+                    }
+                    continue;
+                }
+                if (key == "last_worlds" && reader.TokenType == JsonTokenType.StartObject)
+                {
+                    while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                    {
+                        var account = reader.GetString() ?? string.Empty;
+                        reader.Read();
+                        if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
+                        else if (reader.TokenType == JsonTokenType.String && reader.GetString() is { } world && account.Length > 0 && Game.Shared.Vocabulary.WorldIds.IsValid(world))
+                            result.LastWorlds[account] = world;
                     }
                     continue;
                 }
@@ -138,6 +156,14 @@ public sealed class UserPreferences
                         else writer.WriteStringValue(skill);
                     writer.WriteEndArray();
                 }
+                writer.WriteEndObject();
+            }
+            if (LastWorlds.Count > 0)
+            {
+                writer.WriteStartObject("last_worlds");
+                var accounts = new List<string>(LastWorlds.Keys);
+                accounts.Sort(StringComparer.Ordinal);
+                foreach (var account in accounts) writer.WriteString(account, LastWorlds[account]);
                 writer.WriteEndObject();
             }
             if (SkillBarsOff.Count > 0)

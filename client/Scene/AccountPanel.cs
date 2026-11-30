@@ -10,7 +10,7 @@ using Godot;
 namespace Game.Client.Scene;
 
 /// <summary>
-/// The sign-in and character-select screens (T-701, ARCHITECTURE §7.4): code-built controls inside the HUD's safe area, sized in dp times the UI scale (every
+/// The sign-in, server-select (T-820) and character-select screens (T-701, ARCHITECTURE §7.4): code-built controls inside the HUD's safe area, sized in dp times the UI scale (every
 /// button and field at least the touch target), words from <see cref="UiText"/>. It only asks (<see cref="AccountFlow"/>); the server decides. It redraws only
 /// when the flow's or the connection's version moves. The content scrolls, so it fits a small phone at the largest UI scale.
 /// </summary>
@@ -39,7 +39,17 @@ public sealed class AccountPanel
     private readonly Button _registerButton = new() { Text = UiText.Register, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Button _devButton = new() { Text = UiText.DevLogin };
 
+    private readonly VBoxContainer _worldsBox = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Label _worldsHint = Wrapped();
+    private readonly Label _noWorlds = Wrapped();
+    private readonly VBoxContainer _worldRows = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly List<WorldRow> _worldRowList = new();
+    private readonly Button _enterButton = new() { Text = UiText.EnterWorld };
+    private readonly Button _refreshButton = new() { Text = UiText.RefreshWorlds };
+
     private readonly VBoxContainer _characters = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Label _noNewCharacters = Wrapped();
+    private readonly Button _changeServerButton = new() { Text = UiText.ChangeServer };
     private readonly VBoxContainer _rows = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly List<Row> _rowList = new();
     private readonly CreationPanel? _creation;
@@ -74,6 +84,7 @@ public sealed class AccountPanel
     private int _shownFlow = -1;
     private int _shownConnection = -1;
     private IReadOnlyList<CharacterRecord>? _samples;
+    private IReadOnlyList<WorldRecord>? _worldSamples;
     private AccountScreen _sampleScreen;
     private bool _creationSamples;
 
@@ -123,12 +134,40 @@ public sealed class AccountPanel
             _session.Login(typed.Length > 0 ? typed : _devName, Clocks.Wall());
         };
 
+        // T-820: the server select. Account-wide things (password, deletion, signing out) are here; the character list has its world's characters and the way back.
+        _box.AddChild(_worldsBox);
+        _worldsBox.AddChild(_worldsHint);
+        _worldsBox.AddChild(_worldRows);
+        _worldsBox.AddChild(_noWorlds);
+        _worldsBox.AddChild(_enterButton);
+        _worldsBox.AddChild(_refreshButton);
+        _worldsBox.AddChild(_passwordButton);
+        _worldsBox.AddChild(_deleteAccountButton);
+        _worldsBox.AddChild(_signOutButton);
+        _worldsHint.Text = UiText.WorldsHint(config.WorldListRefreshSeconds);
+        _noWorlds.Text = UiText.NoWorlds;
+        _enterButton.Pressed += () =>
+        {
+            _tap();
+            if (_samples is null) _session.Accounts.EnterWorld();
+        };
+        _refreshButton.Pressed += () =>
+        {
+            _tap();
+            if (_samples is null) _session.Accounts.ListWorlds();
+        };
+
         _box.AddChild(_characters);
         _characters.AddChild(_rows);
+        _characters.AddChild(_noNewCharacters);
         _characters.AddChild(_newButton);
-        _characters.AddChild(_passwordButton);
-        _characters.AddChild(_signOutButton);
-        _characters.AddChild(_deleteAccountButton);
+        _characters.AddChild(_changeServerButton);
+        _noNewCharacters.Text = UiText.NoNewCharactersHere;
+        _changeServerButton.Pressed += () =>
+        {
+            _tap();
+            if (_samples is null) _session.Accounts.OpenWorlds();
+        };
         _newButton.Pressed += () =>
         {
             _tap();
@@ -215,8 +254,27 @@ public sealed class AccountPanel
     /// <summary>The pictures of the characters now listed, in order (for the scripted run); empty without a theme.</summary>
     public IReadOnlyList<LookView> Pictures => _rowList.Where(r => r.Box.Visible && r.Picture is not null).Select(r => r.Picture!).ToList();
 
-    /// <summary>The sign-out button (for the scripted run).</summary>
+    /// <summary>The sign-out button, on the server select (for the scripted run).</summary>
     public Button SignOutButton => _signOutButton;
+
+    /// <summary>The server select's buttons, and the character list's way back to it (T-820, for the scripted run).</summary>
+    public (Button Enter, Button Refresh, Button ChangeServer) WorldButtons => (_enterButton, _refreshButton, _changeServerButton);
+
+    /// <summary>The world rows now shown: the world's id, what the row says and its button (T-820, for the scripted run).</summary>
+    public IReadOnlyList<(string Id, string Text, Button Choose)> WorldRows => _worldRowList.Where(r => r.Box.Visible).Select(r => (r.Id ?? string.Empty, r.Label.Text, r.Choose)).ToList();
+
+    /// <summary>
+    /// For the scripted runs (T-820): true once the character list shows with nothing on its way; on the server select it presses Enter for the world chosen there (the last one
+    /// played, else the one signed in on), as a player who keeps the default would. Call it in a wait's condition.
+    /// </summary>
+    public bool ReachCharacters()
+    {
+        var flow = _session.Accounts;
+        if (flow.Screen == AccountScreen.Characters) return !flow.Busy;
+        if (flow.Screen == AccountScreen.Worlds && !flow.Busy && flow.Chosen is not null && _enterButton.IsVisibleInTree() && !_enterButton.Disabled)
+            _enterButton.EmitSignal(BaseButton.SignalName.Pressed);
+        return false;
+    }
 
     /// <summary>The button that opens the password screen (for the scripted run).</summary>
     public Button PasswordButton => _passwordButton;
@@ -264,12 +322,13 @@ public sealed class AccountPanel
         _scroll.CustomMinimumSize = new Vector2(width, safe.Size.Y - 2 * margin);
         var inner = width - dp(12); // beside the scroll bar
         var gap = Mathf.RoundToInt(dp(8));
-        foreach (var box in new BoxContainer[] { _box, _signIn, _signInButtons, _characters, _rows, _passwordBox, _passwordButtons, _deleteBox, _deleteButtons }) box.AddThemeConstantOverride("separation", gap);
+        foreach (var box in new BoxContainer[] { _box, _signIn, _signInButtons, _worldsBox, _worldRows, _characters, _rows, _passwordBox, _passwordButtons, _deleteBox, _deleteButtons }) box.AddThemeConstantOverride("separation", gap);
         _box.CustomMinimumSize = new Vector2(inner, 0);
-        foreach (var label in new[] { _title, _notice, _accountNotice, _passwordHelp, _deleteHelp }) label.CustomMinimumSize = new Vector2(inner, 0);
+        foreach (var label in new[] { _title, _notice, _accountNotice, _passwordHelp, _deleteHelp, _worldsHint, _noWorlds, _noNewCharacters }) label.CustomMinimumSize = new Vector2(inner, 0);
         foreach (var control in Controls())
             control.CustomMinimumSize = new Vector2(_target, _target);
         foreach (var row in _rowList) Size(row);
+        foreach (var row in _worldRowList) Size(row);
         // Last: a control never gets smaller than what its children need, so a smaller screen must have shrunk them first.
         _center.Position = safe.Position;
         _center.Size = safe.Size;
@@ -296,22 +355,32 @@ public sealed class AccountPanel
         _shownConnection = connection.Version;
         var screen = _samples is null ? flow.Screen : _sampleScreen;
         var characters = _samples ?? flow.Characters;
-        _title.Text = screen == AccountScreen.SignIn ? UiText.SignInTitle : screen == AccountScreen.Password ? UiText.PasswordTitle : screen == AccountScreen.DeleteAccount ? UiText.DeleteAccount : UiText.CharactersTitle;
+        var waiting = flow.Waiting;   // T-820: the world list's own refresh does not hold the screen
+        _title.Text = screen switch
+        {
+            AccountScreen.SignIn => UiText.SignInTitle,
+            AccountScreen.Worlds => UiText.WorldsTitle,
+            AccountScreen.Password => UiText.PasswordTitle,
+            AccountScreen.DeleteAccount => UiText.DeleteAccount,
+            _ => _samples is not null ? UiText.CharactersOn(SampleWorldName) : flow.World is { } shown ? UiText.CharactersOn(WorldName(shown)) : UiText.CharactersTitle,
+        };
         Set(_notice, screen is AccountScreen.Password or AccountScreen.DeleteAccount ? string.Empty
             : _samples is not null ? UiText.LongestNotice   // T-806: the layout check sees the longest (a ban's)
             : UiText.Notice(connection.Notice, connection.NoticeSeconds)); // how the last game ended is said on the screens around it
         if (_samples is null)
-            Set(_accountNotice, flow.Busy ? UiText.AccountBusy
+            Set(_accountNotice, waiting ? UiText.AccountBusy
                 : screen is (AccountScreen.Password or AccountScreen.DeleteAccount) && flow.Notice == AccountNotice.Refused && flow.Error == AccountErrors.InvalidCredentials ? UiText.WrongCurrentPassword
                 : UiText.Account(flow.Notice, flow.Error, flow.RetryAfterSeconds));
         _signIn.Visible = screen == AccountScreen.SignIn;
+        _worldsBox.Visible = screen == AccountScreen.Worlds;
         _characters.Visible = screen == AccountScreen.Characters;
         _passwordBox.Visible = screen == AccountScreen.Password;
         _deleteBox.Visible = screen == AccountScreen.DeleteAccount;
         _deleteConfirm.Text = flow.ConfirmingDeletion || _samples is not null ? UiText.ConfirmDeleteAccount : UiText.DeleteAccount;
         _keepButton.Visible = flow.KeepOffered || _samples is not null;
         if (screen is not (AccountScreen.Password or AccountScreen.DeleteAccount)) ClearPasswords(); // changed, or the session ended: none is kept
-        foreach (var button in new[] { _signInButton, _registerButton, _newButton, _passwordButton, _signOutButton, _passwordBack, _changeButton, _deleteAccountButton, _keepButton, _deleteBack, _deleteConfirm }) button.Disabled = flow.Busy;
+        foreach (var button in new[] { _signInButton, _registerButton, _newButton, _passwordButton, _signOutButton, _passwordBack, _changeButton, _deleteAccountButton, _keepButton, _deleteBack, _deleteConfirm, _refreshButton, _changeServerButton }) button.Disabled = waiting;
+        RefreshWorlds(flow, waiting);
 
         while (_rowList.Count < characters.Count) AddRow();
         for (var i = 0; i < _rowList.Count; i++)
@@ -323,9 +392,11 @@ public sealed class AccountPanel
             if (row.Id is null) continue;
             row.Label.Text = UiText.CharacterRow(characters[i].Name, _bundle.NameOf(characters[i].Job));
             row.Delete.Text = flow.Deleting == row.Id || _samples is not null ? UiText.ConfirmDelete : UiText.DeleteCharacter;
-            row.Play.Disabled = row.Delete.Disabled = flow.Busy;
+            row.Play.Disabled = row.Delete.Disabled = waiting;
         }
-        _newButton.Visible = characters.Count < (_samples is null ? flow.Slots : characters.Count + 1);
+        var canCreate = _samples is not null || flow.CanCreate;   // T-820: never on a world that takes none (nor on a closed or offline one, which cannot be entered)
+        _newButton.Visible = canCreate && characters.Count < (_samples is null ? flow.Slots : characters.Count + 1);
+        _noNewCharacters.Visible = !canCreate || (_samples is not null && screen == AccountScreen.Characters);   // the layout check sees it with the button
     }
 
     /// <summary>Fills the screens with the longest words they can show, so a layout check sees the worst case; null characters is the sign-in screen.</summary>
@@ -341,6 +412,27 @@ public sealed class AccountPanel
         Refresh();
     }
 
+    /// <summary>
+    /// T-820: fills the server select for the layout check: a row for every status with the longest world name (<see cref="WorldIds.MaxNameLength"/> wide letters), the most
+    /// characters a row says, and the marks; or (<paramref name="empty"/>) no world at all.
+    /// </summary>
+    public void ShowWorldSamples(bool empty)
+    {
+        _sampleScreen = AccountScreen.Worlds;
+        _samples = [];
+        var list = new List<WorldRecord>();
+        if (!empty)
+            foreach (var status in WorldStatuses.All)
+                list.Add(new WorldRecord("sample-" + status, SampleWorldName, null, status, status == WorldStatuses.Busy, 3));
+        _worldSamples = list;
+        _shownFlow = -1;
+        Set(_accountNotice, UiText.LongestAccount);
+        Refresh();
+    }
+
+    /// <summary>The widest world name a row can show: as long as one may be, in wide letters.</summary>
+    private static readonly string SampleWorldName = (new string('W', WorldIds.MaxNameLength / 2) + " " + new string('M', WorldIds.MaxNameLength)).Substring(0, WorldIds.MaxNameLength);
+
     /// <summary>Shows the creation screen filled with its longest words (T-706), for the layout check.</summary>
     public void ShowCreationSamples(string longName)
     {
@@ -355,8 +447,57 @@ public sealed class AccountPanel
         _creationSamples = false;
         _creation?.ClearSamples();
         _samples = null;
+        _worldSamples = null;
         _shownFlow = -1;
         Refresh();
+    }
+
+    private void RefreshWorlds(AccountFlow flow, bool waiting)
+    {
+        var worlds = _worldSamples ?? flow.Worlds;
+        var chosen = _worldSamples is null ? flow.Chosen : worlds.Count > 0 ? worlds[0].Id : null;
+        while (_worldRowList.Count < worlds.Count) AddWorldRow();
+        for (var i = 0; i < _worldRowList.Count; i++)
+        {
+            var row = _worldRowList[i];
+            row.Box.Visible = i < worlds.Count;
+            row.Id = i < worlds.Count ? worlds[i].Id : null;
+            if (row.Id is null) continue;
+            var world = worlds[i];
+            var canEnter = AccountFlow.CanEnter(world);
+            // A closed or offline world is listed, dimmed, saying so in words; its button says it is unavailable and cannot be pressed.
+            row.Label.Text = UiText.WorldRow(WorldName(world), world.Status, world.Characters, world.NewCharacters, canEnter);
+            row.Label.Modulate = canEnter ? Colors.White : new Color(1, 1, 1, 0.6f);
+            row.Choose.Text = !canEnter ? UiText.WorldUnavailable : world.Id == chosen ? UiText.ChosenWorld : UiText.ChooseWorld;
+            row.Choose.Disabled = !canEnter || waiting;
+        }
+        _noWorlds.Visible = worlds.Count == 0;
+        _enterButton.Disabled = waiting || chosen is null;
+    }
+
+    private static string WorldName(WorldRecord world) => world.Id.Length == 0 ? UiText.ThisServer : world.Name;
+
+    private void AddWorldRow()
+    {
+        var row = new WorldRow();
+        row.Label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.Box.AddChild(row.Label);
+        row.Box.AddChild(row.Choose);
+        _worldRows.AddChild(row.Box);
+        _worldRowList.Add(row);
+        row.Choose.Pressed += () =>
+        {
+            _tap();
+            if (row.Id is { } id && _samples is null) _session.Accounts.Choose(id);
+        };
+        _interactive.Add(row.Choose);
+        Size(row);
+    }
+
+    private void Size(WorldRow row)
+    {
+        row.Label.CustomMinimumSize = new Vector2(_playWidth, _target);
+        row.Choose.CustomMinimumSize = new Vector2(_playWidth, _target);
     }
 
     private void Submit(Action<string, string> send)
@@ -381,7 +522,7 @@ public sealed class AccountPanel
     private Control[] Controls() =>
     [
         _username, _password, _signInButton, _registerButton, _devButton, _newButton, _passwordButton, _signOutButton, _currentPassword, _newPassword, _repeatPassword, _passwordBack, _changeButton,
-        _deleteAccountButton, _keepButton, _deletePassword, _deleteBack, _deleteConfirm,
+        _deleteAccountButton, _keepButton, _deletePassword, _deleteBack, _deleteConfirm, _enterButton, _refreshButton, _changeServerButton,
     ];
 
     private void AddRow()
@@ -425,6 +566,14 @@ public sealed class AccountPanel
     }
 
     private static Label Wrapped() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
+
+    private sealed class WorldRow
+    {
+        public readonly HBoxContainer Box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        public readonly Label Label = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
+        public readonly Button Choose = new() { Text = UiText.ChooseWorld };
+        public string? Id;
+    }
 
     private sealed class Row
     {

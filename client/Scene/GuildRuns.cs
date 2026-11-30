@@ -297,7 +297,7 @@ public sealed class GuildRuns
         screen.Username.Text = username;
         screen.Password.Text = Guid.NewGuid().ToString("N");   // thrown away with the run
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         var name = prefix + tag;
         await LookRuns.CreateAsync(_main, name);
         await UntilAsync(() => screen.Rows.Count > 0 && screen.Rows[0].Play.IsVisibleInTree(), 10, "the character in the list");

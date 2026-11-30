@@ -121,13 +121,29 @@ public sealed class ClientSession
     public long MessagesApplied { get; private set; }
 
     /// <summary>Starts a login with the dev name (development servers only).</summary>
-    public void Login(string name, double wallNow) => Start(name, null, wallNow);
+    public void Login(string name, double wallNow)
+    {
+        if (CanStart) PlayUrl = _config.ServerUrl;
+        Start(name, null, wallNow);
+    }
 
-    /// <summary>Enters the world with one of the account's characters (T-701); does nothing unless signed in.</summary>
+    /// <summary>
+    /// Enters the chosen world with one of the account's characters (T-701, T-820): the game socket goes to that world's address (<see cref="AccountFlow.PlayAddress"/>), and a
+    /// resume goes back to it. Does nothing unless signed in with a world entered whose address this build may use, and the world is kept as the last one played on the device.
+    /// </summary>
     public void Play(string characterId, double wallNow)
     {
-        if (Accounts.SignedIn) Start(string.Empty, characterId, wallNow);
+        if (!Accounts.SignedIn || Accounts.World is null || !CanStart) return;
+        if (TransportPolicy.Check(Accounts.PlayAddress, _config.AllowCleartext) != TransportVerdict.Allowed) return;   // the flow refused it at the select already; the second lock
+        PlayUrl = Accounts.PlayAddress;
+        Accounts.RememberPlayed();
+        Start(string.Empty, characterId, wallNow);
     }
+
+    /// <summary>The address the game socket goes to: the chosen world's (T-820), or the configured one for a dev login and before any login.</summary>
+    public string PlayUrl { get; private set; } = string.Empty;
+
+    private bool CanStart => Connection.Phase == ConnectionPhase.LoginScreen || Connection.Phase == ConnectionPhase.Stopped;
 
     /// <summary>Leaves a stop for the login screen.</summary>
     public void BackToLogin() => Connection.BackToLogin();
@@ -193,7 +209,7 @@ public sealed class ClientSession
 
     private void Start(string name, string? characterId, double wallNow)
     {
-        if (Connection.Phase != ConnectionPhase.LoginScreen && Connection.Phase != ConnectionPhase.Stopped) return;
+        if (!CanStart) return;
         _characterId = characterId;
         World.Reset();
         Ui.Reset();
@@ -233,7 +249,10 @@ public sealed class ClientSession
             Guild.Clear();       // T-904: nor a guild
             Trade.Clear();       // T-903: nor a trade
         }
-        if (_characterId is not null && Connection.Phase == ConnectionPhase.LoginScreen) Accounts.Refresh();
+        if (_characterId is null || Connection.Phase != ConnectionPhase.LoginScreen) return;
+        // T-820: a character of another world, or the account now playing elsewhere (perhaps on another world): back to the server select. Any other end: the same world's list.
+        if (Connection.Notice is ConnectionNotice.WrongWorld or ConnectionNotice.Replaced) Accounts.OpenWorlds();
+        else Accounts.Refresh();
     }
 
     /// <summary>Asks to leave (§10 step 6).</summary>
@@ -480,6 +499,7 @@ public sealed class ClientSession
         if (Connection.Phase == ConnectionPhase.Online && Guild.StorageRenewalDue(wallNow)) Send(new GuildStorageOpenMessage());   // T-810
         Trade.Expire(wallNow);   // T-903: nor an ask
         Accounts.Update();
+        Accounts.Tick(wallNow);   // T-820: the server select's own refresh
         _lastViewNow = viewNow;
         World.Advance(viewNow);
         Skills.Update(viewNow);
@@ -716,7 +736,9 @@ public sealed class ClientSession
             {
                 case ConnectionCommandKind.OpenSocket:
                     // Main refuses a bad URL at start-up with a screen; this stays as the second lock. Nothing is opened, so the attempt times out into "could not reach".
-                    if (TransportPolicy.Check(_config.ServerUrl, _config.AllowCleartext) == TransportVerdict.Allowed) _socket.Open(_config.ServerUrl);
+                    // T-820: the chosen world's address, checked exactly as the configured one; a resume goes to the same world.
+                    var url = PlayUrl.Length > 0 ? PlayUrl : _config.ServerUrl;
+                    if (TransportPolicy.Check(url, _config.AllowCleartext) == TransportVerdict.Allowed) _socket.Open(url);
                     break;
                 case ConnectionCommandKind.CloseSocket:
                     _socket.Close();

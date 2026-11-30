@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.Client.Core.Accounts;
 using Game.Client.Core.Skills;
 using Game.Client.Core.Ui;
 using Godot;
@@ -66,6 +67,24 @@ public sealed class SkillBarPrefs : ISkillBarStore
         for (var i = 0; i < kept.Length; i++) kept[i] = off[i];
         if (kept.Length > 0) stored.SkillBarsOff[character] = kept;
         else stored.SkillBarsOff.Remove(character);
+        UserPrefsStore.Save(stored);
+    }
+}
+
+/// <summary>
+/// T-820: each account's last world, in the same preferences file; like the skill bar's order, a save reads what is stored and writes only this account's world over it.
+/// </summary>
+public sealed class WorldChoicePrefs : IWorldChoiceStore
+{
+    /// <inheritdoc />
+    public string? Load(string accountKey) => UserPrefsStore.Load().LastWorlds.TryGetValue(accountKey, out var world) ? world : null;
+
+    /// <inheritdoc />
+    public void Save(string accountKey, string worldId)
+    {
+        var stored = UserPrefsStore.Load();
+        if (stored.LastWorlds.TryGetValue(accountKey, out var kept) && kept == worldId) return;
+        stored.LastWorlds[accountKey] = worldId;
         UserPrefsStore.Save(stored);
     }
 }
