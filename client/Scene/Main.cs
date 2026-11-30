@@ -78,6 +78,7 @@ public partial class Main : Node3D
     public bool CountAllocations { get; set; }
 
     private long _quietBytes, _quietFrames, _busyBytes, _busyFrames;
+    private Func<double, double, float>? _groundAt;
 
     /// <inheritdoc />
     public override void _EnterTree()
@@ -121,6 +122,7 @@ public partial class Main : Node3D
         _socket = new GodotSocket(_config.SocketPollMs);
         _session = new ClientSession(_config, _bundle!, _socket, new Pcg32Random((ulong)System.Random.Shared.NextInt64()),
             new GodotAccountTransport(this, _config.ConnectTimeoutSeconds)) { SkillBarStore = new SkillBarPrefs() };   // T-815: the bar's order, per character, on the device
+        _session.Accounts.WorldStore = new WorldChoicePrefs();   // T-820: each account's last world, on the device
         var catalog = ThemeLoader.Load(_config);
         _look = ToonLook.Mount(this, _config, catalog);
         _map = new ThemeMapView(this, catalog, _look);
@@ -161,7 +163,7 @@ public partial class Main : Node3D
         _fx!.Update(Clocks.View(), _map!.Ground);
         if (world.Own is { } own) _camera!.Follow((float)own.X, (float)own.Z);
         _hud!.Refresh();
-        _hud.UpdatePartyMarks(_camera!.Camera, (x, z) => _map!.Ground.At(x, z));   // T-902
+        _hud.UpdatePartyMarks(_camera!.Camera, _groundAt ??= (x, z) => _map!.Ground.At(x, z));   // T-902; T-820: made once, a new delegate each frame was 64 bytes
         _audio!.Update(Clocks.View());
         _input!.Tick();
 

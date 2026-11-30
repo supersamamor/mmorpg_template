@@ -30,6 +30,9 @@
 #                                                         same monster at least once, and each ends its run with a manual move (the battle content copy; no database)
 #   .\client\run-e2e.ps1 -Run account                     register, create a character, enter the world, drop and resume, log out, sign out, sign in again and enter the world with
 #                                                         the same character (T-701); another device changes the password: put out, signed in with the new one, changed back (T-710); delete the account, keep it, delete it again (T-703). Needs PostgreSQL: $env:GAME_TEST_DB_CONNECTION; it uses its own database, mmo_e2e, on that server
+#   .\client\run-e2e.ps1 -Run worlds                      T-820: two worlds (two server processes, -Port and -WorldPort) on one database: sign in, pick world A on the server select, create a
+#                                                         character and play it, go back, pick world B, see no characters, create one of the same name; another device plays it there and
+#                                                         A's game ends (bye replaced, said, back to the select); B played from here and resumed there; the device remembers B. Needs PostgreSQL like account
 #   .\client\run-e2e.ps1 -Run saving                      a new account's character changes stats, quest, items, currency, gear, EXP and place; its server stops (and saves) and the next one has it
 #                                                         all; that one is killed outright and the third has its interval saves (T-702). Needs PostgreSQL like account; about 3 minutes
 #   .\client\run-e2e.ps1 -Run appearance                  make a character with looks other than the defaults on the creation screen, enter and see it drawn with them; a second client (always
@@ -62,12 +65,13 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
     [string] $Screenshot = "",
     [int] $Port = 7790,
+    [int] $WorldPort = 0,            # worlds: the second world's port (T-820); 0 is -Port + 1
     [int] $Seed = 206,
     [switch] $EasyMonsters,          # play: run the warp leg too, on a temporary content copy where a new character wins every fight
     [string] $Resolution = "1280x720",
@@ -254,7 +258,7 @@ function Get-E2EConnection {
     return $builder.get_ConnectionString()
 }
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @()) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -265,7 +269,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Statuses) { $arguments += (Get-StatusesContent) }
     elseif ($Skills) { $arguments += (Get-SkillsContent) }
     elseif ($Easy) { $arguments += (Get-EasyContent) }
-    $arguments += @("--seed", "$Seed", "--net-port", "$Port") + $Extra
+    $arguments += @("--seed", "$Seed", "--net-port", "$(if ($NetPort) { $NetPort } else { $Port })") + $Extra
     $process = Start-Process dotnet -PassThru -NoNewWindow -WorkingDirectory $root -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $arguments
     $null = $process.Handle
     $deadline = (Get-Date).AddSeconds(60)
@@ -475,6 +479,23 @@ function Invoke-Scenario([string] $Name) {
                 try { $server = Start-GameServer } finally { $env:GAME_DB_CONNECTION = $null }
                 $run = Start-GodotClient (Get-RunClientArgs "--e2e-account" @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 180).Code
+            }
+            "worlds" {
+                # T-820: two worlds on one database, as ADR-004 runs them: two server processes with their own --world-id, port and public address. The heartbeat is 1 s, so the
+                # cross-world bye replaced comes within about a second of the other login. World names have no spaces (Start-Process does not quote arguments).
+                $second = if ($WorldPort) { $WorldPort } else { $Port + 1 }
+                $env:GAME_DB_CONNECTION = Get-E2EConnection
+                $holder = @{ Beta = $null }
+                try {
+                    $server = Start-GameServer -Extra @("--world-id", "e2e-alpha", "--world-name", "Alderglen", "--public-address", "ws://127.0.0.1:$Port/ws", "--world-heartbeat-ms", "1000")
+                    $holder.Beta = Start-GameServer -NetPort $second -Extra @("--world-id", "e2e-beta", "--world-name", "Brightmoor", "--public-address", "ws://127.0.0.1:$second/ws", "--world-heartbeat-ms", "1000")
+                }
+                finally { $env:GAME_DB_CONNECTION = $null }
+                try {
+                    $run = Start-GodotClient (Get-RunClientArgs "--e2e-worlds" @("--e2e-world-ids", "e2e-alpha", "e2e-beta")) -EngineArgs $engineArgs
+                    return (Wait-GodotClient $run 240).Code
+                }
+                finally { Stop-GameServer $holder.Beta }
             }
             "saving" {
                 # T-702: three servers on one database, one after the other. The first stops itself (the client is done changing things well before), the second is killed.
@@ -998,12 +1019,12 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
 $skipped = @()
-$databaseRuns = @("account", "saving", "appearance", "wardrobe", "kick", "moderation", "chat", "trade", "guild", "storage")
+$databaseRuns = @("account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "chat", "trade", "guild", "storage")
 if (@($runs | Where-Object { $databaseRuns -contains $_ }).Count -gt 0 -and -not $env:GAME_TEST_DB_CONNECTION) {
     if ($Run -ne "all") { throw "The $Run run needs a PostgreSQL server: set `$env:GAME_TEST_DB_CONNECTION." }
     $skipped = $databaseRuns

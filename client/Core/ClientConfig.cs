@@ -58,6 +58,9 @@ public sealed class ClientConfig
     /// <summary>After <c>bye shutdown</c>, seconds until the next normal login attempt.</summary>
     public double ShutdownRetrySeconds { get; set; } = 30;
 
+    /// <summary>T-820: while the server select shows, its list is asked for again this often (seconds), quietly; and at every return to it.</summary>
+    public double WorldListRefreshSeconds { get; set; } = 30;
+
     /// <summary>Milliseconds the socket thread sleeps between polls.</summary>
     public int SocketPollMs { get; set; } = 15;
 
@@ -353,6 +356,7 @@ public sealed class ClientConfig
             case "silence_timeout_seconds": SilenceTimeoutSeconds = Number(value); break;
             case "foreground_probe_seconds": ForegroundProbeSeconds = Number(value); break;
             case "shutdown_retry_seconds": ShutdownRetrySeconds = Number(value); break;
+            case "world_list_refresh_seconds": WorldListRefreshSeconds = Math.Max(5, Number(value)); break;
             case "socket_poll_ms": SocketPollMs = (int)Number(value); break;
             case "fps_cap": FpsCap = (int)Number(value); break;
             case "render_delay_ticks": RenderDelayTicks = Number(value); break;

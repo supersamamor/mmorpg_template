@@ -61,7 +61,7 @@ public static class UiText
         {
             case ConnectionNotice.Banned: return Banned(seconds);
             case ConnectionNotice.Maintenance: return "The server is closed for maintenance. Please try again later.";
-            case ConnectionNotice.WrongWorld: return "That character lives on another server.";   // T-819
+            case ConnectionNotice.WrongWorld: return "That character lives on another server. Pick its server, then play it.";   // T-819, T-820: back at the server select
             case ConnectionNotice.Reconnecting: return "Connection lost. Reconnecting...";
             case ConnectionNotice.SessionExpired: return "You were away too long. Please log in again.";
             case ConnectionNotice.ResumeFailed: return "Your session has ended. Please log in again.";
@@ -75,7 +75,7 @@ public static class UiText
             case ConnectionNotice.Kicked: return "A game master ended your session. Please sign in again.";
             case ConnectionNotice.ConnectionFailed: return "Could not reach the server.";
             case ConnectionNotice.UpdateRequired: return "A new version is required to play. Please update the app.";
-            case ConnectionNotice.Replaced: return "You are playing on another connection.";
+            case ConnectionNotice.Replaced: return "Your account is now playing on another device or server, so this game has ended.";   // T-820: across worlds too
             case ConnectionNotice.LoggedOut: return "You have logged out.";
             case ConnectionNotice.ServerShutdown: return "The server is restarting. Trying again soon...";
             default: return string.Empty;
@@ -780,6 +780,80 @@ public static class UiText
 
     /// <summary>The line while the server is asked.</summary>
     public const string AccountBusy = "One moment...";
+
+    // ---- the server select (T-820, ADR-004 point 8): players say "server", code says "world" ----
+
+    /// <summary>The server select's title.</summary>
+    public const string WorldsTitle = "Choose a server";
+
+    /// <summary>The server select's hint: when its list refreshes by itself.</summary>
+    public static string WorldsHint(double seconds) =>
+        "The list refreshes by itself every " + Math.Round(seconds).ToString(CultureInfo.InvariantCulture) + " seconds, and each time you come back to it.";
+
+    /// <summary>The server select with no world in its list.</summary>
+    public const string NoWorlds = "No servers are listed right now. Please refresh in a moment.";
+
+    /// <summary>The name shown for a server that has no world list (one from before T-819).</summary>
+    public const string ThisServer = "This server";
+
+    /// <summary>A world's status term in words; a term this build does not know is said as such.</summary>
+    public static string WorldStatus(string status)
+    {
+        switch (status)
+        {
+            case WorldStatuses.Normal: return "Open";
+            case WorldStatuses.Busy: return "Busy";
+            case WorldStatuses.Full: return "Full";
+            case WorldStatuses.Closed: return "Closed";
+            case WorldStatuses.Offline: return "Offline";
+            default: return "Unknown";
+        }
+    }
+
+    /// <summary>
+    /// A world's row on the server select: its name, then its status in words, the account's characters there (when known), and a mark when it takes no new characters or
+    /// cannot be entered.
+    /// </summary>
+    public static string WorldRow(string name, string status, int characters, bool newCharacters, bool canEnter)
+    {
+        var line = WorldStatus(status);
+        if (characters >= 0) line += " · " + (characters == 1 ? "1 character" : characters.ToString(CultureInfo.InvariantCulture) + " characters");
+        if (!canEnter) line += " · cannot be entered now";
+        else if (!newCharacters) line += " · no new characters";
+        return name + "\n" + line;
+    }
+
+    /// <summary>A world row's button: choosing it.</summary>
+    public const string ChooseWorld = "Choose";
+
+    /// <summary>The same button on the chosen world.</summary>
+    public static string ChosenWorld => Chosen("Chosen");
+
+    /// <summary>The same button on a world that cannot be entered (closed or offline): it cannot be pressed.</summary>
+    public const string WorldUnavailable = "Unavailable";
+
+    /// <summary>The server select's button that enters the chosen world.</summary>
+    public const string EnterWorld = "Enter server";
+
+    /// <summary>The server select's refresh button.</summary>
+    public const string RefreshWorlds = "Refresh";
+
+    /// <summary>The character list's title: whose world it is.</summary>
+    public static string CharactersOn(string world) => "Characters on " + world;
+
+    /// <summary>The character list's way back to the server select.</summary>
+    public const string ChangeServer = "Change server";
+
+    /// <summary>The character list's line on a world that takes no new characters now.</summary>
+    public const string NoNewCharactersHere = "This server takes no new characters now.";
+
+    /// <summary>The stop screen's button after <c>bye replaced</c> for an account's character: it leads to the server select.</summary>
+    public const string BackToServers = "Back to servers";
+
+    /// <summary>The refusal screen for a world whose address this build may not connect to (T-820, ARCHITECTURE §10 <c>TransportPolicy</c>).</summary>
+    public static string WorldAddressRefused(TransportVerdict verdict) => verdict == TransportVerdict.CleartextRefused
+        ? "This server's address is not secure (wss://), so this build will not connect to it. Please pick another server."
+        : "This server's address is not valid, so this build cannot connect to it. Please pick another server.";
 
     /// <summary>A character's line: its name and its job.</summary>
     public static string CharacterRow(string name, string job) => name + "\n" + job;

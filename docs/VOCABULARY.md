@@ -462,12 +462,13 @@ A world's `status` in `GET /account/worlds` (T-819, ADR-004), from its row and `
 `offline`: stopped cleanly, or its row not written for `worlds.offline_after_ms` or longer. `closed`: running but closed to new logins (maintenance). `full`: its players (as the player limit
 counts them: characters held, in their grace period too, and logins joining) at or above its player limit. `busy`: at or above `worlds.busy_percent` percent of the limit. `normal`: else.
 Exact player counts are never sent.
+The client (T-820) says them as Open, Busy, Full, Closed and Offline; a `closed` or `offline` world is listed on the server select but never entered, and no character is made or played there.
 
 ## World terms
 **World**: what players call a **server** (ADR-004): one `Game.Server` process with its own maps and players, sharing the accounts database with the other worlds. **World id**: a slug of
 `a-z`, `0-9` and `-`, at most 24 characters (`--world-id`; operations configuration, not a namespaced content id); `main` is the world of a process started without one, and the world of every
 character, guild and personal storage from before T-819. **World name**: what players see, at most 20 characters (`--world-name`, else `balance.yaml` `worlds.default_name`).
-**Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
+**Server select**: the client's screen after sign-in and before the character list (T-820), where the player picks a world. **Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
 began on (`account_presence`); every other world ends the account's game there at its next heartbeat. Content keys (`balance.yaml` `worlds`): `default_name` (1 to 20 characters),
 `busy_percent` (1 to 99), `offline_after_ms` (2,000 to 600,000; `--world-heartbeat-ms` at most half of it).
 

@@ -44,7 +44,7 @@ public sealed class StorageRuns
         screen.Username.Text = username;
         screen.Password.Text = password;
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await LookRuns.CreateAsync(_main, "Keep" + tag);
         await EnterAsync(0);
 
@@ -80,13 +80,15 @@ public sealed class StorageRuns
         // Out of the world and signed out; signed in again, a second character of the account takes it all out.
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 10, "the character list");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 10, "the character list");
+        Press(screen.WorldButtons.ChangeServer);   // T-820: signing out is on the server select
+        await UntilAsync(() => accounts.Screen == AccountScreen.Worlds && !accounts.Busy, 10, "the server select");
         Press(screen.SignOutButton);
         await UntilAsync(() => accounts.Screen == AccountScreen.SignIn && !accounts.Busy, 10, "the sign-in screen");
         screen.Username.Text = username;
         screen.Password.Text = password;
         Press(screen.SignInButton);
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 15, "the character list after signing in");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after signing in");
         await LookRuns.CreateAsync(_main, "Fetch" + tag);
         await EnterAsync(1);
         Check(Session.Inventory.Currency == 0, "the second character starts without coins");

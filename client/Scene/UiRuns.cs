@@ -203,6 +203,25 @@ public sealed class UiRuns
         Check(accounts.Password.Secret, "the password field hides what is typed");
         Check(Hud.Blocks(accounts.SignInButton.GetGlobalRect().GetCenter()), "a touch on the sign-in screen never reaches the world");
         await LayoutMatrixAsync("sign-in screen");
+        // T-820: the server select with a row for every status (20 wide letters each, the marks, the most characters), and with none.
+        accounts.ShowWorldSamples(empty: false);
+        await FramesAsync(3);
+        var worldRows = accounts.WorldRows;
+        Check(worldRows.Count == WorldStatuses.All.Count && accounts.WorldButtons.Enter.IsVisibleInTree() && accounts.SignOutButton.IsVisibleInTree(), "the server select shows a row per status, Enter and Sign out");
+        Check(worldRows.All(r => r.Choose.Disabled == (r.Id.EndsWith(WorldStatuses.Closed) || r.Id.EndsWith(WorldStatuses.Offline))), "a closed or offline world's button cannot be pressed, every other one can");
+        Check(Hud.Blocks(accounts.WorldButtons.Enter.GetGlobalRect().GetCenter()), "a touch on the server select never reaches the world");
+        await LayoutMatrixAsync("server select");
+        // ARCHITECTURE §9: a frame with the server select open allocates nothing (the HUD's refresh, the session's update, the list's own refresh not due).
+        for (var i = 0; i < 20; i++) { Session.Update(Clocks.Wall(), Clocks.View()); Hud.Refresh(); }   // warm up
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) { Session.Update(Clocks.Wall(), Clocks.View()); Hud.Refresh(); }
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        Print($"accounts: 240 frames with the server select open allocated {allocated} bytes (T-820)");
+        Check(allocated == 0, $"a frame with the server select open allocates nothing ({allocated} bytes)");
+        accounts.ShowWorldSamples(empty: true);
+        await FramesAsync(3);
+        Check(accounts.WorldRows.Count == 0 && accounts.WorldButtons.Enter.Disabled && accounts.NoWorldsShown, "an empty server select says so and offers nothing to enter");
+        await LayoutMatrixAsync("server select, empty");
         accounts.ShowSamples(Game.Client.Core.Accounts.AccountScreen.Characters, LongName);
         await FramesAsync(3);
         Check(accounts.Rows.Count == 3 && accounts.NewButton.IsVisibleInTree(), "the character screen shows its slots and the new-character button");
@@ -226,7 +245,7 @@ public sealed class UiRuns
         await LayoutMatrixAsync("character creation");
         accounts.ClearSamples();
         await FramesAsync(3);
-        Print("accounts: the sign-in, character-select, password, deletion and creation screens fit every screen shape and scale, every button and field at least the touch target");
+        Print("accounts: the sign-in, server-select, character-select, password, deletion and creation screens fit every screen shape and scale, every button and field at least the touch target");
     }
 
     /// <summary>The sound settings: the panel fits at every screen shape, the buttons change the mixer and the engine's buses, and the choice is stored.</summary>

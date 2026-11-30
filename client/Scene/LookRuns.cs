@@ -45,7 +45,7 @@ public sealed class LookRuns
         await runs.UntilAsync(() => screen.Creation is { Open: true }, 5, "the creation screen");
         runs.Type(name);
         runs.Press(screen.Creation!.CreateButton);
-        await runs.UntilAsync(() => accounts.Characters.Count == before + 1 && !accounts.Busy && accounts.Screen == AccountScreen.Characters, 10, "the new character");
+        await runs.UntilAsync(() => accounts.Characters.Count == before + 1 && !accounts.Busy && screen.ReachCharacters(), 10, "the new character");
         await runs.FramesAsync(3);
     }
 
@@ -59,7 +59,7 @@ public sealed class LookRuns
         Fill(screen.Username, "e2e-" + tag);
         Fill(screen.Password, Guid.NewGuid().ToString("N")); // thrown away with the run
         Press(screen.RegisterButton);
-        await UntilAsync(() => accounts.Screen == AccountScreen.Characters && !accounts.Busy, 15, "the character list after registering");
+        await UntilAsync(() => screen.ReachCharacters() && !accounts.Busy, 15, "the character list after registering");
         await FramesAsync(3);
         Press(screen.NewButton);
         await UntilAsync(() => screen.Creation is { Open: true }, 5, "the creation screen");
@@ -108,7 +108,7 @@ public sealed class LookRuns
         await _shot(string.Empty);
 
         Press(creation.CreateButton);
-        await UntilAsync(() => accounts.Characters.Count == 1 && !accounts.Busy && accounts.Screen == AccountScreen.Characters, 10, "the new character");
+        await UntilAsync(() => accounts.Characters.Count == 1 && !accounts.Busy && screen.ReachCharacters(), 10, "the new character");
         await FramesAsync(3);
         Check(chosen.Equals(accounts.Characters[0].Appearance), $"the server kept the choices, was {accounts.Characters[0].Appearance}");
         await UntilAsync(() => screen.Pictures.Count == 1 && screen.Pictures[0].Settled, 10, "the picture in the character list");

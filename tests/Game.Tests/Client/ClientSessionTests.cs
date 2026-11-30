@@ -27,8 +27,13 @@ public class ClientSessionTests
         public readonly List<string> Sent = new();
         public int Opened;
         public int Closed;
+        public readonly List<string> Urls = new();
 
-        public void Open(string url) => Opened++;
+        public void Open(string url)
+        {
+            Opened++;
+            Urls.Add(url);
+        }
 
         public void Send(byte[] utf8) => Sent.Add(Encoding.UTF8.GetString(utf8));
 
@@ -90,11 +95,15 @@ public class ClientSessionTests
         public readonly List<string> Calls = new();
         public bool SessionEnded;
 
+        /// <summary>T-820: the world list's answer: one world, "main", at the address signed in on.</summary>
+        public string WorldList = "{\"current\":\"main\",\"worlds\":[{\"id\":\"main\",\"name\":\"Greenhollow\",\"address\":null,\"status\":\"normal\",\"new_characters\":true,\"characters\":1}]}";
+
         public void Send(Game.Client.Core.Accounts.AccountHttpRequest request)
         {
             Calls.Add(request.Call.ToString());
             var body = SessionEnded ? "{\"error\":\"invalid_session\"}" : request.Call == Game.Client.Core.Accounts.AccountCall.SignIn
                 ? "{\"token\":\"account-session\",\"expires_in\":1}"
+                : request.Call == Game.Client.Core.Accounts.AccountCall.Worlds ? WorldList
                 : "{\"slots\":3,\"name_min\":3,\"name_max\":16,\"characters\":[{\"id\":\"c1\",\"slot\":0,\"name\":\"Lyra\",\"job\":\"job.wanderer\"}]}";
             _answer = new Game.Client.Core.Accounts.AccountHttpResponse(SessionEnded ? 401 : 200, Encoding.UTF8.GetBytes(body));
         }
@@ -117,6 +126,11 @@ public class ClientSessionTests
         session.Connection.Phase.ShouldBe(ConnectionPhase.LoginScreen, "nobody is signed in yet");
         session.Accounts.SignIn("ada", "secret-password");
         session.Update(0, 0);
+        session.Update(0, 0);
+        session.Accounts.Screen.ShouldBe(Game.Client.Core.Accounts.AccountScreen.Worlds);   // T-820
+        session.Play("c1", 0);
+        socket.Opened.ShouldBe(0, "no world entered, nothing to play");
+        session.Accounts.EnterWorld();
         session.Update(0, 0);
         session.Accounts.Characters.Single().Id.ShouldBe("c1");
         session.Play("c1", 0);

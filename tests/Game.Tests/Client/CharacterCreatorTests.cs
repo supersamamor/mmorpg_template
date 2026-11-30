@@ -177,6 +177,9 @@ public class CharacterCreatorTests
         flow.SignIn("ada", "secret-password");
         http.Answer(200, Session);
         flow.Update();
+        http.Answer(200, "{\"current\":\"main\",\"worlds\":[{\"id\":\"main\",\"name\":\"Greenhollow\",\"address\":null,\"status\":\"normal\",\"new_characters\":true,\"characters\":0}]}");
+        flow.Update();
+        flow.EnterWorld();   // T-820: the server select first
         http.Answer(200, Empty);
         flow.Update();
         flow.OpenCreation();

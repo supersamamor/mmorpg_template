@@ -75,7 +75,7 @@ public enum ConnectionNotice
     /// <summary><c>bye maintenance</c>: the server is in maintenance (T-806): no game now; try later.</summary>
     Maintenance,
 
-    /// <summary><c>bye wrong_world</c> (T-819): the character belongs to another world than the one connected to; back to the character list. The server select is T-820's.</summary>
+    /// <summary><c>bye wrong_world</c> (T-819): the character belongs to another world than the one connected to; back to the server select (T-820).</summary>
     WrongWorld,
 
     /// <summary>A new login could not reach the server, or the server ended it.</summary>
@@ -195,7 +195,7 @@ public sealed class ConnectionMachine
     /// <summary>The player leaves a stop (<see cref="ConnectionPhase.Stopped"/>) for the login screen.</summary>
     public void BackToLogin()
     {
-        if (Phase == ConnectionPhase.Stopped) Set(ConnectionPhase.LoginScreen, ConnectionNotice.None);
+        if (Phase == ConnectionPhase.Stopped) Set(ConnectionPhase.LoginScreen, Notice);   // T-820: the screen it leads to still says why (bye replaced: the server select)
     }
 
     /// <summary>The player chooses to leave (§10 step 6). Without a live socket there is nothing to tell the server: back to the login screen.</summary>

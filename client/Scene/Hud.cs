@@ -178,6 +178,7 @@ public sealed partial class Hud
     private int _uiVersion = -1;
     private int _statsVersion = -1;
     private int _connectionVersion = -1;
+    private bool _addressRefused;   // T-820: whether the refusal screen of a world's address shows
     private int _hotbarVersion = -1;
     private long _shownTarget = -1;
     private int _shownTargetHp = -1;
@@ -940,6 +941,11 @@ public sealed partial class Hud
             _target.Text = targetName;
             _targetFrame.Visible = targetName.Length > 0;
         }
+        if ((_session.Accounts.AddressRefusal is not null) != _addressRefused)
+        {
+            _addressRefused = !_addressRefused;   // T-820: a world's address refused, or the refusal left
+            panelChanged = true;
+        }
         if (panelChanged) RefreshPanel();
         _accountPanel?.Refresh();
         RefreshTargetHp(ui, world);
@@ -1412,6 +1418,10 @@ public sealed partial class Hud
         var connection = session.Connection;
         switch (connection.Phase)
         {
+            case ConnectionPhase.LoginScreen when session.Accounts.AddressRefusal is { } refused:
+                // T-820: the chosen world's address is one this build may not use (TransportPolicy); the refusal screen, with the way back to the other servers.
+                ShowPanel(UiText.WorldAddressRefused(refused), UiText.BackToServers, session.Accounts.ClearRefusal);
+                return;
             case ConnectionPhase.LoginScreen:
                 _panelCenter.Visible = false;
                 _accountPanel?.SetOpen(true);
@@ -1419,7 +1429,8 @@ public sealed partial class Hud
                 _panel.Visible = true;
                 return;
             case ConnectionPhase.Stopped when connection.Notice == ConnectionNotice.Replaced:
-                ShowPanel(UiText.Notice(connection.Notice, connection.NoticeSeconds), UiText.BackToLogin, session.BackToLogin);
+                // T-820: an account's game leads back to the server select (ClientSession.WatchLogin); a dev login to the login screen.
+                ShowPanel(UiText.Notice(connection.Notice, connection.NoticeSeconds), session.Accounts.SignedIn ? UiText.BackToServers : UiText.BackToLogin, session.BackToLogin);
                 return;
             case ConnectionPhase.Stopped:
                 ShowPanel(UiText.Notice(connection.Notice), _config.StoreUrl.Length > 0 ? UiText.GoToStore : null,

@@ -35,6 +35,7 @@ public class AccountFlowTests
     private const string Token = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     private const string Session = "{\"token\":\"" + Token + "\",\"expires_in\":86400}";
     private const string Empty = "{\"slots\":3,\"name_min\":3,\"name_max\":16,\"characters\":[]}";
+    private const string Worlds = "{\"current\":\"main\",\"worlds\":[{\"id\":\"main\",\"name\":\"Greenhollow\",\"address\":null,\"status\":\"normal\",\"new_characters\":true,\"characters\":1}]}";
     private const string One = "{\"slots\":3,\"name_min\":3,\"name_max\":16,\"characters\":[{\"id\":\"c1\",\"slot\":0,\"name\":\"Lyra\",\"job\":\"job.x\"}]}";
 
     private static (AccountFlow Flow, FakeTransport Http) Create(string url = "ws://127.0.0.1:7780/ws", bool cleartext = true)
@@ -49,6 +50,9 @@ public class AccountFlowTests
         flow.SignIn("ada", "secret-password");
         http.Answer(200, Session);
         flow.Update();
+        http.Answer(200, Worlds);   // T-820: the server select comes first
+        flow.Update();
+        flow.EnterWorld();
         http.Answer(200, list);
         flow.Update();
         flow.Screen.ShouldBe(AccountScreen.Characters);
@@ -56,7 +60,7 @@ public class AccountFlowTests
     }
 
     [Fact]
-    public void Signing_in_sends_the_credentials_once_then_lists_the_characters()
+    public void Signing_in_sends_the_credentials_once_then_lists_the_worlds_then_the_characters_of_the_one_entered()
     {
         var (flow, http) = Create();
         flow.SignIn("Ada", "secret-password");
@@ -70,7 +74,12 @@ public class AccountFlowTests
         http.Answer(200, Session);
         flow.Update();
         flow.SignedIn.ShouldBeTrue();
-        (http.Last.Method, http.Last.Url, http.Last.Token).ShouldBe(("GET", "http://127.0.0.1:7780/account/characters", Token));
+        (http.Last.Method, http.Last.Url, http.Last.Token).ShouldBe(("GET", "http://127.0.0.1:7780/account/worlds", Token));
+        http.Answer(200, Worlds);
+        flow.Update();
+        (flow.Screen, flow.Chosen).ShouldBe((AccountScreen.Worlds, "main"));
+        flow.EnterWorld();
+        (http.Last.Method, http.Last.Url, http.Last.Token).ShouldBe(("GET", "http://127.0.0.1:7780/account/characters?world=main", Token));
         http.Answer(200, One);
         flow.Update();
         flow.Busy.ShouldBeFalse();
@@ -182,7 +191,7 @@ public class AccountFlowTests
         flow.Deleting.ShouldBeNull();
         flow.Delete("c1");
         flow.Delete("c1");
-        (http.Last.Method, http.Last.Url).ShouldBe(("DELETE", "http://127.0.0.1:7780/account/characters/c1"));
+        (http.Last.Method, http.Last.Url).ShouldBe(("DELETE", "http://127.0.0.1:7780/account/characters/c1?world=main"));
         http.Answer(409, "{\"error\":\"character_in_use\"}");
         flow.Update();
         flow.Error.ShouldBe(AccountErrors.CharacterInUse);
@@ -356,9 +365,9 @@ public class AccountFlowTests
         flow.Keep("ada", "secret-password");
         http.Answer(200, Session);
         flow.Update();
-        http.Answer(200, One);
+        http.Answer(200, Worlds);
         flow.Update();
-        (flow.Screen, flow.SignedIn, flow.KeepOffered).ShouldBe((AccountScreen.Characters, true, false));
+        (flow.Screen, flow.SignedIn, flow.KeepOffered).ShouldBe((AccountScreen.Worlds, true, false));   // T-820: kept, then the server select
     }
 
     [Fact]
