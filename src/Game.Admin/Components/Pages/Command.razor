@@ -1,6 +1,7 @@
 @page "/commands/{CommandName}"
 @inherits PanelPage
 @inject CommandTickets Tickets
+@inject PanelSettings Settings
 @inject ILogger<Game.Admin.Components.Pages.Command> Log
 
 @* One command: its form, then a confirmation that shows exactly what will be sent, then what came of it. One form element, whatever the step: a post must find it.
@@ -61,6 +62,7 @@
     else if (_ticket is not null && _me is not null && _info is not null)
     {
         <h2>Confirm</h2>
+        <p data-world="@_me.World">World: <strong>@WorldLabel</strong>@(_info.AccountWide ? " (account-wide: it reaches the person on every world)" : "")</p>
         @foreach (var line in _context)
         {
             <p data-context>@line</p>
@@ -74,7 +76,7 @@
         <ReasonWarning />
         <input type="hidden" name="ticket" value="@_ticket" />
         <p class="actions">
-            <button type="submit" name="step" value="confirm" class="danger" disabled="@(!_me.Reaches(_info.LowestRole))">Confirm: @CommandName</button>
+            <button type="submit" name="step" value="confirm" class="danger" disabled="@(!_me.MayRun(_info))">Confirm: @CommandName</button>
             <a href="@Back">Cancel</a>
         </p>
     }
@@ -86,10 +88,20 @@
         }
         @if (_info is not null && _me is not null)
         {
-            var allowed = _me.Reaches(_info.LowestRole);
-            @if (!allowed)
+            var allowed = _me.MayRun(_info);
+            <p data-world="@_me.World">World: <strong>@WorldLabel</strong>.
+                @if (_info.AccountWide)
+                {
+                    <span class="account-wide" data-account-wide>Account-wide: it reaches the person on every world, so it needs a role on every world.</span>
+                }
+            </p>
+            @if (!_me.Reaches(_info.LowestRole))
             {
                 <p class="warning">This command needs the role @_info.LowestRole or higher. Yours is @_me.Role.</p>
+            }
+            else if (!allowed)
+            {
+                <p class="warning">This command is account-wide, and your role reaches only some worlds (@_me.ScopeHeader). Ask staff with a role on every world.</p>
             }
             @if (_known is not null)
             {
@@ -234,7 +246,7 @@
                 return;
             }
             // Not tied to the browser: a staff member who leaves the page does not cut a command off half way.
-            _result = await Api.RunCommandAsync(_me, CommandName, pending.Json);
+            _result = await Api.RunCommandAsync(_me with { World = pending.World }, CommandName, pending.Json);   // T-821: to the world it was confirmed for
             // The outcome and ids only: never the body, the reason or the result (an export is in one).
             Log.LogInformation("Staff {StaffId} ({Role}) ran '{Action}': {Outcome} {Error} (request {RequestId}, audit row {AuditId})", _me.Id, _me.Role, CommandName,
                 _result.Answer?.Outcome ?? "no answer", _result.Answer?.Error ?? _result.Failure?.Term, _result.RequestId, _result.Answer?.AuditId);
@@ -256,7 +268,7 @@
         }
         if (_known is not null && !await DescribeTargetsAsync(_me)) return;
         _json = body.Json;
-        _ticket = Tickets.Issue(_me.SessionId, CommandName, body.Json);
+        _ticket = Tickets.Issue(_me.SessionId, CommandName, body.Json, _me.World);
     }
 
     // Who and what the confirmation is about, read from the server now. A target that cannot be read stops here: staff confirm only what they can see.
@@ -311,6 +323,11 @@
             "A deletion request: every sign-in and game of the account ends, and it is erased after the server's wait. An export request: the answer is the account's data, offered once as a download.",
         AdminActions.CancelRequest => "The request is closed without being handled.",
         AdminActions.CloseReport => "The report leaves the open list. Closing it does nothing to the sender: mute and ban are commands of their own.",
+        AdminActions.SetPlayerLimit => "The new limit holds at once. Lowering it ends no game: new sign-ins wait until fewer play. The server list shows it within a few seconds.",
+        AdminActions.CloseLogins => "No new sign-in on this world from now; those playing keep playing and are not warned. The server list shows it closed within a few seconds.",
+        AdminActions.OpenLogins => "Sign-ins open again on this world (unless maintenance is on).",
+        AdminActions.CloseNewCharacters => "Nobody can make a new character on this world; existing characters still play.",
+        AdminActions.OpenNewCharacters => "New characters can be made on this world again.",
         _ => null,
     };
 
@@ -323,6 +340,8 @@
 
     // Named by its audit row: no username in a file name.
     private static string ExportName(AdminCommandAnswer answer) => $"account-export-{answer.AuditId}.json";
+
+    private string WorldLabel => Settings.World(_me?.World)?.Label ?? _me?.World ?? "";
 
     private static string OutcomeWords(AdminCommandAnswer answer) =>
         answer.Outcome == AdminOutcomes.Done ? "Done: the change is made and in the audit log."

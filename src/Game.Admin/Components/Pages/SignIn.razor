@@ -34,6 +34,8 @@
                     }
                 </select>
             </label>
+            <label>Worlds <input name="worlds" value="" maxlength="400" placeholder="every world" /></label>
+            <p class="small">Leave empty for every world, or name some of the panel's worlds separated by commas (@string.Join(", ", Settings.Worlds.Select(w => w.Id))) to try a role on those only.</p>
             <button type="submit">Sign in for development</button>
         </form>
     </section>

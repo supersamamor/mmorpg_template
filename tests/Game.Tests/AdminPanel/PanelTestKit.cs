@@ -181,12 +181,13 @@ public sealed class PanelBrowser : IDisposable
         return page;
     }
 
-    public async Task SignInAsync(string role, string name = "Robin Q")
+    public async Task SignInAsync(string role, string name = "Robin Q", string? worlds = null)
     {
         var page = await GetAsync("/signin");
         var form = page.Hidden("/signin/development");
         form["role"] = role;
         form["name"] = name;
+        if (worlds is not null) form["worlds"] = worlds;   // T-821: empty or left out is every world
         var signedIn = await PostAsync("/signin/development", form);
         signedIn.Status.ShouldBe(302, signedIn.Html);
     }

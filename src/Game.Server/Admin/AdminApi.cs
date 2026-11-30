@@ -14,7 +14,9 @@ namespace Game.Server.Admin;
 /// <summary>
 /// The admin API's requests (ARCHITECTURE §12, docs/ADMIN_API.md): every one is checked in this order. Its address must not be locked out by failed credentials (429); it must
 /// carry the service credential (401, counted against the address); the credential must be within its rate (429); the staff member must be well formed (400 <c>invalid_staff</c>)
-/// with a role that is a role (403 <c>unknown_role</c>). Then reads answer, and commands go to <see cref="AdminCommands"/>, which checks the role for the command. Every answer is
+/// with a role that is a role (403 <c>unknown_role</c>) and a well-formed world scope (400 <c>invalid_staff</c>); the scope must reach this world (403 <c>out_of_scope</c>, T-821). Then reads
+/// answer, scoped (account-wide reads need every world; a world-scoped reader sees its worlds' characters and audit rows only), and commands go to <see cref="AdminCommands"/>, which checks
+/// the role and the scope for the command. Every answer is
 /// JSON, <c>no-store</c>, with the request id; nothing outside <see cref="AdminPaths.Root"/> is served.
 /// </summary>
 public sealed class AdminApi(AdminOptions options, ServiceCredential credential, AdminRateLimit limits, AdminCommands commands, IAdminStore store, AdminStatusSource status,
@@ -85,7 +87,8 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
         }
         var request = context.Request.Headers;
         if (StaffIdentity.Parse(request[AdminHeaders.StaffId].ToString() is { Length: > 0 } i ? i : null, request[AdminHeaders.StaffName].ToString() is { Length: > 0 } n ? n : null,
-                request[AdminHeaders.StaffRole].ToString() is { Length: > 0 } r ? r : null, out var staffError) is not { } staff)
+                request[AdminHeaders.StaffRole].ToString() is { Length: > 0 } r ? r : null, out var staffError,
+                request.TryGetValue(AdminHeaders.StaffWorlds, out var worlds) ? worlds.Count == 1 ? worlds[0] ?? string.Empty : string.Empty : null) is not { } staff)
         {
             await FailAsync(context, staffError == AdminErrors.UnknownRole ? StatusCodes.Status403Forbidden : StatusCodes.Status400BadRequest, staffError!, requestId).ConfigureAwait(false);
             return;
@@ -93,6 +96,13 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
         var method = context.Request.Method;
         var cancel = context.RequestAborted;
         var rest = path[AdminPaths.Root.Length..];
+        if (!staff.Scope.Includes(World.Id))
+        {
+            // T-821: a role scoped to other worlds reads and runs nothing on this one.
+            log.Warn($"[admin] {staff} is not scoped to world '{World.Id}' (request {requestId})");
+            await FailAsync(context, StatusCodes.Status403Forbidden, AdminErrors.OutOfScope, requestId).ConfigureAwait(false);
+            return;
+        }
         if (HttpMethods.IsGet(method))
         {
             if (!StaffRoles.AtLeast(staff.Role, AdminCommandTable.ReadRole))
@@ -100,7 +110,12 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                 await FailAsync(context, StatusCodes.Status403Forbidden, AdminErrors.Forbidden, requestId).ConfigureAwait(false);
                 return;
             }
-            await ReadAsync(context, rest, requestId, cancel).ConfigureAwait(false);
+            if (!staff.Scope.EveryWorld && AdminCommandTable.IsAccountWideRead(rest))
+            {
+                await FailAsync(context, StatusCodes.Status403Forbidden, AdminErrors.OutOfScope, requestId).ConfigureAwait(false);
+                return;
+            }
+            await ReadAsync(context, rest, staff.Scope, requestId, cancel).ConfigureAwait(false);
             return;
         }
         if (HttpMethods.IsPost(method) && rest.StartsWith("/commands/", StringComparison.Ordinal))
@@ -116,7 +131,7 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
             var code = result.Outcome != AdminOutcomes.Refused ? StatusCodes.Status200OK : result.Error switch
             {
                 AdminErrors.NotFound => StatusCodes.Status404NotFound,
-                AdminErrors.Forbidden => StatusCodes.Status403Forbidden,
+                AdminErrors.Forbidden or AdminErrors.OutOfScope => StatusCodes.Status403Forbidden,
                 AdminErrors.InvalidRequest or AdminErrors.ReasonRequired => StatusCodes.Status400BadRequest,
                 AdminErrors.Unavailable => StatusCodes.Status503ServiceUnavailable,
                 AdminErrors.Timeout => StatusCodes.Status504GatewayTimeout,
@@ -128,30 +143,37 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
         await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.NotFound, requestId).ConfigureAwait(false);
     }
 
-    private async Task ReadAsync(HttpContext context, string rest, string requestId, CancellationToken cancel)
+    private Game.Server.Worlds.LocalWorld World => commands.Road.Local;
+
+    private async Task ReadAsync(HttpContext context, string rest, StaffScope scope, string requestId, CancellationToken cancel)
     {
         var query = context.Request.Query;
+        var worlds = scope.EveryWorld ? null : scope.Worlds;   // T-821: what a world-scoped reader may see
         try
         {
             switch (rest)
             {
                 case "/status":
-                    await WriteAsync(context, StatusCodes.Status200OK, status.Read() with { Maintenance = maintenance?.Status() }).ConfigureAwait(false);
+                    await WriteAsync(context, StatusCodes.Status200OK, status.Read() with { Maintenance = maintenance?.Status(), World = WorldStatusNow() }).ConfigureAwait(false);
+                    return;
+                case "/worlds":
+                    await WriteAsync(context, StatusCodes.Status200OK, await WorldsAsync(scope, cancel).ConfigureAwait(false)).ConfigureAwait(false);
                     return;
                 case "/commands":
                     await WriteAsync(context, StatusCodes.Status200OK, new
                     {
                         commands = commands.Table.Where(c => commands.Actions.Contains(c.Key)).OrderBy(c => c.Key, StringComparer.Ordinal)
-                            .Select(c => new { action = c.Key, lowest_role = c.Value }),
+                            .Select(c => new { action = c.Key, lowest_role = c.Value, scope = commands.RuleOf(c.Key).Scope }),
                         read_role = AdminCommandTable.ReadRole,
                         roles = StaffRoles.All.Ordered,
+                        world = World.Id,
                     }).ConfigureAwait(false);
                     return;
                 case "/accounts":
                 {
                     var name = Text(query, "name");
                     var normalized = name is null ? null : UsernamePrefix(name) ?? throw new BadQuery();
-                    var page = await store.FindAccountsAsync(new AccountQuery(normalized, Id(query, "id"), Text(query, "after"), Limit(query)), cancel).ConfigureAwait(false);
+                    var page = await store.FindAccountsAsync(new AccountQuery(normalized, Id(query, "id"), Text(query, "after"), Limit(query), worlds), cancel).ConfigureAwait(false);
                     await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(WithPresence), next = page.Next }).ConfigureAwait(false);
                     return;
                 }
@@ -159,7 +181,7 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                 {
                     var name = Text(query, "name");
                     var page = await store.FindCharactersAsync(new CharacterQuery(name is null ? null : CharacterNameRules.Key(name.Trim()), Id(query, "id"), Id(query, "account"),
-                        Text(query, "after"), Limit(query)), cancel).ConfigureAwait(false);
+                        Text(query, "after"), Limit(query), worlds), cancel).ConfigureAwait(false);
                     await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(WithPresence), next = page.Next }).ConfigureAwait(false);
                     return;
                 }
@@ -186,8 +208,20 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                 {
                     var action = Text(query, "action");
                     if (action is not null && !AdminActions.All.Contains(action)) throw new BadQuery();
+                    // T-821: by the world that ran the command; a world-scoped reader sees its worlds' rows only, and naming another world is out of its scope.
+                    IReadOnlyCollection<string>? from = worlds;
+                    if (Text(query, "world") is { } world)
+                    {
+                        if (!WorldIds.IsValid(world)) throw new BadQuery();
+                        if (!scope.Includes(world))
+                        {
+                            await FailAsync(context, StatusCodes.Status403Forbidden, AdminErrors.OutOfScope, requestId).ConfigureAwait(false);
+                            return;
+                        }
+                        from = [world];
+                    }
                     var page = await store.SearchAuditAsync(new AuditQuery(Text(query, "target"), Text(query, "staff"), action, Time(query, "from"), Time(query, "to"),
-                        Number(query, "before"), Limit(query)), cancel).ConfigureAwait(false);
+                        Number(query, "before"), Limit(query), from), cancel).ConfigureAwait(false);
                     await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(AuditJson), next = page.Next }).ConfigureAwait(false);
                     return;
                 }
@@ -218,13 +252,13 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
             if (rest.StartsWith("/characters/", StringComparison.Ordinal) && rest.EndsWith(AdminPaths.StaffChangesSuffix, StringComparison.Ordinal)
                 && Guid.TryParseExact(rest["/characters/".Length..^AdminPaths.StaffChangesSuffix.Length], "D", out var changed))
             {
-                if (await store.GetCharacterAsync(changed, cancel).ConfigureAwait(false) is null)
+                if (await store.GetCharacterAsync(changed, cancel).ConfigureAwait(false) is not { } seen || !scope.Includes(seen.Character.World))
                 {
                     await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
                     return;
                 }
                 // Every audit row about a character is a staff change to it: give_item, remove_item, change_currency, unstick.
-                var page = await store.SearchAuditAsync(new AuditQuery(changed.ToString(), null, null, null, null, Number(query, "before"), Limit(query)), cancel).ConfigureAwait(false);
+                var page = await store.SearchAuditAsync(new AuditQuery(changed.ToString(), null, null, null, null, Number(query, "before"), Limit(query), worlds), cancel).ConfigureAwait(false);
                 await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(AuditJson), next = page.Next }).ConfigureAwait(false);
                 return;
             }
@@ -235,12 +269,15 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                     await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
                     return;
                 }
-                await WriteAsync(context, StatusCodes.Status200OK, new { account = WithPresence(found.Account), characters = found.Characters.Select(WithPresence) }).ConfigureAwait(false);
+                // T-821: a world-scoped reader sees the account (it is shared) but only its worlds' characters, and counts only those (docs/ADMIN_API.md "Scopes").
+                var mine = found.Characters.Where(c => scope.Includes(c.World)).ToList();
+                var account = worlds is null ? found.Account : found.Account with { Characters = mine.Count(c => c.DeletedAt is null) };
+                await WriteAsync(context, StatusCodes.Status200OK, new { account = WithPresence(account), characters = mine.Select(WithPresence) }).ConfigureAwait(false);
                 return;
             }
             if (rest.StartsWith("/characters/", StringComparison.Ordinal) && Guid.TryParseExact(rest["/characters/".Length..], "D", out var characterId))
             {
-                if (await store.GetCharacterAsync(characterId, cancel).ConfigureAwait(false) is not { } found)
+                if (await store.GetCharacterAsync(characterId, cancel).ConfigureAwait(false) is not { } found || !scope.Includes(found.Character.World))
                 {
                     await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
                     return;
@@ -269,8 +306,28 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
 
     private object WithPresence(AdminCharacter c) => new
     {
-        id = c.Id, account_id = c.AccountId, slot = c.Slot, name = c.Name, job_id = c.JobId, created_at = c.CreatedAt, deleted_at = c.DeletedAt, online = gateway.HoldsCharacter(c.Id),
+        id = c.Id, account_id = c.AccountId, world = c.World, slot = c.Slot, name = c.Name, job_id = c.JobId, created_at = c.CreatedAt, deleted_at = c.DeletedAt,
+        online = gateway.HoldsCharacter(c.Id),
     };
+
+    /// <summary>This world and its live settings now (T-821).</summary>
+    private AdminWorldStatus WorldStatusNow() =>
+        new(World.Id, World.Name, gateway.SlotsInUse, gateway.PlayerLimit, !gateway.InMaintenance, commands.Road.Logins.ClosedByStaff, World.OpenForCharacters);
+
+    /// <summary>
+    /// The worlds of <paramref name="scope"/> from the shared list (T-821): each world writes its row every heartbeat, so this is what players' server list shows, and another world's
+    /// change shows here within its heartbeat. Without a database, this world alone, as it is now.
+    /// </summary>
+    private async Task<AdminWorldsAnswer> WorldsAsync(StaffScope scope, CancellationToken cancel)
+    {
+        var road = commands.Road;
+        var content = road.Content?.Balance.Worlds ?? new Game.Shared.Definitions.WorldsBalanceDef();
+        IReadOnlyList<Game.Server.Worlds.WorldListing> listings = road.Worlds is { } worlds
+            ? await worlds.ListAsync(null, cancel).ConfigureAwait(false)
+            : [new(new Game.Server.Worlds.WorldBeat(World.Id, World.Name, World.PublicAddress, gateway.SlotsInUse, gateway.PlayerLimit, !gateway.InMaintenance, World.OpenForCharacters), false, 0, 0)];
+        return new AdminWorldsAnswer(World.Id, listings.Where(l => scope.Includes(l.Beat.Id)).Select(l => new AdminWorldRow(l.Beat.Id, l.Beat.Name,
+            Game.Server.Worlds.WorldStatus.Of(l, content), l.Beat.Players, l.Beat.PlayerLimit, l.Beat.OpenForLogins, l.Beat.OpenForCharacters)).ToList());
+    }
 
     private static object SanctionJson(Sanction s, DateTime now) => new
     {
@@ -291,7 +348,7 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
     private static object AuditJson(AuditRecord r) => new
     {
         id = r.Id, at = r.At, request_id = r.RequestId, staff_id = r.StaffId, staff_name = r.StaffName, staff_role = r.StaffRole, action = r.Action, target_kind = r.TargetKind,
-        target_id = r.TargetId, before = JsonDocument.Parse(r.Before).RootElement.Clone(), after = JsonDocument.Parse(r.After).RootElement.Clone(), reason = r.Reason,
+        target_id = r.TargetId, before = JsonDocument.Parse(r.Before).RootElement.Clone(), after = JsonDocument.Parse(r.After).RootElement.Clone(), reason = r.Reason, world = r.World,
     };
 
     private static object? StateJson(AdminSavedState? s) => s is null ? null : new

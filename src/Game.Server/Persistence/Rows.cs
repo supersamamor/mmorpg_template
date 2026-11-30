@@ -349,6 +349,9 @@ public sealed class AdminAuditRow
     /// <summary>From an identity sequence: the order rows were written in.</summary>
     public long Id { get; set; }
 
+    /// <summary>The world whose admin API ran the command (T-821); rows from before it are <c>main</c>.</summary>
+    public string WorldId { get; set; } = Game.Shared.Vocabulary.WorldIds.Main;
+
     /// <summary>When (UTC).</summary>
     public DateTime At { get; set; }
 

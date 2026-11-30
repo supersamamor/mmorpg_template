@@ -1,5 +1,5 @@
 @* The way to one command's page from the page about its target. Shown only when the server lists the command and the role reaches it; the server checks the role anyway. *@
-@if (List.Value?.Commands.FirstOrDefault(c => c.Action == Action) is { } info && Me.Reaches(info.LowestRole))
+@if (List.Value?.Commands.FirstOrDefault(c => c.Action == Action) is { } info && Me.MayRun(info))
 {
     <a class="button" data-command="@Action" href="@Href">@(Text ?? CommandForms.Label(Action))</a>
 }

@@ -16,12 +16,13 @@ public sealed class PostgresAdminStore(GameDatabase database) : IAdminStore
     public Task<AdminPage<AdminAccount>> FindAccountsAsync(AccountQuery query, CancellationToken cancellation) => RunAsync(async db =>
     {
         var rows = db.Accounts.AsNoTracking().AsQueryable();
+        var worlds = query.Worlds?.ToList();   // T-821: a world-scoped reader counts its worlds' characters only
         if (query.Id is { } id) rows = rows.Where(a => a.Id == id);
         if (query.NamePrefix is { } prefix) rows = rows.Where(a => a.Username.StartsWith(prefix));
         if (query.After is { } after) rows = rows.Where(a => string.Compare(a.Username, after) > 0);
         var page = await rows.OrderBy(a => a.Username).Take(query.Limit + 1)
             .Select(a => new AdminAccount(a.Id, a.Username, a.CreatedAt, a.PasswordChangedAt, a.EraseAfter,
-                db.Characters.Count(c => c.AccountId == a.Id && c.DeletedAt == null), db.Sessions.Count(s => s.AccountId == a.Id)))
+                db.Characters.Count(c => c.AccountId == a.Id && c.DeletedAt == null && (worlds == null || worlds.Contains(c.WorldId))), db.Sessions.Count(s => s.AccountId == a.Id)))
             .ToListAsync(cancellation).ConfigureAwait(false);
         return Page(page, query.Limit, a => a.Username);
     });
@@ -42,6 +43,7 @@ public sealed class PostgresAdminStore(GameDatabase database) : IAdminStore
         var rows = db.Characters.AsNoTracking().AsQueryable();
         if (query.Id is { } id) rows = rows.Where(c => c.Id == id);
         if (query.Account is { } account) rows = rows.Where(c => c.AccountId == account);
+        if (query.Worlds?.ToList() is { } worlds) rows = rows.Where(c => worlds.Contains(c.WorldId));   // T-821
         if (query.NamePrefix is { } prefix) rows = rows.Where(c => c.NameKey.StartsWith(prefix));
         if (query.After is { } after) rows = rows.Where(c => string.Compare(c.NameKey, after) > 0);
         var page = await Characters(rows.OrderBy(c => c.NameKey).Take(query.Limit + 1)).ToListAsync(cancellation).ConfigureAwait(false);
@@ -75,11 +77,12 @@ public sealed class PostgresAdminStore(GameDatabase database) : IAdminStore
         if (query.From is { } from) rows = rows.Where(a => a.At >= from);
         if (query.To is { } to) rows = rows.Where(a => a.At < to);
         if (query.BeforeId is { } before) rows = rows.Where(a => a.Id < before);
+        if (query.Worlds?.ToList() is { } worlds) rows = rows.Where(a => worlds.Contains(a.WorldId));   // T-821
         var found = await rows.Join(db.Staff, a => a.StaffId, s => s.Id, (a, s) => new { Row = a, s.DisplayName })
             .OrderByDescending(x => x.Row.Id).Take(query.Limit + 1)
             .ToListAsync(cancellation).ConfigureAwait(false);
         var page = found.Select(x => new AuditRecord(x.Row.Id, x.Row.At, x.Row.RequestId, x.Row.StaffId, x.DisplayName, x.Row.StaffRole, x.Row.Action, x.Row.TargetKind,
-            x.Row.TargetId, x.Row.Before, x.Row.After, x.Row.Reason)).ToList();
+            x.Row.TargetId, x.Row.Before, x.Row.After, x.Row.Reason, x.Row.WorldId)).ToList();
         return Page(page, query.Limit, a => a.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     });
 
@@ -117,7 +120,7 @@ public sealed class PostgresAdminStore(GameDatabase database) : IAdminStore
         var row = new AdminAuditRow
         {
             At = draft.At, RequestId = draft.RequestId, StaffId = staff.Id, StaffRole = staff.Role, Action = draft.Action, TargetKind = draft.TargetKind, TargetId = draft.TargetId,
-            Before = draft.Before, After = draft.After, Reason = draft.Reason,
+            Before = draft.Before, After = draft.After, Reason = draft.Reason, WorldId = draft.World,
         };
         db.Audit.Add(row);
         await db.SaveChangesAsync(cancellation).ConfigureAwait(false);
@@ -125,7 +128,7 @@ public sealed class PostgresAdminStore(GameDatabase database) : IAdminStore
     }
 
     private static IQueryable<AdminCharacter> Characters(IQueryable<CharacterRow> rows) =>
-        rows.AsNoTracking().Select(c => new AdminCharacter(c.Id, c.AccountId, c.Slot, c.Name, c.NameKey, c.JobId, c.CreatedAt, c.DeletedAt));
+        rows.AsNoTracking().Select(c => new AdminCharacter(c.Id, c.AccountId, c.Slot, c.Name, c.NameKey, c.JobId, c.CreatedAt, c.DeletedAt, c.WorldId));
 
     private static AdminPage<T> Page<T>(List<T> rows, int limit, Func<T, string> key) =>
         rows.Count > limit ? new AdminPage<T>(rows.Take(limit).ToList(), key(rows[limit - 1])) : new AdminPage<T>(rows, null);

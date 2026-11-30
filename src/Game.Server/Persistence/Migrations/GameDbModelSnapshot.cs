@@ -311,6 +311,14 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("target_kind");
 
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("main")
+                        .HasColumnName("world_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("At")
@@ -321,6 +329,9 @@ namespace Game.Server.Persistence.Migrations
 
                     b.HasIndex("TargetId", "Id")
                         .HasDatabaseName("ix_admin_audit_target");
+
+                    b.HasIndex("WorldId", "Id")
+                        .HasDatabaseName("ix_admin_audit_world");
 
                     b.ToTable("admin_audit", null, t =>
                         {

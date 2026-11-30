@@ -1,4 +1,5 @@
-@* Every command the server lists. One below the staff member's role is greyed out; the server checks the role of every command whatever is shown here. *@
+@* Every command the server lists. One below the staff member's role, or account-wide for a role on some worlds only, is greyed out; the server checks the role and the scope of every
+   command whatever is shown here. *@
 <div class="commands">
     @if (List.Failure is not null)
     {
@@ -13,14 +14,23 @@
                 {
                     <button type="button" disabled title="Not a command name the panel can send">@command.Action</button>
                 }
-                else if (Me.Reaches(command.LowestRole))
+                else if (Me.MayRun(command))
                 {
                     <a class="button" data-command="@command.Action" href="@Href(command.Action)">@Label(command.Action)</a>
                 }
-                else
+                else if (!Me.Reaches(command.LowestRole))
                 {
                     <button type="button" disabled data-command="@command.Action" title="Needs the role @command.LowestRole or higher">@Label(command.Action)</button>
                     <span class="small">needs @command.LowestRole</span>
+                }
+                else
+                {
+                    <button type="button" disabled data-command="@command.Action" title="Account-wide: needs a role on every world">@Label(command.Action)</button>
+                    <span class="small">needs every world</span>
+                }
+                @if (command.AccountWide)
+                {
+                    <span class="small account-wide" data-account-wide="@command.Action">account-wide</span>
                 }
             </span>
         }

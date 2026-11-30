@@ -3,17 +3,18 @@
 
 <PageTitle>Commands · Staff panel</PageTitle>
 <h1>Commands</h1>
-<p>What the server offers, and the lowest role for each. The server checks the role of every command. Most are easiest from the page about their target: an account, a character, the server or a chat report.</p>
+<p>What the server offers, the lowest role for each, and whether it is account-wide (it reaches the person on every world, so it needs a role on every world). The server checks the role
+    and the worlds of every command. Most are easiest from the page about their target: an account, a character, the server or a chat report.</p>
 
 <FailureBox Failure="_commands?.Failure" />
 @if (_commands?.Value is { } list && _me is not null)
 {
     <table>
-        <thead><tr><th>Command</th><th>Lowest role</th></tr></thead>
+        <thead><tr><th>Command</th><th>Lowest role</th><th>Reach</th></tr></thead>
         <tbody>
             @foreach (var command in list.Commands)
             {
-                <tr><td>@command.Action</td><td>@command.LowestRole</td></tr>
+                <tr><td>@command.Action</td><td>@command.LowestRole</td><td data-scope="@command.Scope">@(command.AccountWide ? "account-wide (every world)" : "this world")</td></tr>
             }
         </tbody>
     </table>

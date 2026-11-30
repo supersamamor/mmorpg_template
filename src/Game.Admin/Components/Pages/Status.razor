@@ -19,6 +19,15 @@ else
     <FailureBox Failure="_result?.Failure" />
     @if (_result?.Value is { } status)
     {
+        @if (status.World is { } world)
+        {
+            <h2 data-world="@world.Id">World @world.Name (@world.Id)</h2>
+            <dl class="facts">
+                <dt>Players</dt><dd data-fact="world_players">@world.Players of @world.PlayerLimit</dd>
+                <dt>Logins</dt><dd data-fact="logins">@(world.OpenForLogins ? "open" : world.LoginsClosed ? "closed by staff" : "closed (maintenance)")</dd>
+                <dt>New characters</dt><dd data-fact="new_characters">@(world.OpenForCharacters ? "open" : "closed")</dd>
+            </dl>
+        }
         <dl class="facts">
             <dt>Players online</dt><dd data-fact="players_online">@status.PlayersOnline</dd>
             <dt>Connections</dt><dd>@status.Sessions</dd>
@@ -68,10 +77,32 @@ else
             <p>The server saves nothing (it runs without saved characters).</p>
         }
     }
+
+    <h2>Worlds</h2>
+    <p class="small">Each world's row as the players' server list has it (written every few seconds by that world). Only the worlds your role reaches.</p>
+    <FailureBox Failure="_worlds?.Failure" />
+    @if (_worlds?.Value is { } list)
+    {
+        <div class="scroll">
+            <table data-worlds>
+                <thead><tr><th>World</th><th>Status</th><th>Players</th><th>Limit</th><th>Logins</th><th>New characters</th></tr></thead>
+                <tbody>
+                    @foreach (var row in list.Worlds)
+                    {
+                        <tr data-world-row="@row.Id" class="@(row.Id == list.Current ? "current" : null)">
+                            <td>@row.Name (@row.Id)@(row.Id == list.Current ? " · picked" : "")</td><td data-status="@row.Status">@row.Status</td><td>@row.Players</td><td>@row.PlayerLimit</td>
+                            <td>@(row.OpenForLogins ? "open" : "closed")</td><td>@(row.OpenForCharacters ? "open" : "closed")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 }
 
 @code {
     private ApiResult<AdminStatusAnswer>? _result;
+    private ApiResult<AdminWorldsAnswer>? _worlds;
     private DateTime? _asked;
     private bool _ended;
     private readonly CancellationTokenSource _gone = new();
@@ -119,6 +150,7 @@ else
             return;
         }
         _result = await Api.GetStatusAsync(me, _gone.Token);
+        _worlds = await Api.GetWorldsAsync(me, _gone.Token);
         _asked = Clock.GetUtcNow().UtcDateTime;
     }
 

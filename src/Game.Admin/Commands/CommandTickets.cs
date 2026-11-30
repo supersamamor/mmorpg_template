@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 
 namespace Game.Admin.Commands;
 
-/// <summary>A command waiting for its confirmation: exactly what the confirmation showed.</summary>
-public sealed record PendingCommand(string StaffSessionId, string Action, string Json, DateTimeOffset ExpiresAt);
+/// <summary>A command waiting for its confirmation: exactly what the confirmation showed, and (T-821) the world it goes to, whatever is picked meanwhile.</summary>
+public sealed record PendingCommand(string StaffSessionId, string Action, string Json, DateTimeOffset ExpiresAt, string World = Game.Shared.Vocabulary.WorldIds.Main);
 
 /// <summary>
 /// The confirmations the panel has asked for. The browser gets only a random ticket; what will be sent stays here, so it cannot differ from what was shown. A ticket is
@@ -21,7 +21,7 @@ public sealed class CommandTickets(TimeProvider time)
     private readonly Dictionary<string, PendingCommand> _pending = new(StringComparer.Ordinal);
 
     /// <summary>Keeps a command and returns its ticket.</summary>
-    public string Issue(string staffSessionId, string action, string json)
+    public string Issue(string staffSessionId, string action, string json, string world = Game.Shared.Vocabulary.WorldIds.Main)
     {
         var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var now = time.GetUtcNow();
@@ -29,7 +29,7 @@ public sealed class CommandTickets(TimeProvider time)
         {
             foreach (var old in _pending.Where(p => p.Value.ExpiresAt <= now).Select(p => p.Key).ToList()) _pending.Remove(old);
             while (_pending.Count >= MaxPending) _pending.Remove(_pending.MinBy(p => p.Value.ExpiresAt).Key);
-            _pending[ticket] = new PendingCommand(staffSessionId, action, json, now + Lifetime);
+            _pending[ticket] = new PendingCommand(staffSessionId, action, json, now + Lifetime, world);
         }
         return ticket;
     }

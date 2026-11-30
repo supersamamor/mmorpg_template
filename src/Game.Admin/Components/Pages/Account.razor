@@ -28,6 +28,13 @@
     <CommandButtons List="_commands" Me="_me" Target="@target" Show="OwnRow" />
     <p><a href="/audit?target=@account.Id">Audit rows about this account</a></p>
 
+    @if (!_me!.EveryWorld)
+    {
+        @* T-821: bans, mutes and support requests are account-wide, so a role on some worlds neither reads nor runs them. *@
+        <p class="small" data-account-wide>Bans, mutes and support requests are account-wide: staff with a role on every world see and handle them.</p>
+    }
+    else
+    {
     <FailureBox Failure="_moderation?.Failure" />
     @* Without the moderation read, both sides are offered: the server refuses what does not fit. *@
     var moderation = _moderation?.Value;
@@ -102,6 +109,7 @@
             </div>
         }
     }
+    }
 
     <h2>Characters</h2>
     @if (detail.Characters.Count == 0)
@@ -112,12 +120,12 @@
     {
         <div class="scroll">
             <table>
-                <thead><tr><th>Slot</th><th>Name</th><th>Job</th><th>Created</th><th>Deleted</th><th>Online</th></tr></thead>
+                <thead><tr><th>World</th><th>Slot</th><th>Name</th><th>Job</th><th>Created</th><th>Deleted</th><th>Online</th></tr></thead>
                 <tbody>
                     @foreach (var character in detail.Characters)
                     {
                         <tr>
-                            <td>@character.Slot</td><td><a href="/characters/@character.Id">@character.Name</a></td><td>@Names.Describe(character.JobId)</td>
+                            <td>@character.World</td><td>@character.Slot</td><td><a href="/characters/@character.Id">@character.Name</a></td><td>@Names.Describe(character.JobId)</td>
                             <td>@Time(character.CreatedAt)</td><td>@Time(character.DeletedAt)</td><td>@(character.Online ? "yes" : "no")</td>
                         </tr>
                     }
@@ -142,7 +150,7 @@
         _account = await Api.GetAccountAsync(_me, Id);
         if (_account.Value is null) return;
         _commands = await Api.GetCommandsAsync(_me);
-        _moderation = await Api.GetModerationAsync(_me, Id);
+        if (_me.EveryWorld) _moderation = await Api.GetModerationAsync(_me, Id);   // account-wide (T-821)
     }
 
     // Kick, and whatever the panel has no page for; the other commands with a page stand beside what they are about.

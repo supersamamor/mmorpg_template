@@ -37,6 +37,9 @@ namespace Game.Shared.Protocol
 
         /// <summary><c>GET</c> <c>?status=&amp;account=&amp;before=&amp;limit=</c> (T-901): players' reports of chat lines, newest first, with what was said.</summary>
         public const string ChatReports = Root + "/chat-reports";
+
+        /// <summary><c>GET</c> (T-821): the worlds of the staff member's scope from the shared world list: status term, players and limit (<see cref="AdminWorldsAnswer"/>).</summary>
+        public const string Worlds = Root + "/worlds";
     }
 
     /// <summary>The headers of an admin request.</summary>
@@ -53,6 +56,18 @@ namespace Game.Shared.Protocol
 
         /// <summary>The staff member's role: a "Staff roles" term.</summary>
         public const string StaffRole = "X-Staff-Role";
+
+        /// <summary>
+        /// The staff member's world scope (T-821, ADR-004 point 9): <see cref="EveryWorld"/>, or 1 to <see cref="MaxScopeWorlds"/> world ids (<c>WorldIds</c>) separated by <c>,</c>, each once.
+        /// Left out, every world (callers from before T-821); malformed, <c>invalid_staff</c>.
+        /// </summary>
+        public const string StaffWorlds = "X-Staff-Worlds";
+
+        /// <summary>The value of <see cref="StaffWorlds"/> for a role on every world.</summary>
+        public const string EveryWorld = "*";
+
+        /// <summary>The most world ids in <see cref="StaffWorlds"/>.</summary>
+        public const int MaxScopeWorlds = 32;
 
         /// <summary>The request's id, 1 to 64 of <c>A-Z a-z 0-9 . _ -</c>; the server makes one when it is missing, and every answer carries it back.</summary>
         public const string RequestId = "X-Request-Id";
@@ -108,6 +123,12 @@ namespace Game.Shared.Protocol
 
         /// <summary>A chat report's number (T-901).</summary>
         public const string ReportId = "report_id";
+
+        /// <summary>A player limit: 0 to <see cref="MaxPlayerLimit"/> (T-821; 0 closes the world to new logins, the list shows it full).</summary>
+        public const string Limit = "limit";
+
+        /// <summary>The largest player limit staff may set.</summary>
+        public const int MaxPlayerLimit = 100_000;
     }
 
     /// <summary>The body of <c>POST /admin/v1/commands/kick</c>.</summary>
@@ -132,8 +153,32 @@ namespace Game.Shared.Protocol
     /// <param name="Saves">The saving figures, or null without a database.</param>
     /// <param name="Errors">Error and warning counts.</param>
     /// <param name="Maintenance">Maintenance mode on this server (T-806).</param>
+    /// <param name="World">The world this server is and its live settings (T-821).</param>
     public sealed record AdminStatusAnswer(string ContentHash, string StartedAt, int PlayersOnline, int Sessions, IReadOnlyList<AdminInstanceStatus> Instances,
-        AdminSaveStatus? Saves, AdminErrorCounts Errors, AdminMaintenanceStatus? Maintenance = null);
+        AdminSaveStatus? Saves, AdminErrorCounts Errors, AdminMaintenanceStatus? Maintenance = null, AdminWorldStatus? World = null);
+
+    /// <summary>The world a server is and its live settings (T-821).</summary>
+    /// <param name="Id">The world id.</param>
+    /// <param name="Name">The name players see.</param>
+    /// <param name="Players">Players as the player limit counts them (characters held, in a grace period too, and logins joining).</param>
+    /// <param name="PlayerLimit">The player limit in effect.</param>
+    /// <param name="OpenForLogins">False while new logins are refused (staff closed it, or maintenance).</param>
+    /// <param name="LoginsClosed">True while staff have closed it to logins (<c>close_logins</c>), maintenance apart.</param>
+    /// <param name="OpenForCharacters">False while it takes no new characters.</param>
+    public sealed record AdminWorldStatus(string Id, string Name, int Players, int PlayerLimit, bool OpenForLogins, bool LoginsClosed, bool OpenForCharacters);
+
+    /// <summary>The answer of <c>GET /admin/v1/worlds</c> (T-821): the world answering, and the worlds of the scope from the shared list, by id.</summary>
+    public sealed record AdminWorldsAnswer(string Current, IReadOnlyList<AdminWorldRow> Worlds);
+
+    /// <summary>One world's row as the list has it (written by that world every heartbeat).</summary>
+    /// <param name="Id">The world id.</param>
+    /// <param name="Name">The name players see.</param>
+    /// <param name="Status">A "World statuses" term.</param>
+    /// <param name="Players">Players at its last heartbeat.</param>
+    /// <param name="PlayerLimit">Its player limit at its last heartbeat.</param>
+    /// <param name="OpenForLogins">Open for new logins at its last heartbeat.</param>
+    /// <param name="OpenForCharacters">Open for new characters at its last heartbeat.</param>
+    public sealed record AdminWorldRow(string Id, string Name, string Status, int Players, int PlayerLimit, bool OpenForLogins, bool OpenForCharacters);
 
     /// <summary>Maintenance mode (T-806): on or not, since when, and when the games of those playing end (null once they have, or with no warning left).</summary>
     public sealed record AdminMaintenanceStatus(bool On, string? Since, string? GamesEndAt);

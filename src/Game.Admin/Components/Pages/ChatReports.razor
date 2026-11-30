@@ -6,6 +6,10 @@
 <ChatLineWarning />
 
 <FailureBox Failure="_commands?.Failure" />
+@if (_me is { EveryWorld: false })
+{
+    <p data-account-wide>Chat reports are account-wide (they lead to mutes and bans): staff with a role on every world see and handle them.</p>
+}
 @if (_namesFailure is not null)
 {
     <p class="warning">Some names could not be read, so ids are shown: @_namesFailure.Words</p>
@@ -85,6 +89,7 @@
         if (_me is null) return;
         _commands = await Api.GetCommandsAsync(_me);
         _sections = [];
+        if (!_me.EveryWorld) return;   // T-821: chat reports are account-wide (the page says so)
         // Open ones first: what waits for staff.
         foreach (var (status, before) in new[] { (ChatReportStatuses.Open, Clean(OpenBefore)), (ChatReportStatuses.Closed, Clean(ClosedBefore)) })
             _sections.Add((status, before, await Api.FindChatReportsAsync(_me, status, before, PageSize)));

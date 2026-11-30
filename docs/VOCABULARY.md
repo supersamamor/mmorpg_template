@@ -486,19 +486,28 @@ save it; the newest. **Run**: one server start, numbered by the database. **Link
 **Lost**: this server may not save the character any more. **Set aside**: kept, but not in use, because the content has no place for it. Set-aside kinds: `active_quest`, `completed_quest`, `unlocked_job`, `job`, `skill`.
 
 ## Staff roles
-(T-804, ARCHITECTURE §12.2.) In the `X-Staff-Role` header of an admin request, lowest first; each may do what the ones before it may: `support`, `gm`, `admin`.
+(T-804, ARCHITECTURE §12.2.) In the `X-Staff-Role` header of an admin request, lowest first; each may do what the ones before it may: `support`, `gm`, `admin`. From T-821 a role has a
+**world scope**, in the `X-Staff-Worlds` header: `*` for every world, or world ids separated by `,` (at most 32, each once); left out, every world. A world-scoped role reaches only those worlds,
+and never an account-wide command ("Admin scopes").
 
 ## Admin actions
 What an admin command does; the `action` of its audit row (T-804, T-806): `kick`, `ban`, `unban`, `mute`, `unmute`, `give_item`, `remove_item`, `change_currency`, `unstick`, `announce`,
-`start_maintenance`, `end_maintenance`, `open_request`, `complete_request`, `cancel_request`, `close_report` (T-901: staff handled a player's report of a chat line).
+`start_maintenance`, `end_maintenance`, `open_request`, `complete_request`, `cancel_request`, `close_report` (T-901: staff handled a player's report of a chat line), and (T-821, a world's live
+settings) `set_player_limit` (the player limit now; lowering it ends no game), `open_logins`, `close_logins` (new logins refused, those playing stay; maintenance is apart),
+`open_new_characters`, `close_new_characters`.
 
 ## Admin target kinds
-What an admin command or audit row is about: `account`, `character`, `request` (a support request's number, T-806), `server` (this server process; its id is `server`, T-806), `chat_report` (a chat report's number, T-901).
+What an admin command or audit row is about: `account`, `character`, `request` (a support request's number, T-806), `server` (this server process; its id is `server`, T-806), `chat_report` (a chat report's number, T-901), `world` (a world's live settings; its id is the world id, T-821).
 
 ## Admin errors
 The `error` of a refused admin request or command (T-804, docs/ADMIN_API.md): `invalid_request`, `unauthorized`, `invalid_staff`, `unknown_role`, `forbidden`, `reason_required`, `not_found`,
 `unknown_target`, `rate_limited`, `timeout`, `unavailable`, and (T-806) `already_banned`, `not_banned`, `already_muted`, `not_muted`, `character_busy` (a server holds the character but this one's world
-does not have it), `never_saved`, `unknown_item`, `item_gone`, `not_enough`, `inventory_full`, `currency_limit`, `maintenance_on`, `maintenance_off`, `request_closed`, `account_deleting`, and (T-901) `report_closed`. `rate_limited` comes with a `Retry-After` header. A refused command changed nothing and wrote no audit row.
+does not have it), `never_saved`, `unknown_item`, `item_gone`, `not_enough`, `inventory_full`, `currency_limit`, `maintenance_on`, `maintenance_off`, `request_closed`, `account_deleting`, (T-901) `report_closed`, and (T-821) `out_of_scope` (the staff member's world scope does not reach the world answering, the target
+character's world, an account that does not play here, or an account-wide command or read). `rate_limited` comes with a `Retry-After` header. A refused command changed nothing and wrote no audit row.
+
+## Admin scopes
+(T-821, ADR-004 point 9.) Which world scope an admin command needs: the `scope` of each command in `GET /admin/v1/commands`. `world`: a role scoped to some worlds may run it on one of them;
+`every_world`: account-wide (bans, mutes, the deletion and export queue, chat reports), so only a role on every world may.
 
 ## Admin outcomes
 The `outcome` of an admin command: `done` (made and audited), `accepted` (audited; the world applies it on a coming tick), `refused` (with an "Admin errors" term).

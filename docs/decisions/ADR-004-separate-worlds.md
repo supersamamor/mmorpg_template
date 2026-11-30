@@ -53,8 +53,8 @@ Option **A: separate worlds.** Players call them **servers**; code and docs call
 - [x] 6. The world list: the `worlds` row and `GET /account/worlds` with status terms from `balance.yaml` `worlds` (T-819, rows 621, 622, 624).
 - [x] 7. Characters per world in the endpoints, `bye wrong_world` at `hello` (T-819, rows 624, 625).
 - [ ] 8. The client's server select (T-820).
-- [ ] 9. Staff per world (T-821).
-- [x] 10. The live player limit, published in the row: `Gateway.SetPlayerLimit` (T-819, row 628); the admin command that calls it is T-821's.
+- [x] 9. Staff per world (T-821, ADR-002 rows 640-654): `X-Staff-Worlds`, the scopes in `AdminCommandTable`, `out_of_scope`, `admin_audit.world_id`, the panel's world picker.
+- [x] 10. The live player limit, published in the row: `Gateway.SetPlayerLimit` (T-819, row 628); the admin command that calls it, `set_player_limit` (T-821, row 646).
 
 ## Consequences
 - §13's "Sharding/multi-server" becomes "Sharding one world across processes, transfers between worlds".

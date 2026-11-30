@@ -443,7 +443,7 @@ public sealed class StartMaintenanceCommand : IAdminCommand
             road.Maintenance.TryStop(out _);   // not audited: not started
             throw;
         }
-        road.Gateway.InMaintenance = true;
+        road.Logins.SetMaintenance(true);   // T-821: with staff's close_logins, one switch (WorldLogins)
         var warned = road.Gateway.Announce(new AnnouncementMessage(AnnouncementKinds.Maintenance, null, seconds));
         _ = EndGamesAsync(road, TimeSpan.FromSeconds(seconds), token);
         return Moderation.Result(AdminOutcomes.Accepted, audit, AdminTargetKinds.Server, AdminTargetKinds.Server, new()
@@ -479,7 +479,7 @@ public sealed class EndMaintenanceCommand : IAdminCommand
     {
         var pending = road.Maintenance.GamesEndAt;
         if (!road.Maintenance.TryStop(out var since)) return AdminResult.Refused(AdminErrors.MaintenanceOff);
-        road.Gateway.InMaintenance = false;
+        road.Logins.SetMaintenance(false);   // T-821: a world staff closed stays closed
         var audit = await road.Store.AppendAuditAsync(road.Draft(call, Action, AdminTargetKinds.Server, AdminTargetKinds.Server,
             new Dictionary<string, object?> { ["maintenance"] = true, ["since"] = AdminFields.Iso(since), ["games_end_at"] = AdminFields.Iso(pending) },
             new Dictionary<string, object?> { ["maintenance"] = false }), CancellationToken.None).ConfigureAwait(false);

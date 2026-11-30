@@ -77,7 +77,7 @@ public sealed class AdminDatabaseTests(DatabaseFixture fixture) : IClassFixture<
         var triggers = await db.Database.SqlQuery<string>($"SELECT tgname AS \"Value\" FROM pg_trigger WHERE tgrelid = 'admin_audit'::regclass AND NOT tgisinternal ORDER BY tgname").ToListAsync();
         triggers.ShouldBe(["admin_audit_no_change", "admin_audit_no_truncate"]);
         var columns = await db.Database.SqlQuery<string>($"SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_name = 'admin_audit' ORDER BY ordinal_position").ToListAsync();
-        columns.ShouldBe(["id", "at", "request_id", "staff_id", "staff_role", "action", "target_kind", "target_id", "before", "after", "reason"]);
+        columns.ShouldBe(["id", "at", "request_id", "staff_id", "staff_role", "action", "target_kind", "target_id", "before", "after", "reason", "world_id"]);   // T-821 adds the world
         await Should.ThrowAsync<StoreUnavailableException>(() => Store.AppendAuditAsync(Draft("x", reason: "  "), default), "the database refuses an empty reason too");
     }
 
