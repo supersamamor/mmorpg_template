@@ -51,46 +51,59 @@ It also needs the page's antiforgery token, and requests naming any host but `lo
 browser. Its staff ids are `development|<name>`, so audit rows made with it are easy to tell apart. **Never set `DOTNET_ENVIRONMENT=Development` on a deployed panel.** A reverse proxy
 or port forward in front of a development panel would make every caller look local: do not put one there.
 
-### With the T-807 local play stack
+### 1.1 With local play: two worlds and a scoped GM
 
-The play stack's server runs without the admin API, and `docker-compose.yml` publishes only the game's port. You can add both with a compose override file of your own, without
-changing the stack's files. **This recipe was not run (see the note at its end).** Save as `.play/admin.override.yml` (`.play/` is gitignored):
-
-```yaml
-services:
-  play-server:
-    environment:
-      GAME_ADMIN_PORT: "7781"
-      GAME_ADMIN_BIND_ADDRESS: 0.0.0.0           # inside the container only; the port below is published on this PC's loopback
-      GAME_ADMIN_PRIVATE_NETWORK: "true"
-      GAME_ADMIN_CERTIFICATE_PATH: /certs/server.pfx
-      GAME_ADMIN_CERTIFICATE_PASSWORD: ${MMO_PLAY_CERT_PASSWORD:-}
-      GAME_ADMIN_CREDENTIAL: ${GAME_ADMIN_CREDENTIAL:?set the service credential}
-    ports:
-      - "127.0.0.1:7781:7781"
-```
-
-Run `.\play-local.ps1 -NoGame` once (it makes the certificate and the image). Then, in a terminal with `GAME_ADMIN_CREDENTIAL` set, from the repository root:
+The local game ([LOCAL_PLAY.md](LOCAL_PLAY.md) §2.1) started with two or more worlds has each world's admin API on, published on this PC's loopback only. With **one** world the play
+stack's admin API is off, so use `-Worlds 2` (or more) to try the panel with it.
 
 ```powershell
-$env:MMO_PLAY_CERT_DIR = "./.play/mmo-play/certs"; $env:MMO_PLAY_CERT_PASSWORD = (Get-Content .play/mmo-play/certificate-password.txt -Raw).Trim()
+powershell -ExecutionPolicy Bypass -File .\play-local.ps1 -Worlds 2
 ```
+
+Then, in a second terminal:
 
 ```powershell
-docker compose -p mmo-play -f docker-compose.yml -f .play/admin.override.yml --profile play up -d --wait play-server
+powershell -ExecutionPolicy Bypass -File .\.play\mmo-play\start-panel.ps1
 ```
 
-Start the panel as above with two more settings: the play certificate is self-signed, so tell the panel to accept exactly it.
+Open <http://127.0.0.1:7790>; Ctrl+C in that terminal stops the panel. The play script writes `start-panel.ps1` at every start with two or more worlds. It sets these for the panel only and
+runs `dotnet run --project src/Game.Admin`. This is the development configuration for two worlds with the default ports (with more worlds, one `Worlds__<id>__...` pair each):
 
-```powershell
-$env:Server__Url = "https://127.0.0.1:7781"; $env:Server__CertificatePath = ".play/mmo-play/certs/server.pem"
+```
+DOTNET_ENVIRONMENT=Development
+AdminPanel__DevelopmentSignIn=true
+Worlds__main__Url=https://127.0.0.1:7800
+Worlds__reedmoor__Url=https://127.0.0.1:7801
+Worlds__reedmoor__Name=Reedmoor
+Server__CertificatePath=<repository>\.play\mmo-play\certs\server.pem     (the play certificate is self-signed: the panel accepts exactly it)
+GAME_ADMIN_CREDENTIAL=<read from .play\mmo-play\admin-credential.txt>
 ```
 
-Running `play-local.ps1` again recreates the server **without** the override (the admin API goes off); run the `docker compose ... up` line again. `play-local.ps1 -Stop` removes the
-container as always. Check the certificate paths if your `-Project` is not `mmo-play`.
+The picker calls the first world `main`; its Status page shows the name players see. To listen elsewhere, set `$env:AdminPanel__Listen` before you run the script.
 
-> **Not run:** Docker was not available for a separate play stack when this was written. The settings are those of `AdminOptions` and the panel's, which are tested; the compose
-> override itself is not.
+**Sample staff.** The development sign-in keeps no list of staff: you type who you are on its page. Use these two:
+
+| Who | Display name | Role | Worlds |
+|-----|--------------|------|--------|
+| Admin of every world | `Ada` | `admin` | leave empty |
+| GM of the second world only | `Bram` | `gm` | `reedmoor` |
+
+Register in the game and make a character on each world first, so there is something to look at.
+
+- **As Ada:** the header's picker offers `main` and `Reedmoor (reedmoor)`; **Switch** changes which world the pages ask. Status lists both worlds. Characters shows both worlds' characters.
+- **Sign out, then as Bram:** there is nothing to pick, only Reedmoor. Status lists Reedmoor only, and Characters only Reedmoor's. On the Commands page the account-wide commands (ban, mute,
+  the support requests, chat reports) say they need every world, and the live world settings say they need `admin`. Chat reports and the deletion and export queue are refused
+  (`out_of_scope`). Send an announcement (Commands, announce): the audit log shows it as Bram's, on `reedmoor`. The address of a `main` character's page (copy it while you are Ada) answers
+  that there is no such character.
+
+With your own identity provider the same two people are two groups (§3.1; the group names are your own):
+
+```
+Oidc__Roles__admin=game-admins
+Oidc__WorldRoles__0__Group=gm-reedmoor
+Oidc__WorldRoles__0__Role=gm
+Oidc__WorldRoles__0__Worlds=reedmoor
+```
 
 ## 2. Settings
 
@@ -304,6 +317,6 @@ The image holds the published panel and `content/`, runs as an unprivileged user
 `AdminPanel__KeyDirectory` (writable by the container's user) and the secrets from your orchestrator. Publish the port on the VPN or private interface only. Rebuild it when
 `content/` changes, so names stay right.
 
-**It is not in `docker-compose.yml`, on purpose.** The compose file's services are for development and local play. The play stack's server has its admin API off, and a container
+**It is not in `docker-compose.yml`, on purpose.** The compose file's services are for development and local play. A panel in a container
 is Production, where the panel needs an identity provider that a local stack does not have (the development sign-in is refused there). A service that cannot start without a
-fork's own provider would only mislead; try the panel with `dotnet run` (§1).
+fork's own provider would only mislead; try the panel with `dotnet run` (§1, §1.1).

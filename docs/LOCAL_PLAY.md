@@ -40,10 +40,12 @@ powershell -ExecutionPolicy Bypass -File .\play-local.ps1 -Stop
 | `.\play-local.ps1` | checks Docker, builds and starts the stack, builds the game if anything it is made from changed, opens one window |
 | `-Players 2` | two windows side by side. Running the script again opens more windows; the ones already open stay |
 | `-NoGame` | the server only |
+| `-Worlds 2` | 1 to 4 worlds on the one database (default 1), §2.1. Pass it on every start |
+| `-AdminPort 7800` | with 2 or more worlds: the first world's admin API port on this PC (default: `-Port` + 20) |
 | `-Rebuild` | builds the game again even if nothing changed |
 | `-Stop` | closes the windows **this script** opened, stops the server (it saves every character first) and removes the two play containers and their network. The data stays |
 | `-Reset` | `-Stop`, then deletes the play database (every account and character of the local game) after you type `wipe`. `-Force` does not ask |
-| `-Port 7790` | another port on this PC (default 7780). Pass it on every start; the game windows are given it |
+| `-Port 7790` | another port on this PC (default 7780). Pass it on every start; the game windows are given it. With more worlds, world n is at this port + n - 1 |
 | `-Resolution 960x540`, `-At 100,100` | the window size, and where the first window opens. It must be a place on a screen: Godot moves a window that would be off every screen back onto one |
 | `-Project name` | another compose project: its own containers, network and database. For a second copy, also use another `-Port` |
 | `-Godot path` | the Godot .NET console binary (default: `$env:GODOT`, then the winget install) |
@@ -51,6 +53,39 @@ powershell -ExecutionPolicy Bypass -File .\play-local.ps1 -Stop
 After you change `content/`, `themes/`, the server or the client, run the script again: it rebuilds the server image and, when needed, the game. The two must match, or the game says it must be updated.
 
 The scripts work in Windows PowerShell 5.1 and PowerShell 7.
+
+### 2.1 Two worlds (server select)
+
+A **world** is what players see as a server: its own maps, players, characters and guilds, on the one database of accounts (ADR-004). To try it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\play-local.ps1 -Worlds 2 -Players 2
+```
+
+| World | Id | Name | Game port | Admin API port |
+|-------|----|------|-----------|----------------|
+| 1 | `main` | content's `balance.yaml` `worlds.default_name` ("Greenhollow" in the sample) | 7780 | 7800 |
+| 2 | `reedmoor` | Reedmoor | 7781 | 7801 |
+| 3 (`-Worlds 3`) | `skylark` | Skylark | 7782 | 7802 |
+| 4 (`-Worlds 4`) | `thornby` | Thornby | 7783 | 7803 |
+
+**What you should see.** After you register or sign in, the **server select** lists every world with its status ("Open") and your number of characters there. World 1 is chosen the first time;
+later the game chooses the last world you played. Pick one and press **Enter server**: the list is that world's characters only, and **Change server** goes back. A new character belongs to
+the world you made it on, and the same name can be used once on each world. Two windows see each other only on the same world. One account plays one character at a time across all worlds:
+logging in on another ends the first game within about 5 seconds, and that window says why.
+
+Characters you made with one world are in world 1: it is the same `main` as before.
+
+**Pass `-Worlds` on every start**, also when you only want another window. A start with fewer worlds (without `-Worlds` it is one) saves and stops the others. Their characters stay in the
+database; the server select lists such a world as **Offline** until you start it again. `-Stop` stops every world, whatever it was started with, and `-Reset` wipes all of them.
+
+**The staff panel** for these worlds: in a second terminal, from the repository root (it needs the .NET SDK only):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\.play\mmo-play\start-panel.ps1
+```
+
+How to sign in, including a GM of the second world only: [ADMIN_PANEL.md](ADMIN_PANEL.md) §1.1.
 
 ## 3. What runs
 
@@ -63,8 +98,14 @@ before: the development database (and pgAdmin), and no game server.
 | `play-db` | PostgreSQL 17 with its own volume `mmo-play_mmo_play_pgdata` | none: only the server reaches it, inside Docker |
 | the game | `client/exports/play/game-client.exe` (gitignored), a release build, preset **Windows Desktop (local play)**, built by `client/export-windows.ps1` | |
 
+**With `-Worlds 2` or more** the script also writes `.play/mmo-play/worlds.compose.yml` (gitignored, made again at every start) and gives compose both files; `docker-compose.yml` is
+the same for any number of worlds. The file gives `play-server` (world 1) its `--public-address` and its admin API, and adds `play-server-2` to `-4`: each is `play-server` again (`extends`:
+the same image, built once, the same database, certificate and healthcheck) with its own `--world-id`, `--world-name`, `--public-address` and ports. They start after world 1 is healthy, so
+one process applies the migrations. Each `--public-address` is `wss://127.0.0.1:<its game port>/ws`: the server select connects the game there, and without it a character of world 2 would
+be played at world 1's address and refused (`bye wrong_world`). The one certificate serves every port. The admin API is on only with 2 or more worlds; with one world the stack is as it was.
+
 The development database (`postgres`, container `mmo-postgres`, port 5432) is a different service with a different volume. Playing, `-Stop` and `-Reset` never touch it.
-`-Stop` names the two play services when it removes containers, and `-Reset` removes the one play volume, so this holds even with an unusual `-Project`.
+`-Stop` names the play services when it stops and removes containers, and `-Reset` removes the one play volume, so this holds even with an unusual `-Project`.
 
 Both servers use port 7780 by default, so `dotnet run --project src/Game.Server` and local play cannot both run on it; the script says so, and `-Port` moves local play.
 
@@ -102,9 +143,10 @@ Nothing here protects anything of value: the database holds a local game and is 
 | Server's whole connection string | made by compose from the password above | `MMO_PLAY_DB_CONNECTION=...`, the same two ways |
 | Certificate file password | random, made with each certificate, kept in `.play/mmo-play/certificate-password.txt` | delete the folder `.play/mmo-play/certs`: the next start makes a new certificate and password |
 | Certificate and key | `.play/mmo-play/certs/` | the same |
+| Admin API credential (2 or more worlds) | random, made once, kept in `.play/mmo-play/admin-credential.txt`; the containers and the panel get it as `GAME_ADMIN_CREDENTIAL` | delete the file, then start the stack and the panel again |
 
 The port is `-Port` (the script sets `MMO_PLAY_PORT`, `MMO_PLAY_CERT_DIR` and `MMO_PLAY_CERT_PASSWORD` for its own compose commands, so those three are not for `.env`).
-The container's own port stays 7780. Other server settings are options and `GAME_NET_*` variables on the `play-server` service ([MOBILE_BUILD.md](MOBILE_BUILD.md) §8.1, `GatewayOptions`).
+(With 2 or more worlds it also sets `MMO_PLAY_ADMIN_CREDENTIAL`.) The container's own port stays 7780. Other server settings are options and `GAME_NET_*` variables on the `play-server` service ([MOBILE_BUILD.md](MOBILE_BUILD.md) §8.1, `GatewayOptions`).
 
 ## 6. Checking it
 
@@ -124,14 +166,15 @@ Dockerfile keep the transport rules. CI runs the tests but not this script.
 | Message or symptom | What to do |
 |--------------------|------------|
 | `Docker is not running` | start Docker Desktop, wait until it says it is running, run the script again |
-| `Something else already listens on 127.0.0.1:7780` | stop the `dotnet run` server, or use `-Port` |
+| `Something else already listens on 127.0.0.1:7780` | stop the `dotnet run` server, or use `-Port` (`-AdminPort` for an admin API port) |
+| A world is listed as Offline | it was not started: pass `-Worlds` with a number that includes it |
 | The stack did not start | the script prints the server's last lines; `-Stop` removes what is left |
 | `... is a Git LFS pointer` | `git lfs pull` |
 | The export fails | the Godot export templates are probably missing (MOBILE_BUILD §1) |
 | `Cannot replace ...game-client.exe` | close the game windows, or `-Stop` |
 | In the game: the server cannot be reached | is the stack up (`docker ps`)? Was the certificate made again after the game was built? Run the script again: it rewrites `override.cfg` |
 
-The game's log is in `%APPDATA%\Godot\app_userdata\MMORPG Template\logs\`. The server's: `docker logs mmo-play-play-server-1`.
+The game's log is in `%APPDATA%\Godot\app_userdata\MMORPG Template\logs\`. The server's: `docker logs mmo-play-play-server-1` (world 2: `mmo-play-play-server-2-1`, and so on).
 Both windows share that folder and the saved settings (UI scale, sound).
 
 ## 8. Linux and macOS
