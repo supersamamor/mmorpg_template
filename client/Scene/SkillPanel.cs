@@ -12,6 +12,8 @@ namespace Game.Client.Scene;
 /// job offers it. Code-built Godot controls inside the HUD's safe area, sized in dp times the UI scale like the inventory panel. It only sends intents through
 /// <see cref="ClientSession"/>; what changes comes back from the server as a new <c>skills</c> message. It redraws only when the book's <c>Version</c> moves
 /// or the selection changes, and does nothing while closed.
+/// T-816: a learned active skill's row can be lifted (a long press, as on the bar) and dropped on the skill bar; the HUD runs the drag (<see cref="RowInput"/>), the
+/// panel turns see-through while a row is lifted (<see cref="SetLifted"/>) so the bar under it shows, and its scroll stands still until the drop.
 /// </summary>
 public sealed class SkillPanel
 {
@@ -42,6 +44,11 @@ public sealed class SkillPanel
     private readonly Dictionary<string, Texture2D?> _icons = new(StringComparer.Ordinal);
     private string? _selected;
     private int _shownVersion = -1;
+    private int _shownBar = -1;
+    private bool _lifted;
+
+    /// <summary>T-816: how see-through the panel is while a row is lifted: the bar it lies over must show, on the smallest phone too, where it covers the bar.</summary>
+    public const float LiftedAlpha = 0.22f;
     private float _target = 48;
     private Vector2 _safeSize;
 
@@ -87,6 +94,45 @@ public sealed class SkillPanel
         _interactive.Add(_close);
         _interactive.Add(_panel);
         _interactive.Add(_scroll);
+    }
+
+    /// <summary>
+    /// T-816: every pointer event on a skill row (the row's index, the row, the event), before the row's own press: the HUD runs the long press and the drag there,
+    /// as it does for the bar's slots. A touch reaches a button as mouse events on a phone too.
+    /// </summary>
+    public Action<int, Button, InputEvent>? RowInput { get; set; }
+
+    /// <summary>T-816: asked before a row's press does anything: true when the lift that made it ended a drag (never a press then).</summary>
+    public Func<bool>? SwallowRowPress { get; set; }
+
+    /// <summary>T-816: the skill of the row at <paramref name="index"/> as shown now, or null.</summary>
+    public string? RowSkill(int index) => index >= 0 && index < _rowSkills.Count ? _rowSkills[index] : null;
+
+    /// <summary>T-816: the row button at <paramref name="index"/>, or null.</summary>
+    public Button? Row(int index) => index >= 0 && index < _rowSkills.Count ? _rowButtons[index] : null;
+
+    /// <summary>T-816: how far the rows are scrolled (canvas units). The HUD holds it still while a row is lifted, so the lift never fights the scroll.</summary>
+    public int ScrollValue
+    {
+        get => _scroll.ScrollVertical;
+        set
+        {
+            if (_scroll.ScrollVertical != value) _scroll.ScrollVertical = value;
+        }
+    }
+
+    /// <summary>T-816: where the panel is on screen (canvas), for the layout check's lift over the panel.</summary>
+    public Rect2 PanelRect => _panel.GetGlobalRect();
+
+    /// <summary>T-816: true while a row is lifted: the panel is see-through (<see cref="LiftedAlpha"/>).</summary>
+    public bool Lifted => _lifted;
+
+    /// <summary>T-816: a row was lifted (or put down): the panel turns see-through so the skill bar under it shows, and back.</summary>
+    public void SetLifted(bool lifted)
+    {
+        if (_lifted == lifted) return;
+        _lifted = lifted;
+        _panel.Modulate = lifted ? new Color(1, 1, 1, LiftedAlpha) : Colors.White;
     }
 
     /// <summary>Raised by the Stats button, after the panel closed: the HUD opens the stats panel (T-503).</summary>
@@ -137,6 +183,7 @@ public sealed class SkillPanel
     {
         if (open == _center.Visible) return;
         _center.Visible = open;
+        SetLifted(false);
         if (open) _selected = null;
         _shownVersion = -1;
         Refresh();
@@ -176,8 +223,9 @@ public sealed class SkillPanel
         // A container that was asked for more than the safe area while its labels had no width yet keeps that size: bring it back once they have one.
         if (_center.Size != _safeSize) _center.Size = _safeSize;
         var book = _session.Skills;
-        if (_shownVersion == book.Version) return;
+        if (_shownVersion == book.Version && _shownBar == book.BarVersion) return;
         _shownVersion = book.Version;
+        _shownBar = book.BarVersion;
 
         _status.Text = UiText.JobLine(_bundle.NameOf(book.JobId)) + "   " + UiText.SkillPoints(book.Points);
         var rows = book.Rows;
@@ -226,6 +274,9 @@ public sealed class SkillPanel
         var skill = _bundle.Skill(row.SkillId);
         var text = new StringBuilder(skill?.Name ?? row.SkillId).Append("   ").Append(UiText.SkillLevel(row.Level, row.Max));
         if (skill is { Passive: true }) text.Append("  (").Append(UiText.Passive).Append(')');
+        // T-816: a learned active skill says where it is on the bar; a passive or unlearned one has no such tag (and cannot be lifted).
+        else if (_session.Skills.CanPlace(row.SkillId))
+            text.Append("  (").Append(_session.Skills.SlotOf(row.SkillId) is var slot and >= 0 ? UiText.OnBarSlot(slot) : UiText.OffTheBar).Append(')');
         foreach (var need in row.Missing) text.Append('\n').Append(UiText.Needs(_bundle.NameOf(need.SkillId), need.Level));
         return text.ToString();
     }
@@ -236,11 +287,13 @@ public sealed class SkillPanel
         var text = new StringBuilder(skill?.Name ?? row.SkillId).Append("  ").Append(UiText.SkillLevel(row.Level, row.Max));
         if (skill?.Description is { Length: > 0 } description) text.Append(": ").Append(description);
         foreach (var need in row.Missing) text.Append("  ").Append(UiText.Needs(_bundle.NameOf(need.SkillId), need.Level)).Append('.');
+        if (_session.Skills.CanPlace(row.SkillId)) text.Append("  ").Append(UiText.HoldToPlace);
         return text.ToString();
     }
 
     private void OnRow(int index)
     {
+        if (SwallowRowPress?.Invoke() == true) return;   // T-816: this lift ended a drag: never a press
         _tap();
         if (index < 0 || index >= _rowSkills.Count) return;
         _selected = _rowSkills[index];
@@ -271,6 +324,7 @@ public sealed class SkillPanel
             };
             var at = _rowButtons.Count;
             button.Pressed += () => OnRow(at);
+            button.GuiInput += input => RowInput?.Invoke(at, button, input);   // T-816: a long press lifts the skill
             Size(button, _target);
             _rowButtons.Add(button);
             _content.AddChild(button);

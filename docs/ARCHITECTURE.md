@@ -951,6 +951,15 @@ One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, s
   `character:<id>` for an account's character, `dev:<name>` for a dev login), never on the server: a new device shows tree order; a newly learned skill takes the first
   empty slot (or waits off a full bar for one); a skill forgotten by a reset or gone from content leaves its slot empty and the rest stay. Mouse in development builds
   goes the same way (press and hold, then drag), because on a phone the engine sends a touch to a button as mouse events.
+- **From the Skills panel, and off the bar** (T-816, ADR-002 rows 580–589). A learned active skill's row in the Skills panel lifts with the same long press (a second
+  `HotbarDrag`; a quick tap still selects the row); a passive or unlearned row never lifts and carries no bar tag. While a row is lifted the panel turns see-through
+  (`SkillPanel.LiftedAlpha`, 0.22) so the bar it lies over shows on every phone, and its scroll stands still (the hold gives up if the rows scroll before the lift; after it
+  the motion is the drag's, `AcceptEvent`, and the scroll is held where it was). The same ghost follows the finger. A lift over a slot puts the skill there
+  (`ClientSession.PlaceSkillOnBar` → `SkillBarLayout.Place`): a skill already on the bar swaps as a bar drag does; one off the bar takes the slot and the skill that was
+  there goes off the bar. **Off the bar:** while a skill that is on the bar is dragged (from the bar or its row), the Skills button beside the bar reads "Remove" and is
+  the remove target; a drop there takes the skill off (`HotbarModel.TakeOff` / `ClientSession.TakeSkillOffBar`). A skill taken or pushed off stays learned and is kept off
+  (`SkillBarLayout.Off`, stored as `skill_bars_off` beside `skill_bars`): it never comes back by itself, nor does a skill that was waiting for a free slot, until the player
+  drags it back from the panel; a newly learned skill still lands by itself. The bar never holds a skill twice. The autopilot uses only what is on the bar.
 - A virtual joystick is backlog.
 
 ### 7.4 UI
@@ -987,7 +996,8 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
 - **Skills** (T-502, `client/Scene/SkillPanel.cs`, view model `client/Core/Skills/SkillBook.cs`). The Skills button (bottom left, beside the hotbar, while online) opens a panel
   like the bag: the job and unspent points, one row for every skill of the job's tree and its parents' trees (name, `Lv x/max`, and while locked the requirements it
   lacks; locked rows are dimmed, learnable ones tinted), the selected skill's description and a Learn button, and one button per job the server says the player may change
-  to. It only sends `learn_skill` and `change_job`; the new `skills` message redraws it. **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
+  to. It only sends `learn_skill` and `change_job`; the new `skills` message redraws it. A learned active skill's row ends with where it is on the skill bar ("Bar 3", or
+  "Not on bar") and its hint says how to drag it there; holding the row lifts it onto the bar (T-816, §7.3). **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
   second multimesh next to the HP bars (one draw call, none while nobody casts), filled by the cast time the server sent and closed by `cast_ends`, death or leaving view.
 - **Stats** (T-503, `client/Scene/StatsPanel.cs`, view model `client/Core/Stats/StatBook.cs`). Opened with the Stats button in the skill panel's header (the Skills button on the bottom
   edge is the one entry, so the full phone HUD gets no new button; the stats panel has a Skills button back). It shows the unspent stat points, the six stats as label and `+ (cost)`
@@ -1545,6 +1555,11 @@ allocates nothing (a test). No camera, viewport or second render of the world: t
 **0 bytes** (`GC.GetAllocatedBytesForCurrentThread`); `HotbarDrag` and `SkillBarLayout` allocate nothing (tests). No node per drag (the ghost is one hidden button made with the HUD), the slots
 redraw colours only when the lit slot changes, and a start, a drop or a cancel's glide makes one tween each, as a press always did. The layout check draws the drag over the first and last slot
 and past the bar's end at every screen, notch and scale. Not run on a phone (ADR-002 row 112).
+**From the Skills panel (T-816), measured** the same way: a skill lifted from the panel and moved 240 times over the panel, along the bar and onto the remove target and back
+(`Hud.RowPointer`: the hit test over every slot and the remove target, the ghost's placement) allocated **0 bytes**; `SkillBarLayout.Place` and `TakeOff` allocate nothing
+(a test). No node is added: the lift reuses the bar's ghost, the panel's see-through look is one `Modulate`, and the remove target is the Skills button. The layout check
+adds, at every screen, notch and scale, a bar drag over the remove target and a lift from the panel over the panel, the first and last slot and the remove target, with
+the same rules and no allowance.
 
 ## 10. Networking on mobile
 

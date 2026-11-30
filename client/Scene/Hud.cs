@@ -19,7 +19,7 @@ namespace Game.Client.Scene;
 /// never fall below the platform's minimum. Words come from <see cref="UiText"/> or the bundle, never from here. It redraws only when a version counter says
 /// something changed, so a frame with no news costs integer comparisons.
 /// </summary>
-public sealed class Hud
+public sealed partial class Hud
 {
     // Layout in dp at UI scale 1 (physical dp after the scale is applied).
     private const double EdgeMarginDp = 8;
@@ -312,6 +312,7 @@ public sealed class Hud
 
         if (session is not null && bundle is not null) _bag = new InventoryPanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null && bundle is not null) _skillPanel = new SkillPanel(_safe, session, bundle, _interactive, Tap);
+        WireRowDrag(config);   // T-816: a skill lifted from the panel onto the bar (HudSkillDrag.cs)
         if (session is not null && bundle is not null)
         {
             _dialoguePanel = new DialoguePanel(_safe, session, bundle, _interactive, Tap);
@@ -760,6 +761,7 @@ public sealed class Hud
         _hasMetrics = true;
         _scale = scale;
         CancelDrag(animate: false);   // T-815: the slots move: a drag under way ends
+        CancelRowDrag(animate: false);   // T-816: and a lift from the Skills panel
         var unit = metrics.UnitsPerDp;
         float Dp(double dp) => (float)(dp * scale * unit);
         float Target(double dp) => (float)(TouchTargetRules.TargetDp(metrics.Platform, dp, scale) * unit);
@@ -955,6 +957,7 @@ public sealed class Hud
 
         RefreshStatuses(world);
         TickDrag();
+        TickRowDrag();
         if (_hotbarModel is not null && (_hotbarVersion != _hotbarModel.Version || _pendingShown != ui.PendingSkill)) RefreshHotbar();
         _bag?.Refresh();
         _skillPanel?.Refresh();
@@ -1461,6 +1464,7 @@ public sealed class Hud
             _sweeps[i].AnchorBottom = (float)view.Cooldown;
             _sweeps[i].Visible = view.Cooldown > 0;
         }
+        RefreshRemoveTarget();   // T-816
     }
 
     /// <summary>How many times a skill bar slot's text was set (for measuring: once a second during a cooldown, not once a frame).</summary>
@@ -1483,8 +1487,8 @@ public sealed class Hud
 
     /// <summary>What a slot looks like: lifted off while dragged from, lit while the finger is over it (T-815), gold while its skill waits for a target.</summary>
     private Color SlotColor(int index, HotbarSlotView view) =>
-        _drag.Dragging && index == _drag.Source ? DragSourceColor
-        : _drag.Dragging && index == _dragOver ? DragOverColor
+        AnyDrag && index == DragSourceSlot ? DragSourceColor
+        : AnyDrag && index == _dragOver ? DragOverColor
         : !view.IsEmpty && view.DisplayKey == _pendingShown ? new Color(1f, 0.9f, 0.5f)
         : RestColor(view);
 
@@ -1529,8 +1533,10 @@ public sealed class Hud
         if (!_drag.Dragging) return;
         PlaceGhost(at);
         var over = SlotUnder(at);
-        if (over == _dragOver) return;
+        var remove = over < 0 && OverRemove(at);   // T-816: the Skills button is the remove target while a drag runs
+        if (over == _dragOver && remove == _overRemove) return;
         _dragOver = over;
+        _overRemove = remove;
         _hotbarVersion = -1;   // the lit slot moved: redraw the slots' colours
     }
 
@@ -1558,6 +1564,7 @@ public sealed class Hud
     private void StartGhost(int source, string? text)
     {
         _ghostTween?.Kill();
+        _ghost.Scale = Vector2.One;   // T-816: a drop on Remove shrinks it
         var slot = _slots[source];
         var view = _hotbarModel!.Slot(source);
         _ghost.Text = text ?? (view.IsEmpty ? string.Empty : _bundle?.NameOf(view.DisplayKey) ?? string.Empty);
@@ -1598,7 +1605,22 @@ public sealed class Hud
     private void EndDrag()
     {
         var source = _drag.Source;
-        var over = SlotUnder(new Vector2((float)_drag.X, (float)_drag.Y));
+        var at = new Vector2((float)_drag.X, (float)_drag.Y);
+        var over = SlotUnder(at);
+        // T-816: a drop on the remove target takes the skill off the bar (it stays learned and can be put back from the Skills panel).
+        if (over < 0 && _drag.Dragging && OverRemove(at))
+        {
+            _drag.Up(-1);
+            if (_hotbarModel!.TakeOff(source))
+            {
+                DragRemoves++;
+                EndGhostOnRemove();
+                return;
+            }
+            DragCancels++;
+            AnimateCancel(source);
+            return;
+        }
         switch (_drag.Up(over))
         {
             case HotbarDragEnd.Dropped:
@@ -1606,6 +1628,7 @@ public sealed class Hud
                 _ghostTween?.Kill();
                 _ghost.Visible = false;
                 _dragOver = -1;
+                _overRemove = false;
                 _hotbarVersion = -1;
                 if (!moved) break;
                 DragDrops++;
@@ -1636,6 +1659,7 @@ public sealed class Hud
             _ghost.Visible = false;
         }
         _dragOver = -1;
+        _overRemove = false;
         _hotbarVersion = -1;
     }
 
@@ -1643,6 +1667,7 @@ public sealed class Hud
     private void AnimateCancel(int source)
     {
         _dragOver = -1;
+        _overRemove = false;
         _hotbarVersion = -1;
         _ghostTween?.Kill();
         if (source < 0 || source >= _slots.Count || !_ghost.Visible)
@@ -1669,7 +1694,7 @@ public sealed class Hud
     public bool Dragging => _drag.Dragging;
 
     /// <summary>The slot lit under the finger, or -1 (for the scripted runs).</summary>
-    public int DragOver => _drag.Dragging ? _dragOver : -1;
+    public int DragOver => AnyDrag ? _dragOver : -1;
 
     /// <summary>The dragged skill that follows the finger (for the scripted runs).</summary>
     public Button DragGhost => _ghost;
@@ -1678,11 +1703,12 @@ public sealed class Hud
     /// For the layout check (T-815): a drag from slot 0 held over slot <paramref name="over"/> (or, with -1, past the right end of the bar), with the longest name on
     /// the ghost, drawn as a real drag draws it. <see cref="ClearDragSample"/> ends it.
     /// </summary>
-    public void ShowDragSample(int over)
+    public void ShowDragSample(int over, bool remove = false)
     {
         if (_slots.Count == 0) return;
         CancelDrag(animate: false);
-        var at = over >= 0 && over < _slots.Count
+        var at = remove ? _skillsButton.GetGlobalRect().GetCenter()   // T-816: over the remove target
+            : over >= 0 && over < _slots.Count
             ? _slots[over].GetGlobalRect().GetCenter()
             : new Vector2((float)(_metrics.Safe.X + _metrics.Safe.Width) - 1, _slots[^1].GetGlobalRect().GetCenter().Y);
         _drag.Down(0, true, at.X, at.Y, double.NegativeInfinity);

@@ -155,6 +155,25 @@ public sealed class ClientSession
         return true;
     }
 
+    /// <summary>
+    /// T-816: a skill lifted from the Skills panel and dropped on bar slot <paramref name="to"/>: it takes the slot (the skill there goes to its old place, or off the
+    /// bar), and the new order is stored on the device. False when nothing changed or the skill is passive or not learned.
+    /// </summary>
+    public bool PlaceSkillOnBar(string skillId, int to)
+    {
+        if (!Skills.PlaceOnBar(skillId, to)) return false;
+        StoreBar();
+        return true;
+    }
+
+    /// <summary>T-816: the skill on bar slot <paramref name="slot"/> comes off the bar (it stays learned and can be put back from the panel); stored on the device.</summary>
+    public bool TakeSkillOffBar(int slot)
+    {
+        if (!Skills.TakeOffBar(slot)) return false;
+        StoreBar();
+        return true;
+    }
+
     /// <summary>A drag on the skill bar started (T-815): a skill waiting for its target tap stops waiting first, so the drop cannot be taken for that tap.</summary>
     public void SkillDragStarted()
     {
@@ -166,7 +185,7 @@ public sealed class ClientSession
     {
         if (_barKey is null || Skills.BarVersion == _barStored || !Skills.Known) return;
         _barStored = Skills.BarVersion;
-        SkillBarStore?.Save(_barKey, Skills.Bar.Slots);
+        SkillBarStore?.Save(_barKey, Skills.Bar.Slots, Skills.Bar.Off);
     }
 
     private void Start(string name, string? characterId, double wallNow)
@@ -182,7 +201,7 @@ public sealed class ClientSession
         Autopilot.Reset();
         Skills.Reset();
         _barKey = SkillBarKey(name, characterId);
-        Skills.RestoreBar(SkillBarStore?.Load(_barKey));
+        Skills.RestoreBar(SkillBarStore?.Load(_barKey), SkillBarStore?.LoadOff(_barKey));
         _barStored = Skills.BarVersion;
         Stats.Reset();
         Wardrobe.Reset();
@@ -977,6 +996,8 @@ public sealed class ClientSession
         }
 
         public bool Move(int from, int to) => session.MoveSkillOnBar(from, to);
+
+        public bool TakeOff(int index) => session.TakeSkillOffBar(index);
 
         public void DragStarted() => session.SkillDragStarted();
     }

@@ -936,7 +936,9 @@ public sealed class AutoRun
         await DragAsync(slots[to], slots[to].GetGlobalRect().GetCenter() + new Vector2(0, -3 * slots[to].Size.Y), -1, false);
         Check(hud.DragCancels == cancels + 1 && Bar().SequenceEqual(swapped), "a drop off the bar cancels and changes nothing");
 
-        // The autopilot reads the bar in slot order, so it follows.
+        swapped = await PanelDragAsync(attack, from, to, Bar, Shown);
+
+        // The autopilot reads the bar in slot order, so it follows (T-816: only what is on the bar).
         var sent = new Game.Client.Core.Autopilot.AutopilotModel().BuildBattleStart(book, slots.Count).Skills.Select(s => s.Skill).ToArray();
         Check(sent.SequenceEqual(swapped.Where(s => s is not null)!), $"the auto-battle start carries the new order ({string.Join(", ", sent)})");
 
@@ -969,6 +971,123 @@ public sealed class AutoRun
         {
             Print($"skills: the swapped bar survived the reconnect and is stored on the device; the new login came back as a new character ({book.ActiveSkills.Count} skills: no database), so its bar is {Shown()}");
         }
+    }
+
+    /// <summary>
+    /// T-816: the Skills panel and the bar. A bar skill dragged onto the remove target (the Skills button) comes off the bar and stays learned; in the panel a quick tap
+    /// on its row still selects it, a passive or unlearned row cannot be lifted, and a long press lifts the row (the panel turns see-through, its scroll stands still):
+    /// dropped on the attack's slot it takes it and pushes the attack off, and the attack lifted from its row goes onto the empty slot. Returns the bar it made.
+    /// </summary>
+    private async Task<string?[]> PanelDragAsync(string attack, int from, int to, Func<string?[]> bar, Func<string> shown)
+    {
+        var hud = _main.Hud!;
+        var book = Session.Skills;
+        var slots = hud.HotbarSlots;
+        var other = book.SkillAt(from)!;   // the swap above put the other skill on the attack's first slot, the attack on `to`
+
+        // Off the bar: the bar's own drag onto the remove target.
+        var removes = hud.DragRemoves;
+        var start = slots[from].GetGlobalRect().GetCenter();
+        Pointer(slots[from], start, true);
+        await SecondsAsync(_main.Config.LongPressSeconds + 0.25);
+        Check(hud.Dragging && hud.RemoveTarget.Text == UiText.RemoveFromBar, $"while a bar skill is dragged the Skills button is the remove target ('{hud.RemoveTarget.Text}')");
+        var end = hud.RemoveTarget.GetGlobalRect().GetCenter();
+        for (var i = 1; i <= 12; i++)
+        {
+            slots[from].EmitSignal(Control.SignalName.GuiInput, new InputEventMouseMotion { Position = start.Lerp(end, i / 12f) - slots[from].GetGlobalRect().Position });
+            await FrameAsync();
+        }
+        Check(hud.OverRemoveTarget && hud.DragOver == -1, "the remove target is lit under the finger");
+        Pointer(slots[from], end, false);
+        await FramesAsync(2);
+        Check(hud.DragRemoves == removes + 1 && book.SlotOf(other) < 0 && book.SkillAt(from) is null, $"dropped on Remove, the skill came off the bar: {shown()}");
+        Check(book.Level(other) > 0 && book.CanPlace(other), "and it is still learned");
+        Check(hud.RemoveTarget.Text == UiText.Skills, "the Skills button reads Skills again");
+        Print($"skills: took {_main.Bundle!.NameOf(other)} off the bar onto Remove: {shown()}");
+
+        Press(hud.SkillsButton);
+        await FramesAsync(3);
+        var panel = hud.Skills!;
+        Check(panel.Open, "the skill panel opens");
+        Button RowOf(string skill) => panel.RowButtons.First(r => r.Skill == skill).Button;
+        Check(RowOf(other).Text.Contains(UiText.OffTheBar, StringComparison.Ordinal), $"its row says it is not on the bar ('{RowOf(other).Text}')");
+        Check(RowOf(attack).Text.Contains(UiText.OnBarSlot(to), StringComparison.Ordinal), $"the attack's row names its slot ('{RowOf(attack).Text}')");
+
+        // A row that cannot be lifted: a passive or an unlearned skill. The hold starts nothing and the lift is the row's ordinary press.
+        var refused = panel.RowButtons.FirstOrDefault(r => !book.CanPlace(r.Skill));
+        if (refused.Button is not null)
+        {
+            var lifts = hud.RowDragStarts;
+            var at = refused.Button.GetGlobalRect().GetCenter();
+            Pointer(refused.Button, at, true);
+            await SecondsAsync(_main.Config.LongPressSeconds + 0.25);
+            Check(!hud.RowDragging && hud.RowDragStarts == lifts && !panel.Lifted, $"holding {refused.Skill} (passive or not learned) lifts nothing");
+            Pointer(refused.Button, at, false);
+            Press(refused.Button);
+            await FramesAsync(2);
+            Check(panel.StatusText.Contains(_main.Bundle.NameOf(refused.Skill), StringComparison.Ordinal), "and its lift selected the row as a tap does");
+        }
+
+        // A quick tap on a liftable row still selects it, and lifts nothing.
+        var row = RowOf(other);
+        var before = hud.RowDragStarts;
+        Pointer(row, row.GetGlobalRect().GetCenter(), true);
+        await FramesAsync(2);
+        Pointer(row, row.GetGlobalRect().GetCenter(), false);
+        Press(row);
+        await FramesAsync(2);
+        Check(hud.RowDragStarts == before && panel.StatusText.Contains(UiText.HoldToPlace, StringComparison.Ordinal), "a quick tap on the row selects it (its hint says how to place it) and lifts nothing");
+
+        // Lift it and drop it on the attack's slot: it takes it, the attack goes off the bar.
+        var drops = hud.RowDrops;
+        await RowDragAsync(row, slots[to].GetGlobalRect().GetCenter(), to);
+        Check(hud.RowDrops == drops + 1 && book.SkillAt(to) == other && book.SlotOf(attack) < 0, $"dropped on the attack's slot, it took it and the attack went off the bar: {shown()}");
+        Check(!panel.Lifted && panel.Open, "the panel is solid and open again");
+        Check(bar().Where(s => s is not null).Distinct().Count() == bar().Count(s => s is not null), "no skill is on the bar twice");
+        Print($"skills: dragged {_main.Bundle.NameOf(other)} from the panel onto slot {to + 1}: {shown()}");
+
+        // And the attack, from its row, onto the empty slot.
+        await FramesAsync(2);
+        await RowDragAsync(RowOf(attack), slots[from].GetGlobalRect().GetCenter(), from);
+        Check(hud.RowDrops == drops + 2 && book.SkillAt(from) == attack, $"the attack from its row onto the empty slot {from + 1}: {shown()}");
+        Print($"skills: dragged {_main.Bundle.NameOf(attack)} from the panel onto the empty slot {from + 1}: {shown()}");
+
+        // A lift dropped back over the panel changes nothing.
+        var made = bar();
+        var cancels = hud.DragCancels;
+        await RowDragAsync(RowOf(attack), panel.RowButtons[0].Button.GetGlobalRect().GetCenter(), -1);
+        Check(hud.DragCancels == cancels + 1 && bar().SequenceEqual(made), "a lift dropped over the panel changes nothing");
+        Press(hud.SkillsButton);
+        await FramesAsync(2);
+        Check(!panel.Open, "the skill panel closes");
+        return made;
+    }
+
+    /// <summary>T-816: a long press on a Skills panel row, a drag to <paramref name="end"/> in 12 frames, a lift there and the engine's press after it (swallowed).</summary>
+    private async Task RowDragAsync(Button row, Vector2 end, int over)
+    {
+        var hud = _main.Hud!;
+        var panel = hud.Skills!;
+        var start = row.GetGlobalRect().GetCenter();
+        var scroll = panel.ScrollValue;
+        var lifts = hud.RowDragStarts;
+        Pointer(row, start, true);
+        await SecondsAsync(_main.Config.LongPressSeconds + 0.25);
+        Check(hud.RowDragging && hud.RowDragStarts == lifts + 1, "holding a learned active skill's row lifts it");
+        Check(panel.Lifted, "the panel turns see-through while a row is lifted");
+        for (var i = 1; i <= 12; i++)
+        {
+            row.EmitSignal(Control.SignalName.GuiInput, new InputEventMouseMotion { Position = start.Lerp(end, i / 12f) - row.GetGlobalRect().Position });
+            await FrameAsync();
+        }
+        Check(panel.ScrollValue == scroll, "the panel's rows did not scroll under the lifted row");
+        Check(hud.DragGhost.Visible && hud.DragGhost.GetGlobalRect().GetCenter().DistanceTo(end) < 2 * hud.HotbarSlots[0].Size.Y, "the lifted skill follows the finger");
+        Check(hud.DragOver == over, $"the slot under the finger is lit ({hud.DragOver}, expected {over})");
+        var presses = hud.HotbarPresses;
+        Pointer(row, end, false);
+        Press(row);   // the worst case: the engine's own press after the lift: swallowed
+        await FramesAsync(2);
+        Check(!hud.RowDragging && hud.HotbarPresses == presses, "the lift ends the drag and is no press");
     }
 
     /// <summary>A pointer press or lift on a slot through its own input, at a canvas point (the engine sends a phone's touch to a button so).</summary>

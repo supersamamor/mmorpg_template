@@ -1019,6 +1019,18 @@ public static class UiText
     /// <summary>A passive skill's tag.</summary>
     public const string Passive = "Passive";
 
+    /// <summary>T-816: a learned active skill's row in the Skills panel, while the skill is on the skill bar: which slot (numbered as the bar numbers them).</summary>
+    public static string OnBarSlot(int index) => "Bar " + (index + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>T-816: a learned active skill's row in the Skills panel, while the skill is off the skill bar.</summary>
+    public const string OffTheBar = "Not on bar";
+
+    /// <summary>T-816: the hint under a learned active skill's row: how to put it on the bar or take it off.</summary>
+    public const string HoldToPlace = "Hold the row, then drag it onto the bar. Drag a bar skill onto Remove to take it off.";
+
+    /// <summary>T-816: the remove target (the Skills button while a skill on the bar is dragged): a drop there takes the skill off the bar.</summary>
+    public const string RemoveFromBar = "Remove";
+
     /// <summary>The job-change button for a job the player can change to.</summary>
     public static string BecomeJob(string job) => "Become " + job;
 

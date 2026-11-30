@@ -57,6 +57,9 @@ public interface IHotbarArranger
     /// <summary>Swaps the two slots, or moves onto an empty one. False when nothing changed.</summary>
     bool Move(int from, int to);
 
+    /// <summary>T-816: the slot's skill comes off the bar (it stays learned). False when nothing changed.</summary>
+    bool TakeOff(int index);
+
     /// <summary>A drag has started: whatever waits for a press to finish (a skill waiting for its target) is cancelled.</summary>
     void DragStarted();
 }
@@ -118,6 +121,9 @@ public sealed class HotbarModel
     /// <summary>T-815: the drag from <paramref name="from"/> was dropped on <paramref name="to"/>: swap or move. False when nothing changed (no such slot, empty, the same one).</summary>
     public bool Move(int from, int to) =>
         from >= 0 && from < SlotCount && to >= 0 && to < SlotCount && from != to && CanDrag(from) && _arranger!.Move(from, to);
+
+    /// <summary>T-816: the drag from <paramref name="index"/> was dropped on the remove target: the skill comes off the bar. False when nothing changed.</summary>
+    public bool TakeOff(int index) => CanDrag(index) && _arranger!.TakeOff(index);
 
     /// <summary>A slot was pressed. Only a usable, filled slot reaches the activator.</summary>
     public HotbarPress Press(int index)

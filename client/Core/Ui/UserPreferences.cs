@@ -29,6 +29,12 @@ public sealed class UserPreferences
     /// </summary>
     public Dictionary<string, string?[]> SkillBars { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// T-816: the learned skills each character keeps off its skill bar (taken off by the player, or pushed off by a skill from the Skills panel), by the same key as
+    /// <see cref="SkillBars"/>. Without an entry nothing is kept off, so an older file reads as before. A skill no longer learned is forgotten when the bar is fitted.
+    /// </summary>
+    public Dictionary<string, string[]> SkillBarsOff { get; } = new(StringComparer.Ordinal);
+
     /// <summary>The volumes the player chose per bus (0–1), in the order of <see cref="BusMixer.Buses"/>; the mixer's defaults where none was chosen.</summary>
     public double[] Volumes { get; } = DefaultVolumes();
 
@@ -65,6 +71,19 @@ public sealed class UserPreferences
                 if (key == "skill_bars" && reader.TokenType == JsonTokenType.StartObject)
                 {
                     ReadSkillBars(ref reader, result.SkillBars);
+                    continue;
+                }
+                if (key == "skill_bars_off" && reader.TokenType == JsonTokenType.StartObject)
+                {
+                    var off = new Dictionary<string, string?[]>(StringComparer.Ordinal);
+                    ReadSkillBars(ref reader, off);
+                    foreach (var pair in off)
+                    {
+                        var ids = new List<string>();
+                        foreach (var id in pair.Value)
+                            if (id is not null) ids.Add(id);
+                        result.SkillBarsOff[pair.Key] = ids.ToArray();
+                    }
                     continue;
                 }
                 if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray)
@@ -117,6 +136,19 @@ public sealed class UserPreferences
                     foreach (var skill in SkillBars[character])
                         if (skill is null) writer.WriteNullValue();
                         else writer.WriteStringValue(skill);
+                    writer.WriteEndArray();
+                }
+                writer.WriteEndObject();
+            }
+            if (SkillBarsOff.Count > 0)
+            {
+                writer.WriteStartObject("skill_bars_off");
+                var keys = new List<string>(SkillBarsOff.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                foreach (var character in keys)
+                {
+                    writer.WriteStartArray(character);
+                    foreach (var skill in SkillBarsOff[character]) writer.WriteStringValue(skill);
                     writer.WriteEndArray();
                 }
                 writer.WriteEndObject();
