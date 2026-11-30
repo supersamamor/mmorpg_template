@@ -431,7 +431,28 @@ public sealed class UiRuns
                             foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag {where}: {problem}");
                             dragStates++;
                         }
+                        // T-816: a bar drag over the remove target (the Skills button, reading "Remove").
+                        Hud.ShowDragSample(-1, remove: true);
+                        await FramesAsync(2);
+                        if (!Hud.DragGhost.IsVisibleInTree() || !Hud.OverRemoveTarget || Hud.RemoveTarget.Text != UiText.RemoveFromBar)
+                            failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a drag over the remove target shows ghost {Hud.DragGhost.IsVisibleInTree()}, over it {Hud.OverRemoveTarget}, '{Hud.RemoveTarget.Text}'");
+                        foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag over the remove target: {problem}");
+                        dragStates++;
                         Hud.ClearDragSample();
+                        await FramesAsync(1);
+                        // T-816: a skill lifted from the Skills panel, the panel see-through: over the panel, over the first and the last slot, and over the remove target.
+                        foreach (var over in new[] { -2, 0, Hud.HotbarSlots.Count - 1, -1 })
+                        {
+                            Hud.ShowRowDragSample(over);
+                            await FramesAsync(2);
+                            var where = over == -2 ? "over the panel" : over == -1 ? "over the remove target" : $"over slot {over + 1}";
+                            var lit = over >= 0 ? over : -1;
+                            if (!Hud.DragGhost.IsVisibleInTree() || !Hud.RowDragging || Hud.DragOver != lit || Hud.OverRemoveTarget != (over == -1) || Hud.Skills is not { Lifted: true })
+                                failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a lift from the panel {where} shows ghost {Hud.DragGhost.IsVisibleInTree()}, lifted {Hud.RowDragging}, lit {Hud.DragOver}, remove {Hud.OverRemoveTarget}, see-through {Hud.Skills?.Lifted}");
+                            foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a lift from the panel {where}: {problem}");
+                            dragStates++;
+                        }
+                        Hud.ClearRowDragSample();
                         await FramesAsync(1);
                     }
                     // T-901: the chat strip lies over no other part of the HUD, and with the keyboard up the open panel's field and buttons stay above it.
@@ -446,7 +467,7 @@ public sealed class UiRuns
                     Hud.Tracker.Text = longText;
                 }
         if (corners.Count > 0) Print("layout: the corner map (T-812): " + string.Join("; ", corners));
-        if (dragStates > 0) Print($"layout: {what}: {dragStates} skill bar drag states (T-815: over the first and last slot and past the bar's end)");
+        if (dragStates > 0) Print($"layout: {what}: {dragStates} skill bar drag states (T-815: over the first and last slot and past the bar's end; T-816: over the remove target, and lifted from the Skills panel over the panel, the first and last slot and the remove target)");
         Print($"layout: {what}: {combinations} combinations ({Screens.Length} screens x notch on/off x {scales.Count} scales), {failures.Count} problems");
         foreach (var line in failures.Take(12)) Print("layout: PROBLEM " + line);
         Check(failures.Count == 0, $"{what}: nothing cut off, outside the safe area, or under the touch minimum ({failures.Count} problems)");
@@ -567,6 +588,21 @@ public sealed class UiRuns
         await FramesAsync(1);
         Print($"hotbar: a drag moved 240 times along the bar allocated {allocated} bytes (T-815)");
         Check(allocated == 0, $"moving a drag allocates nothing ({allocated} bytes)");
+
+        // T-816, §9: a skill lifted from the Skills panel and moved from the panel along the bar to the remove target and back: no allocation either.
+        Hud.ShowRowDragSample(-2);
+        await FramesAsync(1);
+        var lifted = Hud.DragGhost.GetGlobalRect().GetCenter();
+        var target = Hud.RemoveTarget.GetGlobalRect().GetCenter();
+        Vector2 Along(float t) => t < 0.5f ? lifted.Lerp(to, t * 2) : to.Lerp(target, t * 2 - 1);
+        for (var i = 0; i < 20; i++) Hud.RowPointer(Along(i / 19f));   // warm up
+        allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) Hud.RowPointer(Along(Mathf.PingPong(i / 60f, 1f)));
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        Hud.ClearRowDragSample();
+        await FramesAsync(1);
+        Print($"hotbar: a lift from the Skills panel moved 240 times over the panel, the bar and the remove target allocated {allocated} bytes (T-816)");
+        Check(allocated == 0, $"moving a lift from the panel allocates nothing ({allocated} bytes)");
 
         if (DisplayServer.GetName() != "headless")
         {

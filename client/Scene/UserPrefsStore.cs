@@ -53,12 +53,19 @@ public sealed class SkillBarPrefs : ISkillBarStore
     public IReadOnlyList<string?>? Load(string character) => UserPrefsStore.Load().SkillBars.TryGetValue(character, out var slots) ? slots : null;
 
     /// <inheritdoc />
-    public void Save(string character, IReadOnlyList<string?> slots)
+    public IReadOnlyList<string>? LoadOff(string character) => UserPrefsStore.Load().SkillBarsOff.TryGetValue(character, out var off) ? off : null;
+
+    /// <inheritdoc />
+    public void Save(string character, IReadOnlyList<string?> slots, IReadOnlyList<string> off)
     {
         var stored = UserPrefsStore.Load();
         var copy = new string?[slots.Count];
         for (var i = 0; i < copy.Length; i++) copy[i] = slots[i];
         stored.SkillBars[character] = copy;
+        var kept = new string[off.Count];
+        for (var i = 0; i < kept.Length; i++) kept[i] = off[i];
+        if (kept.Length > 0) stored.SkillBarsOff[character] = kept;
+        else stored.SkillBarsOff.Remove(character);
         UserPrefsStore.Save(stored);
     }
 }

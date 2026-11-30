@@ -154,9 +154,9 @@ public sealed class SkillBook : IHotbarContent
     public int BarVersion => _bar.Version;
 
     /// <summary>Takes the stored order of the character about to play (null: none on this device, so the bar fills in tree order). Before the first <c>skills</c> message.</summary>
-    public void RestoreBar(IReadOnlyList<string?>? stored)
+    public void RestoreBar(IReadOnlyList<string?>? stored, IReadOnlyList<string>? off = null)
     {
-        _bar.Restore(stored);
+        _bar.Restore(stored, off);
         if (Known) _bar.Arrange(_active);
         _slotSerial++;
     }
@@ -165,6 +165,28 @@ public sealed class SkillBook : IHotbarContent
     public bool MoveOnBar(int from, int to)
     {
         if (!Known || !_bar.Move(from, to)) return false;
+        _slotSerial++;
+        return true;
+    }
+
+    /// <summary>
+    /// T-816: true when <paramref name="skillId"/> may be lifted from the Skills panel onto the bar: a learned active skill. A passive skill (a press never uses it)
+    /// and a skill not learned yet are refused.
+    /// </summary>
+    public bool CanPlace(string skillId) => Known && _active.Contains(skillId);
+
+    /// <summary>T-816: a skill from the Skills panel dropped on bar slot <paramref name="to"/> (see <see cref="SkillBarLayout.Place"/>). False when nothing changed.</summary>
+    public bool PlaceOnBar(string skillId, int to)
+    {
+        if (!CanPlace(skillId) || !_bar.Place(skillId, to, _active)) return false;
+        _slotSerial++;
+        return true;
+    }
+
+    /// <summary>T-816: the skill on bar slot <paramref name="slot"/> comes off the bar and stays learned (see <see cref="SkillBarLayout.TakeOff"/>). False when nothing changed.</summary>
+    public bool TakeOffBar(int slot)
+    {
+        if (!Known || !_bar.TakeOff(slot, _active)) return false;
         _slotSerial++;
         return true;
     }

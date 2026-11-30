@@ -46,11 +46,15 @@ public class SkillBarTests
 
         public IReadOnlyList<string?>? Load(string character) => Prefs.SkillBars.TryGetValue(character, out var slots) ? slots : null;
 
-        public void Save(string character, IReadOnlyList<string?> slots)
+        public IReadOnlyList<string>? LoadOff(string character) => Prefs.SkillBarsOff.TryGetValue(character, out var off) ? off : null;
+
+        public void Save(string character, IReadOnlyList<string?> slots, IReadOnlyList<string> off)
         {
             Saves++;
             var stored = UserPreferences.Parse(Prefs.ToJson());
             stored.SkillBars[character] = slots.ToArray();
+            if (off.Count > 0) stored.SkillBarsOff[character] = off.ToArray();
+            else stored.SkillBarsOff.Remove(character);
             Prefs = UserPreferences.Parse(stored.ToJson());
         }
     }
