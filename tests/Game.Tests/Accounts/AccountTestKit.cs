@@ -5,6 +5,7 @@ using Game.Server.Accounts;
 using Game.Server.Net;
 using Game.Shared.Accounts;
 using Game.Shared.Protocol;
+using Game.Shared.Vocabulary;
 using Game.Tests.Network;
 using Game.Tests.Server;
 using Game.Tests.World;
@@ -58,7 +59,7 @@ public sealed class MemoryAccountStore : IAccountStore
     private readonly object _lock = new();
     private readonly Dictionary<Guid, (string Username, string Hash)> _accounts = new();
     private readonly Dictionary<string, (Guid Account, DateTime Created, DateTime Expires)> _sessions = new();
-    private readonly Dictionary<Guid, (Guid Account, int Slot, string Name, string Key, string Job, bool Deleted, AppearanceChoice? Look)> _characters = new();
+    private readonly Dictionary<Guid, (Guid Account, int Slot, string Name, string Key, string Job, bool Deleted, AppearanceChoice? Look, string World)> _characters = new();
 
     /// <summary>When set, every call waits for it first: a slow database.</summary>
     public TaskCompletionSource? Gate { get; set; }
@@ -243,35 +244,41 @@ public sealed class MemoryAccountStore : IAccountStore
         }
     }
 
-    public async Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, CancellationToken cancellation)
+    public async Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, string world, CancellationToken cancellation)
     {
         await Enter(cancellation);
         lock (_lock)
-            return _characters.Where(c => c.Value.Account == account && !c.Value.Deleted).OrderBy(c => c.Value.Slot)
-                .Select(c => new CharacterEntry(c.Key, c.Value.Slot, c.Value.Name, c.Value.Job, c.Value.Look)).ToList();
+            return _characters.Where(c => c.Value.Account == account && c.Value.World == world && !c.Value.Deleted).OrderBy(c => c.Value.Slot)
+                .Select(c => new CharacterEntry(c.Key, c.Value.Slot, c.Value.Name, c.Value.Job, c.Value.Look, c.Value.World)).ToList();
     }
+
+    public Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, CancellationToken cancellation) => ListCharactersAsync(account, WorldIds.Main, cancellation);
+
+    public Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, Guid character, string name, string nameKey, string jobId,
+        int maxSlots, AppearanceRecord? appearance, DateTime now, CancellationToken cancellation) =>
+        CreateCharacterAsync(account, WorldIds.Main, character, name, nameKey, jobId, maxSlots, appearance, now, cancellation);
 
     public async Task<CharacterEntry?> FindCharacterAsync(Guid account, Guid character, CancellationToken cancellation)
     {
         await Enter(cancellation);
         lock (_lock)
-            return _characters.TryGetValue(character, out var c) && c.Account == account && !c.Deleted ? new CharacterEntry(character, c.Slot, c.Name, c.Job, c.Look) : null;
+            return _characters.TryGetValue(character, out var c) && c.Account == account && !c.Deleted ? new CharacterEntry(character, c.Slot, c.Name, c.Job, c.Look, c.World) : null;
     }
 
-    public async Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, Guid character, string name, string nameKey, string jobId,
+    public async Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, string world, Guid character, string name, string nameKey, string jobId,
         int maxSlots, AppearanceRecord? appearance, DateTime now, CancellationToken cancellation)
     {
         await Enter(cancellation);
         lock (_lock)
         {
             if (!_accounts.ContainsKey(account) || EraseAfter(account) is not null) return (CreateCharacterOutcome.AccountGone, null);
-            var used = _characters.Values.Where(c => c.Account == account && !c.Deleted).Select(c => c.Slot).ToList();
+            var used = _characters.Values.Where(c => c.Account == account && c.World == world && !c.Deleted).Select(c => c.Slot).ToList();
             var slot = Enumerable.Range(0, maxSlots).Where(s => !used.Contains(s)).Cast<int?>().FirstOrDefault();
             if (slot is null) return (CreateCharacterOutcome.NoFreeSlot, null);
-            if (_characters.Values.Any(c => c.Key == nameKey)) return (CreateCharacterOutcome.NameTaken, null);
+            if (_characters.Values.Any(c => c.Key == nameKey && c.World == world)) return (CreateCharacterOutcome.NameTaken, null);
             var look = appearance is null ? null : new AppearanceChoice(appearance.Gender, appearance.Skin, appearance.Face, appearance.Hair, appearance.HairColor);
-            _characters.Add(character, (account, slot.Value, name, nameKey, jobId, false, look));
-            return (CreateCharacterOutcome.Created, new CharacterEntry(character, slot.Value, name, jobId, look));
+            _characters.Add(character, (account, slot.Value, name, nameKey, jobId, false, look, world));
+            return (CreateCharacterOutcome.Created, new CharacterEntry(character, slot.Value, name, jobId, look, world));
         }
     }
 

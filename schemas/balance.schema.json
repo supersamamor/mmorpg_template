@@ -707,6 +707,25 @@
       },
       "additionalProperties": false,
       "description": "Personal storage at an NPC (T-818, ARCHITECTURE §6.8.1)."
+    },
+    "worlds": {
+      "type": "object",
+      "properties": {
+        "default_name": {
+          "type": "string",
+          "description": "The name players see for a world started without --world-name (world main of a single-world deployment). 1 to 20 characters."
+        },
+        "busy_percent": {
+          "type": "integer",
+          "description": "A world with players at or above this percent of its player limit is busy (below the limit). 1 to 99."
+        },
+        "offline_after_ms": {
+          "type": "integer",
+          "description": "A world whose row the database has not seen refreshed for this long is offline, in milliseconds; a world refreshes it every --world-heartbeat-ms, which must stay below it. Also how long a second process with the same world id waits for the first one's row to go stale. 2,000 to 600,000."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The world list (ADR-004, T-819, ARCHITECTURE §10.2 \"Worlds\")."
     }
   },
   "additionalProperties": false,

@@ -80,8 +80,8 @@ public sealed class DevLogin(bool development, int maxNameLength, ResumeTokens t
 }
 
 /// <summary>
-/// The real login (T-701): a live session token and one of its account's characters. A bad session and another account's character get the same refusal. A
-/// <c>hello</c> with a name, and every resume, go to <see cref="DevLogin"/>, which refuses names outside development.
+/// The real login (T-701): a live session token and one of its account's characters. A bad session and another account's character get the same refusal; the account's own character of
+/// another world gets <c>wrong_world</c> (T-819), as it has proved the session. A <c>hello</c> with a name, and every resume, go to <see cref="DevLogin"/>, which refuses names outside development.
 /// </summary>
 public sealed class AccountLogin(AccountService accounts, DevLogin dev) : ILoginService
 {
@@ -90,6 +90,7 @@ public sealed class AccountLogin(AccountService accounts, DevLogin dev) : ILogin
     {
         if (hello.Session is not { } session || hello.Character is not { } character) return dev.Login(hello);
         var result = await accounts.ResolveAsync(session, character, AddressKeys.Of(address), cancellation).ConfigureAwait(false);
+        if (result.Ok && result.Value.Character.World != accounts.World.Id) return LoginResult.Refuse(ByeReasons.WrongWorld);
         if (result.Ok) return LoginResult.Play(result.Value.Character.Name, result.Value.Account, result.Value.Character.Id, result.Value.Appearance);
         if (result.Error == AccountErrors.AccountBanned)   // T-806: its own answer, with how long is left; never staff's reason
             return LoginResult.Refuse(ByeReasons.Banned) with { RetryAfterSeconds = result.RetryAfterMs > 0 ? (result.RetryAfterMs + 999) / 1000 : null };

@@ -149,7 +149,9 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
     column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved), `character_items` (`id` primary key over **all** characters,
     `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
-    `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these.
+    `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
+    `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
+    `open_for_characters`, `instance`, `started_at`, `seen_at`, `stopped_at`) and `account_presence` (`account_id`, `world_id`, `since`: the world of the account's newest game).
   - **Item ids** are permanent: the run's number, which the database gives to no other run, shifted left 40 bits, plus a counter from 1 (`CharacterSaves.NextItemId`). No restart repeats one, and a
     tick thread gets one without the database. An entry keeps its id for life; equipment also keeps it from hand to hand.
   - **A copy** is made on the tick thread that holds the character, in phase 5 (`SaveSystem`), after every system has run and every event of the tick is out, so it is always consistent; the
@@ -784,7 +786,8 @@ derived stat `weight_limit` (`formulas.yaml`).
 
 A bank at an NPC: items and currency kept beyond the bag's weight and room. `Game.Server/Storage/PersonalStorage` (the service), `IPersonalStorageStore`, `Persistence/PostgresPersonalStorageStore`,
 `World/Storage/StorageTransfer` (the bag's side on the tick); the bag's rules are guild storage's `Game.Shared/Guild/GuildStorageRules` (T-905), used as they are; migration `20261130031125_AccountStorage`
-(one table, `account_storage`). ADR-002 rows 600-609. Per account today; with worlds (ADR-004, T-819) it becomes per account per world by a `world_id` column with a default, joining the head row's unique index (ADR-002 row 601).
+(one table, `account_storage`). ADR-002 rows 600-609. Per account per world (ADR-004 point 4, T-819): a `world_id` column (default `main`) on every row, the head row's unique index and every
+account filter on (account, world), and `PostgresPersonalStorageStore` serves the world of its process; a save lands a move on the mover's world (ADR-002 rows 601, 623).
 
 - **Whose: the account's.** Every character of an account sees one storage: moving things between one's own characters is what a bank is for, and trade (T-903) needs two players online.
   A deleted character takes nothing with it (its storage was never its own), so deleting a character is never refused for it; erasing the account (T-703) deletes the storage with the account,
@@ -899,6 +902,9 @@ and `GuildPanel`. Rules from `balance.yaml` `guild` (name lengths and separators
 - **What members get.** `guild` after every change, at every welcome (sign-in, resume, takeover; read in the background) and when a member's online state changes here: the name, emblem,
   notice, ranks, and members highest rank first with their **member number**, name, rank, base level as last saved and whether they play on this process. **No map or cell**: a guild can be
   thirty people a member never met, and where someone stands is for a party (§6.9), which they choose to join for it.
+- **Worlds** (T-819, ADR-004). A guild belongs to its founder's world (`guilds.world_id`), and its name is unique on that world only (`ux_guilds_world_name_key`). An invite of a character of
+  another world is `invalid_target`, a join `no_invite` (both re-checked in the database); the refresh reads the versions of its own world's guilds only. Several processes of **one** world
+  are not run (a second one refuses to start), so "other server processes" below means processes that share the database: today a guild's members are all on its world's process.
 - **Other server processes** (v1). Guilds, ranks and every rule hold across processes (the database). What one process changes, another sees within `--guild-refresh-ms` (it reads the versions of
   the guilds its players are in and reloads a changed one). **Online** means playing on this process: members on another one show offline here. **Guild chat** reaches the members on the
   speaker's process only, as T-901's whispers do. A follow-up would relay both through the database (PostgreSQL `LISTEN`/`NOTIFY` on a `guild_events` channel: a line or a presence change is
@@ -1830,6 +1836,9 @@ the same rules and no allowance.
        period, plus logins still joining. A new login on a full server gets `bye server_full` at its `hello`; nobody is evicted to make
        room. A resume is always let in, since it reuses its character's slot. Connections that have not said `hello` are refused with
        `server_full` only when more than `max-sessions` of them are open at once.
+     - **The live player limit** (T-819, ADR-004 point 10): `--net-max-sessions` is the start value of `Gateway.PlayerLimit`; `Gateway.SetPlayerLimit` changes it while the world runs (any
+       thread, under the link lock; zero or more). Lowering it ends no game: new logins wait until the characters held fall below it. It is published in the world's row at the next
+       heartbeat, so the list shows `full`. The admin API calls it (T-821).
 - **Accounts** (T-701, `Game.Server/Accounts`). HTTPS on the gateway's own host and port, so the transport rule is the socket's: TLS everywhere, plain HTTP on loopback in
   development only. Bodies are JSON objects of at most 2 KB that must arrive within 5 s; answers are JSON with `Cache-Control: no-store`. The session token travels as
   `Authorization: Bearer <token>`, never in a URL. A refusal is `{"error": <an "Account errors" term>}`, with `retry_after` (seconds) when waiting helps.
@@ -1842,15 +1851,19 @@ the same rules and no allowance.
   | `POST /account/password` | token, `current`, `new` | 200 `token`, `expires_in`: the password is changed, every session of the account has ended, and this is the caller's new one (T-710) |
   | `POST /account/delete` | token, `password` | 200 `erased_in` (seconds): every session of the account has ended, nobody can sign in, and it will be erased (T-703) |
   | `POST /account/keep` | `username`, `password` | 200 `token`, `expires_in`: the deletion is taken back and the player signed in (T-703) |
-  | `GET /account/characters` | token | 200 `slots`, `name_min`, `name_max`, `characters` (`[{id, slot, name, job, appearance}]`, by slot) |
-  | `POST /account/characters` | token, `name`, optional `appearance` (§7.5.1) | 201 `id`, `slot`, `name`, `job`, `appearance` (the lowest free slot); 400 `invalid_appearance` |
-  | `DELETE /account/characters/{id}` | token | 204 (a soft delete: the row and its name stay); `character_in_use` while it is in the world, on this server or another (T-710) |
+  | `GET /account/worlds` | token | 200 `current` (the world answering), `worlds` (`[{id, name, address, status, new_characters, characters}]`, by id): the server select (T-819, "Worlds" below) |
+  | `GET /account/characters[?world=<id>]` | token | 200 `world`, `slots`, `name_min`, `name_max`, `characters` (`[{id, slot, name, job, appearance}]`, by slot) of that world |
+  | `POST /account/characters` | token, `name`, optional `appearance` (§7.5.1), optional `world` (T-819) | 201 `id`, `slot`, `name`, `job`, `appearance` (the lowest free slot on that world); 400 `invalid_appearance`; 404 `unknown_world`; 409 `world_closed` |
+  | `DELETE /account/characters/{id}[?world=<id>]` | token | 204 (a soft delete: the row and its name stay); `character_in_use` while it is in the world, on this server or another (T-710); `unknown_character` for one of another world |
 
-  Status: 400 invalid, 401 `invalid_credentials` / `invalid_session`, 404 `unknown_character`, 409 taken / full / in use / `account_deleting`, 429 `rate_limited`, 503 `unavailable`.
-  - **Slots and names** come from `balance.yaml` `characters` (slots, name lengths, letters, separators). Names that differ in letter case are the same name.
-  - **An account plays one character at a time.** A login with the character the gateway already holds (played elsewhere, or in its grace period) takes it over where it
+  Status: 400 invalid, 401 `invalid_credentials` / `invalid_session`, 404 `unknown_character` / `unknown_world`, 409 taken / full / in use / `account_deleting` / `world_closed`, 429 `rate_limited`, 503 `unavailable`.
+  A world left out of a character request is the world answering (T-819), so a client that names none plays on the world it connects to.
+  - **Slots and names** come from `balance.yaml` `characters` (slots, name lengths, letters, separators). Names that differ in letter case are the same name. Slots count per account per world,
+    and a name is unique per world (T-819).
+  - **An account plays one character at a time**, across every world (T-819). A login with the character the gateway already holds (played elsewhere, or in its grace period) takes it over where it
     stands, as a resume would: the old session gets `bye replaced` and its resume token stops working. A login with another character ends the first one (`bye replaced`,
-    and it leaves the world). A login of the same account that is still joining is replaced too, so there is never a second one.
+    and it leaves the world). A login of the same account that is still joining is replaced too, so there is never a second one. A login on another world ends the game here at this
+    world's next heartbeat ("Worlds" below).
   - **A session that ends takes its game along** (T-710). Signing out, being pushed out by a newer sign-in, and a password change end the connection that signed in with the session
     (`bye session_ended`). Its character, also one in its grace period, leaves the world at once, saved like on any other leave, and its resume token stops working. A resume keeps the session
     the character was entered with; an account login that takes the character over brings its own. A login still pending with that session ends too. The gateway is told after the database has
@@ -1867,6 +1880,33 @@ the same rules and no allowance.
     Usernames and character names become free. `account_deletions` keeps the account's id and the two times, for support and for cleaning a restored backup. The cascade rules stay: nothing but this removes an account.
   - **The client** (`client/Core/Accounts`, `Scene/AccountPanel`) keeps the session token in memory only: Godot offers no secure storage (Keychain, Keystore) without
     native code. The password is never kept. A restarted app signs in again. `TransportPolicy.AccountBase` gives the endpoints' address: a release build has none for `ws://`.
+- **Worlds** (T-819, ADR-004; `Game.Server/Worlds`, `Persistence/PostgresWorldStore`). Players call a world a **server**; one `Game.Server` process is one world, with its own maps and
+  players, and every world shares the one database of accounts, sessions, bans and staff. A session token signs in once and works on every world.
+  - **Identity.** `--world-id` (a slug of `a-z0-9-`, at most 24), `--world-name` (at most 20; else `balance.yaml` `worlds.default_name`), `--public-address` (`wss://` outside
+    development; left out, the list says null: connect where you signed in), `--world-heartbeat-ms` (5000; at most half of `worlds.offline_after_ms`), `--world-new-characters` (true), or
+    `GAME_WORLD_*` / `GAME_PUBLIC_ADDRESS`. A bad value is a start error. Without them the process is world `main`, named by content, and behaves as before: every character, guild and storage
+    from before T-819 is in `main`.
+  - **The row.** At start, before the server run and the listener, the world takes its `worlds` row (`WorldBeacon.ClaimAsync`): one statement that inserts it, or updates it only where it is
+    stopped, the same process's, or not written for `worlds.offline_after_ms`. A fresh row of another process is watched (every 0.5 s): written again, that process is alive and **a second
+    process with the same world id refuses to start**; not written again, it crashed or was killed, and the row is taken once stale (a restart waits at most `worlds.offline_after_ms`). The
+    refusal is for the reason a second `server_runs` holder is refused a character: two processes of one world would both run its maps and spawns, and its characters' claims would fight. Every
+    `--world-heartbeat-ms`, on a task of its own (never a tick thread), it writes the players (`SlotsInUse`, as the player limit counts them), the live player limit, open for logins (not in
+    maintenance), open for new characters, and `seen_at = now()` by the database's clock; only while the row's `instance` is still its own. A clean stop sets `stopped_at`.
+  - **The list** (`GET /account/worlds`, any world answers, signed in, rate-limited like every account request): each world's id, name, address, status term (VOCABULARY "World statuses":
+    `offline` when stopped or silent for `worlds.offline_after_ms`, else `closed` in maintenance, else `full` at the limit, else `busy` at `worlds.busy_percent`, else `normal`), whether it takes
+    new characters, and the account's character count there. Never a player count or a limit.
+  - **Characters per world.** `characters.world_id` is set at creation and never changes. The name's unique index is (world, name key); the slot index (account, world, slot). A creation on a
+    world closed to new characters is `world_closed`: this world's setting is read live, another's from its row; a world the list does not know is `unknown_world`. A deletion names the
+    character's world (left out: the world answering) and is `unknown_character` for another.
+  - **`hello`.** A character of the account but of another world gets `bye wrong_world` (after the session and the ban are checked, as any refusal of an own character).
+  - **One character in play across worlds** (ADR-004 point 5). A login writes the account's `account_presence` row (`WorldPresence.TakeAsync`) before its character is claimed or anything
+    here is taken over; a database that does not answer refuses the login (`server_error`). Every heartbeat each world asks once, for all the accounts it plays (in the world, in a grace period
+    or joining), which have a presence on another world, and ends those games (`bye replaced`, saved like any leave, the resume token dead: `Gateway.EndAccount`). **How fast:** within one
+    `--world-heartbeat-ms` (5 s by default) plus a query; nothing per tick or per message. A game that began here again after the question was asked is kept (the answer is older). Characters
+    of two worlds are different characters, so nothing they own can be in two places: the claim (T-702) still decides each character's own process, and a personal storage is per world.
+  - **Guilds** belong to their founder's world (§6.11); **personal storage** is per account per world (§6.8.1). Chat, parties, trade and the AOI live inside one process, so they never
+    cross worlds; a whisper reaches only characters on the same world.
+  - **Tests** run two worlds as two gateways in one test process on one database (`WorldDatabaseTests`): nothing of a world is static.
 - **Chat** (T-901, `Game.Server/Chat`, `ChatService`; the client's `ChatBook` and `ChatPanel`). The server decides every line; the client sends an intent and shows a line only when the server sends it back.
   - **Order of the checks** (each refusal is a `chat_refused`, and the line goes nowhere): the **mute** (`ModerationChecks.SpeakAsync`, T-806: cached 5 s per account, so a burst costs one read, and it
     fails closed: `unavailable` when the database is away; a muted sender gets `muted` with `retry_after`), the **rate** (`ChatLimits`), the **text** (`ChatText`), the **channel**, then **blocks**.

@@ -41,6 +41,30 @@ namespace Game.Server.Persistence.Migrations
                     b.ToTable("account_deletions", (string)null);
                 });
 
+            modelBuilder.Entity("Game.Server.Persistence.AccountPresenceRow", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("world_id");
+
+                    b.HasKey("AccountId");
+
+                    b.HasIndex("WorldId")
+                        .HasDatabaseName("ix_account_presence_world");
+
+                    b.ToTable("account_presence", (string)null);
+                });
+
             modelBuilder.Entity("Game.Server.Persistence.AccountRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -190,9 +214,17 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("refine");
 
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("main")
+                        .HasColumnName("world_id");
+
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "AccountId" }, "ix_account_storage_account");
+                    b.HasIndex(new[] { "AccountId", "WorldId" }, "ix_account_storage_account");
 
                     b.HasIndex(new[] { "HoldId" }, "ix_account_storage_hold")
                         .HasFilter("hold_id IS NOT NULL");
@@ -204,7 +236,7 @@ namespace Game.Server.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("entry_id IS NOT NULL");
 
-                    b.HasIndex(new[] { "AccountId" }, "ux_account_storage_head")
+                    b.HasIndex(new[] { "AccountId", "WorldId" }, "ux_account_storage_head")
                         .IsUnique()
                         .HasFilter("item_id IS NULL AND hold_id IS NULL");
 
@@ -422,15 +454,23 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("slot");
 
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("main")
+                        .HasColumnName("world_id");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("NameKey")
+                    b.HasIndex("WorldId", "NameKey")
                         .IsUnique()
-                        .HasDatabaseName("ux_characters_name_key");
+                        .HasDatabaseName("ux_characters_world_name_key");
 
-                    b.HasIndex("AccountId", "Slot")
+                    b.HasIndex("AccountId", "WorldId", "Slot")
                         .IsUnique()
-                        .HasDatabaseName("ux_characters_account_slot")
+                        .HasDatabaseName("ux_characters_account_world_slot")
                         .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("characters", null, t =>
@@ -820,11 +860,19 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("version");
 
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("main")
+                        .HasColumnName("world_id");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("NameKey")
+                    b.HasIndex("WorldId", "NameKey")
                         .IsUnique()
-                        .HasDatabaseName("ux_guilds_name_key");
+                        .HasDatabaseName("ux_guilds_world_name_key");
 
                     b.ToTable("guilds", (string)null);
                 });
@@ -1166,6 +1214,73 @@ namespace Game.Server.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_support_requests_terms", "kind IN ('deletion', 'export') AND status IN ('open', 'done', 'cancelled')");
                         });
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.WorldRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("Instance")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instance");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("OpenForCharacters")
+                        .HasColumnType("boolean")
+                        .HasColumnName("open_for_characters");
+
+                    b.Property<bool>("OpenForLogins")
+                        .HasColumnType("boolean")
+                        .HasColumnName("open_for_logins");
+
+                    b.Property<int>("PlayerLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_limit");
+
+                    b.Property<int>("Players")
+                        .HasColumnType("integer")
+                        .HasColumnName("players");
+
+                    b.Property<string>("PublicAddress")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("public_address");
+
+                    b.Property<DateTime>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("stopped_at");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("worlds", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_worlds_counts", "players >= 0 AND player_limit >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.AccountPresenceRow", b =>
+                {
+                    b.HasOne("Game.Server.Persistence.AccountRow", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Game.Server.Persistence.AccountSanctionRow", b =>

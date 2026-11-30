@@ -26,6 +26,7 @@ if (options is null)
     Console.Error.WriteLine(PartyOptions.Usage);
     Console.Error.WriteLine(Game.Server.Trade.TradeOptions.Usage);
     Console.Error.WriteLine(Game.Server.Guild.GuildOptions.Usage);
+    Console.Error.WriteLine(Game.Server.Worlds.WorldOptions.Usage);
     return 2;
 }
 
@@ -76,6 +77,14 @@ if (guildOptions is null)
 {
     Console.Error.WriteLine(guildError);
     Console.Error.WriteLine(Game.Server.Guild.GuildOptions.Usage);
+    return 2;
+}
+
+var worldOptions = Game.Server.Worlds.WorldOptions.Parse(options.WorldArgs, Environment.GetEnvironmentVariable, out var worldError);   // T-819
+if (worldOptions is null)
+{
+    Console.Error.WriteLine(worldError);
+    Console.Error.WriteLine(Game.Server.Worlds.WorldOptions.Usage);
     return 2;
 }
 
@@ -131,6 +140,36 @@ if (content is null)
     return 1;
 }
 
+// T-819 (ADR-004): which world this process is. Checked once content is loaded (the default name and the offline time are content); the row is taken before anything is started.
+var worldProblems = worldOptions.Problems(development, content.Balance.Worlds);
+if (worldProblems.Count > 0)
+{
+    foreach (var problem in worldProblems) log.Error("World: " + problem);
+    log.Error("Refusing to start.");
+    return 1;
+}
+var localWorld = new Game.Server.Worlds.LocalWorld(worldOptions, content.Balance.Worlds);
+var worldStore = database is null ? null : new PostgresWorldStore(database);
+await using var beacon = worldStore is null ? null
+    : new Game.Server.Worlds.WorldBeacon(worldStore, localWorld, worldOptions.HeartbeatMs, content.Balance.Worlds.OfflineAfterMs, log);
+if (beacon is not null)
+{
+    try
+    {
+        if (!await beacon.ClaimAsync(netOptions.MaxSessions, openForLogins: true, CancellationToken.None))
+        {
+            log.Error("Refusing to start.");
+            return 1;
+        }
+    }
+    catch (StoreUnavailableException e)
+    {
+        log.Error($"The world's row could not be written: {e.Message}. Refusing to start.");
+        return 1;
+    }
+}
+else log.Info($"World '{localWorld.Id}' ({localWorld.Name}); without a database there is no world list.");
+
 var built = Game.Server.World.Reload.ServerContent.Build(content);   // what the tick's systems read; a hot reload (T-801) swaps in a new one
 var live = new LiveContent(content);   // T-801: what the gateway reads per message or login; a hot reload sets it
 
@@ -169,7 +208,7 @@ log.Info($"Content hash: {contentHash}");
 var tokens = new ResumeTokens();
 var devLogin = new DevLogin(development, netOptions.MaxNameLength, tokens);
 var accounts = database is null ? null : new AccountService(new PostgresAccountStore(database), new Argon2idHasher(), HashQueue.Default(), new AccountLimits { EraseWait = TimeSpan.FromDays(options.AccountEraseDays) }, content.Balance, content.Appearance, clock,
-    TimeProvider.System, log);
+    TimeProvider.System, log, localWorld) { Worlds = worldStore };
 var gateway = new Gateway(world, new NewCharacters(() => live.Current), netOptions, clock, log, contentHash, accounts is null ? devLogin : new AccountLogin(accounts, devLogin), tokens,
     progress: new OwnProgress(() => live.Current, progressions), inventory: new OwnInventory(content.Balance.Inventory, inventories), keeper: keeper); // subscribes to instance events: before ticking
 
@@ -189,7 +228,7 @@ party.Start();
 // T-903: trade asks are rate-limited per account and blocked like chat before the tick decides the rest; the trades themselves live on the tick.
 // T-904: guilds are the database's; without one (development's dev login) there are none, and guild messages are ignored.
 await using var guilds = database is null ? null : new Game.Server.Guild.GuildService(content.Balance.Guild, content.Balance.Characters, guildOptions,
-    new PostgresGuildStore(database), new Game.Server.Guild.GatewayGuildDirectory(gateway, chat), i => gateway.Enqueue(i) == EnqueueResult.Accepted, chatOptions.MarksPerLetter,
+    new PostgresGuildStore(database, localWorld.Id), new Game.Server.Guild.GatewayGuildDirectory(gateway, chat), i => gateway.Enqueue(i) == EnqueueResult.Accepted, chatOptions.MarksPerLetter,
     TimeProvider.System, log);
 if (guilds is not null)
 {
@@ -202,9 +241,12 @@ if (guilds is not null)
 }
 // T-818: personal storage, the account's, opened at an NPC; its moves take the guild storage's road (a hold, the tick, the save). The rate limit and the tick's wait are the guild's.
 if (database is not null)
-    gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database), saves!.NextItemId,
+    gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database, localWorld.Id), saves!.NextItemId,
         i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log);
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
+// T-819: one character in play per account across worlds; the login writes the presence, the heartbeat ends games the account began elsewhere.
+var presence = worldStore is null ? null : new Game.Server.Worlds.WorldPresence(worldStore, localWorld.Id);
+gateway.Presence = presence;
 GatewayHost host;
 try
 {
@@ -216,6 +258,7 @@ catch (Exception e) when (e is InvalidOperationException or IOException)
 {
     log.Error("Gateway could not start: " + e.Message);
     if (saves is not null) await saves.DrainAsync(TimeSpan.Zero);
+    if (beacon is not null) await beacon.StopAsync();
     return 1;
 }
 AdminHost? adminHost = null;
@@ -240,6 +283,7 @@ if (adminOptions.Enabled)
         await host.StopAsync();
         await host.DisposeAsync();
         if (saves is not null) await saves.DrainAsync(TimeSpan.Zero);
+        if (beacon is not null) await beacon.StopAsync();
         return 1;
     }
 }
@@ -275,6 +319,7 @@ log.Info($"Starting {runners.Count} map instance(s) at {TickRate.Hz} Hz, seed {s
 foreach (var runner in runners) runner.Start();
 reloader?.Start();
 gateway.Start();
+beacon?.Start(gateway, presence);   // T-819: the world's row every --world-heartbeat-ms, off the tick threads
 chat.Start();
 await using var eraser = database is null ? null : AccountEraser.Start(new PostgresAccountStore(database), TimeProvider.System, log); // T-703
 await using var banWatch = moderation is null ? null : BanWatch.Start(moderation, gateway, TimeProvider.System, log); // T-806: bans made through another process end games here too
@@ -298,6 +343,7 @@ if (adminHost is not null)
 await gateway.ShutdownAsync();
 await host.StopAsync();
 await host.DisposeAsync();
+if (beacon is not null) await beacon.StopAsync();   // T-819: the list shows the world offline from now
 if (saves is not null)
 {
     // The instances still tick: every character leaves on its own, is copied there, and the copies land here.

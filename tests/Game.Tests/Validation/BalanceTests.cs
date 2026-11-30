@@ -170,6 +170,21 @@ public class BalanceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("busy_percent: 75", "busy_percent: 0", "worlds.busy_percent")]          // T-819
+    [InlineData("busy_percent: 75", "busy_percent: 100", "worlds.busy_percent")]
+    [InlineData("offline_after_ms: 15000", "offline_after_ms: 1000", "worlds.offline_after_ms")]
+    [InlineData("offline_after_ms: 15000", "offline_after_ms: 600001", "worlds.offline_after_ms")]
+    [InlineData("default_name: Greenhollow", "default_name: A name far too long to show", "worlds.default_name")]
+    [InlineData("default_name: Greenhollow", "default_name: \" Greenhollow\"", "worlds.default_name")]
+    public void World_list_numbers_out_of_range_are_errors(string from, string to, string path)
+    {
+        Edit(from, to);
+        var issue = Validate().Issues.Single(i => i.Code == ValidationCodes.BalanceRange);
+        (issue.File, issue.Path).ShouldBe(("balance.yaml", path));
+        issue.Line.ShouldBeGreaterThan(0);
+    }
+
+    [Theory]
     [InlineData("  max_ranks: 6\n", "  max_ranks: 1\n", "guild.max_ranks")]
     [InlineData("rank_name_max_length: 16", "rank_name_max_length: 40", "guild.rank_name_max_length")]
     [InlineData("  name_max_length: 20\n", "  name_max_length: 33\n", "guild.name_min_length")]

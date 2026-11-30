@@ -139,6 +139,7 @@ public sealed class Gateway : IChatDirectory
         Progress = progress;
         Inventory = inventory;
         _keeper = keeper;
+        _playerLimit = options.MaxSessions;
         if (keeper is not null) keeper.Saves.Lost += OnLost;
         _resumeGuard = new ResumeGuard(options);
         if (!world.TryGetInstance(start.MapId, out _)) throw new ArgumentException($"No instance for the start map '{start.MapId}'.", nameof(start));
@@ -249,6 +250,36 @@ public sealed class Gateway : IChatDirectory
     /// <summary>Parties (T-902): set once, before sessions arrive; null when the server has none (then party messages are ignored).</summary>
     public Game.Server.Party.PartyService? Party { get; set; }
 
+    /// <summary>
+    /// The account's presence across worlds (T-819): set once, before sessions arrive, on a server with a database. A login writes it before its character is claimed, so the account's game
+    /// on another world ends there; null (tests, no database) skips it.
+    /// </summary>
+    public Game.Server.Worlds.WorldPresence? Presence { get; set; }
+
+    private int _playerLimit;   // T-819: the live player limit; written under the link lock, read anywhere
+
+    /// <summary>
+    /// The player limit in effect (ADR-004 point 10): <see cref="GatewayOptions.MaxSessions"/> at start, then whatever <see cref="SetPlayerLimit"/> made it. A new login on a server whose
+    /// <see cref="SlotsInUse"/> has reached it gets <c>server_full</c>; a resume always gets in. Any thread.
+    /// </summary>
+    public int PlayerLimit => Volatile.Read(ref _playerLimit);
+
+    /// <summary>
+    /// Changes the player limit while the world runs (T-819; the admin API calls it, T-821). Zero or more; lowering it never ends a game: logins wait until the players held fall below it.
+    /// Published in the world's row at the next heartbeat. Any thread.
+    /// </summary>
+    public void SetPlayerLimit(int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(limit);
+        int before;
+        lock (_linkLock)
+        {
+            before = _playerLimit;
+            Volatile.Write(ref _playerLimit, limit);
+        }
+        if (before != limit) Log.Info($"[net] the player limit is now {limit} (was {before}); {SlotsInUse} slot(s) in use.");
+    }
+
     /// <summary>Where players' <c>exp</c> messages come from, or null when the gateway sends none (tests without combat).</summary>
     public OwnProgress? Progress { get; }
 
@@ -279,7 +310,7 @@ public sealed class Gateway : IChatDirectory
     public int CharacterCount => _links.Count;
 
     /// <summary>
-    /// Slots in use for <see cref="GatewayOptions.MaxSessions"/> (ADR-002 #56): characters held (played or in their grace period) plus logins
+    /// Slots in use for <see cref="PlayerLimit"/> (ADR-002 #56): characters held (played or in their grace period) plus logins
     /// still joining. A new login on a full server is refused; a resume is always let in (it reuses its character's slot).
     /// </summary>
     public int SlotsInUse
@@ -324,7 +355,7 @@ public sealed class Gateway : IChatDirectory
         if (_shuttingDown) session.Bye(ByeReasons.Shutdown);
         // Only a flood of connections that have not said hello is refused here; whether a login fits is decided at its hello (a resume must
         // always get in, and characters in their grace period hold slots).
-        else if (_sessions.Keys.Count(s => s.State == SessionState.AwaitingHello) > Options.MaxSessions) session.Bye(ByeReasons.ServerFull);
+        else if (_sessions.Keys.Count(s => s.State == SessionState.AwaitingHello) > Math.Max(Options.MaxSessions, PlayerLimit)) session.Bye(ByeReasons.ServerFull);
         try
         {
             await session.RunAsync().ConfigureAwait(false);
@@ -573,7 +604,7 @@ public sealed class Gateway : IChatDirectory
     {
         lock (_linkLock)
         {
-            if (_links.Count + _joining >= Options.MaxSessions)
+            if (_links.Count + _joining >= _playerLimit)
             {
                 Log.Warn($"[net] {session.Peer}: login refused, the server is full ({_links.Count} characters held, " +
                          $"{_links.Values.Count(l => l.InGrace)} of them in their grace period; {_joining} joining).");
@@ -989,7 +1020,7 @@ public sealed class Gateway : IChatDirectory
                 {
                     var ticks = elapsed.TotalMilliseconds / TickRate.IntervalMs;
                     var perPlayer = joined == 0 ? 0 : 1.0 / elapsed.TotalSeconds / joined / 1024;
-                    Log.Info($"[net] {joined} player(s), {CharactersInGrace} in their grace period, {SlotsInUse}/{Options.MaxSessions} slots; " +
+                    Log.Info($"[net] {joined} player(s), {CharactersInGrace} in their grace period, {SlotsInUse}/{PlayerLimit} slots; " +
                              $"out {bytes / elapsed.TotalSeconds / 1024:0.0} KB/s total, {bytes * perPlayer:0.00} KB/s per player, " +
                              $"wire {wire * perPlayer:0.00} KB/s per player{(Options.Compression ? " (permessage-deflate on)" : "")}; " +
                              $"view sinks {sink.TotalMicroseconds / ticks:0.0} us per tick (all instances); rate-limited {Stats.RateLimited}");

@@ -147,6 +147,7 @@ public class ConnectionMachineTests
         { ByeReasons.Kicked, ConnectionPhase.LoginScreen, ConnectionNotice.Kicked, false },
         { ByeReasons.Banned, ConnectionPhase.LoginScreen, ConnectionNotice.Banned, false },
         { ByeReasons.Maintenance, ConnectionPhase.LoginScreen, ConnectionNotice.Maintenance, false },
+        { ByeReasons.WrongWorld, ConnectionPhase.LoginScreen, ConnectionNotice.WrongWorld, false },   // T-819
         { ByeReasons.Shutdown, ConnectionPhase.Backoff, ConnectionNotice.ServerShutdown, false },
         // The server keeps the character through these (§10 step 6), so they are a drop: resume.
         { ByeReasons.Timeout, ConnectionPhase.Backoff, ConnectionNotice.Reconnecting, true },

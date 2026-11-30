@@ -668,6 +668,21 @@ public sealed class ClientSession : IViewSink, IChatSink
         // T-901: the account's block list is read now, off the tick and before its character can hear a line; while it plays, chat reads nothing per line.
         if (login.AccountId is { } chatAccount && _gateway.Chat is { } chat) await chat.LoadBlocksAsync(chatAccount, stop).ConfigureAwait(false);
         if (Closing) return;
+        // T-819: from here the account plays on this world; a game it has on another world ends there at that world's next heartbeat. Written before anything here is taken over.
+        if (login.AccountId is { } playing && _gateway.Presence is { } presence)
+        {
+            try
+            {
+                await presence.TakeAsync(playing, stop).ConfigureAwait(false);
+            }
+            catch (Accounts.StoreUnavailableException e)
+            {
+                _gateway.Log.Warn($"[net] session {Peer}: login refused, the account's presence could not be written ({e.Message}).");
+                Bye(ByeReasons.ServerError);
+                return;
+            }
+            if (Closing) return;
+        }
         if (_gateway.ClaimAccount(this, login)) return;
         if (Closing) return;   // its account session ended while the login was pending (T-710)
         // T-702: a saved character is loaded before anything of it enters the world. Whatever goes wrong refuses the login and changes nothing.

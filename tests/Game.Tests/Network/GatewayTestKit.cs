@@ -60,11 +60,13 @@ public sealed class GatewayRig : IAsyncDisposable
         var tokens = new ResumeTokens();
         if (accounts is not null)
         {
-            Accounts = new AccountService(accounts.Store, accounts.Hasher, new HashQueue(4, 64, TimeSpan.FromSeconds(10)), accounts.Limits, Content.Balance, Content.Appearance, Clock, accounts.Time, Log);
+            Accounts = new AccountService(accounts.Store, accounts.Hasher, new HashQueue(4, 64, TimeSpan.FromSeconds(10)), accounts.Limits, Content.Balance, Content.Appearance, Clock, accounts.Time, Log,
+                accounts.World) { Worlds = accounts.Worlds };
             login = new AccountLogin(Accounts, new DevLogin(options.Development, options.MaxNameLength, tokens));
         }
         Gateway = new Gateway(World, Start, options, Clock, Log, ContentHash, login, tokens, progress: new OwnProgress(Content, progressions),
             inventory: new OwnInventory(Content.Balance.Inventory, Inventories), keeper: keeper);
+        if (accounts?.Worlds is { } worlds && Accounts is not null) Gateway.Presence = new Game.Server.Worlds.WorldPresence(worlds, Accounts.World.Id);   // T-819, as Program wires it
         if (Accounts is not null) Accounts.InWorld = id => Gateway.HoldsCharacter(id) || Saves?.Holds(id) == true;
         if (Accounts is not null) Accounts.SessionsEnded = Gateway.EndSessions;
         _runners = World.Instances.Select(i => new InstanceRunner(i, clock, Log)).ToList();
@@ -208,6 +210,12 @@ public sealed record AccountRigOptions(IAccountStore Store, IPasswordHasher Hash
 {
     /// <summary>Where characters are saved (T-702); null: they live in memory only.</summary>
     public ICharacterStore? Characters { get; init; }
+
+    /// <summary>The world the rig is (T-819); null: world <c>main</c>.</summary>
+    public Game.Server.Worlds.LocalWorld? World { get; init; }
+
+    /// <summary>The world list and presence (T-819); null: none (one world, no cross-world check).</summary>
+    public Game.Server.Worlds.IWorldStore? Worlds { get; init; }
 
     public CharacterSaveOptions? SaveOptions { get; init; }
 }

@@ -65,13 +65,16 @@ public sealed class CharacterRow
     /// <summary>The account it belongs to.</summary>
     public Guid AccountId { get; set; }
 
-    /// <summary>Its slot, from 0. Unique per account among characters that are not deleted.</summary>
+    /// <summary>The world it belongs to (ADR-004, T-819), set at creation and never changed; every character from before T-819 is in <c>main</c>.</summary>
+    public string WorldId { get; set; } = Game.Shared.Vocabulary.WorldIds.Main;
+
+    /// <summary>Its slot, from 0. Unique per account and world among characters that are not deleted.</summary>
     public int Slot { get; set; }
 
     /// <summary>Its name, as typed and normalised (<c>CharacterNameRules.Normalize</c>).</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>What names are compared by (<c>CharacterNameRules.Key</c>). Unique over every row, deleted ones included: a deleted character keeps its name.</summary>
+    /// <summary>What names are compared by (<c>CharacterNameRules.Key</c>). Unique per world over every row, deleted ones included: a deleted character keeps its name.</summary>
     public string NameKey { get; set; } = string.Empty;
 
     /// <summary>Its job id, for the character list: what it was at its last save.</summary>
@@ -116,6 +119,62 @@ public sealed class ServerRunRow
 
     /// <summary>When it stopped cleanly, or null.</summary>
     public DateTime? EndedAt { get; set; }
+}
+
+/// <summary>
+/// Table <c>worlds</c> (ADR-004, T-819): one row per world, written by its own gateway at start, every <c>--world-heartbeat-ms</c> and at a clean stop. What the server select lists. The times
+/// are the database's clock, so every world compares them the same way.
+/// </summary>
+public sealed class WorldRow
+{
+    /// <summary>The world id (<c>--world-id</c>): a slug.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The name players see.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The address players connect to (<c>--public-address</c>), or null: the address they signed in on.</summary>
+    public string? PublicAddress { get; set; }
+
+    /// <summary>Players, as the player limit counts them: characters held (played or in their grace period) and logins joining.</summary>
+    public int Players { get; set; }
+
+    /// <summary>The player limit in effect.</summary>
+    public int PlayerLimit { get; set; }
+
+    /// <summary>False while the world is in maintenance: no new logins.</summary>
+    public bool OpenForLogins { get; set; }
+
+    /// <summary>False while the world takes no new characters.</summary>
+    public bool OpenForCharacters { get; set; }
+
+    /// <summary>The process that writes the row now: a random id it picked at start, so a process that lost its row never writes over its successor's.</summary>
+    public Guid Instance { get; set; }
+
+    /// <summary>When that process started.</summary>
+    public DateTime StartedAt { get; set; }
+
+    /// <summary>When the row was last written.</summary>
+    public DateTime SeenAt { get; set; }
+
+    /// <summary>When the process stopped cleanly, or null while it runs (or after a crash).</summary>
+    public DateTime? StoppedAt { get; set; }
+}
+
+/// <summary>
+/// Table <c>account_presence</c> (T-819): the world the account last began a game on. A login writes it before its character enters; every other world, at its heartbeat, ends the games of
+/// accounts whose row names another world, so an account plays one character at a time across worlds (ADR-004 point 5).
+/// </summary>
+public sealed class AccountPresenceRow
+{
+    /// <summary>The account.</summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>The world its newest game is on.</summary>
+    public string WorldId { get; set; } = string.Empty;
+
+    /// <summary>When that game began (the database's clock).</summary>
+    public DateTime Since { get; set; }
 }
 
 /// <summary>
@@ -476,10 +535,13 @@ public sealed class GuildRow
     /// <summary>The guild's number.</summary>
     public long Id { get; set; }
 
+    /// <summary>Its founder's world (ADR-004, T-819); every guild from before T-819 is in <c>main</c>.</summary>
+    public string WorldId { get; set; } = Game.Shared.Vocabulary.WorldIds.Main;
+
     /// <summary>Its name, as the founder wrote it (normalised).</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>The name's key (lower case): unique.</summary>
+    /// <summary>The name's key (lower case): unique per world.</summary>
     public string NameKey { get; set; } = string.Empty;
 
     /// <summary>The emblem's asset key (<c>guild.emblems</c>).</summary>
@@ -656,6 +718,9 @@ public sealed class AccountStorageRow
 
     /// <summary>The account.</summary>
     public Guid AccountId { get; set; }
+
+    /// <summary>The world (ADR-004 point 4, T-819): an account has one storage per world. Every row from before T-819 is in <c>main</c>.</summary>
+    public string WorldId { get; set; } = Game.Shared.Vocabulary.WorldIds.Main;
 
     /// <summary>The entry's permanent id (unique over bags and storages); null for the head, currency and a deposit's place.</summary>
     public long? EntryId { get; set; }

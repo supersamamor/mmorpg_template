@@ -15,7 +15,8 @@ public sealed record AccountAuth(Guid Id, string PasswordHash, DateTime? EraseAf
 /// <param name="Name">Name.</param>
 /// <param name="JobId">Job at its last save.</param>
 /// <param name="Appearance">The ids stored with it at creation (T-705); a part is null when none was stored (a character from before T-705): the default applies at load.</param>
-public sealed record CharacterEntry(Guid Id, int Slot, string Name, string JobId, AppearanceChoice? Appearance = null);
+/// <param name="World">The world it belongs to (ADR-004, T-819).</param>
+public sealed record CharacterEntry(Guid Id, int Slot, string Name, string JobId, AppearanceChoice? Appearance = null, string World = Game.Shared.Vocabulary.WorldIds.Main);
 
 /// <summary>How creating a character ended.</summary>
 public enum CreateCharacterOutcome
@@ -118,17 +119,17 @@ public interface IAccountStore
     /// </summary>
     Task<EraseOutcome> EraseAsync(Guid account, DateTime now, CancellationToken cancellation);
 
-    /// <summary>The account's characters, by slot.</summary>
-    Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, CancellationToken cancellation);
+    /// <summary>The account's characters on <paramref name="world"/>, by slot (T-819: slots count per account per world).</summary>
+    Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, string world, CancellationToken cancellation);
 
     /// <summary>The account's character with this id, or null (also when it is another account's, or deleted).</summary>
     Task<CharacterEntry?> FindCharacterAsync(Guid account, Guid character, CancellationToken cancellation);
 
     /// <summary>
-    /// Creates a character in the account's lowest free slot, with its <paramref name="appearance"/> (T-705; null stores none, so the defaults apply), in one transaction. The unique index on <paramref name="nameKey"/>
-    /// decides who gets the name.
+    /// Creates a character on <paramref name="world"/> in the account's lowest free slot there, with its <paramref name="appearance"/> (T-705; null stores none, so the defaults apply), in one
+    /// transaction. The unique index on the world and <paramref name="nameKey"/> decides who gets the name (T-819: names are unique per world).
     /// </summary>
-    Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, Guid character, string name, string nameKey, string jobId, int maxSlots,
+    Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, string world, Guid character, string name, string nameKey, string jobId, int maxSlots,
         AppearanceRecord? appearance, DateTime now, CancellationToken cancellation);
 
     /// <summary>Marks the account's character deleted, unless a live server holds it (T-710: an answer of its own, and only ever about the account's own character).</summary>

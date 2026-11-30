@@ -57,9 +57,15 @@ namespace Game.Shared.Vocabulary
         /// <summary>The character is the last member of a guild whose storage holds something (T-905): it cannot be deleted until the storage is empty.</summary>
         public const string GuildStorageNotEmpty = "guild_storage_not_empty";
 
+        /// <summary>The world asked for is not in the world list (ADR-004, T-819): never started, or not a world id at all.</summary>
+        public const string UnknownWorld = "unknown_world";
+
+        /// <summary>The world is closed to new characters (ADR-004, T-819); its characters still play. Pick another world.</summary>
+        public const string WorldClosed = "world_closed";
+
         /// <summary>Every account error.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             InvalidRequest, InvalidUsername, InvalidPassword, SamePassword, UsernameTaken, InvalidCredentials, AccountDeleting, InvalidSession, RateLimited, InvalidName, InvalidAppearance, NameTaken,
-            NoFreeSlot, UnknownCharacter, CharacterInUse, Unavailable, AccountBanned, GuildStorageNotEmpty);
+            NoFreeSlot, UnknownCharacter, CharacterInUse, Unavailable, AccountBanned, GuildStorageNotEmpty, UnknownWorld, WorldClosed);
     }
 }

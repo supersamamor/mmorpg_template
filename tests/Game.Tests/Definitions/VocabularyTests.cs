@@ -65,7 +65,8 @@ public class VocabularyTests
         { "Refine results", RefineResults.All, ["success", "keep", "down", "break"] },
         { "Hit results", HitResults.All, ["hit", "crit", "miss", "status"] },
         { "Currency", Currencies.All, ["currency"] },
-        { "Account errors", AccountErrors.All, ["invalid_request", "invalid_username", "invalid_password", "same_password", "username_taken", "invalid_credentials", "account_deleting", "invalid_session", "rate_limited", "invalid_name", "invalid_appearance", "name_taken", "no_free_slot", "unknown_character", "character_in_use", "unavailable", "account_banned", "guild_storage_not_empty"] },
+        { "Account errors", AccountErrors.All, ["invalid_request", "invalid_username", "invalid_password", "same_password", "username_taken", "invalid_credentials", "account_deleting", "invalid_session", "rate_limited", "invalid_name", "invalid_appearance", "name_taken", "no_free_slot", "unknown_character", "character_in_use", "unavailable", "account_banned", "guild_storage_not_empty", "unknown_world", "world_closed"] },
+        { "World statuses", WorldStatuses.All, ["normal", "busy", "full", "closed", "offline"] },   // T-819
         { "Staff roles", StaffRoles.All, ["support", "gm", "admin"] },
         { "Admin actions", AdminActions.All, ["kick", "ban", "unban", "mute", "unmute", "give_item", "remove_item", "change_currency", "unstick", "announce", "start_maintenance", "end_maintenance", "open_request", "complete_request", "cancel_request", "close_report"] },
         { "Admin target kinds", AdminTargetKinds.All, ["account", "character", "request", "server", "chat_report"] },

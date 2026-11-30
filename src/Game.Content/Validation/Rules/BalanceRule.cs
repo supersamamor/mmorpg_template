@@ -93,6 +93,16 @@ public sealed class BalanceRule : IValidationRule
         Trade(context, balance.Trade);
         Guild(context, balance);
         Storage(context, balance);
+        Worlds(context, balance.Worlds);
+    }
+
+    /// <summary>The world list (T-819): a default name of 1 to 20 characters without control characters, a busy threshold below full, and an offline time a heartbeat fits well inside.</summary>
+    private static void Worlds(ValidationContext context, WorldsBalanceDef w)
+    {
+        if (string.IsNullOrWhiteSpace(w.DefaultName) || w.DefaultName.Trim() != w.DefaultName || w.DefaultName.Length > Game.Shared.Vocabulary.WorldIds.MaxNameLength || w.DefaultName.Any(char.IsControl))
+            Range(context, "worlds.default_name", $"must be 1 to {Game.Shared.Vocabulary.WorldIds.MaxNameLength} characters, without control characters or spaces around it.");
+        if (w.BusyPercent < 1 || w.BusyPercent > 99) Range(context, "worlds.busy_percent", "must be between 1 and 99.");
+        if (w.OfflineAfterMs < 2_000 || w.OfflineAfterMs > 600_000) Range(context, "worlds.offline_after_ms", "must be between 2000 and 600000.");
     }
 
     /// <summary>Personal storage (T-818): room for one entry at least (and at most 500, a window of ten screens), no negative currency, a fee no dearer than any price.</summary>

@@ -268,3 +268,11 @@ storage:
   max_currency: 1000000000
   # Free on the sample maps: their new characters carry hardly any crowns. A fork sets a fee; it is taken in the same transaction as the choice that opens the storage.
   open_fee: 0
+worlds:
+  # T-819 (ADR-004): the server select. A world's id, name, address and player limit are each process's own options (--world-*, --net-max-sessions); this is what players read.
+  # The name of a world started without --world-name: a single-world deployment shows this one.
+  default_name: Greenhollow
+  # Three quarters of the player limit shows as busy, so a player sees a world filling up before it is full.
+  busy_percent: 75
+  # Three missed heartbeats (every 5 s by default) and the world shows as offline; a second process with the same id may start after that.
+  offline_after_ms: 15000

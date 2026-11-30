@@ -66,7 +66,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         // T-905: guild storage moves of earlier stays never landed (no earlier stay can save from here on): their holds are undone in this transaction.
         await PostgresGuildStorageStore.ReleaseHoldsOfAsync(db, character, cancellation).ConfigureAwait(false);
         // T-818: the same for personal storage moves, and for those of the account's other characters that no live run holds.
-        await PostgresPersonalStorageStore.ReleaseHoldsAtClaimAsync(db, owner.AccountId, character, cancellation).ConfigureAwait(false);
+        await PostgresPersonalStorageStore.ReleaseHoldsAtClaimAsync(db, owner.AccountId, owner.WorldId, character, cancellation).ConfigureAwait(false);   // T-819: on its world
         var items = row.Version == 0
             ? []
             : await db.Items.AsNoTracking().Where(i => i.CharacterId == character).OrderBy(i => i.Id).ToListAsync(cancellation).ConfigureAwait(false);

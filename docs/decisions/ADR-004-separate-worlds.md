@@ -44,6 +44,18 @@ Option **A: separate worlds.** Players call them **servers**; code and docs call
 10. **The player limit becomes live.** `--max-sessions` stays the start value; an admin command changes it while the world runs (never below zero, and lowering it never kicks anyone: new logins wait).
     It is published in the world's row, so the list shows `full`.
 
+## Built
+- [x] 1. A world is one process: `--world-id`, `--world-name`, `--public-address`, checked at start; no options is world `main` (T-819, ADR-002 row 620).
+- [x] 2. One account, many worlds: accounts, sessions, bans and staff unchanged and shared (T-819).
+- [x] 3. A character belongs to one world: `characters.world_id`, slots and names per world, guilds per founder's world, existing rows in `main` (T-819, rows 623, 627).
+- [x] 4. Per account per world: the personal storage (T-818's `account_storage`) gets `world_id` (T-819, row 623).
+- [x] 5. One character in play across worlds: `account_presence`, read at each heartbeat (T-819, row 626).
+- [x] 6. The world list: the `worlds` row and `GET /account/worlds` with status terms from `balance.yaml` `worlds` (T-819, rows 621, 622, 624).
+- [x] 7. Characters per world in the endpoints, `bye wrong_world` at `hello` (T-819, rows 624, 625).
+- [ ] 8. The client's server select (T-820).
+- [ ] 9. Staff per world (T-821).
+- [x] 10. The live player limit, published in the row: `Gateway.SetPlayerLimit` (T-819, row 628); the admin command that calls it is T-821's.
+
 ## Consequences
 - §13's "Sharding/multi-server" becomes "Sharding one world across processes, transfers between worlds".
 - T-819 (server), T-820 (client), T-821 (admin) and T-822 (local play with two worlds) build it, in that order; T-820 and T-821 can run side by side after T-819.

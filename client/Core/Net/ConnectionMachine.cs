@@ -75,6 +75,9 @@ public enum ConnectionNotice
     /// <summary><c>bye maintenance</c>: the server is in maintenance (T-806): no game now; try later.</summary>
     Maintenance,
 
+    /// <summary><c>bye wrong_world</c> (T-819): the character belongs to another world than the one connected to; back to the character list. The server select is T-820's.</summary>
+    WrongWorld,
+
     /// <summary>A new login could not reach the server, or the server ended it.</summary>
     ConnectionFailed,
 
@@ -291,6 +294,10 @@ public sealed class ConnectionMachine
             case ByeReasons.Maintenance:
                 // T-806: no automatic retry: maintenance takes as long as it takes.
                 ToLogin(ConnectionNotice.Maintenance);
+                return;
+            case ByeReasons.WrongWorld:
+                // T-819: another world's character; reconnecting here never helps.
+                ToLogin(ConnectionNotice.WrongWorld);
                 return;
             case ByeReasons.Shutdown:
                 // A server restart invalidates every token (§10): the retry is a normal login.
