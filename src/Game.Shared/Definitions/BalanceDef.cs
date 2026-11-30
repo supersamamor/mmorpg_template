@@ -75,6 +75,29 @@ namespace Game.Shared.Definitions
 
         /// <summary>Personal storage at an NPC (T-818, ARCHITECTURE §6.8.1).</summary>
         public StorageBalanceDef Storage { get; init; } = new StorageBalanceDef();
+
+        /// <summary>The world list (ADR-004, T-819, ARCHITECTURE §10.2 "Worlds").</summary>
+        public WorldsBalanceDef Worlds { get; init; } = new WorldsBalanceDef();
+    }
+
+    /// <summary>
+    /// The world list (ADR-004, T-819): the <c>worlds</c> section of <c>balance.yaml</c>. What a player reads on the server select: each world's status term (VOCABULARY.md "World statuses"),
+    /// and the name of a world started without <c>--world-name</c>. Which worlds exist, their ids, addresses and player limits are operations configuration (<c>--world-*</c>,
+    /// <c>--net-max-sessions</c>), never content.
+    /// </summary>
+    public sealed record WorldsBalanceDef
+    {
+        /// <summary>The name players see for a world started without <c>--world-name</c> (world <c>main</c> of a single-world deployment). 1 to 20 characters.</summary>
+        public string DefaultName { get; init; } = "Main";
+
+        /// <summary>A world with players at or above this percent of its player limit is <c>busy</c> (below the limit). 1 to 99.</summary>
+        public int BusyPercent { get; init; } = 75;
+
+        /// <summary>
+        /// A world whose row the database has not seen refreshed for this long is <c>offline</c>, in milliseconds; a world refreshes it every <c>--world-heartbeat-ms</c>, which must stay below
+        /// it. Also how long a second process with the same world id waits for the first one's row to go stale. 2,000 to 600,000.
+        /// </summary>
+        public int OfflineAfterMs { get; init; } = 15_000;
     }
 
     /// <summary>

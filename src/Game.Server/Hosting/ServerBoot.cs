@@ -21,7 +21,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
 {
     /// <summary>Usage text.</summary>
     public const string Usage =
-        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...]; the database connection string is the environment variable GAME_DB_CONNECTION";
+        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...] [--world-<name> <value> ...] [--public-address <address>]; the database connection string is the environment variable GAME_DB_CONNECTION";
 
     /// <summary>The environment name that enables development mode (plain ws:// on loopback, the dev login).</summary>
     public const string DevelopmentName = "Development";
@@ -70,6 +70,9 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
     /// <summary>The <c>--guild-</c> options and their values, in order, for <see cref="Game.Server.Guild.GuildOptions.Parse"/> (T-904).</summary>
     public IReadOnlyList<string> GuildArgs { get; init; } = NoArgs;
 
+    /// <summary>The <c>--world-</c> options and <c>--public-address</c> with their values, in order, for <see cref="Game.Server.Worlds.WorldOptions.Parse"/> (T-819).</summary>
+    public IReadOnlyList<string> WorldArgs { get; init; } = NoArgs;
+
     /// <summary>The environment name in effect: <see cref="Environment"/>, else <paramref name="environmentVariable"/>, else <c>Production</c>.</summary>
     public string EnvironmentName(string? environmentVariable) =>
         Environment ?? (string.IsNullOrWhiteSpace(environmentVariable) ? "Production" : environmentVariable);
@@ -94,6 +97,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
         var party = new List<string>();
         var trade = new List<string>();
         var guild = new List<string>();
+        var worldArgs = new List<string>();
         error = null;
         for (var i = 0; i < args.Length; i++)
         {
@@ -142,6 +146,10 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
                         guild.Add(arg);
                         guild.Add(Value());
                         break;
+                    case var _ when arg.StartsWith(Game.Server.Worlds.WorldOptions.ArgPrefix, StringComparison.Ordinal) || arg == Game.Server.Worlds.WorldOptions.PublicAddressArg:
+                        worldArgs.Add(arg);
+                        worldArgs.Add(Value());
+                        break;
                     default:
                         if (arg.StartsWith("--", StringComparison.Ordinal) || content is not null) throw new FormatException($"unexpected argument '{arg}'");
                         content = arg;
@@ -169,6 +177,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
             PartyArgs = party.Count == 0 ? NoArgs : party,
             TradeArgs = trade.Count == 0 ? NoArgs : trade,
             GuildArgs = guild.Count == 0 ? NoArgs : guild,
+            WorldArgs = worldArgs.Count == 0 ? NoArgs : worldArgs,
         };
     }
 

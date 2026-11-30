@@ -13,8 +13,10 @@ namespace Game.Server.Persistence;
 /// and members and runs <see cref="GuildRules"/> on them: whoever comes second, on any server process, sees the first one's change. Whatever adds a member row takes the character's row
 /// (<c>FOR KEY SHARE</c>) before the guild's, as erasing an account and deleting a character take the character first and the guild second (<see cref="RemoveCharacterAsync"/>), so the
 /// two never wait on each other in a circle. A reserved guild (<c>founded_at</c> null) is founded only by the founder's save (<see cref="FoundAsync"/>), in that save's transaction.
+/// <para>T-819 (ADR-004): a guild belongs to its founder's world, and its name is unique on that world only. An invite or a join of a character of another world is refused, and the
+/// refresh (<see cref="VersionsAsync"/>) reads only guilds of <paramref name="world"/>, the world this process is.</para>
 /// </summary>
-public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
+public sealed class PostgresGuildStore(GameDatabase database, string world = WorldIds.Main) : IGuildStore
 {
     /// <inheritdoc />
     public Task<long?> GuildOfAsync(Guid character, CancellationToken cancellation) => RunAsync(async db =>
@@ -32,7 +34,8 @@ public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
     public Task<IReadOnlyDictionary<long, long>> VersionsAsync(IReadOnlyCollection<long> guilds, CancellationToken cancellation) => RunAsync<IReadOnlyDictionary<long, long>>(async db =>
     {
         var ids = guilds.ToArray();
-        return await db.Guilds.AsNoTracking().Where(g => ids.Contains(g.Id) && g.FoundedAt != null).ToDictionaryAsync(g => g.Id, g => g.Version, cancellation).ConfigureAwait(false);
+        return await db.Guilds.AsNoTracking().Where(g => ids.Contains(g.Id) && g.WorldId == world && g.FoundedAt != null).ToDictionaryAsync(g => g.Id, g => g.Version, cancellation)
+            .ConfigureAwait(false);
     });
 
     /// <inheritdoc />
@@ -45,7 +48,8 @@ public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
         var existing = await db.GuildMembers.AsNoTracking().Where(m => m.CharacterId == founder).Join(db.Guilds, m => m.GuildId, g => g.Id, (m, g) => g.FoundedAt)
             .ToListAsync(cancellation).ConfigureAwait(false);
         if (existing.Count > 0) return (existing[0] is null ? GuildReasons.Busy : GuildReasons.AlreadyInGuild, 0);
-        var guild = new GuildRow { Name = name, NameKey = nameKey, Emblem = emblem, Notice = string.Empty, Version = 1, CreatedAt = now };
+        var home = await WorldOfAsync(db, founder, cancellation).ConfigureAwait(false);   // T-819: the founder's world, locked above
+        var guild = new GuildRow { WorldId = home, Name = name, NameKey = nameKey, Emblem = emblem, Notice = string.Empty, Version = 1, CreatedAt = now };
         db.Guilds.Add(guild);
         if (!await TrySaveAsync(db, GameDb.GuildNameIndex, cancellation).ConfigureAwait(false)) return (GuildReasons.NameTaken, 0);
         for (var i = 0; i < ranks.Count; i++) db.GuildRanks.Add(new GuildRankRow { GuildId = guild.Id, Position = i, Name = ranks[i].Name, Permissions = ranks[i].Permissions.ToArray() });
@@ -82,6 +86,8 @@ public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
         if (mine is null || guild is null) return new GuildInviteCheck(GuildReasons.NotInGuild);
         var ranks = await RanksAsync(db, guild.Id, cancellation).ConfigureAwait(false);
         if (GuildRules.MayInvite(ranks, mine.Rank) is { } refused) return new GuildInviteCheck(refused);
+        if (!await db.Characters.AnyAsync(c => c.Id == invited && c.WorldId == guild.WorldId, cancellation).ConfigureAwait(false))
+            return new GuildInviteCheck(GuildReasons.InvalidTarget);   // T-819: a character of another world (or none)
         if (await db.GuildMembers.AnyAsync(m => m.CharacterId == invited, cancellation).ConfigureAwait(false)) return new GuildInviteCheck(GuildReasons.AlreadyInGuild);
         if (await db.GuildMembers.CountAsync(m => m.GuildId == guild.Id, cancellation).ConfigureAwait(false) >= maxMembers) return new GuildInviteCheck(GuildReasons.Full);
         return new GuildInviteCheck(null, guild.Id, guild.Name, guild.Emblem);
@@ -97,6 +103,7 @@ public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
         var ranks = await RanksAsync(db, guild, cancellation).ConfigureAwait(false);
         // The invite is re-checked here: an inviter who left, was kicked or lost the permission since cannot bring anyone in.
         if (members.FirstOrDefault(m => m.CharacterId == inviter) is not { } by || GuildRules.MayInvite(ranks, by.Rank) is not null) return GuildOutcome.Refused(GuildReasons.NoInvite);
+        if (await WorldOfAsync(db, joiner, cancellation).ConfigureAwait(false) != row.WorldId) return GuildOutcome.Refused(GuildReasons.NoInvite);   // T-819: never across worlds
         if (await db.GuildMembers.AnyAsync(m => m.CharacterId == joiner, cancellation).ConfigureAwait(false)) return GuildOutcome.Refused(GuildReasons.AlreadyInGuild);
         if (members.Count >= maxMembers) return GuildOutcome.Refused(GuildReasons.Full);
         db.GuildMembers.Add(new GuildMemberRow { CharacterId = joiner, GuildId = guild, Rank = ranks.Count - 1, JoinedAt = now });
@@ -242,6 +249,10 @@ public sealed class PostgresGuildStore(GameDatabase database) : IGuildStore
 
     private static async Task<bool> LockCharacterAsync(GameDb db, Guid character, CancellationToken cancellation) =>
         await db.Characters.FromSql($"SELECT * FROM characters WHERE id = {character} AND deleted_at IS NULL FOR KEY SHARE").AsNoTracking().AnyAsync(cancellation).ConfigureAwait(false);
+
+    /// <summary>The character's world (T-819).</summary>
+    private static Task<string> WorldOfAsync(GameDb db, Guid character, CancellationToken cancellation) =>
+        db.Characters.AsNoTracking().Where(c => c.Id == character).Select(c => c.WorldId).SingleAsync(cancellation);
 
     private static Task<GuildRow?> LockGuildAsync(GameDb db, long guild, CancellationToken cancellation) =>
         db.Guilds.FromSql($"SELECT * FROM guilds WHERE id = {guild} AND founded_at IS NOT NULL FOR UPDATE").SingleOrDefaultAsync(cancellation);

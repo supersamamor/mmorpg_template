@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Game.Server.World;
+using Game.Server.Worlds;
 using Game.Shared.Accounts;
 using Game.Shared.Definitions;
 using Game.Shared.Protocol;
@@ -77,10 +78,17 @@ public sealed class AccountService
     private readonly FailureLock _addressFailures;
     private readonly FailureLock _helloFailures;
     private readonly string _dummyHash;
+    private readonly WorldsBalanceDef _worlds;
 
-    /// <summary>Creates the service. <paramref name="clock"/> drives the limits, <paramref name="time"/> the stored times (session expiry).</summary>
-    public AccountService(IAccountStore store, IPasswordHasher hasher, HashQueue hashes, AccountLimits limits, BalanceDef balance, AppearanceDef appearance, IClock clock, TimeProvider time, IServerLog log)
+    /// <summary>
+    /// Creates the service. <paramref name="clock"/> drives the limits, <paramref name="time"/> the stored times (session expiry). <paramref name="world"/> is the world this process is (T-819);
+    /// null is world <c>main</c>, named by content.
+    /// </summary>
+    public AccountService(IAccountStore store, IPasswordHasher hasher, HashQueue hashes, AccountLimits limits, BalanceDef balance, AppearanceDef appearance, IClock clock, TimeProvider time, IServerLog log,
+        LocalWorld? world = null)
     {
+        _worlds = balance.Worlds;
+        World = world ?? LocalWorld.Default(balance.Worlds);
         _store = store;
         _hasher = hasher;
         _hashes = hashes;
@@ -104,6 +112,18 @@ public sealed class AccountService
 
     /// <summary>Whether a character is in the world now (played, or in its grace period): the gateway's answer. Such a character is not deleted.</summary>
     public Func<Guid, bool> InWorld { get; set; } = _ => false;
+
+    /// <summary>The world this process is (T-819): a request that names no world is about this one, and <c>hello</c> plays only its characters.</summary>
+    public LocalWorld World { get; }
+
+    /// <summary>
+    /// The world list (T-819): set once, before requests arrive, on a server with a database. Null (tests, no database): the list is this world alone, and a creation elsewhere is
+    /// <c>unknown_world</c>.
+    /// </summary>
+    public IWorldStore? Worlds { get; set; }
+
+    /// <summary>How this world stands now, for its own entry when there is no <see cref="Worlds"/> store: the gateway's numbers. Null: open, with room.</summary>
+    public Func<WorldBeat>? LocalBeat { get; set; }
 
     /// <summary>
     /// The account's ban in force now (T-806), or null: asked at every sign-in and every <c>hello</c>, after the password or the session is proved, so a ban is told only to its owner. The
@@ -293,10 +313,34 @@ public sealed class AccountService
         }
     }, cancellation);
 
-    /// <summary>The account's characters and the rules for a new one.</summary>
-    public Task<AccountResult<CharactersAnswer>> ListAsync(string? token, CancellationToken cancellation) => WithSessionAsync<CharactersAnswer>(token, async account =>
-        new CharactersAnswer(_maxSlots, _names.MinLength, _names.MaxLength,
-            (await _store.ListCharactersAsync(account, cancellation).ConfigureAwait(false)).Select(Record).ToList()), cancellation);
+    /// <summary>The account's characters on this world and the rules for a new one.</summary>
+    public Task<AccountResult<CharactersAnswer>> ListAsync(string? token, CancellationToken cancellation) => ListAsync(token, null, cancellation);
+
+    /// <summary>The account's characters on <paramref name="world"/> (null: this world) and the rules for a new one (T-819: slots count per world).</summary>
+    public Task<AccountResult<CharactersAnswer>> ListAsync(string? token, string? world, CancellationToken cancellation) => WithSessionAsync<CharactersAnswer>(token, async account =>
+    {
+        var on = world ?? World.Id;
+        return new CharactersAnswer(_maxSlots, _names.MinLength, _names.MaxLength,
+            (await _store.ListCharactersAsync(account, on, cancellation).ConfigureAwait(false)).Select(Record).ToList(), on);
+    }, cancellation);
+
+    /// <summary>
+    /// The server select (T-819, ADR-004 point 6): every world's id, name, address, status term, whether it takes new characters, and the account's character count there. Never a player
+    /// count. Any world's gateway answers; without a <see cref="Worlds"/> store the list is this world alone.
+    /// </summary>
+    public Task<AccountResult<WorldsAnswer>> ListWorldsAsync(string? token, CancellationToken cancellation) => WithSessionAsync<WorldsAnswer>(token, async account =>
+    {
+        IReadOnlyList<WorldListing> listings;
+        if (Worlds is { } store) listings = await store.ListAsync(account, cancellation).ConfigureAwait(false);
+        else
+        {
+            var mine = (await _store.ListCharactersAsync(account, World.Id, cancellation).ConfigureAwait(false)).Count;
+            var beat = LocalBeat?.Invoke() ?? new WorldBeat(World.Id, World.Name, World.PublicAddress, 0, 1, true, World.OpenForCharacters);
+            listings = [new WorldListing(beat, Stopped: false, SilentMs: 0, mine)];
+        }
+        return new WorldsAnswer(World.Id, listings.Select(l => new WorldRecord(l.Beat.Id, l.Beat.Name, l.Beat.PublicAddress, WorldStatus.Of(l, _worlds),
+            l.Beat.OpenForCharacters, l.Characters)).ToList());
+    }, cancellation);
 
     /// <summary>The rules for looks, which the gateway also uses for a login that has no character (the dev login).</summary>
     public AppearanceRules Looks => _looks;
@@ -304,27 +348,49 @@ public sealed class AccountService
     /// <summary>Creates a character with the default looks.</summary>
     public Task<AccountResult<CharacterRecord>> CreateAsync(string? token, string name, CancellationToken cancellation) => CreateAsync(token, name, null, cancellation);
 
-    /// <summary>Creates a character in the account's lowest free slot, with the looks asked for (parts left out get the defaults) or refused with <c>invalid_appearance</c> (T-705).</summary>
-    public Task<AccountResult<CharacterRecord>> CreateAsync(string? token, string name, AppearanceChoice? appearance, CancellationToken cancellation) => WithSessionAsync<CharacterRecord>(token, async account =>
+    /// <summary>Creates a character on this world in the account's lowest free slot, with the looks asked for (parts left out get the defaults) or refused with <c>invalid_appearance</c> (T-705).</summary>
+    public Task<AccountResult<CharacterRecord>> CreateAsync(string? token, string name, AppearanceChoice? appearance, CancellationToken cancellation) =>
+        CreateAsync(token, name, appearance, null, cancellation);
+
+    /// <summary>
+    /// The same on <paramref name="world"/> (null: this world, T-819). A world closed to new characters refuses with <c>world_closed</c>, one the list does not know with <c>unknown_world</c>:
+    /// this world's own setting is read live, another world's from its row.
+    /// </summary>
+    public Task<AccountResult<CharacterRecord>> CreateAsync(string? token, string name, AppearanceChoice? appearance, string? world, CancellationToken cancellation) =>
+        WithSessionAsync<CharacterRecord>(token, async account =>
     {
         if (_names.Normalize(name) is not { } clean) return AccountResult<CharacterRecord>.Fail(AccountErrors.InvalidName);
         if (_looks.Choose(appearance) is not { } looks) return AccountResult<CharacterRecord>.Fail(AccountErrors.InvalidAppearance);
         if (!_creates.TryTake(account.ToString(), _clock.NowMilliseconds)) return AccountResult<CharacterRecord>.Fail(AccountErrors.RateLimited, _creates.RetryAfterMs);
-        var (outcome, character) = await _store.CreateCharacterAsync(account, Guid.CreateVersion7(_time.GetUtcNow()), clean, CharacterNameRules.Key(clean), _startJobId, _maxSlots,
+        var on = world ?? World.Id;
+        if (on == World.Id)
+        {
+            if (!World.OpenForCharacters) return AccountResult<CharacterRecord>.Fail(AccountErrors.WorldClosed);
+        }
+        else if (Worlds is null || await Worlds.FindAsync(on, cancellation).ConfigureAwait(false) is not { } there) return AccountResult<CharacterRecord>.Fail(AccountErrors.UnknownWorld);
+        else if (!there.Beat.OpenForCharacters) return AccountResult<CharacterRecord>.Fail(AccountErrors.WorldClosed);
+        var (outcome, character) = await _store.CreateCharacterAsync(account, on, Guid.CreateVersion7(_time.GetUtcNow()), clean, CharacterNameRules.Key(clean), _startJobId, _maxSlots,
             looks, UtcNow, cancellation).ConfigureAwait(false);
         return outcome switch
         {
-            CreateCharacterOutcome.Created => Logged(account, $"created character {character!.Id}", Record(character) with { Appearance = looks }),
+            CreateCharacterOutcome.Created => Logged(account, $"created character {character!.Id} on world {on}", Record(character) with { Appearance = looks }),
             CreateCharacterOutcome.NameTaken => AccountResult<CharacterRecord>.Fail(AccountErrors.NameTaken),
             CreateCharacterOutcome.AccountGone => AccountResult<CharacterRecord>.Fail(AccountErrors.InvalidSession),
             _ => AccountResult<CharacterRecord>.Fail(AccountErrors.NoFreeSlot),
         };
     }, cancellation);
 
-    /// <summary>Deletes a character (softly), unless it is in the world.</summary>
-    public Task<AccountResult<Done>> DeleteAsync(string? token, Guid character, CancellationToken cancellation) => WithSessionAsync<Done>(token, async account =>
+    /// <summary>Deletes a character of this world (softly), unless it is in the world.</summary>
+    public Task<AccountResult<Done>> DeleteAsync(string? token, Guid character, CancellationToken cancellation) => DeleteAsync(token, character, null, cancellation);
+
+    /// <summary>
+    /// Deletes a character of <paramref name="world"/> (null: this world, T-819), unless it is in the world. A character of another world is <c>unknown_character</c>: a request names the world it
+    /// means. Whether another world's process holds it is the claim's answer (<c>character_in_use</c>), as for any other process.
+    /// </summary>
+    public Task<AccountResult<Done>> DeleteAsync(string? token, Guid character, string? world, CancellationToken cancellation) => WithSessionAsync<Done>(token, async account =>
     {
-        if (await _store.FindCharacterAsync(account, character, cancellation).ConfigureAwait(false) is null) return AccountResult<Done>.Fail(AccountErrors.UnknownCharacter);
+        if (await _store.FindCharacterAsync(account, character, cancellation).ConfigureAwait(false) is not { } found || found.World != (world ?? World.Id))
+            return AccountResult<Done>.Fail(AccountErrors.UnknownCharacter);
         if (InWorld(character)) return AccountResult<Done>.Fail(AccountErrors.CharacterInUse);
         return await _store.DeleteCharacterAsync(account, character, UtcNow, cancellation).ConfigureAwait(false) switch
         {

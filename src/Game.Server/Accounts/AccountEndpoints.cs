@@ -96,9 +96,35 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
             case AccountPaths.Logout when HttpMethods.IsPost(method):
                 await AnswerAsync(context, await service.LogoutAsync(Token(context), cancel).ConfigureAwait(false), StatusCodes.Status204NoContent, null).ConfigureAwait(false);
                 return;
-            case AccountPaths.Characters when path == AccountPaths.Characters && HttpMethods.IsGet(method):
-                await AnswerAsync(context, await service.ListAsync(Token(context), cancel).ConfigureAwait(false), StatusCodes.Status200OK, (w, list) =>
+            case AccountPaths.Worlds when HttpMethods.IsGet(method):   // T-819
+                await AnswerAsync(context, await service.ListWorldsAsync(Token(context), cancel).ConfigureAwait(false), StatusCodes.Status200OK, (w, list) =>
                 {
+                    w.WriteString("current", list.Current);
+                    w.WriteStartArray("worlds");
+                    foreach (var world in list.Worlds)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("id", world.Id);
+                        w.WriteString("name", world.Name);
+                        if (world.Address is null) w.WriteNull("address");
+                        else w.WriteString("address", world.Address);
+                        w.WriteString("status", world.Status);
+                        w.WriteBoolean("new_characters", world.NewCharacters);
+                        w.WriteNumber("characters", world.Characters);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                }).ConfigureAwait(false);
+                return;
+            case AccountPaths.Characters when path == AccountPaths.Characters && HttpMethods.IsGet(method):
+                if (!TryWorld(context, out var listWorld))
+                {
+                    await FailAsync(context, AccountErrors.InvalidRequest).ConfigureAwait(false);
+                    return;
+                }
+                await AnswerAsync(context, await service.ListAsync(Token(context), listWorld, cancel).ConfigureAwait(false), StatusCodes.Status200OK, (w, list) =>
+                {
+                    w.WriteString("world", list.World);
                     w.WriteNumber("slots", list.Slots);
                     w.WriteNumber("name_min", list.NameMin);
                     w.WriteNumber("name_max", list.NameMax);
@@ -118,15 +144,16 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
                     await FailAsync(context, AccountErrors.InvalidRequest).ConfigureAwait(false);
                     return;
                 }
-                await AnswerAsync(context, await service.CreateAsync(Token(context), create.Name, create.Appearance, cancel).ConfigureAwait(false), StatusCodes.Status201Created, Write).ConfigureAwait(false);
+                await AnswerAsync(context, await service.CreateAsync(Token(context), create.Name, create.Appearance, create.World, cancel).ConfigureAwait(false), StatusCodes.Status201Created, Write)
+                    .ConfigureAwait(false);
                 return;
             case AccountPaths.Characters when path != AccountPaths.Characters && HttpMethods.IsDelete(method):
-                if (!Guid.TryParseExact(path[(AccountPaths.Characters.Length + 1)..], "D", out var id))
+                if (!Guid.TryParseExact(path[(AccountPaths.Characters.Length + 1)..], "D", out var id) || !TryWorld(context, out var deleteWorld))
                 {
                     await FailAsync(context, AccountErrors.InvalidRequest).ConfigureAwait(false);
                     return;
                 }
-                await AnswerAsync(context, await service.DeleteAsync(Token(context), id, cancel).ConfigureAwait(false), StatusCodes.Status204NoContent, null).ConfigureAwait(false);
+                await AnswerAsync(context, await service.DeleteAsync(Token(context), id, deleteWorld, cancel).ConfigureAwait(false), StatusCodes.Status204NoContent, null).ConfigureAwait(false);
                 return;
             case null:
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -137,10 +164,24 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
         }
     }
 
+    /// <summary>
+    /// The <c>world</c> query parameter (T-819): null when it is left out (the world answering), or its value; false when it is given twice or is not a world id. The service reads only the
+    /// world it names: an id is a slug, so it never carries a token or anything to log.
+    /// </summary>
+    private static bool TryWorld(HttpContext context, out string? world)
+    {
+        world = null;
+        if (!context.Request.Query.TryGetValue(AccountPaths.WorldParameter, out var values)) return true;
+        if (values.Count != 1 || !Game.Shared.Vocabulary.WorldIds.IsValid(values[0])) return false;
+        world = values[0];
+        return true;
+    }
+
     /// <summary>The endpoint a path belongs to, or null. A path of unknown shape never reaches a log.</summary>
     private static string? Route(string path) => path switch
     {
-        AccountPaths.Register or AccountPaths.Login or AccountPaths.Logout or AccountPaths.Password or AccountPaths.Delete or AccountPaths.Keep or AccountPaths.Characters => path,
+        AccountPaths.Register or AccountPaths.Login or AccountPaths.Logout or AccountPaths.Password or AccountPaths.Delete or AccountPaths.Keep or AccountPaths.Characters
+            or AccountPaths.Worlds => path,
         _ when path.StartsWith(AccountPaths.Characters + "/", StringComparison.Ordinal) => AccountPaths.Characters,
         _ => null,
     };
@@ -215,17 +256,19 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
     }
 
     /// <summary>
-    /// A creation body: <c>"name"</c> (a string), and optionally <c>"appearance"</c>, an object of optional strings (<c>gender</c>, <c>skin</c>, <c>face</c>, <c>hair</c>,
-    /// <c>hair_color</c>; null means left out). Anything of another type, a repeated field, or an unknown field inside the appearance is a bad request; unknown fields outside it
-    /// are ignored.
+    /// A creation body: <c>"name"</c> (a string), optionally <c>"appearance"</c>, an object of optional strings (<c>gender</c>, <c>skin</c>, <c>face</c>, <c>hair</c>,
+    /// <c>hair_color</c>; null means left out), and optionally <c>"world"</c> (T-819: a world id, or null for the world answering). Anything of another type, a repeated field, a world that is
+    /// not a world id, or an unknown field inside the appearance is a bad request; unknown fields outside it are ignored.
     /// </summary>
     internal static CreateCharacterRequest? ParseCreate(ReadOnlySpan<byte> utf8)
     {
         try
         {
             string? name = null;
+            string? world = null;
             AppearanceChoice? choice = null;
             var seenAppearance = false;
+            var seenWorld = false;
             var reader = new Utf8JsonReader(utf8, new JsonReaderOptions { MaxDepth = 4 });
             if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
@@ -245,13 +288,19 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
                         if (ParseChoice(ref reader) is not { } parsed) return null;
                         choice = parsed;
                         break;
+                    case "world":
+                        if (seenWorld) return null;
+                        seenWorld = true;
+                        if (reader.TokenType == JsonTokenType.Null) break;
+                        if (reader.TokenType != JsonTokenType.String || !Game.Shared.Vocabulary.WorldIds.IsValid(world = reader.GetString())) return null;
+                        break;
                     default:
                         reader.Skip();
                         break;
                 }
             }
             if (reader.TokenType != JsonTokenType.EndObject || reader.Read() || name is null) return null;
-            return new CreateCharacterRequest(name, choice);
+            return new CreateCharacterRequest(name, choice, world);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
@@ -327,8 +376,9 @@ public sealed class AccountEndpoints(AccountService service, IServerLog log)
     public static int StatusOf(string error) => error switch
     {
         AccountErrors.InvalidCredentials or AccountErrors.InvalidSession => StatusCodes.Status401Unauthorized,
-        AccountErrors.UnknownCharacter => StatusCodes.Status404NotFound,
-        AccountErrors.UsernameTaken or AccountErrors.NameTaken or AccountErrors.NoFreeSlot or AccountErrors.CharacterInUse or AccountErrors.AccountDeleting or AccountErrors.GuildStorageNotEmpty => StatusCodes.Status409Conflict,
+        AccountErrors.UnknownCharacter or AccountErrors.UnknownWorld => StatusCodes.Status404NotFound,
+        AccountErrors.UsernameTaken or AccountErrors.NameTaken or AccountErrors.NoFreeSlot or AccountErrors.CharacterInUse or AccountErrors.AccountDeleting or AccountErrors.GuildStorageNotEmpty
+            or AccountErrors.WorldClosed => StatusCodes.Status409Conflict,
         AccountErrors.AccountBanned => StatusCodes.Status403Forbidden,
         AccountErrors.RateLimited => StatusCodes.Status429TooManyRequests,
         AccountErrors.Unavailable => StatusCodes.Status503ServiceUnavailable,

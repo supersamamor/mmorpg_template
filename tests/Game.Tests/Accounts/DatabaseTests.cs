@@ -116,8 +116,8 @@ public sealed class DatabaseTests(DatabaseFixture fixture) : IClassFixture<Datab
         await using var db = fixture.Database.Open();
         db.Database.HasPendingModelChanges().ShouldBeFalse("the model changed without a migration");
         var tables = await db.Database.SqlQuery<string>($"SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name").ToListAsync();
-        tables.ShouldBe(["__EFMigrationsHistory", "account_deletions", "account_sanctions", "account_sessions", "account_storage", "accounts", "admin_audit", "admin_items", "admin_staff", "character_items", "character_outfits",
-            "character_states", "characters", "chat_blocks", "chat_reports", "guild_members", "guild_ranks", "guild_storage_holds", "guild_storage_items", "guild_storage_log", "guilds", "server_runs", "support_requests"]);
+        tables.ShouldBe(["__EFMigrationsHistory", "account_deletions", "account_presence", "account_sanctions", "account_sessions", "account_storage", "accounts", "admin_audit", "admin_items", "admin_staff", "character_items", "character_outfits",
+            "character_states", "characters", "chat_blocks", "chat_reports", "guild_members", "guild_ranks", "guild_storage_holds", "guild_storage_items", "guild_storage_log", "guilds", "server_runs", "support_requests", "worlds"]);   // T-819: account_presence, worlds
         var indexes = await db.Database.SqlQuery<string>($"SELECT indexname AS \"Value\" FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE 'CREATE UNIQUE%'").ToListAsync();
         indexes.ShouldContain(GameDb.UsernameIndex);
         indexes.ShouldContain(GameDb.CharacterNameIndex);

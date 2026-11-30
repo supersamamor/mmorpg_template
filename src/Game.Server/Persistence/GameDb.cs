@@ -13,11 +13,14 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
     /// <summary>The unique index on an account's normalised username.</summary>
     public const string UsernameIndex = "ux_accounts_username";
 
-    /// <summary>The unique index that decides who gets a character name.</summary>
-    public const string CharacterNameIndex = "ux_characters_name_key";
+    /// <summary>The unique index that decides who gets a character name on a world (T-819: the name key and the world).</summary>
+    public const string CharacterNameIndex = "ux_characters_world_name_key";
 
-    /// <summary>The unique index that keeps two live characters out of one slot.</summary>
-    public const string CharacterSlotIndex = "ux_characters_account_slot";
+    /// <summary>The unique index that keeps two live characters out of one slot of an account on a world.</summary>
+    public const string CharacterSlotIndex = "ux_characters_account_world_slot";
+
+    /// <summary>The longest world id a column holds (ADR-004).</summary>
+    public const int WorldIdLength = Game.Shared.Vocabulary.WorldIds.MaxLength;
 
     /// <summary>The primary key that keeps an item from being two characters'.</summary>
     public const string ItemKey = "pk_character_items";
@@ -94,11 +97,17 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
     /// <summary>Personal storage: entries, currency and moves under way (T-818).</summary>
     public DbSet<AccountStorageRow> AccountStorage => Set<AccountStorageRow>();
 
-    /// <summary>The unique index that makes an account's storage head row one (T-818).</summary>
+    /// <summary>The world list (T-819).</summary>
+    public DbSet<WorldRow> Worlds => Set<WorldRow>();
+
+    /// <summary>The world each account's newest game is on (T-819).</summary>
+    public DbSet<AccountPresenceRow> AccountPresence => Set<AccountPresenceRow>();
+
+    /// <summary>The unique index that makes an account's storage head row one per world (T-818; T-819 adds the world).</summary>
     public const string AccountStorageHeadIndex = "ux_account_storage_head";
 
-    /// <summary>The unique index on guild names' keys (T-904).</summary>
-    public const string GuildNameIndex = "ux_guilds_name_key";
+    /// <summary>The unique index on guild names' keys per world (T-904; T-819 adds the world).</summary>
+    public const string GuildNameIndex = "ux_guilds_world_name_key";
 
     /// <summary>The unique index that keeps a character in one guild (T-904).</summary>
     public const string GuildMemberIndex = "ux_guild_members_character";
@@ -147,6 +156,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.HasKey(c => c.Id);
             e.Property(c => c.Id).HasColumnName("id").ValueGeneratedNever();
             e.Property(c => c.AccountId).HasColumnName("account_id");
+            e.Property(c => c.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength).HasDefaultValue(Game.Shared.Vocabulary.WorldIds.Main);   // rows from before T-819 are in main
             e.Property(c => c.Slot).HasColumnName("slot");
             e.Property(c => c.Name).HasColumnName("name").HasMaxLength(CharacterNameRules.LongestAllowed);
             e.Property(c => c.NameKey).HasColumnName("name_key").HasMaxLength(CharacterNameRules.LongestAllowed);
@@ -158,8 +168,8 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(c => c.HairColorId).HasColumnName("hair_color_id").HasMaxLength(AppearanceIdLength);
             e.Property(c => c.CreatedAt).HasColumnName("created_at");
             e.Property(c => c.DeletedAt).HasColumnName("deleted_at");
-            e.HasIndex(c => c.NameKey).IsUnique().HasDatabaseName(CharacterNameIndex);
-            e.HasIndex(c => new { c.AccountId, c.Slot }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName(CharacterSlotIndex);
+            e.HasIndex(c => new { c.WorldId, c.NameKey }).IsUnique().HasDatabaseName(CharacterNameIndex);
+            e.HasIndex(c => new { c.AccountId, c.WorldId, c.Slot }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName(CharacterSlotIndex);
             // Restrict: an account with characters is removed deliberately (T-703), never by a cascade.
             e.HasOne<AccountRow>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -171,6 +181,32 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(r => r.StartedAt).HasColumnName("started_at");
             e.Property(r => r.SeenAt).HasColumnName("seen_at");
             e.Property(r => r.EndedAt).HasColumnName("ended_at");
+        });
+        model.Entity<WorldRow>(e =>
+        {
+            e.ToTable("worlds", t => t.HasCheckConstraint("ck_worlds_counts", "players >= 0 AND player_limit >= 0"));
+            e.HasKey(w => w.Id);
+            e.Property(w => w.Id).HasColumnName("id").HasMaxLength(WorldIdLength).ValueGeneratedNever();
+            e.Property(w => w.Name).HasColumnName("name").HasMaxLength(Game.Shared.Vocabulary.WorldIds.MaxNameLength);
+            e.Property(w => w.PublicAddress).HasColumnName("public_address").HasMaxLength(256);
+            e.Property(w => w.Players).HasColumnName("players");
+            e.Property(w => w.PlayerLimit).HasColumnName("player_limit");
+            e.Property(w => w.OpenForLogins).HasColumnName("open_for_logins");
+            e.Property(w => w.OpenForCharacters).HasColumnName("open_for_characters");
+            e.Property(w => w.Instance).HasColumnName("instance");
+            e.Property(w => w.StartedAt).HasColumnName("started_at");
+            e.Property(w => w.SeenAt).HasColumnName("seen_at");
+            e.Property(w => w.StoppedAt).HasColumnName("stopped_at");
+        });
+        model.Entity<AccountPresenceRow>(e =>
+        {
+            e.ToTable("account_presence");
+            e.HasKey(p => p.AccountId);
+            e.Property(p => p.AccountId).HasColumnName("account_id").ValueGeneratedNever();
+            e.Property(p => p.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength);
+            e.Property(p => p.Since).HasColumnName("since");
+            e.HasIndex(p => p.WorldId).HasDatabaseName("ix_account_presence_world");
+            e.HasOne<AccountRow>().WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.Cascade);   // erasing the account (T-703) takes it along
         });
         model.Entity<CharacterStateRow>(e =>
         {
@@ -352,6 +388,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.ToTable("guilds");
             e.HasKey(g => g.Id);
             e.Property(g => g.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            e.Property(g => g.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength).HasDefaultValue(Game.Shared.Vocabulary.WorldIds.Main);   // guilds from before T-819 are in main
             e.Property(g => g.Name).HasColumnName("name").HasMaxLength(CharacterNameRules.LongestAllowed);
             e.Property(g => g.NameKey).HasColumnName("name_key").HasMaxLength(CharacterNameRules.LongestAllowed);
             e.Property(g => g.Emblem).HasColumnName("emblem").HasMaxLength(128);
@@ -360,7 +397,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(g => g.CreatedAt).HasColumnName("created_at");
             e.Property(g => g.FoundedAt).HasColumnName("founded_at");
             e.Property(g => g.StorageCurrency).HasColumnName("storage_currency").HasDefaultValue(0L);
-            e.HasIndex(g => g.NameKey).IsUnique().HasDatabaseName(GuildNameIndex);
+            e.HasIndex(g => new { g.WorldId, g.NameKey }).IsUnique().HasDatabaseName(GuildNameIndex);
         });
         model.Entity<GuildRankRow>(e =>
         {
@@ -441,6 +478,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.HasKey(s => s.Id);
             e.Property(s => s.Id).HasColumnName("id").UseIdentityAlwaysColumn();
             e.Property(s => s.AccountId).HasColumnName("account_id");
+            e.Property(s => s.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength).HasDefaultValue(Game.Shared.Vocabulary.WorldIds.Main);   // rows from before T-819 are in main
             e.Property(s => s.EntryId).HasColumnName("entry_id");
             e.Property(s => s.ItemId).HasColumnName("item_id").HasMaxLength(128);
             e.Property(s => s.Quantity).HasColumnName("quantity");
@@ -451,8 +489,8 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(s => s.HoldCharacterId).HasColumnName("hold_character_id");
             e.Property(s => s.HoldMove).HasColumnName("hold_move").HasMaxLength(16);
             e.Property(s => s.CreatedAt).HasColumnName("created_at");
-            e.HasIndex(s => s.AccountId, "ix_account_storage_account");
-            e.HasIndex(s => s.AccountId, AccountStorageHeadIndex).IsUnique().HasFilter("item_id IS NULL AND hold_id IS NULL");
+            e.HasIndex(s => new { s.AccountId, s.WorldId }, "ix_account_storage_account");
+            e.HasIndex(s => new { s.AccountId, s.WorldId }, AccountStorageHeadIndex).IsUnique().HasFilter("item_id IS NULL AND hold_id IS NULL");
             e.HasIndex(s => s.EntryId, "ux_account_storage_entry").IsUnique().HasFilter("entry_id IS NOT NULL");
             e.HasIndex(s => s.HoldId, "ix_account_storage_hold").HasFilter("hold_id IS NOT NULL");
             e.HasIndex(s => s.HoldCharacterId, "ix_account_storage_hold_character").HasFilter("hold_character_id IS NOT NULL");

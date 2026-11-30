@@ -407,7 +407,7 @@ namespace Game.Shared.Protocol
         /// <summary><c>logout</c>: the client sent <c>logout</c>; its character left the world. Do not reconnect.</summary>
         public const string Logout = "logout";
 
-        /// <summary><c>replaced</c>: another connection resumed this character (the same player on a new socket). Do not reconnect.</summary>
+        /// <summary><c>replaced</c>: another connection resumed this character (the same player on a new socket), or the account began to play another character, on this world or another (T-819). Do not reconnect.</summary>
         public const string Replaced = "replaced";
 
         /// <summary><c>resume_failed</c>: the resume token is unknown, already used, or its character's grace period is over. Log in again.</summary>
@@ -434,10 +434,13 @@ namespace Game.Shared.Protocol
         /// <summary><c>maintenance</c>: the server is in maintenance (T-806): no new login now, or the game ended (saved) when maintenance began. Try again later.</summary>
         public const string Maintenance = "maintenance";
 
+        /// <summary><c>wrong_world</c>: the character belongs to another world (ADR-004, T-819); connect to that world's address. Do not reconnect here.</summary>
+        public const string WrongWorld = "wrong_world";
+
         /// <summary>Every bye reason.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Timeout, BadVersion, Malformed, UnknownType, Oversize, BeforeHello, DuplicateHello, RateLimit, LoginRefused, ServerFull, TooSlow,
-            Shutdown, ServerError, UpdateRequired, Logout, Replaced, ResumeFailed, LoadFailed, SavePending, SaveLost, SessionEnded, Kicked, Banned, Maintenance);
+            Shutdown, ServerError, UpdateRequired, Logout, Replaced, ResumeFailed, LoadFailed, SavePending, SaveLost, SessionEnded, Kicked, Banned, Maintenance, WrongWorld);
     }
 
     /// <summary>What an <c>announcement</c> is (VOCABULARY.md "Announcement kinds", T-806).</summary>

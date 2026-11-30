@@ -431,12 +431,14 @@ Owner only (about the client's own character): `attack_stopped`, `exp`, `level_u
 ## Bye reasons
 In `bye` (the server's last message before it closes the connection): `timeout`, `bad_version`, `malformed`, `unknown_type`,
 `oversize`, `before_hello`, `duplicate_hello`, `rate_limit`, `login_refused`, `server_full`, `too_slow`, `shutdown`, `server_error`, `update_required`,
-`logout`, `replaced`, `resume_failed`, `load_failed`, `save_pending`, `save_lost`, `session_ended`, `kicked`, `banned`, `maintenance`.
+`logout`, `replaced`, `resume_failed`, `load_failed`, `save_pending`, `save_lost`, `session_ended`, `kicked`, `banned`, `maintenance`, `wrong_world`.
+`wrong_world` (T-819, ADR-004): the `hello` named the account's own character, but of another world than this server's; connect to that world's `address` (`GET /account/worlds`). The client
+does not retry here.
 `banned` (T-806): staff banned the account; a timed ban carries `retry_after` (seconds left), one without an end none; sent at `hello` and to a game the ban ends. `maintenance` (T-806): the server is in maintenance: a new login is refused at `hello`, and every game ends (saved) when the warning time is up.
 `login_refused`: the dev login outside development or with a bad name, a session token that is unknown, expired or revoked, or a character that is not the account's
 (T-701: one answer for all of them). `server_error` also ends a `hello` whose login the database could not answer.
 `update_required`: the client's content hash differs from the server's, or it sent none outside development (ARCHITECTURE §5.4).
-`logout`: the client sent `logout`; its character left the world at once. `replaced`: another connection resumed this character with its token, or its account logged in again (an account plays one character at a time, T-701).
+`logout`: the client sent `logout`; its character left the world at once. `replaced`: another connection resumed this character with its token, or its account logged in again (an account plays one character at a time, T-701), on this world or, at this world's next heartbeat, on another one (T-819).
 The client reconnects after neither. `resume_failed`: the token in `hello` `resume` is unknown, already used, or its grace period is over
 (the client goes to the login screen). `rate_limit` also ends a resume from an address that failed too many resumes (ARCHITECTURE §10).
 `load_failed`: the character's saved state could not be read; nothing was created or changed. `save_pending`: its last save has not landed yet (bounded wait), or another live server holds it.
@@ -449,9 +451,25 @@ item intent (`shop_buy` and `shop_sell` included), or an "Outfit reasons" term f
 
 ## Account errors
 The `error` of a refused account request (T-701, ARCHITECTURE §10 "Accounts"): `invalid_request`, `invalid_username`, `invalid_password`, `same_password`, `username_taken`,
-`invalid_credentials`, `account_deleting`, `invalid_session`, `rate_limited`, `invalid_name`, `invalid_appearance`, `name_taken`, `no_free_slot`, `unknown_character`, `character_in_use`, `unavailable`, `account_banned`, `guild_storage_not_empty` (T-905: the character is the last member of a guild whose storage holds something; it cannot be deleted until the storage is empty).
+`invalid_credentials`, `account_deleting`, `invalid_session`, `rate_limited`, `invalid_name`, `invalid_appearance`, `name_taken`, `no_free_slot`, `unknown_character`, `character_in_use`, `unavailable`, `account_banned`, `guild_storage_not_empty` (T-905: the character is the last member of a guild whose storage holds something; it cannot be deleted until the storage is empty), `unknown_world`, `world_closed`.
+`unknown_world` (T-819): a creation names a world the world list does not know (404). `world_closed` (T-819): the world takes no new characters now (409); its characters still play. A
+character request that names another world than the character's is `unknown_character`.
 `account_banned` (T-806): staff banned the account; told only to someone who has its password, with `retry_after` (seconds until the ban ends; none when it has no end); never staff's reason.
 Appearance refusals (T-705): an id is unknown, or a face or hairstyle is not the chosen gender's. `invalid_credentials` answers an unknown username and a wrong password alike, and a password change whose current password is wrong. `same_password` (T-710): a password change to the one the account has. `account_deleting` (T-703): the account waits to be erased, told only to someone who has its password; it comes with `erased_in` (seconds). `rate_limited` and `unavailable` come with `retry_after` (seconds).
+
+## World statuses
+A world's `status` in `GET /account/worlds` (T-819, ADR-004), from its row and `balance.yaml` `worlds`, in this order of precedence: `normal`, `busy`, `full`, `closed`, `offline`.
+`offline`: stopped cleanly, or its row not written for `worlds.offline_after_ms` or longer. `closed`: running but closed to new logins (maintenance). `full`: its players (as the player limit
+counts them: characters held, in their grace period too, and logins joining) at or above its player limit. `busy`: at or above `worlds.busy_percent` percent of the limit. `normal`: else.
+Exact player counts are never sent.
+
+## World terms
+**World**: what players call a **server** (ADR-004): one `Game.Server` process with its own maps and players, sharing the accounts database with the other worlds. **World id**: a slug of
+`a-z`, `0-9` and `-`, at most 24 characters (`--world-id`; operations configuration, not a namespaced content id); `main` is the world of a process started without one, and the world of every
+character, guild and personal storage from before T-819. **World name**: what players see, at most 20 characters (`--world-name`, else `balance.yaml` `worlds.default_name`).
+**Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
+began on (`account_presence`); every other world ends the account's game there at its next heartbeat. Content keys (`balance.yaml` `worlds`): `default_name` (1 to 20 characters),
+`busy_percent` (1 to 99), `offline_after_ms` (2,000 to 600,000; `--world-heartbeat-ms` at most half of it).
 
 ## Account terms
 **Account**: who signs in (a username and a password). **Session token**: proves a sign-in to the account endpoints and in `hello`; stored on the server as its SHA-256.

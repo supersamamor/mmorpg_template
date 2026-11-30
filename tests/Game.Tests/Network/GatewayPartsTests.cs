@@ -213,7 +213,7 @@ public class GatewayPartsTests
             "refine_result", "skills", "stats", "cooldown", "dialogue", "dialogue_ended", "service_opened", "shop", "quest_log", "quest", "autopilot", "wardrobe", "announcement", "chat_line", "chat_refused", "chat_state", "chat_reported", "party", "party_members", "party_invited", "party_notice", "party_refused", "trade_asked", "trade", "trade_notice", "trade_closed", "trade_refused", "guild", "guild_invited", "guild_news", "guild_refused", "guild_tags", "guild_storage", "storage", "content_changed", "pong", "bye"]);
         ByeReasons.All.Ordered.ShouldBe(["timeout", "bad_version", "malformed", "unknown_type", "oversize", "before_hello", "duplicate_hello",
             "rate_limit", "login_refused", "server_full", "too_slow", "shutdown", "server_error", "update_required", "logout", "replaced", "resume_failed",
-            "load_failed", "save_pending", "save_lost", "session_ended", "kicked", "banned", "maintenance"]);
+            "load_failed", "save_pending", "save_lost", "session_ended", "kicked", "banned", "maintenance", "wrong_world"]);   // T-819
         EntityKinds.All.Ordered.ShouldBe(["player", "monster", "npc", "item"]);
         var doc = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "VOCABULARY.md"));
         foreach (var term in MessageTypes.All.Concat(ByeReasons.All).Concat(EntityKinds.All)) doc.ShouldContain($"`{term}`");

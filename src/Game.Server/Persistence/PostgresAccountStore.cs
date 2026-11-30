@@ -134,6 +134,7 @@ public sealed class PostgresAccountStore(GameDatabase database) : IAccountStore
         await db.CharacterStates.Where(s => characters.Contains(s.CharacterId)).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.Characters.Where(c => c.AccountId == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.Sessions.Where(s => s.AccountId == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
+        await db.AccountPresence.Where(p => p.AccountId == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);   // T-819 (the cascade would too)
         await PostgresPersonalStorageStore.DeleteOfAsync(db, account, cancellation).ConfigureAwait(false);   // T-818: its storage goes with it
         await db.Accounts.Where(a => a.Id == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.AccountDeletions.Where(d => d.AccountId == account).ExecuteUpdateAsync(s => s.SetProperty(d => d.ErasedAt, now), cancellation).ConfigureAwait(false);
@@ -142,34 +143,43 @@ public sealed class PostgresAccountStore(GameDatabase database) : IAccountStore
     });
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, CancellationToken cancellation) => RunAsync<IReadOnlyList<CharacterEntry>>(async db =>
-        await db.Characters.Where(c => c.AccountId == account && c.DeletedAt == null).OrderBy(c => c.Slot)
-            .Select(c => new CharacterEntry(c.Id, c.Slot, c.Name, c.JobId, new AppearanceChoice(c.Gender, c.SkinToneId, c.FaceId, c.HairstyleId, c.HairColorId)))
+    public Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, string world, CancellationToken cancellation) => RunAsync<IReadOnlyList<CharacterEntry>>(async db =>
+        await db.Characters.Where(c => c.AccountId == account && c.WorldId == world && c.DeletedAt == null).OrderBy(c => c.Slot)
+            .Select(c => new CharacterEntry(c.Id, c.Slot, c.Name, c.JobId, new AppearanceChoice(c.Gender, c.SkinToneId, c.FaceId, c.HairstyleId, c.HairColorId), c.WorldId))
             .ToListAsync(cancellation).ConfigureAwait(false));
+
+    /// <summary>The account's characters on world <c>main</c>: what a call without a world meant before T-819.</summary>
+    public Task<IReadOnlyList<CharacterEntry>> ListCharactersAsync(Guid account, CancellationToken cancellation) =>
+        ListCharactersAsync(account, Game.Shared.Vocabulary.WorldIds.Main, cancellation);
+
+    /// <summary>Creates a character on world <c>main</c>: what a call without a world meant before T-819.</summary>
+    public Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, Guid character, string name, string nameKey, string jobId, int maxSlots,
+        AppearanceRecord? appearance, DateTime now, CancellationToken cancellation) =>
+        CreateCharacterAsync(account, Game.Shared.Vocabulary.WorldIds.Main, character, name, nameKey, jobId, maxSlots, appearance, now, cancellation);
 
     /// <inheritdoc />
     public Task<CharacterEntry?> FindCharacterAsync(Guid account, Guid character, CancellationToken cancellation) => RunAsync(db =>
         db.Characters.Where(c => c.Id == character && c.AccountId == account && c.DeletedAt == null)
-            .Select(c => new CharacterEntry(c.Id, c.Slot, c.Name, c.JobId, new AppearanceChoice(c.Gender, c.SkinToneId, c.FaceId, c.HairstyleId, c.HairColorId)))
+            .Select(c => new CharacterEntry(c.Id, c.Slot, c.Name, c.JobId, new AppearanceChoice(c.Gender, c.SkinToneId, c.FaceId, c.HairstyleId, c.HairColorId), c.WorldId))
             .SingleOrDefaultAsync(cancellation));
 
     /// <inheritdoc />
-    public Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, Guid character, string name, string nameKey, string jobId, int maxSlots,
+    public Task<(CreateCharacterOutcome Outcome, CharacterEntry? Character)> CreateCharacterAsync(Guid account, string world, Guid character, string name, string nameKey, string jobId, int maxSlots,
         AppearanceRecord? appearance, DateTime now, CancellationToken cancellation) => RunAsync<(CreateCharacterOutcome, CharacterEntry?)>(async db =>
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation).ConfigureAwait(false);
-        // One creation per account at a time, so two at once take two slots; the index on (account, slot) is the backstop.
+        // One creation per account at a time, so two at once take two slots; the index on (account, world, slot) is the backstop.
         if (await LockAccountAsync(db, account, cancellation).ConfigureAwait(false) is not { EraseAfter: null }) return (CreateCharacterOutcome.AccountGone, null); // T-703
-        var used = await db.Characters.Where(c => c.AccountId == account && c.DeletedAt == null).Select(c => c.Slot).ToListAsync(cancellation).ConfigureAwait(false);
+        var used = await db.Characters.Where(c => c.AccountId == account && c.WorldId == world && c.DeletedAt == null).Select(c => c.Slot).ToListAsync(cancellation).ConfigureAwait(false);
         var slot = 0;
         while (used.Contains(slot)) slot++;
         if (used.Count >= maxSlots || slot >= maxSlots) return (CreateCharacterOutcome.NoFreeSlot, null);
-        db.Characters.Add(new CharacterRow { Id = character, AccountId = account, Slot = slot, Name = name, NameKey = nameKey, JobId = jobId, CreatedAt = now,
+        db.Characters.Add(new CharacterRow { Id = character, AccountId = account, WorldId = world, Slot = slot, Name = name, NameKey = nameKey, JobId = jobId, CreatedAt = now,
             Gender = appearance?.Gender, SkinToneId = appearance?.Skin, FaceId = appearance?.Face, HairstyleId = appearance?.Hair, HairColorId = appearance?.HairColor });
         if (!await TrySaveAsync(db, GameDb.CharacterNameIndex, cancellation).ConfigureAwait(false)) return (CreateCharacterOutcome.NameTaken, null);
         await transaction.CommitAsync(cancellation).ConfigureAwait(false);
         return (CreateCharacterOutcome.Created, new CharacterEntry(character, slot, name, jobId,
-            appearance is null ? null : new AppearanceChoice(appearance.Gender, appearance.Skin, appearance.Face, appearance.Hair, appearance.HairColor)));
+            appearance is null ? null : new AppearanceChoice(appearance.Gender, appearance.Skin, appearance.Face, appearance.Hair, appearance.HairColor), world));
     });
 
     /// <inheritdoc />

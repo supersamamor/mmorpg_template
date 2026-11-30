@@ -61,6 +61,7 @@ public static class UiText
         {
             case ConnectionNotice.Banned: return Banned(seconds);
             case ConnectionNotice.Maintenance: return "The server is closed for maintenance. Please try again later.";
+            case ConnectionNotice.WrongWorld: return "That character lives on another server.";   // T-819
             case ConnectionNotice.Reconnecting: return "Connection lost. Reconnecting...";
             case ConnectionNotice.SessionExpired: return "You were away too long. Please log in again.";
             case ConnectionNotice.ResumeFailed: return "Your session has ended. Please log in again.";
@@ -821,6 +822,8 @@ public static class UiText
             case AccountErrors.UnknownCharacter: return "That character no longer exists.";
             case AccountErrors.CharacterInUse: return "That character is still in the world. Please try again in a minute.";
             case AccountErrors.GuildStorageNotEmpty: return "That character is the last of its guild. Empty the guild storage first.";
+            case AccountErrors.UnknownWorld: return "That server does not exist.";   // T-819
+            case AccountErrors.WorldClosed: return "That server takes no new characters now.";   // T-819
             case AccountErrors.Unavailable: return "The server is busy. Please try again.";
             default: return "The server could not use that. Please try again.";
         }
