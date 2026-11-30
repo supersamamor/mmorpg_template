@@ -768,7 +768,7 @@ derived stat `weight_limit` (`formulas.yaml`).
 
 A bank at an NPC: items and currency kept beyond the bag's weight and room. `Game.Server/Storage/PersonalStorage` (the service), `IPersonalStorageStore`, `Persistence/PostgresPersonalStorageStore`,
 `World/Storage/StorageTransfer` (the bag's side on the tick); the bag's rules are guild storage's `Game.Shared/Guild/GuildStorageRules` (T-905), used as they are; migration `20261130031125_AccountStorage`
-(one table, `account_storage`). ADR-002 rows 600-609.
+(one table, `account_storage`). ADR-002 rows 600-609. Per account today; with worlds (ADR-004, T-819) it becomes per account per world by a `world_id` column with a default, joining the head row's unique index (ADR-002 row 601).
 
 - **Whose: the account's.** Every character of an account sees one storage: moving things between one's own characters is what a bank is for, and trade (T-903) needs two players online.
   A deleted character takes nothing with it (its storage was never its own), so deleting a character is never refused for it; erasing the account (T-703) deletes the storage with the account,
