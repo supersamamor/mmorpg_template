@@ -151,6 +151,17 @@ public class StorageClientTests
     }
 
     [Fact]
+    public void A_full_storage_message_stays_small_for_the_mobile_budget()
+    {
+        // ARCHITECTURE §9: the largest storage (storage.max_entries of the longest ids, four cards, the largest numbers) is one message per open or landed move, never per tick.
+        var size = TestGrids.SampleContent.Balance.Storage.MaxEntries;
+        var id = new string('w', 24);
+        var entries = Enumerable.Range(0, size).Select(i => new InventoryEntryRecord(1_099_511_627_776L + i, "item." + id, 99, null, ["item." + id, "item." + id, "item." + id, "item." + id], 10)).ToList();
+        var bytes = Game.Server.Net.ProtocolJson.ToBytes(new StorageMessage(size, long.MaxValue, entries));
+        bytes.Length.ShouldBeLessThan(25_000, "under 2.5 s of the 10 KB/s budget, once per move");
+    }
+
+    [Fact]
     public void Every_storage_reason_has_its_own_words()
     {
         foreach (var reason in StorageReasons.All.Where(r => r != StorageReasons.Unavailable))

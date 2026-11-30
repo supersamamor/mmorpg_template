@@ -176,6 +176,8 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     and puts a `StaffNote.ForStorage` on the ticket; the first save with the bag's side settles the hold in its transaction (`PostgresGuildStorageStore.LandAsync`: a deposit's entry and currency
     go into the storage, a withdrawal's hold goes, a log line is written). A hold whose save never lands is undone by the server when the note settles as not landed, else in the transaction of
     the character's **next claim** (`ClaimAsync`), when no older stay of it can save any more. No new dependency between saves: the storage's side is not another character's.
+  - **So does a personal storage move** (T-818, §6.8.1): the same road with the account as owner (`account_storage`, `StaffNote.ForPersonalStorage`, `PostgresPersonalStorageStore.LandAsync`); a
+    claim undoes the holds of the claimed character and of the account's other characters that no live run holds.
   - **A lost character** (claimed elsewhere, deleted, or with a duplicated item) is not saved any more: its session gets `bye save_lost` and it leaves. Whoever holds something it gave away after its last landed
     save is lost with it (for them it is a crash), and what it put down can no longer be picked up.
   - **Loading.** Claimed and read in one transaction, which also re-checks that the character is not deleted (row 289; a held character cannot be deleted: both take the same row lock). Then `CharacterLoader`
@@ -756,10 +758,42 @@ derived stat `weight_limit` (`formulas.yaml`).
   with the new `currency`). A refusal is `ItemRefused` → `rejected` (`intent` `shop_buy` / `shop_sell`, `entry` or `item`). When the shop opens the inventory answers `ServiceOpened` with `ShopOpened`
   (the owner's `shop` message: the priced stock, the sell prices of every item a shop buys, the buy limit). The display bundle has no prices (§5.4): the sell prices ride in `shop`, which only a
   player at a shop is sent.
+- **Personal storage** (T-818, §6.8.1 below).
 - **Quest turn-ins** (T-602): `QuestItemsRequested` takes the consumed items and gives the item rewards (`TryExchange`, all or nothing) and adds the currency, then `inventory_changed`
   (`quest`) and `QuestItemsResolved`; a refusal changes nothing and the quest waits (§6.4).
 - **Starting items** are data: `new_character.start_items` (`item_id`, `quantity`, `equipped`), validated at load. A new character gets them when the
   inventory first sees it; today the Bone Dirk (worn) and three Healing Draughts.
+
+#### 6.8.1 Personal storage (T-818)
+
+A bank at an NPC: items and currency kept beyond the bag's weight and room. `Game.Server/Storage/PersonalStorage` (the service), `IPersonalStorageStore`, `Persistence/PostgresPersonalStorageStore`,
+`World/Storage/StorageTransfer` (the bag's side on the tick); the bag's rules are guild storage's `Game.Shared/Guild/GuildStorageRules` (T-905), used as they are; migration `20261130031125_AccountStorage`
+(one table, `account_storage`). ADR-002 rows 600-609.
+
+- **Whose: the account's.** Every character of an account sees one storage: moving things between one's own characters is what a bank is for, and trade (T-903) needs two players online.
+  A deleted character takes nothing with it (its storage was never its own), so deleting a character is never refused for it; erasing the account (T-703) deletes the storage with the account,
+  in the erasure's transaction. Items content marks `tradeable: false` stay in the bag (`not_tradeable`): they are bound to their character, and an account storage would hand them to another one
+  (the quest token is one). Cosmetics (T-708, T-709) are the wardrobe's, not items, and never pass through it.
+- **Opening** is an NPC service: a dialogue's `open_service` with `service: storage` (the sample: the meadow merchant's second choice). It stays open while the character is within
+  `dialogue.talk_range` of the NPC, as a shop does (walking away, warping, dying, closing or another talk end it). `storage.open_fee` (0 in the sample) is taken **with the choice**: the
+  dialogue's item request carries it, and the inventory takes it in the same all-or-nothing step as the choice's item actions, so a fee the bag cannot pay refuses the choice (`cannot_afford`,
+  a "Dialogue reasons" term) and nothing opens or is taken. When the service opens, the gateway reads the account's storage off the tick and sends `storage` (after `service_opened`).
+- **Rules** (`balance.yaml` `storage`): at most `storage.max_entries` entries (100; moves under way count) and `storage.max_currency` (1,000,000,000; deposits under way count). **Never limited
+  by weight**: a storage counts entries only; what it holds weighs nothing until it is back in a bag. Entries keep their permanent id, cards and refine level; a part of a stack is a new entry
+  with a new id (ADR-002 row 485), and entries are not merged on the way in or out, as in guild storage. A deposit takes a carried, unworn, tradeable entry (or units of a stack) or currency;
+  a withdrawal must fit the bag: a free entry (`inventory_full`), the weight limit (`too_heavy`) and the most currency a bag holds (`currency_full`).
+- **A move is atomic** (rule 10), guild storage's road (ADR-002 row 480): (1) a **hold** in the database, one transaction that locks the account's head row of `account_storage` and checks
+  the room or the stock; a withdrawal takes the entry (or the part, or the coins) out of the storage at once, a deposit keeps a place (or its coins' room). (2) The **bag's side** on the tick
+  (`StorageTransfer`, run by the inventory): the `storage` service must still be open and its NPC within range (`service_required`, `out_of_range`), then `GuildStorageRules` moves it all or
+  nothing and puts `StaffNote.ForPersonalStorage` on the character's save. (3) The **save** that first has that side lands the storage's side in its own transaction (`LandAsync`: a deposit's
+  entry and coins go in, a withdrawal's hold is settled). A refusal on the tick, a tick that never runs it (`--guild-payment-wait-ms`, then `TryAbandon`), or a stay that ends before the save
+  undoes the hold (`ReleaseAsync`). After a **crash** the hold waits for the next claim of a character of the account, which undoes the holds of that character and of every other character of
+  the account that no live server run holds (none of their stays can save any more). A withdrawal whose hold is gone at landing throws and rolls the save back rather than make an item twice.
+  A crash or a lost connection anywhere in this leaves each id in exactly one place (tests: `PersonalStorageDatabaseTests`).
+- **Answers.** A landed move is answered with `storage` (the storage read again); a refusal with `rejected` (`intent` `storage_deposit` / `storage_withdraw`, a "Storage reasons" term; the
+  bag-side terms are the guild storage's words). The bag's change is an `inventory_changed` (`storage`). Moves are rate-limited per account (the guild intents' numbers) and handled one after
+  the other per session, off the tick and off the receive loop. A dev login has no account: its moves are `unavailable`.
+- **This process only** for the window: a second process's moves show at the next open. There is no log (it is one player's).
 
 ### 6.9 Party (T-902)
 `Game.Server/Party` (`PartyService`, off the tick) and `Game.Server/World/Party` (`PartyRoster`, `PartySystem`, `PartyKillCredit`); the client's `PartyBook` and `PartyPanel`. Numbers from
@@ -1092,7 +1126,12 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   target frame shows a guild member's emblem before its name (one texture, no extra draw call beyond the frame's). The leader also has **Ranks** at the top of the list, which opens the rank
   editor (below). The layout check runs the panel with the longest names, rank names and notice,
   every button on every row and the prompt, and the founding form with the picker, at every screen, notch and scale.
-- **Guild storage** (T-905, §6.11; `GuildStoragePanel`): the guild panel's **Storage** button (beside Leave). A heading (entries out of the size, the currency); tabs **Storage** (what it holds;
+- **Storage window** (`StoragePanel`, one window over an `IStorageSource`: the guild's or the account's personal one, T-818). **Personal storage** (§6.8.1): it opens by itself when a storage
+  NPC's service sends `storage` and closes when the service ends; **Close** ends the dialogue (so the service). Storage and Bag tabs, no Log; every move is offered (the server decides); a refused
+  move's words show under the heading until the next `storage` arrives, and on the flash line. The layout check runs it full (the largest size of the longest lines, the largest currency) with
+  the picker and the longest refusal. **§9** (T-818): the same window and redraw rule (only when the storage or bag version moves); the `ui` run prints a full redraw's main-thread time; network:
+  one `storage` per open and per landed move, never per tick (100 entries of the longest ids with four cards: under 25 KB, a test).
+- **Guild storage** (T-905, §6.11; `StoragePanel` with the guild's source): the guild panel's **Storage** button (beside Leave). A heading (entries out of the size, the currency); tabs **Storage** (what it holds;
   a tap takes out, disabled without `storage_items`), **Bag** (carried entries that are not worn and are tradeable, by the bundle; a tap puts in) and **Log** (only with `storage_log`); Close;
   the scroll list; the quantity picker (−, units, +, Take or Put) once a stack is tapped, in the coins row's place (one row under the list at a time); the coins row (an amount, Put, Take).
   The layout check runs it full (fifty of the longest lines, the largest currency) with the picker, and with fifty of the longest log lines. While it is open it opens the storage again every
@@ -1631,6 +1670,8 @@ and past the bar's end at every screen, notch and scale. Not run on a phone (ADR
   | `dialogue_close` | C→S | none: end the dialogue and any service it opened (T-601) |
   | `shop_buy` | C→S | `item` (a stock item id), `quantity`: buy from the open shop; the price is the server's. Comes back `inventory_changed` (`shop_buy`, with the new `currency`) or `rejected` (`intent` `shop_buy`, `reason` an "Item reasons" term, `item`) (T-603) |
   | `shop_sell` | C→S | `entry` (a carried inventory entry), `quantity`: sell to the open shop at the item's sell price. Comes back `inventory_changed` (`shop_sell`) or `rejected` (`intent` `shop_sell`, `entry`) (T-603) |
+  | `storage_deposit` | C→S | `entry` and `quantity`, or `currency` (exactly one of the two), while a `storage` service is open: answered by `storage` once it landed and `inventory_changed` (`storage`), or `rejected` (`intent` `storage_deposit`, a "Storage reasons" term, `entry`) (T-818, §6.8.1) |
+  | `storage_withdraw` | C→S | `entry` and `quantity`, or `currency`: as `storage_deposit` (T-818) |
   | `abandon_quest` | C→S | `quest`: drop an active quest, its progress is lost; may come back `rejected` (`not_active`, with `quest`) (T-602) |
   | `start_autopilot` | C→S | `quests` (active quest ids, in the order to play), `skills` (`[["skill.x",level],...]`: the shortcut slots in order; level 0 = the learned one; may be left out). Replaces a run in progress; may come back `rejected` with an "Autopilot reasons" term and the `quest` or `skill` (T-604). With `battle` (an "Auto-battle filters" term; `quests` then empty or left out) it starts auto-battle around the cell the character stands on; refusals may also carry an "Auto-battle reasons" term (T-811) |
   | `stop_autopilot` | C→S | none: switch it off; ignored when it is off (T-604) |
@@ -1679,6 +1720,7 @@ and past the bar's end at every screen, notch and scale. Not run on a phone (ADR
   | `dialogue_ended` | S→C (owner) | `reason` (a "Dialogue end reasons" term) (T-601) |
   | `service_opened` | S→C (owner) | `service` (a "Service ids" term), `npc` (T-601) |
   | `shop` | S→C (owner) | `npc`, `shop` (the `shop.*` id), `max_quantity`, `stock` (`[{item, price}]`, in display order), `sell` (`[{item, price}]`: what a shop pays per unit for every item it buys). Sent right after `service_opened` for the `shop` service (T-603) |
+  | `storage` | S→C (owner) | `size` (`storage.max_entries`), `currency`, `entries` (inventory entry records, oldest first): the account's personal storage, after `service_opened` for the `storage` service and after every landed move (T-818, §6.8.1) |
   | `quest_log` | S→C (owner) | `active` (`[{quest, step, objectives:[{type, target?, have, need}], held?}]`, by id; `step` indexes the bundle's step texts), `completed` (quest ids), `offer`, `turn_in` (NPC ids for the markers). After every snapshot and whenever the markers change; it replaces what the client had (T-602) |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |

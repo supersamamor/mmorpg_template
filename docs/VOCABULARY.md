@@ -276,12 +276,14 @@ The `type` of a choice's `actions` entry (T-601); they run in order when the cho
 `take_item` / `give_item` (`item_id`, `quantity`, default 1: a choice's item actions are one all-or-nothing transaction), `open_service` (`service`: a service id; `shop_id`: the shop, required for `shop` and refused for any other service, T-603)
 
 ## Service ids
-What an `open_service` action opens: `refine`, `shop` (T-603: buying and selling; the action's `shop_id` names the shop, and `shop_buy` / `shop_sell` work while it is open). A service stays open until the player walks beyond `dialogue.talk_range` of the NPC, warps, dies, closes or talks to someone else.
+What an `open_service` action opens: `refine`, `shop` (T-603: buying and selling; the action's `shop_id` names the shop, and `shop_buy` / `shop_sell` work while it is open), `storage` (T-818:
+the account's personal storage; `storage_deposit` / `storage_withdraw` work while it is open, and opening it costs `storage.open_fee`, taken with the choice). A service stays open until the player walks beyond `dialogue.talk_range` of the NPC, warps, dies, closes or talks to someone else.
 
 ## Dialogue reasons
 In `DialogueRefused` and on the wire as `rejected` (`intent` `talk` or `dialogue_choice`); nothing changed (ARCHITECTURE §6.4):
 `target_gone`, `invalid_target` (not an NPC), `dead`, `no_dialogue` (the NPC has nothing to say, or the player is in no dialogue), `unreachable`, `cancelled` (another order while walking to the NPC),
-`invalid_choice` (no such choice, or its conditions do not hold), `busy` (the previous choice's items are still being applied), `missing_item`, `inventory_full`, `too_heavy` (an item action failed: nothing changed).
+`invalid_choice` (no such choice, or its conditions do not hold), `busy` (the previous choice's items are still being applied), `missing_item`, `inventory_full`, `too_heavy` (an item action failed: nothing changed),
+`cannot_afford` (T-818: the choice opens a storage whose `storage.open_fee` is more than the bag's currency; nothing opened or was taken).
 
 ## Dialogue end reasons
 In `DialogueEnded` and on the wire as `dialogue_ended`: `finished` (the graph reached its end; a service it opened stays open), `closed`, `moved_away`, `warped`, `died`, `replaced` (talking to another NPC), `npc_gone`, `disconnected`.
@@ -370,7 +372,7 @@ In `inventory` and `inventory_changed` (`load`).
 In `inventory_changed` `cause`: `picked_up`, `used`, `equipped`, `unequipped`, `dropped`, `weight` (only the weight limit or state changed),
 `card_inserted`, `refined` (any refine attempt: the material is used up whatever the result), `exchanged` (a dialogue's `take_item` / `give_item` actions, T-601),
 `quest` (a quest step's turn-in: its consumed items taken and its item and currency rewards given, one transaction, T-602),
-`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905).
+`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818).
 
 ## Refine failures
 What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the level stays), `down` (one level down, not below 0), `break` (the item is gone, with its cards).
@@ -410,8 +412,8 @@ Functions: `min`, `max`, `floor`, `ceil`, `round`, `clamp`, `pow`, `sqrt`
 
 ## Message types (wire protocol)
 Every message is a JSON object whose `type` field is one of these (shapes in ARCHITECTURE §10; constants in `Game.Shared/Protocol`).
-Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`
-Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
+Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`
+Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
 Party (T-902): client → server `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`; server → client `party`, `party_members`, `party_invited`, `party_notice`,
 `party_refused`. Only to the members: `party`, `party_members`; only to the invited: `party_invited`; own only: `party_refused`.
 Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`; server → client `trade_asked`,
@@ -419,6 +421,8 @@ Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `tr
 Guild (T-904): client → server `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`; server → client `guild`,
 `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`. Only to the members: `guild`; only to the invited: `guild_invited`; own only: `guild_refused`; to every player on the map:
 `guild_tags`. Storage (T-905): client → server `guild_storage_open`, `guild_deposit`, `guild_withdraw`; server → client, own only: `guild_storage`.
+Personal storage (T-818): client → server `storage_deposit`, `storage_withdraw` (while a `storage` service is open); server → client, own only: `storage` (a refusal is a `rejected` with a
+"Storage reasons" term).
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`; and (T-901) `chat_refused`, `chat_state`, `chat_reported`. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
@@ -564,7 +568,20 @@ currency), `item_equipped` (worn items stay in the bag), `not_tradeable` (conten
 `too_heavy`, `currency_full` (the bag's side of a withdrawal), `storage_not_empty` (the last member cannot leave while the storage holds anything).
 
 ## Guild storage moves
-What a guild storage log line records (T-905, ARCHITECTURE §6.11): `deposit` (into the storage), `withdraw` (out of it).
+What a guild storage log line records (T-905, ARCHITECTURE §6.11): `deposit` (into the storage), `withdraw` (out of it). A personal storage's move under way (T-818) is marked with the same two
+words.
+
+## Storage reasons
+The `reason` of a `rejected` for `storage_deposit` / `storage_withdraw` (T-818, ARCHITECTURE §6.8.1). The bag's side is guild storage's rules, so those terms are the same words as "Guild reasons":
+`service_required` (no `storage` service open), `out_of_range` (its NPC is beyond `dialogue.talk_range`), `item_gone` (the entry is not there, or not in that quantity; too little currency: in
+the bag for a deposit, in the storage for a withdrawal), `item_equipped` (worn items stay in the bag), `not_tradeable` (content's `tradeable: false`: bound to its character, it cannot go into an
+account's storage), `storage_full` (`storage.max_entries` places, or `storage.max_currency`), `inventory_full`, `too_heavy`, `currency_full` (the bag's side of a withdrawal), `rate_limited`,
+`unavailable` (a dev login, a database that does not answer, or a tick or save that never came: nothing moved).
+
+## Storage terms
+(T-818.) **Personal storage**: the account's entries and currency kept at a storage NPC (`balance.yaml` `storage`), one for all its characters; never limited by weight, only by entries and
+currency. **Storage NPC**: an NPC whose dialogue opens the `storage` service. **Open fee**: `storage.open_fee`, taken with the choice that opens it. **Head row**: the account's one row of
+`account_storage` with its currency, which every hold locks first. A **hold** is guild storage's (below): a move under way, made in the database before the tick moves the bag's side.
 
 ## Guild news
 The `news` of a `guild_news` (T-904): `invite_sent`, `declined`, `expired`, `founded`, `joined`, `left`, `kicked`, `rank` (a member has another rank), `leader` (a new leader), `ranks` (the
