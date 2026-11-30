@@ -301,6 +301,8 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(a => a.Before).HasColumnName("before").HasColumnType("jsonb");
             e.Property(a => a.After).HasColumnName("after").HasColumnType("jsonb");
             e.Property(a => a.Reason).HasColumnName("reason").HasMaxLength(Game.Shared.Protocol.AdminCommandFields.MaxReasonLength);
+            e.Property(a => a.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength).HasDefaultValue(Game.Shared.Vocabulary.WorldIds.Main);   // T-821: rows from before it are main's
+            e.HasIndex(a => new { a.WorldId, a.Id }).HasDatabaseName("ix_admin_audit_world");
             e.HasIndex(a => new { a.TargetId, a.Id }).HasDatabaseName("ix_admin_audit_target");
             e.HasIndex(a => new { a.StaffId, a.Id }).HasDatabaseName("ix_admin_audit_staff");
             e.HasIndex(a => a.At).HasDatabaseName("ix_admin_audit_at");

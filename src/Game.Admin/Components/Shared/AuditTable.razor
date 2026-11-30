@@ -1,12 +1,12 @@
 @* Audit rows as a table: the audit log, and the staff changes of a character. *@
 <div class="scroll">
     <table>
-        <thead><tr><th>#</th><th>When</th><th>Staff</th><th>Action</th><th>Target</th><th>Reason</th><th>Before</th><th>After</th><th>Request</th></tr></thead>
+        <thead><tr><th>#</th><th>When</th><th>World</th><th>Staff</th><th>Action</th><th>Target</th><th>Reason</th><th>Before</th><th>After</th><th>Request</th></tr></thead>
         <tbody>
             @foreach (var row in Rows)
             {
                 <tr>
-                    <td>@row.Id</td><td>@PanelPage.Time(row.At)</td>
+                    <td>@row.Id</td><td>@PanelPage.Time(row.At)</td><td>@row.World</td>
                     <td>@row.StaffName<br /><span class="small"><code>@row.StaffId</code> · @row.StaffRole</span></td>
                     <td>@row.Action</td>
                     <td>@row.TargetKind<br />

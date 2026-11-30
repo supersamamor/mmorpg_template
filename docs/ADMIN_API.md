@@ -40,15 +40,46 @@ Authorization: Bearer <service credential>
 X-Staff-Id:   <the identity provider's subject>     1-128 of A-Z a-z 0-9 . _ - @ : |
 X-Staff-Name: <display name, percent-encoded>       1-64 characters
 X-Staff-Role: support | gm | admin
+X-Staff-Worlds: * | <world id>,<world id>,...       T-821; left out: every world (callers from before it)
 X-Request-Id: <optional>                            1-64 of A-Z a-z 0-9 . _ -; made by the server when missing, sent back on every answer
 ```
 
 Checked in this order: the address is not locked out by failed credentials (429); the credential is right (401, counted against the address); the credential is within its rate (429 with
-`Retry-After`); the staff member is well formed (400 `invalid_staff`) and the role is a role (403 `unknown_role`). Every answer is JSON, `Cache-Control: no-store`, with the request id; a refusal is
+`Retry-After`); the staff member is well formed (400 `invalid_staff`) and the role is a role (403 `unknown_role`); the world scope is well formed (400 `invalid_staff`) and reaches the world answering (403
+`out_of_scope`, T-821). Every answer is JSON, `Cache-Control: no-store`, with the request id; a refusal is
 `{"error":"<Admin errors term>","request_id":"..."}`. Nothing outside `/admin/v1` is served (404), and the game's paths are not on this listener at all.
 
 ```powershell
 $h = @{ Authorization = "Bearer $env:GAME_ADMIN_CREDENTIAL"; "X-Staff-Id" = "dev"; "X-Staff-Name" = "Dev"; "X-Staff-Role" = "support" }
+```
+
+## Worlds and scopes (T-821)
+
+Every world (ADR-004: one `Game.Server` process, `--world-id`) has its own admin listener; the panel is configured with each one's address. A staff member's role has a **world scope**,
+`X-Staff-Worlds`: `*` (every world) or 1 to 32 world ids (`a-z 0-9 -`, at most 24 characters) separated by `,`, each once. Left out, it is every world: callers from before T-821 (the e2e
+script, an older panel) had no scope, and the server takes the scope from the panel exactly as it takes the role ("Trust" below). Malformed (empty, upper case, twice, `*` with ids, more than 32):
+400 `invalid_staff`.
+
+- A scope that does not hold the **world answering** reads and runs nothing there: 403 `out_of_scope` for every endpoint.
+- **What a scope reaches is in one place**, `AdminCommandTable.Rules` (the server's role table): each command's lowest role and what a world-scoped role must reach.
+
+| Scope needed (`scope` in `/commands`) | Commands | A world-scoped role also needs |
+|------|----------|---------------------|
+| `world` | `announce`, `start_maintenance`, `end_maintenance`, `set_player_limit`, `open_logins`, `close_logins`, `open_new_characters`, `close_new_characters` | the world answering |
+| `world` | `give_item`, `remove_item`, `change_currency`, `unstick` | the world answering and the character's world (`characters.world_id`) |
+| `world` | `kick` | the world answering, where the account plays **now** (a kick ends the account's sessions, which every world shares) |
+| `every_world` | `ban`, `unban`, `mute`, `unmute`, `open_request`, `complete_request`, `cancel_request`, `close_report` | refused: account-wide, they follow the person into every world |
+
+  A field that does not parse, or a character that is not there, is left to the command (`invalid_request`, `unknown_target`). An every-world scope reaches everything, as before T-821 (it may
+  fix another world's character through this world's API, offline, as before).
+- **Reads by a world scope:** `/requests`, `/chat-reports` and `/accounts/{id}/moderation` are account-wide: 403 `out_of_scope`. Accounts are shared, so `/accounts` and `/accounts/{id}`
+  answer, but count and list **only the scope's worlds' characters**; `/characters` lists only those; `/characters/{id}` and its `/staff-changes` of a character on another world are 404
+  `unknown_target`, as if it were not there. `/audit` shows only the scope's worlds' rows, and `?world=` naming another world is 403 `out_of_scope`.
+  Why not show the other worlds' characters read-only: a world's GM has no task there, every command that would need the whole person is account-wide (and so an every-world role's), and
+  a list of someone's characters elsewhere is personal data a world's staff does not need.
+
+```powershell
+$h["X-Staff-Worlds"] = "east"          # a GM of world east only
 ```
 
 ## Reads (any role)
@@ -61,13 +92,16 @@ $h = @{ Authorization = "Bearer $env:GAME_ADMIN_CREDENTIAL"; "X-Staff-Id" = "dev
 | `GET /admin/v1/characters?name=&id=&account=&after=&limit=` | `items[]` (`id`, `account_id`, `slot`, `name`, `job_id`, `created_at`, `deleted_at`, `online`) and `next`. `name` is a name prefix, any letter case |
 | `GET /admin/v1/characters/{id}` | `character` and its saved `state` (null when never saved): place, vitals, save point, levels, EXP, job, points, currency, stats, skills, quests, cooldowns, set-aside, outfits, items |
 | `GET /admin/v1/audit?target=&staff=&action=&from=&to=&before=&limit=` | `items[]` newest first (`id`, `at`, `request_id`, `staff_id`, `staff_name`, `staff_role`, `action`, `target_kind`, `target_id`, `before`, `after`, `reason`) and `next` (pass it as `before`). `from` and `to` are ISO 8601 |
-| `GET /admin/v1/commands` | Every command with its `lowest_role`, the `read_role` and the `roles` |
+| `GET /admin/v1/commands` | Every command with its `lowest_role` and (T-821) `scope` (`world` or `every_world`: account-wide), the `read_role`, the `roles` and the `world` answering |
+| `GET /admin/v1/worlds` (T-821) | `current` (the world answering) and `worlds[]` of the staff member's scope, by id, from the shared list every world writes at its heartbeat: `id`, `name`, `status` (a "World statuses" term, as players see it), `players`, `player_limit`, `open_for_logins`, `open_for_characters`. Without a database, this world alone |
 | `GET /admin/v1/accounts/{id}/moderation` (T-806) | `account_id`, `banned`, `muted` (in force now), `bans[]` and `mutes[]` newest first (`id`, `kind`, `from`, `until` (null: no end), `in_force`, `audit_id`, `lifted_at`, `lifted_audit_id`), `requests[]` (as below) |
 | `GET /admin/v1/characters/{id}/staff-changes?before=&limit=` (T-806) | The item, currency and place changes staff made to the character: its audit rows (as `/audit`), newest first, and `next` |
 | `GET /admin/v1/requests?status=&account=&before=&limit=` (T-806) | The support queue, newest first: `items[]` (`id`, `account_id`, `kind`, `status`, `opened_at`, `opened_audit_id`, `closed_at`, `closed_audit_id`) and `next` (pass it as `before`). `status` is a "Support request statuses" term |
 | `GET /admin/v1/chat-reports?status=&account=&before=&limit=` (T-901) | Players' reports of chat lines, newest first: `items[]` (`id`, `reported_at`, `reporter_account_id`, `reporter_character_id`, `sender_account_id`, `sender_character_id`, `channel`, `text` (what was said: the server's copy, never the reporter's), `said_at`, `status` (a "Chat report statuses" term), `closed_at`, `closed_audit_id`) and `next` (pass it as `before`). `account` matches the sender or the reporter |
 
-`/status` (T-806) also has `maintenance`: `on`, `since`, `games_end_at` (null once the games have ended).
+`/status` (T-806) also has `maintenance`: `on`, `since`, `games_end_at` (null once the games have ended), and (T-821) `world`: `id`, `name`, `players` (as the player limit counts them),
+`player_limit`, `open_for_logins`, `logins_closed` (staff's `close_logins`, maintenance apart), `open_for_characters`. Characters (`/characters`, `/accounts/{id}`, `/characters/{id}`) have `world`;
+audit rows have `world` (whose admin API ran the command), and `/audit` takes `world=`.
 
 No answer ever holds a password hash, a session token or its hash. A query parameter that is malformed, given twice, or over 128 characters is `invalid_request`; `limit` is 1 to `max-page-size`.
 
@@ -80,7 +114,7 @@ Invoke-RestMethod -Headers $h "http://127.0.0.1:7781/admin/v1/accounts?name=ada"
 
 `POST /admin/v1/commands/{action}` with a JSON object; every command has `reason` (1 to 500 characters, required). The answer is
 `{"outcome":"done|accepted|refused","request_id":"...","audit_id":7,"error":null,"result":{...}}`: 200 when done or accepted, otherwise 400 (`invalid_request`, `reason_required`), 403 (`forbidden`: the role is below
-the command's), 404 (`not_found`: no such command), 409 (`unknown_target`), 503 (`unavailable`), 504 (`timeout`: the world did not answer; nothing was changed).
+the command's; `out_of_scope`: the world scope does not reach it, T-821), 404 (`not_found`: no such command), 409 (`unknown_target`), 503 (`unavailable`), 504 (`timeout`: the world did not answer; nothing was changed).
 
 | Action | Lowest role | Body | What it does |
 |--------|-------------|------|--------------|
@@ -107,7 +141,19 @@ Times in answers and rows are ISO 8601, UTC.
 | `cancel_request` | `support` | `request_id`, `reason` | Closes the request without handling it. Refused: `unknown_target`, `request_closed` |
 | `close_report` (T-901) | `support` | `report_id`, `reason` | Closes a player's report of a chat line: the status and the audit row in one transaction; the row holds the report's number, status and ids, never the line. What staff do about the sender is its own command (`mute`, `ban`). A closed report is erased 30 days later (`--chat-closed-report-days`). `result.closed_at`. Refused: `unknown_target`, `report_closed` |
 
-Maintenance and announcements are this server process's only (ADR-002 row 320); bans and mutes are the database's.
+T-821's commands: a world's live settings (ARCHITECTURE §12.10). Each writes its row first (a database that does not answer changes nothing: `unavailable`), then changes the world; the
+world's row shows it at its next heartbeat (`--world-heartbeat-ms`, 5 s), so the players' server list and `/worlds` do. A change to what it already is is still `done` and audited
+(`result.changed` false). `result`: `target_kind` `world`, `target_id` the world id, `changed`. A restart takes the start options again (`--net-max-sessions`, `--world-new-characters`, logins open).
+
+| Action | Lowest role | Body | What it does |
+|--------|-------------|------|--------------|
+| `set_player_limit` | `admin` | `limit` (0 to 100,000), `reason` | The player limit now (`Gateway.SetPlayerLimit`). Lowering it ends no game: new logins get `server_full` until the players fall below it. 0 closes the world to new logins; the list shows `full`. The row's `before` has the limit and the players |
+| `close_logins` | `admin` | `reason` | No new login here (`bye maintenance` at `hello`, as in maintenance; a resume still gets back in); the list shows `closed`. Nobody playing is warned or sent away. Maintenance is apart: `end_maintenance` does not open a world staff closed |
+| `open_logins` | `admin` | `reason` | Logins open again, unless maintenance is on |
+| `close_new_characters` | `admin` | `reason` | No new character on this world (`world_closed` at creation, also from another world's gateway once the row says so); existing ones play on |
+| `open_new_characters` | `admin` | `reason` | New characters may be made here again |
+
+Maintenance, announcements and the live settings are this server process's only (ADR-002 row 320); bans and mutes are the database's.
 
 ```powershell
 $body = @{ account_id = "<id>"; reason = "spamming the start square" } | ConvertTo-Json
@@ -127,8 +173,8 @@ Invoke-RestMethod -Method Post -Headers $gm -ContentType application/json -Body 
 The panel signs staff in with OIDC and MFA (§12.2); the server has no identity provider of its own. So:
 
 - **The server checks** that the caller holds the service credential (constant time: both sides are SHA-256 digests compared with `FixedTimeEquals`), the shape of the staff member, that the role is one of
-  `support`, `gm`, `admin`, the command's lowest role in `AdminCommandTable` (one table, on the server, for every command, whatever the panel shows), the reason, the rate limits, and every field of every command.
-- **It takes from the panel** that the person is who the id says and holds that role. Only something with the credential can say it, and the credential lives with the panel on the private network.
+  `support`, `gm`, `admin`, the command's lowest role and world scope in `AdminCommandTable` (one table, on the server, for every command, whatever the panel shows), the reason, the rate limits, and every field of every command.
+- **It takes from the panel** that the person is who the id says and holds that role on those worlds (T-821: the scope is the panel's word, as the role is). Only something with the credential can say it, and the credential lives with the panel on the private network.
 - **Why:** verifying the OIDC token itself would need the identity provider's configuration in the game server and a second trust path to keep working; the template keeps one boundary (the private network
   and the credential). Its cost: whoever has the credential can name any staff member and role. Keep it in a secret store, rotate it (restart with a new one), and never give it to a person.
   A fork that wants the server to check staff itself has the panel forward the provider's signed ID token (or its own signed assertion) in a header and verifies it here against the provider's keys: a
@@ -136,7 +182,8 @@ The panel signs staff in with OIDC and MFA (§12.2); the server has no identity 
 
 ## Audit log
 
-Table `admin_audit` (one row per change: `id`, `at`, `request_id`, `staff_id`, `staff_role`, `action`, `target_kind`, `target_id`, `before`, `after` (JSON), `reason`) and `admin_staff` (the staff the
+Table `admin_audit` (one row per change: `id`, `at`, `request_id`, `staff_id`, `staff_role`, `action`, `target_kind`, `target_id`, `before`, `after` (JSON), `reason`, and (T-821, migration
+`AdminAuditWorld`) `world_id`: the world whose admin API ran the command; rows from before are `main`) and `admin_staff` (the staff the
 rows name: id, display name, last role, first and last seen). A change in the database and its row are **one transaction** (kick ends the sessions and writes its row together); a change that is not in the
 database gets its row written before the answer (`IAdminStore.AppendAuditAsync`). A refused command changed nothing and writes no row.
 

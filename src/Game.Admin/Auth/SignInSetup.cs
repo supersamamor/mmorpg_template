@@ -23,6 +23,9 @@ public static class SignInPaths
     /// <summary>Signs out of the panel.</summary>
     public const string SignOut = "/signout";
 
+    /// <summary>Picks the world the panel calls (T-821): a post with <c>world</c> and <c>returnUrl</c>.</summary>
+    public const string PickWorld = "/world";
+
     /// <summary>The <c>error</c> of the sign-in page: signed in at the provider, but no group gives a role.</summary>
     public const string NoRole = "no_role";
 
@@ -102,7 +105,8 @@ public static class SignInSetup
             var log = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategory);
             var claims = context.Principal?.Claims.ToList() ?? [];
             var subject = claims.FirstOrDefault(c => c.Type == "sub")?.Value;
-            var role = RoleMapping.RoleOf(claims, o);
+            var grant = RoleMapping.GrantOf(claims, o);
+            var role = grant?.Role;
             var problem = !RoleMapping.IsStaffId(subject) ? SignInPaths.BadSubject : role is null ? SignInPaths.NoRole : null;
             if (problem is not null)
             {
@@ -113,10 +117,10 @@ public static class SignInSetup
             }
             var expires = sessions.NewExpiry();
             var name = RoleMapping.DisplayName(claims.FirstOrDefault(c => c.Type == o.NameClaim)?.Value, subject!);
-            context.Principal = sessions.Principal(subject!, name, role!, expires, CookieAuthenticationDefaults.AuthenticationScheme);
+            context.Principal = sessions.Principal(subject!, name, role!, expires, CookieAuthenticationDefaults.AuthenticationScheme, grant!.Value.Worlds);
             context.Properties!.ExpiresUtc = expires;
             context.Properties.IsPersistent = false;
-            log.LogInformation("Staff {StaffId} signed in as {Role}", subject, role);
+            log.LogInformation("Staff {StaffId} signed in as {Role} on {Worlds}", subject, role, grant.Value.Worlds is { } some ? string.Join(",", some) : "every world");
             return Task.CompletedTask;
         };
         oidc.Events.OnRemoteFailure = context =>
@@ -155,16 +159,32 @@ public static class SignInSetup
                 var form = await context.Request.ReadFormAsync(context.RequestAborted);
                 var role = form["role"].ToString();
                 if (!StaffRoles.All.Contains(role)) return Results.BadRequest();
+                // T-821: empty is every world; else world ids separated by ',', each one of the panel's.
+                IReadOnlyList<string>? worlds = null;
+                if (form["worlds"].ToString().Trim() is { Length: > 0 } scope)
+                {
+                    worlds = scope.Split(',').Select(w => w.Trim()).Where(w => w.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+                    if (worlds.Count == 0 || worlds.Any(w => settings.World(w) is null)) return Results.BadRequest();
+                }
                 var name = RoleMapping.DisplayName(form["name"], "Developer");
                 var slug = new string(name.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).Take(32).ToArray());
                 var id = "development|" + (slug.Length > 0 ? slug : "staff");
                 var expires = sessions.NewExpiry();
                 await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-                    sessions.Principal(id, name, role, expires, CookieAuthenticationDefaults.AuthenticationScheme), new AuthenticationProperties { ExpiresUtc = expires });
-                logs.CreateLogger(LogCategory).LogWarning("Development sign-in: {StaffId} as {Role}", id, role);
+                    sessions.Principal(id, name, role, expires, CookieAuthenticationDefaults.AuthenticationScheme, worlds), new AuthenticationProperties { ExpiresUtc = expires });
+                logs.CreateLogger(LogCategory).LogWarning("Development sign-in: {StaffId} as {Role} on {Worlds}", id, role, worlds is null ? "every world" : string.Join(",", worlds));
                 return Results.LocalRedirect(LocalUrl(form["returnUrl"]));
             }).AllowAnonymous();
         }
+        // T-821: the world picker. A world outside the staff member's scope, or one the panel does not have, changes nothing.
+        app.MapPost(SignInPaths.PickWorld, async (HttpContext context, IAntiforgery antiforgery, StaffSessions sessions) =>
+        {
+            if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest();
+            if (sessions.Resolve(context.User) is not { } staff) return Results.LocalRedirect(SignInPaths.Page);
+            var form = await context.Request.ReadFormAsync(context.RequestAborted);
+            sessions.Pick(staff, form["world"].ToString());
+            return Results.LocalRedirect(LocalUrl(form["returnUrl"]));
+        });
         app.MapPost(SignInPaths.SignOut, async (HttpContext context, IAntiforgery antiforgery, StaffSessions sessions) =>
         {
             if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest();

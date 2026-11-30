@@ -87,9 +87,24 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>close_report</c> (T-901): staff handled a player's report of a chat line; it leaves the open list.</summary>
         public const string CloseReport = "close_report";
 
+        /// <summary><c>set_player_limit</c> (T-821): this world's player limit, live; lowering it ends no game (new logins wait).</summary>
+        public const string SetPlayerLimit = "set_player_limit";
+
+        /// <summary><c>open_logins</c> (T-821): this world takes new logins again (staff closed it; maintenance is apart).</summary>
+        public const string OpenLogins = "open_logins";
+
+        /// <summary><c>close_logins</c> (T-821): this world refuses new logins; those playing keep playing (no warning, no end of games: that is maintenance).</summary>
+        public const string CloseLogins = "close_logins";
+
+        /// <summary><c>open_new_characters</c> (T-821): new characters may be made on this world again.</summary>
+        public const string OpenNewCharacters = "open_new_characters";
+
+        /// <summary><c>close_new_characters</c> (T-821): no new character may be made on this world; existing ones still play.</summary>
+        public const string CloseNewCharacters = "close_new_characters";
+
         /// <summary>Every action.</summary>
         public static readonly VocabularySet All = new VocabularySet(Kick, Ban, Unban, Mute, Unmute, GiveItem, RemoveItem, ChangeCurrency, Unstick, Announce, StartMaintenance,
-            EndMaintenance, OpenRequest, CompleteRequest, CancelRequest, CloseReport);
+            EndMaintenance, OpenRequest, CompleteRequest, CancelRequest, CloseReport, SetPlayerLimit, OpenLogins, CloseLogins, OpenNewCharacters, CloseNewCharacters);
     }
 
     /// <summary>What an admin command or an audit row is about (VOCABULARY.md "Admin target kinds").</summary>
@@ -110,8 +125,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>chat_report</c> (T-901): the target id is a chat report's number.</summary>
         public const string ChatReport = "chat_report";
 
+        /// <summary><c>world</c> (T-821): a world's live settings (player limit, logins, new characters); the target id is the world id.</summary>
+        public const string World = "world";
+
         /// <summary>Every kind.</summary>
-        public static readonly VocabularySet All = new VocabularySet(Account, Character, Request, Server, ChatReport);
+        public static readonly VocabularySet All = new VocabularySet(Account, Character, Request, Server, ChatReport, World);
     }
 
     /// <summary>Why the admin API refused a request or a command: the <c>error</c> of its answer (VOCABULARY.md "Admin errors").</summary>
@@ -198,11 +216,17 @@ namespace Game.Shared.Vocabulary
         /// <summary>The chat report is closed already (T-901).</summary>
         public const string ReportClosed = "report_closed";
 
+        /// <summary>
+        /// The staff member's world scope (T-821, <c>X-Staff-Worlds</c>) does not reach this: the world answering, the target character's world, an account not playing here, or an
+        /// account-wide command or read, which needs every world.
+        /// </summary>
+        public const string OutOfScope = "out_of_scope";
+
         /// <summary>Every admin error.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             InvalidRequest, Unauthorized, InvalidStaff, UnknownRole, Forbidden, ReasonRequired, NotFound, UnknownTarget, RateLimited, Timeout, Unavailable,
             AlreadyBanned, NotBanned, AlreadyMuted, NotMuted, CharacterBusy, NeverSaved, UnknownItem, ItemGone, NotEnough, InventoryFull, CurrencyLimit, MaintenanceOn, MaintenanceOff,
-            RequestClosed, AccountDeleting, ReportClosed);
+            RequestClosed, AccountDeleting, ReportClosed, OutOfScope);
     }
 
     /// <summary>Kinds of support request (VOCABULARY.md "Support request kinds", T-806).</summary>
@@ -245,6 +269,21 @@ namespace Game.Shared.Vocabulary
 
         /// <summary>Every kind.</summary>
         public static readonly VocabularySet All = new VocabularySet(Ban, Mute);
+    }
+
+    /// <summary>
+    /// Which world scope an admin command or read needs (VOCABULARY.md "Admin scopes", T-821, ADR-004 point 9): the <c>scope</c> of each command in <c>GET /admin/v1/commands</c>.
+    /// </summary>
+    public static class AdminScopes
+    {
+        /// <summary><c>world</c>: a role scoped to some worlds may run it on one of them (it touches that world, or a character or game there).</summary>
+        public const string World = "world";
+
+        /// <summary><c>every_world</c>: account-wide (bans, mutes, the deletion and export queue, chat reports): only a role scoped to every world may.</summary>
+        public const string EveryWorld = "every_world";
+
+        /// <summary>Every scope.</summary>
+        public static readonly VocabularySet All = new VocabularySet(World, EveryWorld);
     }
 
     /// <summary>How an admin command ended: the <c>outcome</c> of its answer (VOCABULARY.md "Admin outcomes").</summary>

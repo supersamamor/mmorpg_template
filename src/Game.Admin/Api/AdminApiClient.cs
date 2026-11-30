@@ -43,7 +43,7 @@ public sealed record ApiResult<T>(T? Value, ApiFailure? Failure) where T : class
 public sealed record CommandResult(AdminCommandAnswer? Answer, ApiFailure? Failure, bool OutcomeUnknown, string RequestId);
 
 /// <summary>
-/// The one way the panel calls the server (docs/ADMIN_API.md): the five headers on every request, one attempt (nothing is retried), a timeout, no redirects, no cookies,
+/// The one way the panel calls the server (docs/ADMIN_API.md): the six headers on every request (T-821 adds the world scope), to the picked world's admin API, one attempt (nothing is retried), a timeout, no redirects, no cookies,
 /// no proxy and no request logging. Every failure comes back as a value with a term.
 /// </summary>
 public sealed class AdminApiClient(HttpClient http, PanelCredential credential, PanelSettings settings)
@@ -57,6 +57,10 @@ public sealed class AdminApiClient(HttpClient http, PanelCredential credential, 
     /// <summary>The server's state.</summary>
     public Task<ApiResult<AdminStatusAnswer>> GetStatusAsync(Staff staff, CancellationToken cancel = default) =>
         ReadAsync<AdminStatusAnswer>(staff, AdminPaths.Status, a => a.Instances is not null && a.Errors is not null, cancel);
+
+    /// <summary>The worlds of the staff member's scope, from the shared list, asked of the picked world (T-821).</summary>
+    public Task<ApiResult<AdminWorldsAnswer>> GetWorldsAsync(Staff staff, CancellationToken cancel = default) =>
+        ReadAsync<AdminWorldsAnswer>(staff, AdminPaths.Worlds, a => a.Worlds is not null && a.Current is not null, cancel);
 
     /// <summary>The server's commands and their lowest roles.</summary>
     public Task<ApiResult<CommandListAnswer>> GetCommandsAsync(Staff staff, CancellationToken cancel = default) =>
@@ -80,8 +84,8 @@ public sealed class AdminApiClient(HttpClient http, PanelCredential credential, 
 
     /// <summary>A page of the audit log.</summary>
     public Task<ApiResult<AuditPageAnswer>> SearchAuditAsync(Staff staff, string? target, string? staffId, string? action, string? from, string? to, string? before,
-        CancellationToken cancel = default) =>
-        ReadAsync<AuditPageAnswer>(staff, AdminPaths.Audit + Query(("target", target), ("staff", staffId), ("action", action), ("from", from), ("to", to), ("before", before)),
+        CancellationToken cancel = default, string? world = null) =>
+        ReadAsync<AuditPageAnswer>(staff, AdminPaths.Audit + Query(("target", target), ("staff", staffId), ("action", action), ("from", from), ("to", to), ("before", before), ("world", world)),
             a => a.Items is not null, cancel);
 
     /// <summary>An account's bans, mutes and support requests.</summary>
@@ -131,11 +135,14 @@ public sealed class AdminApiClient(HttpClient http, PanelCredential credential, 
 
     private HttpRequestMessage Request(HttpMethod method, string path, Staff staff, string requestId)
     {
-        var request = new HttpRequestMessage(method, new Uri(new Uri(settings.ServerUrl), path));
+        // T-821: the picked world's admin API; a world the panel does not have (its settings changed under a sign-in) falls back to the first.
+        var world = settings.World(staff.World) ?? settings.Worlds[0];
+        var request = new HttpRequestMessage(method, new Uri(new Uri(world.Url), path));
         credential.Apply(request);
         request.Headers.TryAddWithoutValidation(AdminHeaders.StaffId, staff.Id);
         request.Headers.TryAddWithoutValidation(AdminHeaders.StaffName, Uri.EscapeDataString(staff.Name));
         request.Headers.TryAddWithoutValidation(AdminHeaders.StaffRole, staff.Role);
+        request.Headers.TryAddWithoutValidation(AdminHeaders.StaffWorlds, staff.ScopeHeader);
         request.Headers.TryAddWithoutValidation(AdminHeaders.RequestId, requestId);
         return request;
     }

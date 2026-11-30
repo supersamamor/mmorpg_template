@@ -3,13 +3,20 @@
 
 <PageTitle>Server · Staff panel</PageTitle>
 <h1>Server</h1>
-<p>Announcements and maintenance reach this server process only.</p>
+<p>Everything on this page reaches the picked world only (@(_me?.World)): its announcements, maintenance, player limit and openings.</p>
 
 <FailureBox Failure="_status?.Failure" />
 @if (_status?.Value is { } status)
 {
     <dl class="facts">
         <dt>Players online</dt><dd>@status.PlayersOnline</dd>
+        @if (status.World is { } world)
+        {
+            <dt>World</dt><dd data-fact="world">@world.Name (@world.Id)</dd>
+            <dt>Player limit</dt><dd data-fact="player_limit">@world.PlayerLimit (@world.Players in use)</dd>
+            <dt>Logins</dt><dd data-fact="logins">@(world.LoginsClosed ? "closed by staff" : "open")@(world.OpenForLogins ? "" : " · refused now")</dd>
+            <dt>New characters</dt><dd data-fact="new_characters">@(world.OpenForCharacters ? "open" : "closed")</dd>
+        }
         <dt>Maintenance</dt><dd data-fact="maintenance">@(status.Maintenance is not { } m ? "unknown" : m.On ? "on" : "off")</dd>
         @if (status.Maintenance is { On: true } on)
         {
@@ -36,6 +43,31 @@
         @if (maintenance is not { On: false })
         {
             <ActionLink List="_commands" Me="_me" Action="@AdminActions.EndMaintenance" />
+        }
+    </p>
+    <h2>Player limit</h2>
+    <p>Lowering it ends no game: new sign-ins wait until fewer play. The start value is the server's <code>--net-max-sessions</code>; a restart goes back to it.</p>
+    <p class="actions"><ActionLink List="_commands" Me="_me" Action="@AdminActions.SetPlayerLimit" Text="Change the player limit" /></p>
+
+    <h2>Logins and new characters</h2>
+    <p>Closing logins lets those playing go on, unwarned; maintenance is apart. A restart opens both again, unless the server's start options close them.</p>
+    var live = _status?.Value?.World;
+    <p class="actions">
+        @if (live is not { LoginsClosed: true })
+        {
+            <ActionLink List="_commands" Me="_me" Action="@AdminActions.CloseLogins" />
+        }
+        @if (live is not { LoginsClosed: false })
+        {
+            <ActionLink List="_commands" Me="_me" Action="@AdminActions.OpenLogins" />
+        }
+        @if (live is not { OpenForCharacters: false })
+        {
+            <ActionLink List="_commands" Me="_me" Action="@AdminActions.CloseNewCharacters" />
+        }
+        @if (live is not { OpenForCharacters: true })
+        {
+            <ActionLink List="_commands" Me="_me" Action="@AdminActions.OpenNewCharacters" />
         }
     </p>
     <p class="small">You see the commands your role (@_me.Role) may run.</p>

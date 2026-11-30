@@ -109,7 +109,9 @@ text separated by `;`, or numbered entries (`Oidc__Roles__gm__0`).
 | `AdminPanel:StatusRefreshSeconds` | 10 | The status page's timer (at least 5) |
 | `AdminPanel:ContentDirectory` | found above the working directory | `content/`, read once at start for names. Without it pages show ids |
 | `AdminPanel:KeyDirectory` | ASP.NET Core's | Where cookie and antiforgery keys are kept (a volume in a container, or every restart signs everyone out) |
-| `Server:Url` | `http://127.0.0.1:7781` | The admin API. `https://` (http only to loopback in Development) |
+| `Server:Url` | `http://127.0.0.1:7781` | The admin API. `https://` (http only to loopback in Development). The one world when `Worlds` names none |
+| `Server:World` | `main` | That one world's id (its server's `--world-id`) |
+| `Worlds:<id>:Url`, `Worlds:<id>:Name` | none | T-821: each world's admin API (§2.1), in the order the picker shows them. With it, `Server:Url` is not used |
 | `Server:CredentialEnv` | `GAME_ADMIN_CREDENTIAL` | The variable with the service credential: the server's own, 32+ printable characters |
 | `Server:TimeoutMs` | 12000 | Above the server's request bound (10 s), so the server's own `timeout` arrives first |
 | `Server:CertificatePath` | none | A PEM certificate accepted besides the system's authorities: exactly that certificate, for the right host, within its dates. For a self-signed or private one |
@@ -119,7 +121,22 @@ text separated by `;`, or numbered entries (`Oidc__Roles__gm__0`).
 | `Oidc:RoleClaim` | `groups` | The claim that names the staff member's groups or app roles |
 | `Oidc:NameClaim` | `name` | The display name |
 | `Oidc:UseUserInfo` | `false` | Also ask the userinfo endpoint, for providers that put groups only there |
-| `Oidc:Roles:support`, `:gm`, `:admin` | none | The claim values that give each role |
+| `Oidc:Roles:support`, `:gm`, `:admin` | none | The claim values that give each role **on every world** |
+| `Oidc:WorldRoles:<n>:Group`, `:Role`, `:Worlds` | none | T-821: a claim value that gives a role on **some worlds** only (§3.1). `Worlds` is a list of the panel's world ids |
+
+### 2.1 Several worlds (T-821)
+
+Each world (ADR-004: one `Game.Server` with its own `--world-id`) has its own admin listener. Name each in `Worlds`; the key is the world id, which must be that server's `--world-id`:
+
+```
+Worlds__east__Url=https://10.8.0.1:7781
+Worlds__east__Name=Eastmarch
+Worlds__west__Url=https://10.8.0.2:7781
+Worlds__west__Name=Westfold
+```
+
+Up to 32 worlds, each with an address of its own. The service credential (`Server:CredentialEnv`), `Server:TimeoutMs` and `Server:CertificatePath` hold for every world: start each world's
+server with the same credential. Without `Worlds` the panel has one world, `Server:World` at `Server:Url`, as before T-821.
 
 ## 3. Set up your identity provider
 
@@ -143,9 +160,28 @@ Oidc__Roles__gm=game-masters;game-leads
 Oidc__Roles__admin=game-admins
 ```
 
+### 3.1 Roles per world (T-821)
+
+A group in `Oidc:Roles` gives its role on **every world**. A group in `Oidc:WorldRoles` gives its role on the worlds it names only:
+
+```
+Oidc__WorldRoles__0__Group=gm-east
+Oidc__WorldRoles__0__Role=gm
+Oidc__WorldRoles__0__Worlds=east
+Oidc__WorldRoles__1__Group=gm-west-and-north
+Oidc__WorldRoles__1__Role=gm
+Oidc__WorldRoles__1__Worlds=west;north
+```
+
+At sign-in a person gets **one role and one scope**: the highest role any of their groups gives; on every world if an every-world group gives that role, else on every world the world groups
+that give it name. A lower role the person also holds is not kept (an `admin` of `east` who is also a `gm` everywhere signs in as `admin` on `east` only): give such a person one group that says
+what they should have. The scope goes to the server with every request (`X-Staff-Worlds`) and the server checks it ([ADMIN_API.md](ADMIN_API.md) "Worlds and scopes"). A role on some worlds
+never reaches the account-wide commands (bans, mutes, the deletion and export queue, chat reports), which follow the person into every world. A world named in `WorldRoles` must be one of
+the panel's `Worlds`, or the panel does not start.
+
 Group values are compared exactly, letter case too (some providers send group **ids**, not names: use what is in the token). Somebody in several groups gets the highest role;
 somebody in none is not signed in. The staff id the server records is the token's `sub`; it must be 1-128 of `A-Z a-z 0-9 . _ - @ : |`, or the sign-in is refused. The panel
-keeps in its cookie only that id, the display name, the role and when the sign-in ends: no token, e-mail or group list.
+keeps in its cookie only that id, the display name, the role, its worlds (T-821) and when the sign-in ends: no token, e-mail or group list.
 
 **What takes effect when.** A role taken away or an account disabled at the provider counts at the next sign-in: at most `SessionMinutes` later. Restarting the panel does not
 end sign-ins whose keys it keeps. To cut everyone off at once, change the service credential or delete the key directory. **Sign out** ends the panel's sign-in (a copy of its
@@ -153,6 +189,11 @@ cookie too, until the panel restarts), not the one at the provider: pressing "Si
 there too.
 
 ## 4. Roles and pages
+
+**The world picker** (T-821) in the header lists the panel's worlds that the staff member's scope reaches, and every page calls the picked world's admin API. With one world it only names it.
+The pick is kept for the sign-in in the panel's memory (a restart starts at the first world again). A command is sent to the world its confirmation named, even if another tab picks another
+world meanwhile; the form and the confirmation say which world, and an account-wide command says that it is account-wide. A character or audit row shows its world, and the audit log's search
+has a world filter.
 
 | Role | May |
 |------|-----|
@@ -166,15 +207,15 @@ target's "Commands" row with Kick and anything the panel has no page for) grey o
 
 | Page | Shows | Actions beside it (lowest role as the server ships) |
 |------|-------|----------------------------------------------------|
-| Status | Players, connections, content hash, error counts, each map instance's tick times, saving. Asks again every `StatusRefreshSeconds` over the page's live connection. Warns when the panel's content differs from the server's | |
+| Status | The picked world (players and limit, logins, new characters), then players, connections, content hash, error counts, each map instance's tick times, saving, and a row per world of the scope (status term, players, limit, logins, new characters) from the shared list. Asks again every `StatusRefreshSeconds` over the page's live connection. Warns when the panel's content differs from the server's | |
 | Accounts | Search by name prefix or id, a page at a time | |
 | An account | The account, whether it is banned or muted now, its bans, mutes and support requests, its characters | Kick (`support`); Ban or Unban (`gm`), whichever fits; Mute or Unmute (`support`); open a deletion or export request, and Complete or Cancel an open one (`support`) |
 | Characters | Search by name prefix or id | |
 | A character | Its saved state (items, skills, quests, outfits, what was set aside) with names from content, and the item, currency and place changes staff made to it, a page at a time | Give item, give or take currency, unstick (`gm`); Remove beside each saved item entry (`gm`) |
-| Server | Players online, maintenance (on or off, since when, when games end) | Announce (`gm`); start or end maintenance (`admin`), whichever fits |
+| Server | The picked world: players online, player limit, logins, new characters, maintenance (on or off, since when, when games end) | Announce (`gm`); start or end maintenance, change the player limit, close or open logins and new characters (`admin`), whichever fits |
 | Chat reports | Open reports first, then closed, six of each a page: the reported line, channel, when said and when reported, sender and reporter by name, linked to their character and account | Close (`support`, open ones), Mute sender (`support`), Ban sender (`gm`) |
 | Audit log | Search by target, staff, action and time (UTC); older pages | |
-| Commands | What the server offers | Every command |
+| Commands | What the server offers, each command's lowest role and whether it is account-wide | Every command (an account-wide one greyed out for a role on some worlds) |
 
 If the account's bans and mutes, or the server's status, cannot be read, the page says why and offers both sides (Ban and Unban, say): the server refuses what does not fit.
 

@@ -2025,6 +2025,9 @@ Staff browser ──HTTPS + SSO──► Game.Admin (ASP.NET Core, Blazor Server
 - Roles: `support` (read, kick, mute, handle deletion/export requests), `gm` (+ ban, item and
   currency restore, announcements), `admin` (+ maintenance mode, role management).
 - The server re-checks the role on every admin command. The panel's UI is not trusted for this.
+- A role has a **world scope** (ADR-004 point 9, T-821): every world, or some worlds. A world-scoped role runs its worlds only (kick and fix
+  their characters, announce, maintenance, the live player limit and openings); bans, mutes, the deletion and export queue and role
+  management are account-wide and need every world (§12.10).
 - Reachable only from a VPN or IP allowlist in production; `localhost` in development.
 
 ### 12.3 Audit log
@@ -2122,6 +2125,27 @@ Endpoints: **docs/ADMIN_API.md**. Code: `Admin/ChatReportCommands.cs`, the `/cha
   (a mute, a ban) is its own command and row. A closed report is erased `--chat-closed-report-days` (30) after it was closed (the chat sweep, hourly); an open one stays until it is closed.
 - **Erasing** either account takes the reports that name it (as sender or reporter) and the blocks it made or that name its characters (docs/STORE_COMPLIANCE.md §2, §6). The data export
   holds its blocks, the reports it made and the reports of its own lines (without who reported them).
+
+### 12.10 Staff per world as built (T-821)
+Decided in ADR-004 points 9 and 10; details in ADR-002 rows 640-654. Endpoints: **docs/ADMIN_API.md** "Worlds and scopes"; panel settings: **docs/ADMIN_PANEL.md** §2.1, §3.1.
+- **Scope.** The panel sends the staff member's worlds in `X-Staff-Worlds` (`*`, or up to 32 world ids; left out, every world, as callers from before T-821 had none), taken from the provider's
+  groups as the role is: `Oidc:Roles` give a role on every world, `Oidc:WorldRoles` on some worlds; a sign-in has one role and one scope (the highest role, and the worlds of the groups that
+  give it). The server checks the shape (`invalid_staff`) and takes the rest from the panel, as it does the role (§12.6 "Who calls").
+- **One table.** `AdminCommandTable.Rules` holds each command's lowest role and what a world-scoped role must reach (`AdminScopeTarget`): the world answering (announce, maintenance, the live
+  settings), also the character's world (item, currency and place fixes), also a game on this world (kick, because it ends the account's sessions, which every world shares), or every world
+  (bans, mutes, the support queue, chat reports). `AdminCommands.ReachesAsync` checks it for every command, once, before the command runs; refused is `out_of_scope` (403) and nothing is written.
+  A scope without the world answering reads and runs nothing there; the account-wide reads need every world; a world-scoped reader sees the accounts (shared) but only its worlds' characters
+  and audit rows.
+- **Live world settings.** `set_player_limit` (T-819's `Gateway.SetPlayerLimit`; lowering it ends no game), `close_logins`/`open_logins`, `close_new_characters`/`open_new_characters`
+  (`LocalWorld.OpenForCharacters`), `admin` and world-scoped. Each writes its audit row, then changes the gateway or the world (thread-safe values the tick does not hold: no step on the tick);
+  `WorldBeacon` writes them into the world's row at the next heartbeat, so the players' server list and `GET /admin/v1/worlds` show them. Logins closed by staff and maintenance are two reasons
+  on the gateway's one switch (`WorldLogins`): a login gets `bye maintenance` for either, and ending one does not lift the other. **A restart takes the start options again** (`--net-max-sessions`,
+  `--world-new-characters`, logins open), not the database's last value.
+- **Audit.** `admin_audit.world_id` (migration `AdminAuditWorld`, existing rows `main`): the world whose admin API ran the command. The append-only triggers are unchanged and hold for the new
+  column. `/audit` filters by `world`.
+- **Panel.** `Worlds:<id>:Url` names each world's admin API; a world picker shows the worlds of the staff member's scope and every page calls the picked one. The status page has the picked world
+  and a row per world (status term, players, limit) from the shared list; the Server page has the live settings; an account-wide command says so and is greyed out for a world scope; a
+  confirmation goes to the world it was made for.
 
 ## 13. Non-goals for v1
 Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation, PvP balance,

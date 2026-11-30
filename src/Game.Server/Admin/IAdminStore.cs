@@ -2,31 +2,42 @@ namespace Game.Server.Admin;
 
 /// <summary>
 /// One audit row to write (ARCHITECTURE §12.3). <see cref="Before"/> and <see cref="After"/> are JSON objects of ids and numbers: never a username, a character name, a password
-/// hash or a token, so erasing an account leaves nothing personal in its rows (docs/STORE_COMPLIANCE.md). <see cref="Reason"/> is the staff member's own words.
+/// hash or a token, so erasing an account leaves nothing personal in its rows (docs/STORE_COMPLIANCE.md). <see cref="Reason"/> is the staff member's own words. <see cref="World"/> (T-821) is
+/// the world whose admin API ran the command.
 /// </summary>
-public sealed record AuditDraft(StaffIdentity Staff, string RequestId, string Action, string TargetKind, string TargetId, string Before, string After, string Reason, DateTime At);
+public sealed record AuditDraft(StaffIdentity Staff, string RequestId, string Action, string TargetKind, string TargetId, string Before, string After, string Reason, DateTime At,
+    string World = Game.Shared.Vocabulary.WorldIds.Main);
 
 /// <summary>An audit row as stored.</summary>
 public sealed record AuditRecord(long Id, DateTime At, string RequestId, string StaffId, string StaffName, string StaffRole, string Action, string TargetKind, string TargetId,
-    string Before, string After, string Reason);
+    string Before, string After, string Reason, string World = Game.Shared.Vocabulary.WorldIds.Main);
 
-/// <summary>What the audit log is searched by; every part is optional. Newest first; <see cref="BeforeId"/> continues a page.</summary>
-public sealed record AuditQuery(string? TargetId, string? StaffId, string? Action, DateTime? From, DateTime? To, long? BeforeId, int Limit);
+/// <summary>
+/// What the audit log is searched by; every part is optional. Newest first; <see cref="BeforeId"/> continues a page. <see cref="Worlds"/> (T-821): only rows of these worlds (null: every world).
+/// </summary>
+public sealed record AuditQuery(string? TargetId, string? StaffId, string? Action, DateTime? From, DateTime? To, long? BeforeId, int Limit, IReadOnlyCollection<string>? Worlds = null);
 
 /// <summary>A page of results and the cursor of the next one (null on the last page).</summary>
 public sealed record AdminPage<T>(IReadOnlyList<T> Items, string? Next);
 
-/// <summary>Accounts by username prefix (normalised) or id, in username order; <see cref="After"/> is the last username of the page before.</summary>
-public sealed record AccountQuery(string? NamePrefix, Guid? Id, string? After, int Limit);
+/// <summary>
+/// Accounts by username prefix (normalised) or id, in username order; <see cref="After"/> is the last username of the page before. <see cref="Worlds"/> (T-821): the character count counts
+/// only these worlds' characters (null: every world).
+/// </summary>
+public sealed record AccountQuery(string? NamePrefix, Guid? Id, string? After, int Limit, IReadOnlyCollection<string>? Worlds = null);
 
 /// <summary>An account as staff see it: never its password hash or a session token.</summary>
 public sealed record AdminAccount(Guid Id, string Username, DateTime CreatedAt, DateTime PasswordChangedAt, DateTime? EraseAfter, int Characters, int Sessions);
 
-/// <summary>Characters by name prefix (its key), id or account, in name order; <see cref="After"/> is the last name key of the page before.</summary>
-public sealed record CharacterQuery(string? NamePrefix, Guid? Id, Guid? Account, string? After, int Limit);
+/// <summary>
+/// Characters by name prefix (its key), id or account, in name order; <see cref="After"/> is the last name key of the page before. <see cref="Worlds"/> (T-821): only these worlds' characters
+/// (null: every world).
+/// </summary>
+public sealed record CharacterQuery(string? NamePrefix, Guid? Id, Guid? Account, string? After, int Limit, IReadOnlyCollection<string>? Worlds = null);
 
-/// <summary>A character as staff see it (deleted ones too).</summary>
-public sealed record AdminCharacter(Guid Id, Guid AccountId, int Slot, string Name, string NameKey, string JobId, DateTime CreatedAt, DateTime? DeletedAt);
+/// <summary>A character as staff see it (deleted ones too), with the world it belongs to (T-819, shown from T-821).</summary>
+public sealed record AdminCharacter(Guid Id, Guid AccountId, int Slot, string Name, string NameKey, string JobId, DateTime CreatedAt, DateTime? DeletedAt,
+    string World = Game.Shared.Vocabulary.WorldIds.Main);
 
 /// <summary>One item of a saved character.</summary>
 public sealed record AdminItem(long Id, string ItemId, int Quantity, string? Slot, IReadOnlyList<string> Cards, int Refine, string? Aside);

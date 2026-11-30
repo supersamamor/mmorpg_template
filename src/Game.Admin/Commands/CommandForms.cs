@@ -104,6 +104,16 @@ public static class CommandForms
         [AdminActions.CompleteRequest] = [Request],
         [AdminActions.CancelRequest] = [Request],
         [AdminActions.CloseReport] = [new(AdminCommandFields.ReportId, FieldInput.Number, "Chat report number")],
+        // T-821: a world's live settings.
+        [AdminActions.SetPlayerLimit] =
+        [
+            new(AdminCommandFields.Limit, FieldInput.Number, "Player limit", "0 closes the world to new sign-ins (the list shows it full). Lowering it ends no game.", Min: 0,
+                Max: AdminCommandFields.MaxPlayerLimit),
+        ],
+        [AdminActions.OpenLogins] = [],
+        [AdminActions.CloseLogins] = [],
+        [AdminActions.OpenNewCharacters] = [],
+        [AdminActions.CloseNewCharacters] = [],
     };
 
     /// <summary>A command's name on a button or a heading; a command without a page keeps the server's.</summary>

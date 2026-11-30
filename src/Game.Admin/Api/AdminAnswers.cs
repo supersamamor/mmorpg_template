@@ -18,7 +18,7 @@ public sealed record AccountAnswer(Guid Id, string Username, DateTime CreatedAt,
 public sealed record AccountDetailAnswer(AccountAnswer Account, IReadOnlyList<CharacterAnswer> Characters);
 
 /// <summary>A character as staff see it.</summary>
-public sealed record CharacterAnswer(Guid Id, Guid AccountId, int Slot, string Name, string JobId, DateTime CreatedAt, DateTime? DeletedAt, bool Online);
+public sealed record CharacterAnswer(Guid Id, Guid AccountId, int Slot, string Name, string JobId, DateTime CreatedAt, DateTime? DeletedAt, bool Online, string? World = null);
 
 /// <summary>One character and its saved state (null when never saved).</summary>
 public sealed record CharacterDetailAnswer(CharacterAnswer Character, StateAnswer? State);
@@ -34,13 +34,17 @@ public sealed record ItemAnswer(long Id, string ItemId, int Quantity, string? Sl
 
 /// <summary>One audit row.</summary>
 public sealed record AuditAnswer(long Id, DateTime At, string RequestId, string StaffId, string StaffName, string StaffRole, string Action, string TargetKind, string TargetId,
-    JsonElement Before, JsonElement After, string Reason);
+    JsonElement Before, JsonElement After, string Reason, string? World = null);
 
-/// <summary>One command the server has, and the lowest role that may run it.</summary>
-public sealed record CommandInfo(string Action, string LowestRole);
+/// <summary>One command the server has, the lowest role that may run it and (T-821) the world scope it needs: an "Admin scopes" term (<c>every_world</c> is account-wide).</summary>
+public sealed record CommandInfo(string Action, string LowestRole, string Scope = Game.Shared.Vocabulary.AdminScopes.World)
+{
+    /// <summary>True for an account-wide command: it reaches the person on every world.</summary>
+    public bool AccountWide => Scope == Game.Shared.Vocabulary.AdminScopes.EveryWorld;
+}
 
-/// <summary><c>GET /admin/v1/commands</c>.</summary>
-public sealed record CommandListAnswer(IReadOnlyList<CommandInfo> Commands, string ReadRole, IReadOnlyList<string> Roles);
+/// <summary><c>GET /admin/v1/commands</c>; <see cref="World"/> (T-821) is the world that answered.</summary>
+public sealed record CommandListAnswer(IReadOnlyList<CommandInfo> Commands, string ReadRole, IReadOnlyList<string> Roles, string? World = null);
 
 /// <summary>One ban or mute (<c>/accounts/{id}/moderation</c>). <see cref="Until"/> null: no end.</summary>
 public sealed record SanctionAnswer(long Id, string Kind, DateTime From, DateTime? Until, bool InForce, long? AuditId, DateTime? LiftedAt, long? LiftedAuditId);

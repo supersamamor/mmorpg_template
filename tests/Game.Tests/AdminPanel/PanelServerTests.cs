@@ -83,12 +83,12 @@ public class PanelServerTests
     {
         var at = new DateTime(2026, 11, 20, 8, 30, 0, DateTimeKind.Utc);
         var account = new AdminAccount(Guid.NewGuid(), "ada", at, at.AddDays(1), at.AddDays(2), 1, 3);
-        var character = new AdminCharacter(Guid.NewGuid(), account.Id, 2, "Lyra", "lyra", "job.a", at, at.AddDays(3));
+        var character = new AdminCharacter(Guid.NewGuid(), account.Id, 2, "Lyra", "lyra", "job.a", at, at.AddDays(3), "dawn");
         var state = new AdminSavedState(9, at, 4, 5, "map.a", 6, 7, "north", 8, 10, "map.b", 11, 12, 13, 14, "job.b", 15, 16, 17, 18, 19,
             """{"stat.a":1}""", """{"skill.a":2}""", """{"done":["quest.a"]}""", """{"skills":{}}""", """[{"kind":"x"}]""", """{"head":"outfit.a"}""", true, ["outfit.a"],
             [new AdminItem(20, "item.a", 21, "weapon", ["item.card"], 22, "gone")]);
         await using var rig = await AdminRig.StartAsync(store: new OneOfEach(account, new AdminCharacterDetail(character, state),
-            new AuditRecord(23, at, "req", "staff", "Kim", "gm", "kick", "account", account.Id.ToString(), """{"online":true}""", """{"online":false}""", "why")));
+            new AuditRecord(23, at, "req", "staff", "Kim", "gm", "kick", "account", account.Id.ToString(), """{"online":true}""", """{"online":false}""", "why", "dawn")));
         var settings = new PanelSettings { ServerUrl = rig.Host.Endpoint.GetLeftPart(UriPartial.Authority) };
         using var http = new HttpClient(AdminApiClient.Handler(settings));
         var client = new AdminApiClient(http, new PanelCredential(AdminRig.Credential), settings);
@@ -97,7 +97,7 @@ public class PanelServerTests
         var accounts = (await client.FindAccountsAsync(me, null, null, null)).Value!;
         accounts.Items.ShouldHaveSingleItem().ShouldBe(new AccountAnswer(account.Id, "ada", at, at.AddDays(1), at.AddDays(2), 1, 3, false));
         var detail = (await client.GetAccountAsync(me, account.Id)).Value!;
-        var expected = new CharacterAnswer(character.Id, account.Id, 2, "Lyra", "job.a", at, at.AddDays(3), false);
+        var expected = new CharacterAnswer(character.Id, account.Id, 2, "Lyra", "job.a", at, at.AddDays(3), false, "dawn");
         detail.Characters.ShouldHaveSingleItem().ShouldBe(expected);
         (await client.FindCharactersAsync(me, null, null, null, null)).Value!.Items.ShouldHaveSingleItem().ShouldBe(expected);
 
@@ -116,11 +116,19 @@ public class PanelServerTests
         var row = (await client.SearchAuditAsync(me, null, null, null, null, null, null)).Value!.Items.ShouldHaveSingleItem();
         (row.Id, row.At, row.RequestId, row.StaffId, row.StaffName, row.StaffRole, row.Action, row.TargetKind, row.TargetId, row.Reason)
             .ShouldBe((23L, at, "req", "staff", "Kim", "gm", "kick", "account", account.Id.ToString(), "why"));
-        (row.Before.GetRawText(), row.After.GetRawText()).ShouldBe(("""{"online":true}""", """{"online":false}"""));
+        (row.Before.GetRawText(), row.After.GetRawText(), row.World).ShouldBe(("""{"online":true}""", """{"online":false}""", "dawn"));
 
         var commands = (await client.GetCommandsAsync(me)).Value!;
-        commands.Commands.ShouldContain(new CommandInfo(AdminActions.Kick, StaffRoles.Support));
-        (commands.ReadRole, commands.Roles.Count).ShouldBe((StaffRoles.Support, 3));
+        commands.Commands.ShouldContain(new CommandInfo(AdminActions.Kick, StaffRoles.Support, AdminScopes.World));
+        (commands.ReadRole, commands.Roles.Count, commands.World).ShouldBe((StaffRoles.Support, 3, WorldIds.Main));
+
+        // T-821: the world of the status and the list of worlds.
+        var status = (await client.GetStatusAsync(me)).Value!;
+        (status.World!.Id, status.World.PlayerLimit, status.World.OpenForLogins, status.World.LoginsClosed, status.World.OpenForCharacters)
+            .ShouldBe((WorldIds.Main, rig.Game.Gateway.PlayerLimit, true, false, true));
+        var worlds = (await client.GetWorldsAsync(me)).Value!;
+        (worlds.Current, worlds.Worlds.ShouldHaveSingleItem().Id, worlds.Worlds[0].Status, worlds.Worlds[0].PlayerLimit)
+            .ShouldBe((WorldIds.Main, WorldIds.Main, WorldStatuses.Normal, rig.Game.Gateway.PlayerLimit));
     }
 
     /// <summary>A store that answers every read with one fixed row.</summary>

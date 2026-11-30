@@ -1,5 +1,7 @@
 @inherits LayoutComponentBase
 @inject StaffSessions Sessions
+@inject PanelSettings Settings
+@inject NavigationManager Navigation
 
 <header>
     <strong>Staff panel</strong>
@@ -14,7 +16,29 @@
             <NavLink href="/audit">Audit log</NavLink>
             <NavLink href="/commands">Commands</NavLink>
         </nav>
-        <span class="who">@_me.Name · <span class="role">@_me.Role</span></span>
+        @* T-821: the world the panel calls. Only the worlds of the staff member's scope; the server refuses any other anyway. *@
+        var visible = Sessions.Visible(_me);
+        @if (visible.Count > 1)
+        {
+            <form method="post" action="@SignInPaths.PickWorld" class="world-picker" data-enhance="false">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <label>World
+                    <select name="world" data-world-picker>
+                        @foreach (var world in visible)
+                        {
+                            <option value="@world.Id" selected="@(world.Id == _me.World)">@world.Label</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit">Switch</button>
+            </form>
+        }
+        else
+        {
+            <span class="world" data-world-picker="@_me.World">World: @(Settings.World(_me.World)?.Label ?? _me.World)</span>
+        }
+        <span class="who">@_me.Name · <span class="role">@_me.Role</span>@(_me.EveryWorld ? "" : $" on {_me.ScopeHeader}")</span>
         <form method="post" action="@SignInPaths.SignOut">
             <AntiforgeryToken />
             <button type="submit">Sign out</button>
@@ -29,6 +53,8 @@
     private Staff? _me;
 
     [CascadingParameter] private Task<AuthenticationState>? Authentication { get; set; }
+
+    private string ReturnUrl => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0];
 
     protected override async Task OnInitializedAsync() =>
         _me = Authentication is null ? null : Sessions.Resolve((await Authentication).User);

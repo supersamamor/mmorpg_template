@@ -22,12 +22,12 @@
     {
         <div class="scroll">
             <table>
-                <thead><tr><th>Name</th><th>Character id</th><th>Account</th><th>Job</th><th>Created</th><th>Deleted</th><th>Online</th></tr></thead>
+                <thead><tr><th>Name</th><th>Character id</th><th>World</th><th>Account</th><th>Job</th><th>Created</th><th>Deleted</th><th>Online</th></tr></thead>
                 <tbody>
                     @foreach (var character in page.Items)
                     {
                         <tr>
-                            <td><a href="/characters/@character.Id">@character.Name</a></td><td><code>@character.Id</code></td><td><a href="/accounts/@character.AccountId">account</a></td>
+                            <td><a href="/characters/@character.Id">@character.Name</a></td><td><code>@character.Id</code></td><td>@character.World</td><td><a href="/accounts/@character.AccountId">account</a></td>
                             <td>@Names.Describe(character.JobId)</td><td>@Time(character.CreatedAt)</td><td>@Time(character.DeletedAt)</td><td>@(character.Online ? "yes" : "no")</td>
                         </tr>
                     }

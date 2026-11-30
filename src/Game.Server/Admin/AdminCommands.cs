@@ -81,6 +81,20 @@ public sealed class AdminRoad(GameWorld world, Gateway gateway, IAdminStore stor
     public MaintenanceClock Maintenance { get; } = new();
 
     /// <summary>
+    /// The world this server is (T-819), whose id the audit rows and scope checks use and whose "open for new characters" staff change (T-821). World <c>main</c> unless set (tests).
+    /// </summary>
+    public Game.Server.Worlds.LocalWorld Local { get; init; } = new(Game.Shared.Vocabulary.WorldIds.Main, Game.Shared.Vocabulary.WorldIds.Main);
+
+    /// <summary>The shared world list (T-819), for <c>GET /admin/v1/worlds</c>; null without a database (the list is this world alone).</summary>
+    public Game.Server.Worlds.IWorldStore? Worlds { get; init; }
+
+    /// <summary>Whether this world takes new logins: staff's switch and maintenance's (T-821).</summary>
+    public WorldLogins Logins { get; } = new(gateway);
+
+    /// <summary>One live world change at a time (T-821).</summary>
+    internal SemaphoreSlim WorldGate { get; } = new(1, 1);
+
+    /// <summary>
     /// Queues a change that a game system runs on the tick of the instance holding its entity (T-806, <see cref="StaffIntent"/>) and waits for it like <see cref="OnTickAsync"/>. When it has
     /// not started in time it is given up for good (<see cref="StaffIntent.TryAbandon"/>) and <see cref="AdminStepTimeoutException"/> is thrown: nothing was changed. One that started is waited
     /// for to the end (it is one step of one tick).
@@ -120,7 +134,7 @@ public sealed class AdminRoad(GameWorld world, Gateway gateway, IAdminStore stor
 
     /// <summary>An audit row for <paramref name="call"/>; <paramref name="before"/> and <paramref name="after"/> become JSON objects (ids and numbers only).</summary>
     public AuditDraft Draft(AdminCall call, string action, string targetKind, string targetId, IReadOnlyDictionary<string, object?> before, IReadOnlyDictionary<string, object?> after) =>
-        new(call.Staff, call.RequestId, action, targetKind, targetId, AdminJson.Object(before), AdminJson.Object(after), call.Reason, Now);
+        new(call.Staff, call.RequestId, action, targetKind, targetId, AdminJson.Object(before), AdminJson.Object(after), call.Reason, Now, Local.Id);
 }
 
 /// <summary>
@@ -154,10 +168,16 @@ public sealed class AdminCommands
     /// <summary>The lowest role of each command.</summary>
     public IReadOnlyDictionary<string, string> Table { get; }
 
+    /// <summary>The road the commands take (the world, its settings, the store).</summary>
+    public AdminRoad Road => _road;
+
+    /// <summary>The rule of a command this runner has: its lowest role here and the scope it needs (<see cref="AdminCommandTable.Rules"/>).</summary>
+    public AdminCommandRule RuleOf(string action) => AdminCommandTable.RuleOf(action, Table[action]);
+
     /// <summary>
     /// Runs the command <paramref name="action"/> for <paramref name="staff"/>. Refused (nothing changed) for an unknown command (<c>not_found</c>), a role below its lowest
-    /// (<c>forbidden</c>), a body that is not an object (<c>invalid_request</c>), a missing or overlong reason (<c>reason_required</c>), a database that does not answer
-    /// (<c>unavailable</c>) or a world that does not (<c>timeout</c>).
+    /// (<c>forbidden</c>), a body that is not an object (<c>invalid_request</c>), a missing or overlong reason (<c>reason_required</c>), a world scope that does not reach it
+    /// (<c>out_of_scope</c>, <see cref="ReachesAsync"/>), a database that does not answer (<c>unavailable</c>) or a world that does not (<c>timeout</c>).
     /// </summary>
     public async Task<AdminResult> RunAsync(string action, StaffIdentity staff, string requestId, JsonElement body, CancellationToken cancellation)
     {
@@ -172,6 +192,11 @@ public sealed class AdminCommands
         AdminResult result;
         try
         {
+            if (!await ReachesAsync(AdminCommandTable.RuleOf(action, lowest), staff.Scope, body, cancellation).ConfigureAwait(false))
+            {
+                _log.Warn($"[admin] {staff} may not run '{action}' on world '{_road.Local.Id}': out of scope (request {requestId})");
+                return AdminResult.Refused(AdminErrors.OutOfScope);
+            }
             result = await command.RunAsync(new AdminCall(staff, requestId, reason, body), _road, cancellation).ConfigureAwait(false);
         }
         catch (StoreUnavailableException e)
@@ -192,6 +217,30 @@ public sealed class AdminCommands
             _events.Raise(new AdminActionApplied(audit, requestId, staff.Id, staff.Role, action, kind, target));
         }
         return result;
+    }
+
+    /// <summary>
+    /// True when <paramref name="scope"/> reaches what <paramref name="rule"/> asks (T-821, ADR-004 point 9), checked here for every command and nowhere else: every world reaches all; a list of
+    /// worlds never reaches an account-wide command, and otherwise must hold this world and, for a character fix, the character's world (a character not found is left to the command, which
+    /// says <c>unknown_target</c>), and for a kick, the account must play here now (a kick ends the account's sessions, which every world shares, so a world's staff may end only a game of
+    /// theirs). A field that does not parse is left to the command (<c>invalid_request</c>).
+    /// </summary>
+    public async Task<bool> ReachesAsync(AdminCommandRule rule, StaffScope scope, JsonElement body, CancellationToken cancellation)
+    {
+        if (scope.EveryWorld) return true;
+        if (rule.Target == AdminScopeTarget.EveryWorld || !scope.Includes(_road.Local.Id)) return false;
+        switch (rule.Target)
+        {
+            case AdminScopeTarget.Character:
+                if (!AdminFields.Id(body, AdminCommandFields.CharacterId, out var character)) return true;
+                return await _road.Store.GetCharacterAsync(character, cancellation).ConfigureAwait(false) is not { } found || scope.Includes(found.Character.World);
+            case AdminScopeTarget.Player:
+                // As kick reads it (any GUID form): a field kick would refuse is left to it; one it would take is checked here.
+                if (!body.TryGetProperty(AdminCommandFields.AccountId, out var field) || field.ValueKind != JsonValueKind.String || !Guid.TryParse(field.GetString(), out var account)) return true;
+                return _road.Gateway.LinksOf(account).Count > 0;
+            default:
+                return true;
+        }
     }
 
     /// <summary>The reason, trimmed: 1 to <see cref="AdminCommandFields.MaxReasonLength"/> characters, line breaks and tabs the only control characters; else null.</summary>

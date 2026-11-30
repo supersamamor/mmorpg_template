@@ -43,8 +43,60 @@ public sealed class ServiceCredential
 }
 
 /// <summary>
-/// The staff member a request is made for, as the panel says (ARCHITECTURE §12.2): the identity provider's subject, a display name and a role. The server checks the shape and that
-/// the role is a role; that the person is who the panel says, and holds that role, it takes from the panel, which signed them in with OIDC and MFA (docs/ADMIN_API.md "Trust").
+/// Which worlds a staff member's role reaches (T-821, ADR-004 point 9): every world, or a list of world ids. The panel sends it in <see cref="AdminHeaders.StaffWorlds"/> from the identity
+/// provider's groups, as it sends the role; the server checks its shape and that it reaches what is asked (<see cref="AdminCommandTable"/>).
+/// </summary>
+public sealed class StaffScope
+{
+    private readonly HashSet<string> _worlds;
+
+    private StaffScope(bool everyWorld, IEnumerable<string> worlds)
+    {
+        EveryWorld = everyWorld;
+        _worlds = new HashSet<string>(worlds, StringComparer.Ordinal);
+    }
+
+    /// <summary>Every world.</summary>
+    public static StaffScope Every { get; } = new(true, []);
+
+    /// <summary>These worlds only (each a world id).</summary>
+    public static StaffScope Of(params string[] worlds)
+    {
+        if (worlds.Length == 0 || worlds.Any(w => !WorldIds.IsValid(w))) throw new ArgumentException("A scope names one world id or more.", nameof(worlds));
+        return new StaffScope(false, worlds);
+    }
+
+    /// <summary>True for every world.</summary>
+    public bool EveryWorld { get; }
+
+    /// <summary>The worlds named (empty for every world).</summary>
+    public IReadOnlyCollection<string> Worlds => _worlds;
+
+    /// <summary>True when the scope reaches <paramref name="world"/>.</summary>
+    public bool Includes(string world) => EveryWorld || _worlds.Contains(world);
+
+    /// <summary>
+    /// The scope of a header value: missing is every world (callers from before T-821, which had no scope); <c>*</c> is every world; else 1 to <see cref="AdminHeaders.MaxScopeWorlds"/>
+    /// world ids separated by <c>,</c> (spaces around them allowed), each once. Anything else is null: <c>invalid_staff</c>.
+    /// </summary>
+    public static StaffScope? Parse(string? header)
+    {
+        if (header is null) return Every;
+        var text = header.Trim();
+        if (text == AdminHeaders.EveryWorld) return Every;
+        var parts = text.Split(',').Select(p => p.Trim()).ToList();
+        if (parts.Count is 0 or > AdminHeaders.MaxScopeWorlds || parts.Any(p => !WorldIds.IsValid(p)) || parts.Distinct(StringComparer.Ordinal).Count() != parts.Count) return null;
+        return new StaffScope(false, parts);
+    }
+
+    /// <summary>The header value: <c>*</c> or the ids in order.</summary>
+    public override string ToString() => EveryWorld ? AdminHeaders.EveryWorld : string.Join(',', _worlds.Order(StringComparer.Ordinal));
+}
+
+/// <summary>
+/// The staff member a request is made for, as the panel says (ARCHITECTURE §12.2): the identity provider's subject, a display name, a role and (T-821) the worlds it reaches. The server
+/// checks the shape and that the role is a role; that the person is who the panel says, and holds that role on those worlds, it takes from the panel, which signed them in with OIDC and MFA
+/// (docs/ADMIN_API.md "Trust").
 /// </summary>
 /// <param name="Id">The stable id (the OIDC subject).</param>
 /// <param name="Name">The display name.</param>
@@ -57,11 +109,14 @@ public sealed record StaffIdentity(string Id, string Name, string Role)
     /// <summary>The longest display name.</summary>
     public const int MaxNameLength = 64;
 
+    /// <summary>The worlds the role reaches (T-821); every world unless said.</summary>
+    public StaffScope Scope { get; init; } = StaffScope.Every;
+
     /// <summary>
-    /// The staff member from the three headers, or an "Admin errors" term: <c>invalid_staff</c> for a missing or malformed id or name, <c>unknown_role</c> for a missing role
-    /// or one that is not a role. The name is percent-decoded (headers are ASCII).
+    /// The staff member from the headers, or an "Admin errors" term: <c>invalid_staff</c> for a missing or malformed id or name, or a malformed world scope; <c>unknown_role</c> for a
+    /// missing role or one that is not a role. The name is percent-decoded (headers are ASCII). A missing scope is every world (<see cref="StaffScope.Parse"/>).
     /// </summary>
-    public static StaffIdentity? Parse(string? id, string? name, string? role, out string? error)
+    public static StaffIdentity? Parse(string? id, string? name, string? role, out string? error, string? worlds = null)
     {
         error = null;
         if (id is null || id.Length is 0 or > MaxIdLength || !id.All(IsIdChar))
@@ -88,11 +143,16 @@ public sealed record StaffIdentity(string Id, string Name, string Role)
             error = AdminErrors.UnknownRole;
             return null;
         }
-        return new StaffIdentity(id, decoded, role);
+        if (StaffScope.Parse(worlds) is not { } scope)
+        {
+            error = AdminErrors.InvalidStaff;
+            return null;
+        }
+        return new StaffIdentity(id, decoded, role) { Scope = scope };
     }
 
     /// <summary>The id only: display names are for the panel and the audit log, not the server's log.</summary>
-    public override string ToString() => $"staff {Id} ({Role})";
+    public override string ToString() => Scope.EveryWorld ? $"staff {Id} ({Role})" : $"staff {Id} ({Role} on {Scope})";
 
     private static bool IsIdChar(char c) => c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '.' or '_' or '-' or '@' or ':' or '|';
 }
@@ -174,44 +234,90 @@ public sealed class AdminRateLimit(AdminOptions options, TimeProvider time)
     }
 }
 
+/// <summary>What a world-scoped role must reach for a command to run (T-821): the world answering, and for some commands its target too.</summary>
+public enum AdminScopeTarget
+{
+    /// <summary>The world answering (announcements, maintenance, the live settings).</summary>
+    World,
+
+    /// <summary>The world answering and the world of the command's <c>character_id</c> (item, currency and place fixes).</summary>
+    Character,
+
+    /// <summary>The world answering, where the command's <c>account_id</c> plays now (kick: it ends the game here and the account's sessions).</summary>
+    Player,
+
+    /// <summary>Account-wide: every world only (bans, mutes, the deletion and export queue, chat reports).</summary>
+    EveryWorld,
+}
+
+/// <summary>One row of <see cref="AdminCommandTable"/>: the lowest role, and what a world-scoped role must reach.</summary>
+/// <param name="LowestRole">A "Staff roles" term.</param>
+/// <param name="Target">What the scope must reach.</param>
+public sealed record AdminCommandRule(string LowestRole, AdminScopeTarget Target)
+{
+    /// <summary>Its "Admin scopes" term: <c>every_world</c> for an account-wide command, else <c>world</c>.</summary>
+    public string Scope => Target == AdminScopeTarget.EveryWorld ? AdminScopes.EveryWorld : AdminScopes.World;
+}
+
 /// <summary>
-/// Every admin command and the lowest role that may run it (ARCHITECTURE §12.2), in one place. The server checks it for every command, whatever the panel shows; reads need any role.
-/// T-806 adds its commands here.
+/// Every admin command, the lowest role that may run it (ARCHITECTURE §12.2) and the world scope it needs (T-821, ADR-004 point 9), in one place. The server checks it for every command,
+/// whatever the panel shows; reads need any role, and the account-wide reads an every-world scope (<see cref="IsAccountWideRead"/>). T-806 and T-821 add their commands here.
 /// </summary>
 public static class AdminCommandTable
 {
-    /// <summary>The lowest role for each "Admin actions" term.</summary>
-    public static readonly IReadOnlyDictionary<string, string> LowestRole = new Dictionary<string, string>(StringComparer.Ordinal)
+    /// <summary>The rule of each "Admin actions" term.</summary>
+    public static readonly IReadOnlyDictionary<string, AdminCommandRule> Rules = new Dictionary<string, AdminCommandRule>(StringComparer.Ordinal)
     {
-        [AdminActions.Kick] = StaffRoles.Support,
+        [AdminActions.Kick] = new(StaffRoles.Support, AdminScopeTarget.Player),
         // T-806 (ARCHITECTURE §12.2): support mutes and handles the store-compliance queue; gm bans, fixes items, currency and places, and announces; admin runs maintenance.
-        [AdminActions.Mute] = StaffRoles.Support,
-        [AdminActions.Unmute] = StaffRoles.Support,
-        [AdminActions.OpenRequest] = StaffRoles.Support,
-        [AdminActions.CompleteRequest] = StaffRoles.Support,
-        [AdminActions.CancelRequest] = StaffRoles.Support,
-        [AdminActions.CloseReport] = StaffRoles.Support,   // T-901: support reads and closes players' reports of chat lines (and mutes)
-        [AdminActions.Ban] = StaffRoles.Gm,
-        [AdminActions.Unban] = StaffRoles.Gm,
-        [AdminActions.GiveItem] = StaffRoles.Gm,
-        [AdminActions.RemoveItem] = StaffRoles.Gm,
-        [AdminActions.ChangeCurrency] = StaffRoles.Gm,
-        [AdminActions.Unstick] = StaffRoles.Gm,
-        [AdminActions.Announce] = StaffRoles.Gm,
-        [AdminActions.StartMaintenance] = StaffRoles.Admin,
-        [AdminActions.EndMaintenance] = StaffRoles.Admin,
+        // T-821 (ADR-004 point 9): bans, mutes, the queue and chat reports follow the person into every world, so they need an every-world scope.
+        [AdminActions.Mute] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),
+        [AdminActions.Unmute] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),
+        [AdminActions.OpenRequest] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),
+        [AdminActions.CompleteRequest] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),
+        [AdminActions.CancelRequest] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),
+        [AdminActions.CloseReport] = new(StaffRoles.Support, AdminScopeTarget.EveryWorld),   // T-901: support reads and closes players' reports of chat lines (and mutes)
+        [AdminActions.Ban] = new(StaffRoles.Gm, AdminScopeTarget.EveryWorld),
+        [AdminActions.Unban] = new(StaffRoles.Gm, AdminScopeTarget.EveryWorld),
+        [AdminActions.GiveItem] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        [AdminActions.RemoveItem] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        [AdminActions.ChangeCurrency] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        [AdminActions.Unstick] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        [AdminActions.Announce] = new(StaffRoles.Gm, AdminScopeTarget.World),
+        [AdminActions.StartMaintenance] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        [AdminActions.EndMaintenance] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        // T-821: a world's live settings are the admin's, as maintenance is.
+        [AdminActions.SetPlayerLimit] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        [AdminActions.OpenLogins] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        [AdminActions.CloseLogins] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        [AdminActions.OpenNewCharacters] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        [AdminActions.CloseNewCharacters] = new(StaffRoles.Admin, AdminScopeTarget.World),
     };
 
-    /// <summary>Every command the server runs (T-804 and T-806), one of each.</summary>
+    /// <summary>The lowest role for each "Admin actions" term (from <see cref="Rules"/>).</summary>
+    public static readonly IReadOnlyDictionary<string, string> LowestRole = Rules.ToDictionary(r => r.Key, r => r.Value.LowestRole, StringComparer.Ordinal);
+
+    /// <summary>Every command the server runs (T-804, T-806, T-821), one of each.</summary>
     public static IReadOnlyList<IAdminCommand> AllCommands() =>
     [
         new KickCommand(), new BanCommand(), new UnbanCommand(), new MuteCommand(), new UnmuteCommand(), new GiveItemCommand(), new RemoveItemCommand(), new ChangeCurrencyCommand(),
         new UnstickCommand(), new AnnounceCommand(), new StartMaintenanceCommand(), new EndMaintenanceCommand(), new OpenRequestCommand(), new CompleteRequestCommand(), new CancelRequestCommand(),
-        new CloseReportCommand(),
+        new CloseReportCommand(), new SetPlayerLimitCommand(), new OpenLoginsCommand(), new CloseLoginsCommand(), new OpenNewCharactersCommand(), new CloseNewCharactersCommand(),
     ];
 
     /// <summary>The lowest role for reads (status, lookups, the audit log).</summary>
     public const string ReadRole = StaffRoles.Support;
+
+    /// <summary>
+    /// True for a read that is account-wide (T-821): the support queue, chat reports, and an account's bans, mutes and requests. They need an every-world scope, as their commands do.
+    /// <paramref name="rest"/> is the path after <see cref="AdminPaths.Root"/>.
+    /// </summary>
+    public static bool IsAccountWideRead(string rest) =>
+        rest == AdminPaths.Requests[AdminPaths.Root.Length..] || rest == AdminPaths.ChatReports[AdminPaths.Root.Length..] || rest.EndsWith(AdminPaths.ModerationSuffix, StringComparison.Ordinal);
+
+    /// <summary>The rule of <paramref name="action"/> with <paramref name="lowestRole"/>: its row of <see cref="Rules"/>, or every world for an action it does not know (a test's own table).</summary>
+    public static AdminCommandRule RuleOf(string action, string lowestRole) =>
+        Rules.TryGetValue(action, out var rule) ? rule with { LowestRole = lowestRole } : new AdminCommandRule(lowestRole, AdminScopeTarget.EveryWorld);
 
     /// <summary>True when <paramref name="role"/> may run <paramref name="action"/>; false for an unknown action or role.</summary>
     public static bool Allows(string action, string role) => LowestRole.TryGetValue(action, out var lowest) && StaffRoles.AtLeast(role, lowest);

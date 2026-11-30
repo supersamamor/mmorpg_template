@@ -70,7 +70,8 @@ public sealed class MemoryAdminStore(MemoryAccountStore? accounts = null) : IAdm
         lock (_lock)
         {
             var rows = _audit.Where(a => (query.TargetId is null || a.TargetId == query.TargetId) && (query.StaffId is null || a.StaffId == query.StaffId)
-                                         && (query.Action is null || a.Action == query.Action) && (query.BeforeId is null || a.Id < query.BeforeId))
+                                         && (query.Action is null || a.Action == query.Action) && (query.BeforeId is null || a.Id < query.BeforeId)
+                                         && (query.Worlds is null || query.Worlds.Contains(a.World)))
                 .OrderByDescending(a => a.Id).ToList();
             return Task.FromResult(rows.Count > query.Limit
                 ? new AdminPage<AuditRecord>(rows.Take(query.Limit).ToList(), rows[query.Limit - 1].Id.ToString())
@@ -95,7 +96,7 @@ public sealed class MemoryAdminStore(MemoryAccountStore? accounts = null) : IAdm
     {
         lock (_lock)
         {
-            var row = new AuditRecord(_audit.Count + 1, d.At, d.RequestId, d.Staff.Id, d.Staff.Name, d.Staff.Role, d.Action, d.TargetKind, d.TargetId, d.Before, d.After, d.Reason);
+            var row = new AuditRecord(_audit.Count + 1, d.At, d.RequestId, d.Staff.Id, d.Staff.Name, d.Staff.Role, d.Action, d.TargetKind, d.TargetId, d.Before, d.After, d.Reason, d.World);
             _audit.Add(row);
             return row.Id;
         }
@@ -170,6 +171,7 @@ public sealed class AdminRig : IAsyncDisposable
         var road = new AdminRoad(game.World, game.Gateway, store, options, time)
         {
             Moderation = moderation, Checks = checks, NextItemId = game.Saves is null ? null : game.Saves.NextItemId, Content = game.Content, SaveWaitMs = saveWaitMs,
+            Local = game.Accounts?.World ?? new global::Game.Server.Worlds.LocalWorld(global::Game.Shared.Vocabulary.WorldIds.Main, "Main"), Worlds = accounts?.Worlds,   // T-821, as Program wires it
         };
         // T-901: chat, as Program wires it (before anyone plays), when the rig has a chat store.
         if (chat is not null)
@@ -179,7 +181,7 @@ public sealed class AdminRig : IAsyncDisposable
             road = new AdminRoad(game.World, game.Gateway, store, options, time)
             {
                 Moderation = moderation, Checks = checks, NextItemId = game.Saves is null ? null : game.Saves.NextItemId, Content = game.Content, SaveWaitMs = saveWaitMs,
-                ChatReports = chat as Game.Server.Chat.IChatReportStore,
+                ChatReports = chat as Game.Server.Chat.IChatReportStore, Local = road.Local, Worlds = road.Worlds,
             };
         }
         var runner = new AdminCommands(commands ?? [new KickCommand()], road, events, log, table);
@@ -214,6 +216,9 @@ public sealed class AdminHttp : IDisposable
 
     public (string? Id, string? Name, string? Role) Staff { get; set; } = ("staff-1", "Robin Q", "support");
 
+    /// <summary>The <c>X-Staff-Worlds</c> header (T-821); null leaves it out (every world).</summary>
+    public string? Worlds { get; set; }
+
     public async Task<(int Status, JsonElement Body, HttpResponseMessage Response)> SendAsync(HttpMethod method, string path, string? json = null, string? requestId = null,
         string contentType = "application/json")
     {
@@ -223,6 +228,7 @@ public sealed class AdminHttp : IDisposable
         if (Staff.Id is not null) request.Headers.TryAddWithoutValidation(AdminHeaders.StaffId, Staff.Id);
         if (Staff.Name is not null) request.Headers.TryAddWithoutValidation(AdminHeaders.StaffName, Uri.EscapeDataString(Staff.Name));
         if (Staff.Role is not null) request.Headers.TryAddWithoutValidation(AdminHeaders.StaffRole, Staff.Role);
+        if (Worlds is not null) request.Headers.TryAddWithoutValidation(AdminHeaders.StaffWorlds, Worlds);
         if (requestId is not null) request.Headers.TryAddWithoutValidation(AdminHeaders.RequestId, requestId);
         var response = await _http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();

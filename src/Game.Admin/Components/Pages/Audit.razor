@@ -16,6 +16,15 @@
             }
         </select>
     </label>
+    <label>World
+        <select name="world">
+            <option value="">@(_me?.EveryWorld == false ? "all of mine" : "any")</option>
+            @foreach (var world in _worlds)
+            {
+                <option value="@world.Id" selected="@(world.Id == World)">@world.Label</option>
+            }
+        </select>
+    </label>
     <label>From (UTC) <input type="datetime-local" name="from" value="@From" /></label>
     <label>To (UTC) <input type="datetime-local" name="to" value="@To" /></label>
     <button type="submit">Search</button>
@@ -51,6 +60,12 @@
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
     [SupplyParameterFromQuery(Name = "to")] public string? To { get; set; }
     [SupplyParameterFromQuery(Name = "before")] public string? Before { get; set; }
+    [SupplyParameterFromQuery(Name = "world")] public string? World { get; set; }
+
+    [Inject] private StaffSessions StaffSessions { get; set; } = default!;
+
+    private Staff? _me;
+    private IReadOnlyList<PanelWorld> _worlds = [];
 
     private ApiResult<AuditPageAnswer>? _page;
     private IReadOnlyList<string> _actions = [];
@@ -58,12 +73,14 @@
     protected override async Task OnParametersSetAsync()
     {
         if (await StaffAsync() is not { } me) return;
+        _me = me;
+        _worlds = StaffSessions.Visible(me);   // T-821: the worlds whose rows this staff member may read
         // The actions to pick from: the server's commands, and the terms the panel was built with (a row of a command the server no longer has can still be found).
         var commands = await Api.GetCommandsAsync(me);
         _actions = AdminActions.All.Ordered.Concat(commands.Value?.Commands.Select(c => c.Action) ?? []).Distinct().Order(StringComparer.Ordinal).ToList();
-        _page = await Api.SearchAuditAsync(me, Clean(Target), Clean(StaffId), Clean(Action), Clean(From), Clean(To), Clean(Before));
+        _page = await Api.SearchAuditAsync(me, Clean(Target), Clean(StaffId), Clean(Action), Clean(From), Clean(To), Clean(Before), world: Clean(World));
     }
 
     private string Link(string? before) => Paging.Link("/audit", ("target", Clean(Target)), ("staff", Clean(StaffId)), ("action", Clean(Action)), ("from", Clean(From)),
-        ("to", Clean(To)), ("before", before));
+        ("to", Clean(To)), ("before", before), ("world", Clean(World)));
 }

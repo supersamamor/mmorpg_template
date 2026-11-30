@@ -271,6 +271,7 @@ if (adminOptions.Enabled)
         var road = new AdminRoad(world, gateway, adminStore, adminOptions, TimeProvider.System)
         {
             Moderation = moderation, Checks = checks, ChatReports = chatStore, NextItemId = saves is null ? null : saves.NextItemId, Content = content, EraseWait = TimeSpan.FromDays(options.AccountEraseDays),
+            Local = localWorld, Worlds = worldStore,   // T-821: the world staff run, and the shared list
         };
         var commands = new AdminCommands(AdminCommandTable.AllCommands(), road, adminEvents, log);
         var api = new AdminApi(adminOptions, new ServiceCredential(Environment.GetEnvironmentVariable(adminOptions.CredentialEnv)!), new AdminRateLimit(adminOptions, TimeProvider.System),
