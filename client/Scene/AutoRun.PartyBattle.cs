@@ -46,13 +46,13 @@ public sealed partial class AutoRun
         var other = Session.Party.Members.First(m => !m.Mine).Id;
         Print($"party battle: {(leads ? "leader" : "ally")} {_main.Config.DevName} (#{World.OwnId}) in a party with {partner} (#{other})");
 
-        // The leader stands by the slimes; the ally stands by the leader. Each waits for the other to stand still near it (the same cell for two seconds: a remote walk's end is
+        // The leader stands by the slimes; the ally walks to the leader. Each waits for the other to stand still near it (the same cell for two seconds: a remote walk's end is
         // seen as its cell staying put). The partner's cell: the world view's when in view, else the one the server reports in party_members.
         GridCell? Mate() => World.Find(other) is { } seen ? seen.Cell : Session.Party.Members.FirstOrDefault(m => !m.Mine)?.Cell;
-        for (var step = 0; step < 40; step++)
+        for (var step = 0; leads && step < 40; step++)
         {
-            var near = leads ? NearestMonster()?.Cell : Mate();
-            if (near is { } cell && GridDistance.Chebyshev(cell, Own().Cell) <= (leads ? 3 : 2) && !Own().IsWalking) break;
+            var near = NearestMonster()?.Cell;
+            if (near is { } cell && GridDistance.Chebyshev(cell, Own().Cell) <= 3 && !Own().IsWalking) break;
             if (near is null) await WalkTowardMapMiddleAsync();
             else await TapCellAsync(StepToward(near.Value));
             await SecondsAsync(1);
@@ -61,16 +61,24 @@ public sealed partial class AutoRun
         var standing = Stopwatch.StartNew();
         GridCell? last = null;
         var told = Stopwatch.StartNew();
+        var asked = Stopwatch.StartNew();
         await UntilAsync(() =>
         {
             var mate = Mate();
-            if (mate is null || !mate.Equals(last) || GridDistance.Chebyshev(mate.Value, Own().Cell) > 3) standing.Restart();
+            // Own walking restarts it too (T-825), so both clients' two seconds start when both stand and they turn auto-battle on at about the same time.
+            if (Own().IsWalking || mate is null || !mate.Equals(last) || GridDistance.Chebyshev(mate.Value, Own().Cell) > 3) standing.Restart();
             last = mate;
+            // The ally's approach (T-825): the move intent itself, to a cell beside the leader, the server finding the path; sent again while it is not close. Not a tap on
+            // the screen: a tap near the leader picks the leader (the party panel, nothing sent) or a monster beside it (attack) instead of the ground.
+            if (!leads && asked.Elapsed.TotalSeconds >= 1 && mate is { } far && GridDistance.Chebyshev(far, Own().Cell) > 2)
+            {
+                asked.Restart();
+                Session.TapGround(CellBeside(far, Own().Cell), Clocks.View());
+            }
             if (told.Elapsed.TotalSeconds >= 10)
             {
                 told.Restart();
                 Print($"party battle: at {Own().Cell}, the partner at {(mate?.ToString() ?? "?")} ({(World.Find(other) is null ? "not in view" : "in view")})");
-                if (!leads && mate is { } far && GridDistance.Chebyshev(far, Own().Cell) > 2) _ = TapCellAsync(StepToward(far));
             }
             return standing.Elapsed.TotalSeconds >= 2;
         }, 90, "the partner standing beside");
@@ -100,9 +108,11 @@ public sealed partial class AutoRun
         Print($"party battle: hit {mine.Count} monster(s), the partner {theirs.Count}, both {shared.Count} ({string.Join(", ", shared.Select(id => "#" + id))}) in {clock.Elapsed.TotalSeconds:0.0} s");
         Check(auto.On, $"the run went on by itself (it ended with {auto.Reason})");
         Check(shared.Count > 0, "both characters hit the same monster at least once");
+        await SecondsAsync(5);   // fight on: the partner, a moment behind, has to see its own shared hit before this one walks away (T-825)
+        Check(auto.On, $"the run was still on when the player ended it (it ended with {auto.Reason})");
 
         var open = NearestOpenCellOutsideSafeZones(CurrentMap(), new GridCell(Own().Cell.X + (leads ? 2 : -2), Own().Cell.Y));
-        await TapCellAsync(open);   // the player's own order
+        Session.TapGround(open, Clocks.View());   // the player's own order; the intent itself, since the cell may be under the partner or a monster on the screen
         await UntilAsync(() => !auto.On, 10, "the manual input to end the run");
         Check(auto.Reason == AutopilotStops.ManualInput, $"walking ends it by manual input (the server said {auto.Reason})");
         Print("party battle: ended by a manual move");
@@ -114,5 +124,22 @@ public sealed partial class AutoRun
         }
         await UntilAsync(() => !Session.Party.InParty, 120, "the party ending");
         Print("party battle: the party ended");
+    }
+
+    /// <summary>The walkable cell touching <paramref name="mate"/> that is nearest <paramref name="from"/>; the mate's own cell when none is walkable.</summary>
+    private GridCell CellBeside(GridCell mate, GridCell from)
+    {
+        var map = CurrentMap();
+        var best = mate;
+        var bestDistance = int.MaxValue;
+        for (var dy = -1; dy <= 1; dy++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                var cell = new GridCell(mate.X + dx, mate.Y + dy);
+                if ((dx == 0 && dy == 0) || !map.IsWalkable(cell.X, cell.Y)) continue;
+                var distance = (cell.X - from.X) * (cell.X - from.X) + (cell.Y - from.Y) * (cell.Y - from.Y);
+                if (distance < bestDistance) (best, bestDistance) = (cell, distance);
+            }
+        return best;
     }
 }
