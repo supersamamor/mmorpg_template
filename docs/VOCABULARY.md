@@ -230,6 +230,9 @@ What the client shows over an NPC for the player (T-602; in `quest_log` `offer` 
 The quest autopilot (T-604, ARCHITECTURE §6.4.2) plays a player's ticked quests on the server. **Run**: one list of quests, from its start until it ends.
 **Auto-battle** (T-811, ARCHITECTURE §6.4.3): the autopilot's second mode, a run with no quest that fights the monsters around its **anchor** (the cell it was started on) within its **area**
 (`auto_battle.radius_cells` of the anchor). A **boss** is a monster with `boss: true` (server only): auto-battle fights one only when asked (`with_bosses`).
+**Partner** (T-817, ARCHITECTURE §6.4.3): another member of the run's party, alive on the same map instance within `auto_battle.party_range_cells`. The **shared target** is the monster most
+of a run's partners' auto-battle runs are fighting, which it prefers over a nearer free one while it is in its own area; it also fights back what hit a partner and casts ranged friendly
+skills on a hurt partner.
 
 ## Autopilot modes
 The `mode` of an `autopilot` message: `running`, `paused` (it waits; it goes on by itself when the quest moves), `off` (the run is over).

@@ -564,9 +564,25 @@ The autopilot's second mode: no quest, the server fights the monsters around whe
   ends it `left_area`, because the anchor is the place the player chose; no kill for `auto_battle.idle_stop_ms` ends it `nothing_to_fight`, so an empty area does not use up the day. It never pauses.
 - **Daily limit: shared.** Auto-battle counts against `autopilot.daily_limit_minutes` with the quest autopilot, in the same `AutopilotUsage` saved with the character (T-702): both are the server playing for the
   player, a limit of its own would let a fork's cap be doubled by switching modes, and it needs no new saved state (`Persistence/**`).
+- **Parties** (T-817, `AutopilotSystem.Party.cs`). Two members of one party are **partners** while both are alive on the same map instance within `auto_battle.party_range_cells` (12, at most
+  `party.exp_range`, so partners always share each other's EXP). Always on for a party, no fight choice (being in a party side by side is the choice); `auto_battle.party_enabled` false makes everyone
+  fight alone. Partners are read in each thought from the `PartyRoster` (read only; the party service writes it): one roster read and one entity read per other member, never the other runs.
+  - **Shared target.** Before its own search for the nearest, a run with no target takes the monster that most of its partners' auto-battle runs are fighting (then the nearest to it, then the
+    lowest entity id), if it would have picked it itself: in its own area (no retaliation margin), in sight, outside safe zones, not avoided, allowed by its filter, walkable to. No search: combat's
+    approach walks it there. The first to think picks its nearest and the others join, so a party converges on one monster and stays on it while the fight lasts. A run already fighting keeps its
+    target. A partner playing by hand is not followed (its target is combat's, not a run's); its attackers are.
+  - **Helping.** Fighting back extends to partners: when nothing hit the run itself, the monster that hit a partner most lately (within `autopilot.retaliate_ms`) is fought, held to the run's own
+    bounds (area plus `retaliate_extra_cells`, its own sight, safe zones) and filter; with `attackers` a hit on a partner counts as a hit. A friendly skill with a range that has no use for the caster
+    is cast on the partner it helps most, by the same "has a use" rules (`AutopilotSkill.IsUseful`) on the partner's HP, SP and statuses, already within the skill's range (the cast walks
+    nowhere): the lowest share of HP, then party order. The caster always comes first: its own low HP ends its run. Range-0 friendly skills stay on the caster.
+  - **Loot: unchanged.** Each member picks up only what the loot priority gives it (`GroundItem.Owner`, the kill's top damage dealer, ties to the first hitter): a drop of a monster a partner
+    dealt the most damage to is the partner's, even when this member struck last, and it is never picked up by this member, during or after the priority time.
+  - **Progress.** A partner's kill nearby (`PartyKillCredit`) counts as a kill for `idle_stop_ms`. A member who leaves the party, the map or the range is no partner from the next thought on.
+  - Each run still queues only its own intents; nothing in combat, the party service or the wire changed.
 - **Cost** (Release, sample meadow, the system's share of a tick, on a loaded development PC): one run 20 us on average; 100 runs on one spot of the slimes 1.1 ms (10.8 us a run; most wait for respawns,
-  every think looks at every entity), within the 5 ms bound the quest autopilot's test sets. Searches never exceed `searches_per_tick`.
-- **Limits.** Parties are not considered (two party members each fight their own nearest; sharing targets is a follow-up); monsters on the way back to the anchor are not avoided.
+  every think looks at every entity), within the 5 ms bound the quest autopilot's test sets. Searches never exceed `searches_per_tick`. T-817, same machine and spot: one full party of five 8 us a tick;
+  100 runs in twenty parties of five 141 us against 209 us for the same 100 alone (shared targets save searches), at most 348 partner reads in a tick (bound: 4 a run).
+- **Limits.** Monsters on the way back to the anchor are not avoided. Partners do not follow each other across maps or anchors (each fights around its own).
 
 ### 6.5 Progression
 Base level + job level, separate EXP tables. Stat points per base level and skill points

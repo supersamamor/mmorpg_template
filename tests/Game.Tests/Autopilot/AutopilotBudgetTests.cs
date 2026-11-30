@@ -30,6 +30,7 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
         public readonly List<double> Micros = new();
         public long Bytes;
         public long MaxSearches;
+        public long MaxPartnerReads;   // T-817: party members looked at in one tick
         public bool Measure;
 
         public string Name => inner.Name;
@@ -39,6 +40,7 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
         public void Tick(TickContext context)
         {
             var searches = inner.Searches;
+            var partners = inner.PartnerReads;
             var before = GC.GetAllocatedBytesForCurrentThread();
             var start = Stopwatch.GetTimestamp();
             inner.Tick(context);
@@ -47,6 +49,7 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
             Bytes += GC.GetAllocatedBytesForCurrentThread() - before;
             Micros.Add(micros);
             MaxSearches = Math.Max(MaxSearches, inner.Searches - searches);
+            MaxPartnerReads = Math.Max(MaxPartnerReads, inner.PartnerReads - partners);
         }
     }
 
@@ -60,8 +63,10 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
     /// <param name="content">The content.</param>
     /// <param name="keepAt">Put the players back there every tick, so they never get nearer.</param>
     /// <param name="battle">An auto-battle filter (T-811): the players fight around <paramref name="start"/> instead of playing the quest.</param>
-    private (Timed Timed, MapInstance Instance) Run(int runs, string monster, GridCell start, ContentDatabase content, GridCell? keepAt = null, string? battle = null)
+    /// <param name="partySize">T-817: the players in parties of this many, in join order (0: none).</param>
+    private (Timed Timed, MapInstance Instance) Run(int runs, string monster, GridCell start, ContentDatabase content, GridCell? keepAt = null, string? battle = null, int partySize = 0)
     {
+        var roster = new Game.Server.World.Party.PartyRoster();
         var quest = AutopilotContentKit.Quest("quest.endless", new Game.Shared.Definitions.KillObjective { MonsterId = monster, Count = 1_000_000 });
         var db = new ContentDatabase(content.Jobs, content.Skills, content.Items, content.Monsters, content.Statuses, new Registry<Game.Shared.Definitions.QuestDef>([quest]), content.Npcs,
             content.Dialogue, content.Drops, content.Maps, content.ExpTables, content.Formulas, content.Elements, content.Balance, content.Appearance, grids: content.Grids, refine: content.Refine);
@@ -80,7 +85,7 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
             .Add(() => new CombatSystem(CombatContent.From(db, monsters), progressions, savePoints))
             .Add(() => new InventorySystem(InventoryContent.From(db), inventories, clock, progressions))
             .Add(() => new QuestSystem(QuestContent.From(db), progressions, inventories))
-            .Add(() => timed = new Timed(new AutopilotSystem(autopilot, progressions, clock)));
+            .Add(() => timed = new Timed(new AutopilotSystem(autopilot, progressions, clock, roster)));
         var world = new GameWorld([db.GetGrid(Meadow)], pipeline, 604, clock, new ListLog());
         var instance = world.GetInstance(Meadow);
         var fresh = new NewCharacters(db);
@@ -93,6 +98,11 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
         })).ToList();
         instance.Tick();
         instance.Tick();
+        for (var i = 0; partySize > 0 && i < players.Count; i += partySize)
+        {
+            var members = players.Skip(i).Take(partySize).ToArray();
+            roster.Set(new Game.Server.World.Party.PartyView(i + 1, members[0], members));
+        }
         foreach (var player in players)
         {
             progressions.TryGet(player, out var state).ShouldBeTrue();
@@ -180,6 +190,29 @@ public class AutopilotBudgetTests(ITestOutputHelper output)
         var (hundred, instance) = Run(100, "monster.gel_slime", new GridCell(20, 20), content, battle: AutoBattleFilters.Nearby);
         Report("auto-battle", hundred, 100).ShouldBeLessThan(5_000);
         hundred.MaxSearches.ShouldBeLessThanOrEqualTo(content.Balance.Autopilot.SearchesPerTick);
+        instance.Counters.SystemErrors.ShouldBe(0);
+        instance.Players.ShouldAllBe(p => GridDistance.Chebyshev(p.Cell, new GridCell(20, 20)) <= content.Balance.AutoBattle.RadiusCells + content.Balance.AutoBattle.RetaliateExtraCells + 1);
+    }
+
+    [Fact]
+    public void Party_auto_battle_in_a_crowd_costs_what_solo_does()
+    {
+        // T-817: one full party of five, then a hundred characters in twenty parties of five, all on one spot: a thought reads at most four partners, never the other runs.
+        var content = TestGrids.SampleContent;
+        var size = content.Balance.Party.MaxMembers;
+        var (party, _) = Run(size, "monster.gel_slime", new GridCell(20, 20), content, battle: AutoBattleFilters.Nearby, partySize: size);
+        Report("party auto-battle", party, size).ShouldBeLessThan(500);
+        party.MaxPartnerReads.ShouldBeLessThanOrEqualTo(size * (size - 1));
+        party.MaxPartnerReads.ShouldBeGreaterThan(0);
+
+        var (solo, _) = Run(100, "monster.gel_slime", new GridCell(20, 20), content, battle: AutoBattleFilters.Nearby);
+        var soloMean = Report("solo auto-battle", solo, 100);
+        var (crowd, instance) = Run(100, "monster.gel_slime", new GridCell(20, 20), content, battle: AutoBattleFilters.Nearby, partySize: size);
+        var crowdMean = Report("party auto-battle", crowd, 100);
+        output.WriteLine($"party / solo: {crowdMean / soloMean:0.00}; at most {crowd.MaxPartnerReads} partner reads in a tick");
+        crowdMean.ShouldBeLessThan(5_000);
+        crowd.MaxSearches.ShouldBeLessThanOrEqualTo(content.Balance.Autopilot.SearchesPerTick);
+        crowd.MaxPartnerReads.ShouldBeLessThanOrEqualTo(100 * (size - 1));   // per thought: the party, not the crowd
         instance.Counters.SystemErrors.ShouldBe(0);
         instance.Players.ShouldAllBe(p => GridDistance.Chebyshev(p.Cell, new GridCell(20, 20)) <= content.Balance.AutoBattle.RadiusCells + content.Balance.AutoBattle.RetaliateExtraCells + 1);
     }

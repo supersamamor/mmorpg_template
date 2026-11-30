@@ -164,7 +164,7 @@ public static class AutopilotContentKit
         TestCombat.Monster(id, maxHp, atk, speed: speed, aggressive: aggressive, aggroRange: aggressive ? 6 : 0, drops: drops);
 
     public static ContentDatabase Build(Func<AutopilotBalanceDef, AutopilotBalanceDef>? autopilot = null, IReadOnlyDictionary<string, MapGrid>? grids = null, int tameHp = 8, double globChance = 1,
-        Func<BalanceDef, BalanceDef>? balance = null, IEnumerable<QuestDef>? quests = null, Func<MonsterDef, MonsterDef>? monster = null)
+        Func<BalanceDef, BalanceDef>? balance = null, IEnumerable<QuestDef>? quests = null, Func<MonsterDef, MonsterDef>? monster = null, IEnumerable<SkillDef>? extraSkills = null)
     {
         var sample = TestGrids.SampleContent;
         grids ??= Grids();
@@ -190,7 +190,8 @@ public static class AutopilotContentKit
             new NpcDef { Id = Mute, Name = "Mute" }, new NpcDef { Id = Trader, Name = "Trader", DialogueId = "dialogue.trader" },
         };
         var maps = grids.Keys.Select(id => new MapDef { Id = id, Name = id, Respawn = new CellDef { X = Start.X, Y = Start.Y } });
-        return new ContentDatabase(sample.Jobs, sample.Skills, sample.Items, new Registry<MonsterDef>(monsters), sample.Statuses, new Registry<QuestDef>(quests ?? Quests()),
+        var skills = extraSkills is null ? sample.Skills : new Registry<SkillDef>(sample.Skills.All.Concat(extraSkills));
+        return new ContentDatabase(sample.Jobs, skills, sample.Items, new Registry<MonsterDef>(monsters), sample.Statuses, new Registry<QuestDef>(quests ?? Quests()),
             new Registry<NpcDef>(npcs), new Registry<DialogueDef>([KeeperDialogue, TraderDialogue]), new Registry<DropTableDef>(drops), new Registry<MapDef>(maps), sample.ExpTables,
             sample.Formulas, sample.Elements, settings, sample.Appearance, grids: grids, refine: sample.Refine);
     }
@@ -206,6 +207,7 @@ public sealed class AutopilotRig
     public readonly InMemoryInventoryStore Inventories = new();
     public readonly InMemoryProgressionStore Progressions = new();
     public readonly InMemorySavePointStore SavePoints = new();
+    public readonly Game.Server.World.Party.PartyRoster Roster = new();   // T-817: who is in whose party, as the party service would write it
     public readonly List<(string Map, long Tick, IGameEvent Event)> Events = new();
     private readonly NewCharacters _start;
     private readonly InventoryContent _items;
@@ -220,7 +222,7 @@ public sealed class AutopilotRig
         _start = new NewCharacters(Content);
         _items = InventoryContent.From(Content);
         _monsters = MonsterCatalog.From(Content);
-        World = new GameWorld(Content.Grids.Values, questSystem ? ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints) : WithoutQuests(), seed, Clock, Log);
+        World = new GameWorld(Content.Grids.Values, questSystem ? ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints, parties: Roster, partyStatusTicks: 1) : WithoutQuests(), seed, Clock, Log);
         foreach (var instance in World.Instances) instance.Events.SubscribeAll(e => Events.Add((instance.MapId, instance.TickNumber, e)));
     }
 
@@ -232,7 +234,7 @@ public sealed class AutopilotRig
             .Add(() => new DialogueSystem(DialogueContent.From(Content), SavePoints, Progressions, Inventories))
             .Add(() => new CombatSystem(CombatContent.From(Content, _monsters), Progressions, SavePoints))
             .Add(() => new InventorySystem(_items, Inventories, Clock, Progressions))
-            .Add(() => new AutopilotSystem(autopilot, Progressions, Clock));
+            .Add(() => new AutopilotSystem(autopilot, Progressions, Clock, Roster));
     }
 
     /// <summary>Puts a quest in the log without any system noticing.</summary>
@@ -288,6 +290,9 @@ public sealed class AutopilotRig
         foreach (var quest in quests) instance.Events.Publish(new QuestStartRequested(player, quest, "npc.test"));
         TickUntil(() => quests.All(q => Progress(player).ActiveQuests.ContainsKey(q)), 5, "accepted");
     }
+
+    /// <summary>Puts the players in one party (T-817), the first one leading, as the party service would.</summary>
+    public void Party(long id, params EntityId[] members) => Roster.Set(new Game.Server.World.Party.PartyView(id, members[0], members));
 
     public void Learn(EntityId player, string skillId, int level = 1) => Progress(player).Skills[skillId] = level;
 

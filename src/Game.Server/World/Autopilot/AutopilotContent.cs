@@ -64,6 +64,8 @@ public sealed class AutopilotContent
         Battle = balance.AutoBattle;
         Check(Battle.RadiusCells >= 1 && Battle.RadiusCells * 2 <= Sight, "auto_battle.radius_cells must be from 1 to half of aoi.view_radius x aoi.bucket_size.");
         Check(Battle.RetaliateExtraCells >= 0 && Battle.RetaliateExtraCells <= Battle.RadiusCells, "auto_battle.retaliate_extra_cells must be from 0 to radius_cells.");
+        Check(Battle.PartyRangeCells >= 1 && Battle.PartyRangeCells <= Math.Min(balance.Party.ExpRange, Sight),
+            "auto_battle.party_range_cells must be from 1 to party.exp_range and aoi.view_radius x aoi.bucket_size.");
         var questList = quests.ToList();
         Quests = new QuestRules(questList, balance.Quests.MaxActive);
         _dialogues = dialogues.ToDictionary(d => d.Id, StringComparer.Ordinal);

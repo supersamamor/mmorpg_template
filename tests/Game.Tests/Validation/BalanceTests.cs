@@ -147,6 +147,8 @@ public class BalanceTests : IDisposable
     [InlineData("support_below_percent: 60", "support_below_percent: 101", "autopilot.support_below_percent")]
     [InlineData("retaliate_ms: 3000", "retaliate_ms: -1", "autopilot.retaliate_ms")]
     [InlineData("avoid_ms: 10000", "avoid_ms: -1", "autopilot.avoid_ms")]
+    [InlineData("party_range_cells: 12", "party_range_cells: 0", "auto_battle.party_range_cells")]   // T-817
+    [InlineData("party_range_cells: 12", "party_range_cells: 13", "auto_battle.party_range_cells")]  // beyond party.exp_range
     public void Autopilot_numbers_out_of_range_are_errors(string from, string to, string path)
     {
         Edit(from, to);

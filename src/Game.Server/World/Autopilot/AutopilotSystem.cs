@@ -2,6 +2,7 @@ using Game.Server.World.Combat;
 using Game.Server.World.Dialogue;
 using Game.Server.World.Effects;
 using Game.Server.World.Inventory;
+using Game.Server.World.Party;
 using Game.Server.World.Quests;
 using Game.Shared.Autopilot;
 using Game.Shared.Definitions;
@@ -49,6 +50,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private AutopilotBalanceDef _balance;
     private readonly IPlayerProgressionStore _progressions;
     private readonly IClock _clock;
+    private readonly PartyRoster? _parties;
     private readonly Pathfinder _pathfinder = new();
     private readonly FormulaContext _formula = new(FormulaSymbols.Default);
     private readonly SortedList<long, AutopilotRun> _runs = new();   // active ones, by player id
@@ -62,12 +64,16 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private long _nowMs;
     private int _searches;
 
-    /// <summary>Creates the system for one instance. <paramref name="progressions"/> holds the quest log and the learned skills (read only); <paramref name="clock"/> tells the days apart.</summary>
-    public AutopilotSystem(AutopilotContent content, IPlayerProgressionStore progressions, IClock clock)
+    /// <summary>
+    /// Creates the system for one instance. <paramref name="progressions"/> holds the quest log and the learned skills (read only); <paramref name="clock"/> tells the days apart;
+    /// <paramref name="parties"/> (T-817, read only) says who is in whose party, for party-aware auto-battle. Without one every run fights alone.
+    /// </summary>
+    public AutopilotSystem(AutopilotContent content, IPlayerProgressionStore progressions, IClock clock, PartyRoster? parties = null)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _progressions = progressions ?? throw new ArgumentNullException(nameof(progressions));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _parties = parties;
         _balance = content.Balance;
     }
 
@@ -97,6 +103,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         _nowMs = context.SimTimeMs;
         if (!ReferenceEquals(_instance, context.Instance)) Setup(context.Instance);
         _searches = _balance.SearchesPerTick;
+        _partnersOf = null;   // T-817: the partners are looked up again in each thought that needs them
 
         var intents = context.Intents;
         for (var i = 0; i < intents.Count; i++)
@@ -566,9 +573,21 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         events.Subscribe<SkillCastEnded>(e => OnCastOver(e.Caster, null));
         events.Subscribe<DamageDealt>(e =>
         {
-            if (e.Amount <= 0 || RunOf(e.Target) is not { } run) return;
+            if (e.Amount <= 0) return;
+            OnPartyHit(e);   // T-817: a party member's attacker, for its partners to fight back
+            if (RunOf(e.Target) is not { } run) return;
             run.Attacker = e.Source;
             run.AttackerMs = _balance.RetaliateMs;
+        });
+        events.Subscribe<PartyKillCredit>(e =>
+        {
+            // T-817: a partner's kill nearby is progress too, though this member never hit it.
+            for (var i = 0; i < e.Members.Count; i++)
+            {
+                if (RunOf(e.Members[i]) is not { Battle: not null } run) continue;
+                run.IdleMs = 0;
+                run.Wake = true;
+            }
         });
         events.Subscribe<MonsterKilled>(e =>
         {
@@ -646,7 +665,9 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
 
     private void OnLeft(EntityLeftMap e)
     {
-        if (_runs.Count == 0 || _instance!.TryGetEntity(e.Entity, out _)) return;   // a same-map warp comes straight back
+        if (_instance!.TryGetEntity(e.Entity, out _)) return;   // a same-map warp comes straight back
+        _hits.Remove(e.Entity.Value);
+        if (_runs.Count == 0) return;
         if (!_runs.Remove(e.Entity.Value, out var run)) return;
         // Only a character that left the world is still ours to touch: one that warped is on the other instance's thread.
         if (_instance.World.LocationOf(e.Entity) is not null) return;

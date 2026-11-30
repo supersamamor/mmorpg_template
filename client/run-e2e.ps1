@@ -26,6 +26,8 @@
 #   .\client\run-e2e.ps1 -Run battle                      T-811: one kill by hand for skill points, learn Second Wind, stand by the slimes, pick a fight choice and press the HUD's Auto toggle;
 #                                                         the server fights on its own (two kills, the heal cast, never out of the area) until a tap on the ground ends it (content copy: weak
 #                                                         monsters with 60 HP worth 3000 EXP, support skills cast whenever HP is missing)
+#   .\client\run-e2e.ps1 -Run party_battle                T-817: two dev-login clients form a party, stand by the slimes, each turns auto-battle on from the quest log, both see the two hit the
+#                                                         same monster at least once, and each ends its run with a manual move (the battle content copy; no database)
 #   .\client\run-e2e.ps1 -Run account                     register, create a character, enter the world, drop and resume, log out, sign out, sign in again and enter the world with
 #                                                         the same character (T-701); another device changes the password: put out, signed in with the new one, changed back (T-710); delete the account, keep it, delete it again (T-703). Needs PostgreSQL: $env:GAME_TEST_DB_CONNECTION; it uses its own database, mmo_e2e, on that server
 #   .\client\run-e2e.ps1 -Run saving                      a new account's character changes stats, quest, items, currency, gear, EXP and place; its server stops (and saves) and the next one has it
@@ -58,7 +60,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
@@ -772,6 +774,24 @@ function Invoke-Scenario([string] $Name) {
                 if ($second.Code -ne 0) { Write-Host "[run-e2e] the ally failed (exit code $($second.Code))"; return 1 }
                 return $result.Code
             }
+            "party_battle" {
+                # T-817: two dev-login clients, no database, the battle content copy. The leader asks for the ally by a marker naming its character; both fight on the server's own.
+                $server = Start-GameServer -Battle
+                $holder = @{ Second = $null }
+                $extra = @(); if (-not $Monster) { $extra += @("--e2e-monster", "monster.gel_slime") }
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-party-battle", "e2e-fighter") $extra) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 420 -OnMarker {
+                    param($marker)
+                    if ($marker -like "partybattle-second:*") {
+                        Write-Host "[run-e2e] starting the ally"
+                        $holder.Second = Start-GodotClient (@("--e2e-party-battle-join", $marker.Substring(19), "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-fighter") + $extra) -EngineArgs $engineArgs -Headless
+                    }
+                }
+                if (-not $holder.Second) { Write-Host "[run-e2e] the leader never asked for the ally"; return 1 }
+                $second = Wait-GodotClient $holder.Second 360
+                if ($second.Code -ne 0) { Write-Host "[run-e2e] the ally failed (exit code $($second.Code))"; return 1 }
+                return $result.Code
+            }
             "trade" {
                 # T-903: a database like account; two servers one after the other, as saving does. The first stops itself (a clean stop: every character is saved) once the trade is
                 # long done; the clients sign in again by themselves on the second, which must have the swap. The trader asks for the partner by a marker naming its character.
@@ -964,7 +984,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
