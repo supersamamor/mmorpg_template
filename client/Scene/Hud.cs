@@ -97,7 +97,8 @@ public sealed class Hud
     private GuildPanel? _guildPanel;   // T-904: opened from the chat panel beside Party; the invite prompt
     private PartyPanel? _partyPanel;   // T-902: opened from the chat panel; the invite prompt and the marks of members off the screen
     private TradePanel? _tradePanel;   // T-903: the trade window while a trade is open, and the ask prompt
-    private GuildStoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
+    private StoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
+    private StoragePanel? _storagePanel;        // T-818: the personal storage, opened by a storage NPC's service
     private GuildRanksPanel? _guildRanksPanel;   // T-810: the leader's rank editor, opened from the guild panel
     private MinimapView? _minimap;   // T-812: the corner map under Log out where it has room, and the full map
     private Rect2? _cornerPlaced;   // where the corner map was put last (null: hidden), in the safe area's coordinates
@@ -328,7 +329,8 @@ public sealed class Hud
         if (session is not null) _partyPanel = new PartyPanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _guildPanel = new GuildPanel(_safe, session, bundle?.GuildEmblems ?? [], _interactive, Tap);   // T-904
-        if (session is not null) _guildStoragePanel = new GuildStoragePanel(_safe, session, bundle, _interactive, Tap);   // T-905
+        if (session is not null) _guildStoragePanel = new StoragePanel(_safe, session, new Game.Client.Core.Storage.GuildStorageSource(session), bundle, _interactive, Tap);   // T-905
+        if (session is not null) _storagePanel = new StoragePanel(_safe, session, new Game.Client.Core.Storage.PersonalStorageSource(session), bundle, _interactive, Tap);   // T-818
         if (_guildPanel is not null) _guildPanel.OpenStorage = () => { _guildPanel.SetOpen(false); _guildStoragePanel?.SetOpen(true); };
         if (session is not null) _guildRanksPanel = new GuildRanksPanel(_safe, session, _interactive, Tap);   // T-810
         if (_guildPanel is not null) _guildPanel.OpenRanks = () => { _guildPanel.SetOpen(false); _guildRanksPanel?.SetOpen(true); };
@@ -476,7 +478,10 @@ public sealed class Hud
     public GuildPanel? Guild => _guildPanel;
 
     /// <summary>The guild storage window (T-905), or null without a session.</summary>
-    public GuildStoragePanel? GuildStorage => _guildStoragePanel;
+    public StoragePanel? GuildStorage => _guildStoragePanel;
+
+    /// <summary>The personal storage window (T-818).</summary>
+    public StoragePanel? Storage => _storagePanel;
 
     /// <summary>The guild's rank editor (T-810), or null without a session.</summary>
     public GuildRanksPanel? GuildRanks => _guildRanksPanel;
@@ -809,6 +814,7 @@ public sealed class Hud
         _partyPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildStoragePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _storagePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildRanksPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _targetEmblem.CustomMinimumSize = new Vector2(Dp(18), Dp(18));
         _tradePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -918,6 +924,7 @@ public sealed class Hud
                 _partyPanel?.SetOpen(false);
                 _guildPanel?.SetOpen(false);
                 _guildStoragePanel?.SetOpen(false);
+                _storagePanel?.SetOpen(false);
                 _guildRanksPanel?.SetOpen(false);
             }
         }
@@ -975,6 +982,7 @@ public sealed class Hud
         _partyPanel?.Refresh(connection.Phase);
         _guildPanel?.Refresh(connection.Phase);
         _guildStoragePanel?.Refresh(connection.Phase);
+        _storagePanel?.Refresh(connection.Phase);
         _guildRanksPanel?.Refresh(connection.Phase);
         RefreshTargetEmblem(ui);
         var trading = _tradePanel?.Open ?? false;

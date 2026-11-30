@@ -138,6 +138,19 @@ public sealed class UiRuns
         await LayoutMatrixAsync("guild storage log");
         Check(storage.LogTab.IsVisibleInTree() && Hud.Blocks(storage.LogTab.GetGlobalRect().GetCenter()), "the log tab shows and takes its touches");
         storage.ClearSamples();
+        // T-818: the personal storage window full (the size's entries of the longest lines, the largest currency) with the quantity picker and the longest refusal under its heading.
+        var personal = Hud.Storage!;
+        var longestRefusal = StorageReasons.All.Select(UiText.StorageRefused).MaxBy(words => words.Length)!;
+        personal.ShowSamples(log: false, notice: longestRefusal);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("personal storage with a refusal and the quantity picker");
+        Check(Hud.Blocks(personal.MoveButton.GetGlobalRect().GetCenter()), "a touch on the personal storage window never reaches the world");
+        Check(!personal.LogTab.IsVisibleInTree(), "a personal storage has no log");
+        personal.ShowSamples(log: false, notice: longestRefusal);
+        var personalRedraw = System.Diagnostics.Stopwatch.StartNew();
+        personal.ShowSamples(log: false, notice: longestRefusal);
+        Print($"storage: redraw of the full personal storage window {personalRedraw.Elapsed.TotalMilliseconds:0.0} ms (main thread, once per change)");
+        personal.ClearSamples();
         // T-810: the rank editor with five ranks of the longest names, every box ticked, the longest member counts and the longest refusal under the heading; then scrolled to its end.
         var ranks = Hud.GuildRanks!;
         ranks.ShowSamples();

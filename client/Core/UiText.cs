@@ -505,6 +505,24 @@ public static class UiText
         _ => "Guilds are not available right now.",
     };
 
+    // ---- personal storage (T-818) ----
+
+    /// <summary>The words of a "Storage reasons" term (a refused <c>storage_deposit</c> or <c>storage_withdraw</c>).</summary>
+    public static string StorageRefused(string reason) => reason switch
+    {
+        StorageReasons.ServiceRequired => "Talk to a storage keeper first.",
+        StorageReasons.OutOfRange => "You walked away from the storage keeper.",
+        StorageReasons.ItemGone => "That is not there any more.",
+        StorageReasons.ItemEquipped => "Take it off first.",
+        StorageReasons.NotTradeable => "That cannot go into the storage.",
+        StorageReasons.StorageFull => "Your storage is full.",
+        StorageReasons.InventoryFull => "Your bag is full.",
+        StorageReasons.TooHeavy => "That is too heavy to carry.",
+        StorageReasons.CurrencyFull => "You cannot carry that much money.",
+        StorageReasons.RateLimited => "Too fast.",
+        _ => "The storage is not available right now.",
+    };
+
     // ---- trade (T-903) ----
 
     /// <summary>The trade window's heading, e.g. <c>Trade with Bo</c>.</summary>
@@ -1208,6 +1226,7 @@ public static class UiText
         DialogueReasons.MissingItem => "You do not have what that needs.",
         DialogueReasons.InventoryFull => "Your bag is full.",
         DialogueReasons.TooHeavy => "Too heavy to carry.",
+        DialogueReasons.CannotAfford => "You cannot pay for that.",   // T-818: a service's fee
         _ => string.Empty,   // dead, cancelled: nothing to say
     };
 

@@ -51,7 +51,7 @@ public sealed class GuildRuns
 
     private GuildPanel Panel => _main.Hud!.Guild!;
 
-    private GuildStoragePanel Storage => _main.Hud!.GuildStorage!;
+    private StoragePanel Storage => _main.Hud!.GuildStorage!;
 
     private async Task OpenGuildPanelAsync()
     {
