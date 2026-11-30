@@ -3,6 +3,7 @@ using Game.Client.Core;
 using Game.Client.Core.Accounts;
 using Game.Client.Core.Net;
 using Game.Client.Core.World;
+using Game.Shared.Protocol;
 using Game.Shared.Vocabulary;
 using Godot;
 
