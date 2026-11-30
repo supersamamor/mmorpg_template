@@ -9,7 +9,13 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>shop</c> (T-603): buying and selling. The <c>open_service</c> action names the shop (<c>shop_id</c>); while it is open the <c>shop_buy</c> and <c>shop_sell</c> intents work.</summary>
         public const string Shop = "shop";
 
+        /// <summary>
+        /// <c>storage</c> (T-818): the account's personal storage. While it is open (and its NPC within <c>dialogue.talk_range</c>) the <c>storage_deposit</c> and
+        /// <c>storage_withdraw</c> intents work; opening it costs <c>storage.open_fee</c>.
+        /// </summary>
+        public const string Storage = "storage";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(Refine, Shop);
+        public static readonly VocabularySet All = new VocabularySet(Refine, Shop, Storage);
     }
 }

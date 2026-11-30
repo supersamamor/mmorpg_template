@@ -256,3 +256,10 @@ guild:
     max_currency: 1000000000
     log_days: 30
     log_shown: 50
+storage:
+  # T-818: personal storage, opened at an NPC's storage service (the merchant's in the sample) and shared by every character of the account. It counts entries, never weight: a
+  # stack is one entry, as in the bag. A hundred entries is a second bag's room; the currency limit is the guild storage's.
+  max_entries: 100
+  max_currency: 1000000000
+  # Free on the sample maps: their new characters carry hardly any crowns. A fork sets a fee; it is taken in the same transaction as the choice that opens the storage.
+  open_fee: 0

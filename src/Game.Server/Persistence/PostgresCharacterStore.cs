@@ -52,7 +52,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation).ConfigureAwait(false);
         // Locked from here: a delete of the character waits for this, and then sees that it is held (and the other way round).
         if (await db.Characters.FromSql($"SELECT * FROM characters WHERE id = {character} AND deleted_at IS NULL FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(cancellation)
-                .ConfigureAwait(false) is null) return new CharacterClaim(ClaimOutcome.NotFound);
+                .ConfigureAwait(false) is not { } owner) return new CharacterClaim(ClaimOutcome.NotFound);
         var row = await db.CharacterStates.FromSql($"SELECT * FROM character_states WHERE character_id = {character} FOR UPDATE").SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
         if (row is null)
         {
@@ -65,6 +65,8 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         await db.SaveChangesAsync(cancellation).ConfigureAwait(false);
         // T-905: guild storage moves of earlier stays never landed (no earlier stay can save from here on): their holds are undone in this transaction.
         await PostgresGuildStorageStore.ReleaseHoldsOfAsync(db, character, cancellation).ConfigureAwait(false);
+        // T-818: the same for personal storage moves, and for those of the account's other characters that no live run holds.
+        await PostgresPersonalStorageStore.ReleaseHoldsAtClaimAsync(db, owner.AccountId, character, cancellation).ConfigureAwait(false);
         var items = row.Version == 0
             ? []
             : await db.Items.AsNoTracking().Where(i => i.CharacterId == character).OrderBy(i => i.Id).ToListAsync(cancellation).ConfigureAwait(false);
@@ -141,6 +143,12 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
                 {
                     // T-905: the bag's side of a guild storage move is in this save, so the storage's side lands in the same transaction (PostgresGuildStorageStore made the hold).
                     await PostgresGuildStorageStore.LandAsync(db, move, save.CharacterId, save.State.TakenAt, cancellation).ConfigureAwait(false);
+                    continue;
+                }
+                if (note.PersonalStorage is { } personal)
+                {
+                    // T-818: the same for a personal storage move (PostgresPersonalStorageStore made the hold).
+                    await PostgresPersonalStorageStore.LandAsync(db, personal, save.CharacterId, save.State.TakenAt, cancellation).ConfigureAwait(false);
                     continue;
                 }
                 if (note.Audit is null) continue;

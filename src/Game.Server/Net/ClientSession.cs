@@ -64,6 +64,7 @@ public sealed class ClientSession : IViewSink, IChatSink
     private string? _sessionKey;
     private volatile bool _unacknowledged;   // resumed, and the client has not spoken since: the redeemed token still works
     private Task _guild = Task.CompletedTask; // T-904: the last guild message's handling, chained like chat's (receive loop only)
+    private Task _storage = Task.CompletedTask; // T-818: the last personal storage move's handling, chained the same way
     private Task _chat = Task.CompletedTask;  // T-901: the last chat message's handling; the next waits for it, so a player's lines keep their order (receive loop only)
 
     internal ClientSession(Gateway gateway, WebSocket socket, string peer, long nowMs)
@@ -497,6 +498,9 @@ public sealed class ClientSession : IViewSink, IChatSink
                 or GuildNoticeMessage or GuildStorageOpenMessage or GuildDepositMessage or GuildWithdrawMessage:   // T-905: storage too
                 Guild(message);
                 break;
+            case StorageDepositMessage or StorageWithdrawMessage:   // T-818
+                Storage(message);
+                break;
             case PartyInviteMessage or PartyAnswerMessage or PartyLeaveMessage or PartyKickMessage or PartyLeadMessage:
                 // T-902: decided at once, in memory, off the tick; ignored before the welcome and on a server without parties
                 if (_gateway.Party is { } party && State == SessionState.Joined && _gateway.ChatPeerOf(this) is { } member) party.Handle(member, message);
@@ -569,6 +573,25 @@ public sealed class ClientSession : IViewSink, IChatSink
             await previous.ConfigureAwait(false);
             if (Closing || _gateway.ChatPeerOf(this) is not { } member) return;
             await guild.HandleAsync(member, message, token).ConfigureAwait(false);   // never throws for what the client sent
+        }
+    }
+
+    /// <summary>
+    /// A personal storage move (T-818): handed to the storage service after this session's previous one (each reads the database), off the receive loop. Ignored before the welcome and on a
+    /// server without storage (no database).
+    /// </summary>
+    private void Storage(ClientMessage message)
+    {
+        if (_gateway.Storage is not { } storage || State != SessionState.Joined) return;
+        var token = _abort.Token;
+        var previous = _storage;
+        _storage = RunAsync();
+
+        async Task RunAsync()
+        {
+            await previous.ConfigureAwait(false);
+            if (Closing || _gateway.ChatPeerOf(this) is not { } mover) return;
+            await storage.HandleAsync(mover, message, token).ConfigureAwait(false);   // never throws for what the client sent
         }
     }
 

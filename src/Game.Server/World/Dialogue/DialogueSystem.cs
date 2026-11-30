@@ -289,15 +289,17 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         var choice = node.Choices[index];
         session.ChoiceIndex = index;
         List<ItemQuantity>? takes = null, gives = null;
+        var fee = 0L;
         foreach (var action in choice.Actions)
         {
             if (action is TakeItemAction take) (takes ??= new()).Add(new ItemQuantity(take.ItemId, take.Quantity));
             else if (action is GiveItemAction give) (gives ??= new()).Add(new ItemQuantity(give.ItemId, give.Quantity));
+            else if (action is OpenServiceAction { Service: ServiceIds.Storage }) fee = _content.StorageFee;   // T-818: paid with the choice, or the choice is refused
         }
-        if (takes is not null || gives is not null)
+        if (takes is not null || gives is not null || fee > 0)
         {
             session.Token = _nextToken++;
-            _context!.Publish(new DialogueItemsRequested(player.Id, session.Token, takes ?? (IReadOnlyList<ItemQuantity>)[], gives ?? (IReadOnlyList<ItemQuantity>)[]));
+            _context!.Publish(new DialogueItemsRequested(player.Id, session.Token, takes ?? (IReadOnlyList<ItemQuantity>)[], gives ?? (IReadOnlyList<ItemQuantity>)[], fee));
             return;
         }
         Apply(session, node, index);

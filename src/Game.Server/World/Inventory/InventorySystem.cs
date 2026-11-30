@@ -40,7 +40,7 @@ namespace Game.Server.World.Inventory;
 public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
 {
     private static readonly IReadOnlyCollection<Type> Owned =
-        [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer)];
+        [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer)];
     private static readonly int WeightLimitStat = StatIndex.IndexOf(DerivedStats.WeightLimit);
     private const int PickupGraceTicks = 3;   // a pick-up whose walk never started within this many ticks has no way there
 
@@ -127,6 +127,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
                 if (intents[i] is Admin.StaffItemChange lost && lost.TryStart()) lost.Complete(Admin.AdminStepResult.Refused(AdminErrors.UnknownTarget));   // T-806: say so at once
                 if (intents[i] is Guild.GuildFoundingPayment gone && gone.TryStart()) gone.Refuse(GuildReasons.Unavailable);   // T-904
                 if (intents[i] is Guild.GuildStorageTransfer away && away.TryStart()) away.Refuse(GuildReasons.Unavailable);   // T-905
+                if (intents[i] is Storage.StorageTransfer left && left.TryStart()) left.Refuse(StorageReasons.ServiceRequired);   // T-818: not here, so not at the NPC
                 continue;
             }
             switch (intents[i])
@@ -143,6 +144,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
                 case ShopSell sell: SellToShop(context, holder, sell.EntryId, sell.Quantity); break;
                 case Guild.GuildFoundingPayment pay: PayFounding(context, holder, pay); break;
                 case Guild.GuildStorageTransfer transfer: MoveStorage(context, holder, transfer); break;
+                case Storage.StorageTransfer personal: MovePersonalStorage(context, holder, personal); break;
             }
         }
         UnequipForNewJob(context);
@@ -500,8 +502,14 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
             if (!_holders.TryGetValue(request.Player.Value, out var holder)) continue;
             var takes = request.Takes.Select(t => new KeyValuePair<string, int>(t.ItemId, t.Quantity)).ToList();
             var gives = request.Gives.Select(g => new KeyValuePair<string, int>(g.ItemId, g.Quantity)).ToList();
-            var reason = _rules.TryExchange(holder.State, takes, gives, holder.State.WeightLimit, _newId, _delta);
-            if (reason is null) Changed(context, holder, InventoryChanges.Exchanged, null);
+            // T-818: a service's fee comes first (the exchange changes nothing when it refuses, and nothing has changed yet when the fee does).
+            var reason = request.Currency > holder.State.Currency ? DialogueReasons.CannotAfford : null;
+            reason ??= _rules.TryExchange(holder.State, takes, gives, holder.State.WeightLimit, _newId, _delta);
+            if (reason is null)
+            {
+                holder.State.Currency -= request.Currency;
+                Changed(context, holder, InventoryChanges.Exchanged, null);
+            }
             context.Publish(new DialogueItemsResolved(request.Player, request.Token, reason));
         }
         _dialogueItemsRunning.Clear();
@@ -848,6 +856,51 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         }
         Changed(context, holder, InventoryChanges.GuildStorage, entry?.ItemId);
         var note = Saving.StaffNote.ForStorage(transfer.ToMove(entry));
+        ticket.Note(note);
+        transfer.Moved(note);
+    }
+
+    /// <summary>
+    /// T-818: the bag's side of a personal storage move. The character's <c>storage</c> service must be open and its NPC within <c>dialogue.talk_range</c>, as for a shop; then the guild
+    /// storage's rules move the bag's side all or nothing (<see cref="Game.Shared.Guild.GuildStorageRules"/>: one rule for both storages), and the note lands the storage's side with the save.
+    /// A character that is not saved has no storage.
+    /// </summary>
+    private void MovePersonalStorage(TickContext context, Holder holder, Storage.StorageTransfer transfer)
+    {
+        if (!transfer.TryStart()) return;   // the storage service gave up waiting: change nothing
+        var player = holder.Entity;
+        if (player.Dead || !string.Equals(player.OpenService, ServiceIds.Storage, StringComparison.Ordinal))
+        {
+            transfer.Refuse(StorageReasons.ServiceRequired);
+            return;
+        }
+        if (player.OpenServiceNpc is not { } npcId || !_instance!.TryGetEntity(npcId, out var npc) || GridDistance.Chebyshev(player.Cell, npc.Cell) > _content.Balance.Dialogue.TalkRange)
+        {
+            transfer.Refuse(StorageReasons.OutOfRange);
+            return;
+        }
+        if (player.Save is not { } ticket)
+        {
+            transfer.Refuse(StorageReasons.Unavailable);
+            return;
+        }
+        _delta.Clear();
+        InventoryEntry? entry;
+        string? reason;
+        if (transfer.Move == GuildStorageMoves.Deposit)
+            reason = Game.Shared.Guild.GuildStorageRules.TryTake(_rules, holder.State, transfer.EntryId, transfer.Quantity, transfer.Currency, _newId, _delta, out entry);
+        else
+        {
+            entry = transfer.Entry;
+            reason = Game.Shared.Guild.GuildStorageRules.TryGive(_rules, holder.State, entry, transfer.Currency, holder.State.WeightLimit, _delta);
+        }
+        if (reason is not null)
+        {
+            transfer.Refuse(reason);
+            return;
+        }
+        Changed(context, holder, InventoryChanges.Storage, entry?.ItemId);
+        var note = Saving.StaffNote.ForPersonalStorage(transfer.ToMove(entry));
         ticket.Note(note);
         transfer.Moved(note);
     }

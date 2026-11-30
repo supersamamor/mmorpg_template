@@ -39,9 +39,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>too_heavy</c>: a <c>give_item</c> would pass the weight limit.</summary>
         public const string TooHeavy = "too_heavy";
 
+        /// <summary><c>cannot_afford</c> (T-818): the choice opens a service whose fee (<c>storage.open_fee</c>) is more than the bag's currency.</summary>
+        public const string CannotAfford = "cannot_afford";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
-            TargetGone, InvalidTarget, Dead, NoDialogue, Unreachable, Cancelled, InvalidChoice, Busy, MissingItem, InventoryFull, TooHeavy);
+            TargetGone, InvalidTarget, Dead, NoDialogue, Unreachable, Cancelled, InvalidChoice, Busy, MissingItem, InventoryFull, TooHeavy, CannotAfford);
     }
 
     /// <summary>Why a dialogue (and the services it opened) ended: <c>dialogue_ended</c> and <c>DialogueEnded</c>. VOCABULARY.md: "Dialogue end reasons".</summary>

@@ -639,3 +639,51 @@ public sealed class GuildStorageLogRow
     /// <summary>When it landed (UTC).</summary>
     public DateTime At { get; set; }
 }
+
+/// <summary>
+/// Table <c>account_storage</c> (T-818): an account's personal storage, every row of it in this one table. A row is one of:
+/// <list type="bullet">
+/// <item><b>the head</b> (<see cref="ItemId"/> and <see cref="HoldId"/> null, one per account, made at the first hold): the storage's currency, and the row every hold locks first;</item>
+/// <item><b>an entry</b> (<see cref="ItemId"/> set, no hold): an item in the storage, with its permanent <see cref="EntryId"/>, cards and refine level;</item>
+/// <item><b>a move under way</b> (<see cref="HoldId"/> set): a withdrawal's entry or currency taken out at the hold, or a deposit's kept place (<see cref="ItemId"/> empty) or currency to come.</item>
+/// </list>
+/// A hold whose save never lands is undone: by the server when it knows, else at the next claim of a character of the account (no older stay of its mover can save then).
+/// </summary>
+public sealed class AccountStorageRow
+{
+    /// <summary>The row's own number.</summary>
+    public long Id { get; set; }
+
+    /// <summary>The account.</summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>The entry's permanent id (unique over bags and storages); null for the head, currency and a deposit's place.</summary>
+    public long? EntryId { get; set; }
+
+    /// <summary>The item; an empty string for a deposit's kept place; null for the head and currency under way.</summary>
+    public string? ItemId { get; set; }
+
+    /// <summary>Units of the entry.</summary>
+    public int Quantity { get; set; }
+
+    /// <summary>Cards of the entry.</summary>
+    public string[] Cards { get; set; } = [];
+
+    /// <summary>Refine level of the entry.</summary>
+    public int Refine { get; set; }
+
+    /// <summary>The head's currency, or currency under way.</summary>
+    public long Currency { get; set; }
+
+    /// <summary>The hold's token while a move is under way; null otherwise.</summary>
+    public Guid? HoldId { get; set; }
+
+    /// <summary>The character moving (while a move is under way).</summary>
+    public Guid? HoldCharacterId { get; set; }
+
+    /// <summary>A "Guild storage moves" term (while a move is under way).</summary>
+    public string? HoldMove { get; set; }
+
+    /// <summary>When the row was made (UTC).</summary>
+    public DateTime CreatedAt { get; set; }
+}

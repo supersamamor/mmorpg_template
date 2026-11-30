@@ -489,6 +489,6 @@ public class ShopTests
         shop.Stock.Select(s => s.ItemId).ShouldContain("item.realign_tonic");
         shop.Stock.Select(s => s.ItemId).ShouldContain("item.blank_page");
         var dialogue = db.Dialogue.Get("dialogue.merchant_intro");
-        dialogue.Nodes[dialogue.Start].Choices.SelectMany(c => c.Actions).OfType<OpenServiceAction>().Single().ShopId.ShouldBe("shop.meadow_goods");
+        dialogue.Nodes[dialogue.Start].Choices.SelectMany(c => c.Actions).OfType<OpenServiceAction>().Single(a => a.Service == ServiceIds.Shop).ShopId.ShouldBe("shop.meadow_goods");
     }
 }

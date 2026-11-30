@@ -200,6 +200,10 @@ if (guilds is not null)
     gateway.Guild = guilds;
     guilds.Start();
 }
+// T-818: personal storage, the account's, opened at an NPC; its moves take the guild storage's road (a hold, the tick, the save). The rate limit and the tick's wait are the guild's.
+if (database is not null)
+    gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database), saves!.NextItemId,
+        i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log);
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
 GatewayHost host;
 try

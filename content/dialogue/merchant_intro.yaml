@@ -13,5 +13,10 @@ nodes:
           - type: open_service
             service: shop
             shop_id: shop.meadow_goods
+      - text: I'd like to use my storage.
+        next: null
+        actions:
+          - type: open_service
+            service: storage
       - text: Another time.
         next: null

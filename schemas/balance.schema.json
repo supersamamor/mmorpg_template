@@ -680,6 +680,25 @@
       },
       "additionalProperties": false,
       "description": "Guilds (T-904, ARCHITECTURE §6.11)."
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "max_entries": {
+          "type": "integer",
+          "description": "Most entries the storage holds (moves under way count). At least 1, at most 500."
+        },
+        "max_currency": {
+          "type": "integer",
+          "description": "Most currency the storage holds (deposits under way count). At least 0."
+        },
+        "open_fee": {
+          "type": "integer",
+          "description": "Currency taken each time a storage service opens (0 for free), in the same transaction as the dialogue choice that opens it. At least 0."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Personal storage at an NPC (T-818, ARCHITECTURE §6.8.1)."
     }
   },
   "additionalProperties": false,
