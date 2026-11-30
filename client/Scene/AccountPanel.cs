@@ -257,6 +257,9 @@ public sealed class AccountPanel
     /// <summary>The sign-out button, on the server select (for the scripted run).</summary>
     public Button SignOutButton => _signOutButton;
 
+    /// <summary>True while the server select's "no servers" line shows (for the scripted run).</summary>
+    public bool NoWorldsShown => _noWorlds.IsVisibleInTree();
+
     /// <summary>The server select's buttons, and the character list's way back to it (T-820, for the scripted run).</summary>
     public (Button Enter, Button Refresh, Button ChangeServer) WorldButtons => (_enterButton, _refreshButton, _changeServerButton);
 

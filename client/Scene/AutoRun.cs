@@ -256,8 +256,9 @@ public sealed partial class AutoRun
         Type(fields.New, password);
         Type(fields.Repeat, password);
         Press(fields.Change);
-        await UntilAsync(() => !accounts.Busy && screen.ReachCharacters(), 15, "the password changed back");
+        await UntilAsync(() => !accounts.Busy && accounts.Screen == Game.Client.Core.Accounts.AccountScreen.Worlds, 15, "the password changed back");   // T-820: back where it was opened
         Check(accounts.Notice == Game.Client.Core.Accounts.AccountNotice.PasswordChanged && accounts.SignedIn, "and this device stays signed in");
+        await UntilAsync(() => screen.ReachCharacters(), 15, "the character list");
         await FramesAsync(3);
         Press(screen.Rows[0].Play);
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.Online && World.Own is not null, 15, "entering the world with the new session");

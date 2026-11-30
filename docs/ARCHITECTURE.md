@@ -1035,6 +1035,35 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
 - **Layout.** Top left: level and EXP, HP and SP with bars. Top centre: connection notice and the target frame (the target's name and an HP bar: only the fraction the server sends, redrawn when the entity's `HpVersion` counter moves; never a number). A level-up pulses the top-left block for `level_up_flash_seconds`. Top right: connection state, the UI size
   button, log out. Bottom: the one-line flash, then the hotbar (slot count, rows and size are client config; a narrow screen shrinks slots to the minimum and then adds rows).
   The login, death, stop and refusal screens are one full-screen panel whose content stays inside the safe area.
+- **Server select** (T-820, ADR-004 point 8; `client/Core/Accounts/AccountFlow.cs`, `client/Scene/AccountPanel.cs`). Players say **server**, code says **world**. The account screens run
+  sign-in → **server select** (`AccountScreen.Worlds`) → character list → creation. The select always shows, even with one world, so players learn it exists.
+  - **The list** comes from `GET /account/worlds` (any world answers; the account endpoints always go to the configured address). Each row is the world's name, its status in words (`UiText.WorldStatus`,
+    one line per VOCABULARY "World statuses" term: Open, Busy, Full, Closed, Offline; a term this build does not know is "Unknown" and left to the server) and the account's character count there,
+    then a mark: "no new characters" on a world closed to new characters, "cannot be entered now" on a `closed` or `offline` one. A row's button is "Choose", "[ Chosen ]" on the chosen world,
+    and "Unavailable" (it cannot be pressed, and the row is dimmed) on a `closed` or `offline` world: **such a world is listed but never entered, and the client never offers to create a
+    character or to play there, whatever its row says about new characters** (the lead's decision on ADR-002 row 632's question 1). Under the rows: Enter server, Refresh, then the account-wide
+    things, Change password, Delete account and Sign out (ADR-004 point 4: they are about the person). An empty list says so and Enter cannot be pressed.
+  - **Refresh.** The Refresh button; each return to the select (from the character list, after `bye wrong_world` or `bye replaced`); and, while the select shows, by itself every
+    `world_list_refresh_seconds` (client config, 30, at least 5), as its hint line says. The automatic one is quiet: the screen neither waits for it nor says "One moment...", and what the player
+    presses meanwhile (Enter, Sign out) is done once it has come, so a tap is never lost. A failed automatic refresh says "Could not reach the server." until one works.
+  - **The default choice** is the world last played by this account on this device (a device preference, `user://preferences.json` `last_worlds`, keyed by a hash of the username as the server
+    compares it, so the file names no account; written when a character is played), else the world that answered the list, else the first that can be entered; never a `closed` or
+    `offline` one. A choice the player made stays across refreshes while it can be entered.
+  - **Back.** There is no Back on the select: Sign out is the way out, as it was on the character list. The character list says whose world it is ("Characters on Alderglen") and has
+    **Change server** back to the select (Sign out moved to the select). New character shows only where the world takes new characters (else the line "This server takes no new characters
+    now."); a creation refused with `world_closed` (closed meanwhile) is said in words on the creation screen. Every character request names the world (`?world=` on the list and a deletion,
+    `"world"` in a creation's body).
+  - **Playing** connects the game socket to the chosen world's `address` (`AccountFlow.PlayAddress`; null, a single world, is the configured address), checked by `TransportPolicy` exactly as the
+    configured address is: in a release build a `ws://` or malformed world address shows the **refusal screen** ("This server's address is not secure (wss://)...") with Back to servers, and no
+    request or socket goes there; Enter checks it before the characters are asked for, and `ClientSession.Play` checks it again before the socket opens. A resume goes to the same world's address
+    (`ClientSession.PlayUrl` is kept for the whole game). `bye wrong_world` ("That character lives on another server...") goes straight to the select; `bye replaced` (now "Your account is now
+    playing on another device or server, so this game has ended.", the cross-world case of ADR-004 point 5 included) waits on its stop screen, whose button is **Back to servers** for an
+    account's game, and the select still says why. Every other end of a game goes back to the same world's character list, as before.
+  - **No world list.** A server that answers `GET /account/worlds` with 404 and no account error (one from before T-819) is shown as one world, "This server", status Open, with no count; its
+    character requests name no world and it is played at the configured address. A single process that answers with one world is just that one row.
+  - **Checked** in the `-Run ui` matrix (rows for every status with 20 wide letters each and the marks, and an empty list), and by the `worlds` e2e run (two server processes on one database,
+    ADR-002 row 636). **§9:** a frame with the select open allocates nothing: 0 bytes in 240 in-process frames of the session's update and the HUD's refresh in the `ui` run, and 0 bytes in about
+    90 whole frames (`Main.Allocations`) of the `worlds` run against live servers. The automatic refresh is one small request per 30 s while the select shows; nothing while playing.
 - **Character creation** (T-706, `client/Scene/CreationPanel.cs`, view model `client/Core/Accounts/CharacterCreator.cs`). "New character" in the character list opens it (`AccountScreen.Creation`, a
   screen of the client's own: the server is asked nothing until Create). Left: the turning 3D preview (`LookView`, §7.5.1) and Random; right: the name, then Body, Face, Hairstyle, Skin tone and Hair
   colour in a scroll container, and under it, always in reach, the line about the server's answer, Back and Create. Every option is a button of at least the touch target with its **name**, the colours
@@ -1907,6 +1936,9 @@ the same rules and no allowance.
   - **Guilds** belong to their founder's world (§6.11); **personal storage** is per account per world (§6.8.1). Chat, parties, trade and the AOI live inside one process, so they never
     cross worlds; a whisper reaches only characters on the same world.
   - **Tests** run two worlds as two gateways in one test process on one database (`WorldDatabaseTests`): nothing of a world is static.
+  - **The client** (T-820, §7.4 "Server select"): after sign-in the player picks a world from this list; its characters and creations are that world's, and the game socket goes to its
+    `address` (checked by `TransportPolicy`), a resume too. `closed` and `offline` worlds are listed but never entered. `bye wrong_world` and `bye replaced` lead back to the select. A server
+    without the list is one world, "This server". The e2e run `worlds` starts two processes (`--world-id`, `--public-address`, `--world-heartbeat-ms 1000`) on one database.
 - **Chat** (T-901, `Game.Server/Chat`, `ChatService`; the client's `ChatBook` and `ChatPanel`). The server decides every line; the client sends an intent and shows a line only when the server sends it back.
   - **Order of the checks** (each refusal is a `chat_refused`, and the line goes nowhere): the **mute** (`ModerationChecks.SpeakAsync`, T-806: cached 5 s per account, so a burst costs one read, and it
     fails closed: `unavailable` when the database is away; a muted sender gets `muted` with `retry_after`), the **rate** (`ChatLimits`), the **text** (`ChatText`), the **channel**, then **blocks**.
@@ -1948,7 +1980,8 @@ the same rules and no allowance.
   3. On `welcome`: keep the new token, keep the `id`, load `map` if it changed, then replace the view with the `snapshot` that follows.
   4. On `bye resume_failed` (or no token, e.g. the app was killed): go to the login screen. On `bye rate_limit` during a resume: same,
      and do not retry automatically.
-  5. On `bye logout` or `bye replaced`: do not reconnect (`replaced` means the same player is on another connection).
+  5. On `bye logout` or `bye replaced`: do not reconnect (`replaced` means the same player is on another connection, or the account plays on another world: T-820 leads it back to the
+     server select). On `bye wrong_world`: go to the server select.
      On `bye update_required`: go to the store; `shutdown`: show a message and retry later with a normal login. On `bye session_ended`: go to the sign-in screen.
   6. To leave on purpose, send `logout` and wait for `bye logout`.
 

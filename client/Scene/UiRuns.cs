@@ -220,7 +220,7 @@ public sealed class UiRuns
         Check(allocated == 0, $"a frame with the server select open allocates nothing ({allocated} bytes)");
         accounts.ShowWorldSamples(empty: true);
         await FramesAsync(3);
-        Check(accounts.WorldRows.Count == 0 && accounts.WorldButtons.Enter.Disabled, "an empty server select offers nothing to enter");
+        Check(accounts.WorldRows.Count == 0 && accounts.WorldButtons.Enter.Disabled && accounts.NoWorldsShown, "an empty server select says so and offers nothing to enter");
         await LayoutMatrixAsync("server select, empty");
         accounts.ShowSamples(Game.Client.Core.Accounts.AccountScreen.Characters, LongName);
         await FramesAsync(3);
