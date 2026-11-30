@@ -1887,8 +1887,9 @@ the same rules and no allowance.
     `GAME_WORLD_*` / `GAME_PUBLIC_ADDRESS`. A bad value is a start error. Without them the process is world `main`, named by content, and behaves as before: every character, guild and storage
     from before T-819 is in `main`.
   - **The row.** At start, before the server run and the listener, the world takes its `worlds` row (`WorldBeacon.ClaimAsync`): one statement that inserts it, or updates it only where it is
-    stopped, the same process's, or not written for `worlds.offline_after_ms`. **A second process with the same world id refuses to start** while the first one's row is alive, for the reason
-    a second `server_runs` holder is refused a character: two processes of one world would both run its maps and spawns, and its characters' claims would fight. Every
+    stopped, the same process's, or not written for `worlds.offline_after_ms`. A fresh row of another process is watched (every 0.5 s): written again, that process is alive and **a second
+    process with the same world id refuses to start**; not written again, it crashed or was killed, and the row is taken once stale (a restart waits at most `worlds.offline_after_ms`). The
+    refusal is for the reason a second `server_runs` holder is refused a character: two processes of one world would both run its maps and spawns, and its characters' claims would fight. Every
     `--world-heartbeat-ms`, on a task of its own (never a tick thread), it writes the players (`SlotsInUse`, as the player limit counts them), the live player limit, open for logins (not in
     maintenance), open for new characters, and `seen_at = now()` by the database's clock; only while the row's `instance` is still its own. A clean stop sets `stopped_at`.
   - **The list** (`GET /account/worlds`, any world answers, signed in, rate-limited like every account request): each world's id, name, address, status term (VOCABULARY "World statuses":

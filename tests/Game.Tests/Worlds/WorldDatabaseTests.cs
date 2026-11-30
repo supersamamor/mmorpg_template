@@ -132,13 +132,40 @@ public sealed class WorldDatabaseTests(DatabaseFixture fixture) : IClassFixture<
     }
 
     [DatabaseFact]
-    public async Task A_beacon_that_finds_its_world_running_elsewhere_refuses_to_start()
+    public async Task A_beacon_that_finds_its_world_alive_elsewhere_refuses_to_start()
+    {
+        var id = WorldId();
+        var twin = Guid.NewGuid();
+        (await Worlds.StartAsync(Beat(id), twin, 15_000, default)).ShouldBe(WorldStartOutcome.Started);
+        using var stop = new CancellationTokenSource();
+        var alive = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await Task.Delay(100);
+                await Worlds.BeatAsync(Beat(id), twin, default);   // the other process's heartbeat
+            }
+        });
+        await using var beacon = new WorldBeacon(Worlds, new LocalWorld(id, "Twin"), 5_000, 15_000, _log) { RecheckMs = 300 };
+        (await beacon.ClaimAsync(10, true, default)).ShouldBeFalse();
+        await stop.CancelAsync();
+        await alive;
+        _log.Lines.ShouldContain(l => l.Contains("wrote its row again"));
+        (await RowAsync(id)).Instance.ShouldBe(twin);
+    }
+
+    [DatabaseFact]
+    public async Task A_beacon_takes_the_row_of_a_crashed_process_once_it_is_stale()
     {
         var id = WorldId();
         (await Worlds.StartAsync(Beat(id), Guid.NewGuid(), 15_000, default)).ShouldBe(WorldStartOutcome.Started);
-        await using var beacon = new WorldBeacon(Worlds, new LocalWorld(id, "Twin"), 5_000, 15_000, _log);
-        (await beacon.ClaimAsync(10, true, default)).ShouldBeFalse();
-        _log.Lines.ShouldContain(l => l.Contains("another process is world"));
+        await AgeAsync(id, 13_500);   // killed a moment ago: it never writes again
+        await using var beacon = new WorldBeacon(Worlds, new LocalWorld(id, "Next"), 5_000, 15_000, _log) { RecheckMs = 200 };
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        (await beacon.ClaimAsync(10, true, default)).ShouldBeTrue();
+        watch.ElapsedMilliseconds.ShouldBeInRange(1_000, 10_000, "it waited for the row to go stale, not longer");
+        (await RowAsync(id)).Instance.ShouldBe(beacon.Instance);
+        _log.Lines.ShouldContain(l => l.Contains("waiting up to"));
     }
 
     [DatabaseFact]

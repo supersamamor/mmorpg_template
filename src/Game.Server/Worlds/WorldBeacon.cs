@@ -70,21 +70,42 @@ public sealed class WorldBeacon(IWorldStore store, LocalWorld world, int heartbe
 
     private int _beats;
 
+    /// <summary>How often a start that found a fresh row looks at it again, in milliseconds.</summary>
+    internal int RecheckMs { get; init; } = 500;
+
     /// <summary>
-    /// Takes the world's row before anything else starts: false (and logged) when another process with this world id is running (its row written within <c>worlds.offline_after_ms</c>, not
-    /// stopped). It is refused rather than let in, as a second <c>server_runs</c> holder would be: two processes of one world would both play its maps and its characters' claims would
-    /// fight. <paramref name="playerLimit"/> is the start value (<c>--net-max-sessions</c>).
+    /// Takes the world's row before anything else starts. A row another process wrote less than <c>worlds.offline_after_ms</c> ago and did not stop is watched until it goes stale: a crashed
+    /// (or killed) predecessor never writes again, and its row is taken once stale, so a restart waits at most that long. If it is written again meanwhile, another process with this world
+    /// id is alive: false (and logged), refused rather than let in, as a second <c>server_runs</c> holder is refused a character: two processes of one world would both run its maps and
+    /// its characters' claims would fight. <paramref name="playerLimit"/> is the start value (<c>--net-max-sessions</c>).
     /// </summary>
     public async Task<bool> ClaimAsync(int playerLimit, bool openForLogins, CancellationToken cancellation)
     {
         var beat = new WorldBeat(world.Id, world.Name, world.PublicAddress, 0, playerLimit, openForLogins, world.OpenForCharacters);
-        if (await store.StartAsync(beat, Instance, offlineAfterMs, cancellation).ConfigureAwait(false) == WorldStartOutcome.Started)
+        long? lastSilent = null;
+        var waited = false;
+        while (true)
         {
-            log.Info($"[world] this is world '{world.Id}' ({world.Name}){(world.PublicAddress is null ? "" : $" at {world.PublicAddress}")}; its row is written every {heartbeatMs} ms.");
-            return true;
+            if (await store.StartAsync(beat, Instance, offlineAfterMs, cancellation).ConfigureAwait(false) == WorldStartOutcome.Started)
+            {
+                log.Info($"[world] this is world '{world.Id}' ({world.Name}){(world.PublicAddress is null ? "" : $" at {world.PublicAddress}")}; its row is written every {heartbeatMs} ms.");
+                return true;
+            }
+            var silent = (await store.FindAsync(world.Id, cancellation).ConfigureAwait(false))?.SilentMs ?? long.MaxValue;
+            if (lastSilent is { } before && silent < before)
+            {
+                log.Error($"[world] another process is world '{world.Id}': it wrote its row again while this one waited. Stop it first.");
+                return false;
+            }
+            if (!waited)
+            {
+                log.Warn($"[world] the row of world '{world.Id}' was written {silent} ms ago by another process that did not stop; waiting up to {Math.Max(0, offlineAfterMs - silent)} ms " +
+                         "for it to go stale (a crashed process), or refusing to start if it is written again (a live one).");
+                waited = true;
+            }
+            lastSilent = silent;
+            await Task.Delay(RecheckMs, cancellation).ConfigureAwait(false);
         }
-        log.Error($"[world] another process is world '{world.Id}': its row was written less than {offlineAfterMs} ms ago and it has not stopped. Stop it first, or wait until it shows offline.");
-        return false;
     }
 
     /// <summary>Starts the heartbeat for <paramref name="gateway"/> (after <see cref="ClaimAsync"/>), with the cross-world check when <paramref name="presence"/> is given.</summary>
