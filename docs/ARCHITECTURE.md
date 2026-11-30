@@ -2011,7 +2011,7 @@ Endpoints: **docs/ADMIN_API.md**. Code: `Admin/ChatReportCommands.cs`, the `/cha
   holds its blocks, the reports it made and the reports of its own lines (without who reported them).
 
 ## 13. Non-goals for v1
-Sharding/multi-server, client prediction beyond movement interpolation, PvP balance,
+Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation, PvP balance,
 guild wars, cash shop / in-app purchases, multi-floor maps / jumping / flying,
 downloading content or themes after install, web client, tablets-first layout, controller support.
 
