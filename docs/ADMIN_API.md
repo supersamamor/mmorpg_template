@@ -100,7 +100,9 @@ $h["X-Staff-Worlds"] = "east"          # a GM of world east only
 | `GET /admin/v1/chat-reports?status=&account=&before=&limit=` (T-901) | Players' reports of chat lines, newest first: `items[]` (`id`, `reported_at`, `reporter_account_id`, `reporter_character_id`, `sender_account_id`, `sender_character_id`, `channel`, `text` (what was said: the server's copy, never the reporter's), `said_at`, `status` (a "Chat report statuses" term), `closed_at`, `closed_audit_id`) and `next` (pass it as `before`). `account` matches the sender or the reporter |
 
 `/status` (T-806) also has `maintenance`: `on`, `since`, `games_end_at` (null once the games have ended), and (T-821) `world`: `id`, `name`, `players` (as the player limit counts them),
-`player_limit`, `open_for_logins`, `logins_closed` (staff's `close_logins`, maintenance apart), `open_for_characters`. Characters (`/characters`, `/accounts/{id}`, `/characters/{id}`) have `world`;
+`player_limit`, `open_for_logins`, `logins_closed` (staff's `close_logins`, maintenance apart), `open_for_characters`, and (T-824) `row_lost`: true once another process took this world's
+row (this one was silent for `worlds.offline_after_ms` or more). This process then keeps its games and takes no new login (`bye maintenance` at `hello`; a resume still gets back in); stop it.
+`/worlds` shows the row, which is then the other process's. Characters (`/characters`, `/accounts/{id}`, `/characters/{id}`) have `world`;
 audit rows have `world` (whose admin API ran the command), and `/audit` takes `world=`.
 
 No answer ever holds a password hash, a session token or its hash. A query parameter that is malformed, given twice, or over 128 characters is `invalid_request`; `limit` is 1 to `max-page-size`.
@@ -149,7 +151,7 @@ world's row shows it at its next heartbeat (`--world-heartbeat-ms`, 5 s), so the
 |--------|-------------|------|--------------|
 | `set_player_limit` | `admin` | `limit` (0 to 100,000), `reason` | The player limit now (`Gateway.SetPlayerLimit`). Lowering it ends no game: new logins get `server_full` until the players fall below it. 0 closes the world to new logins; the list shows `full`. The row's `before` has the limit and the players |
 | `close_logins` | `admin` | `reason` | No new login here (`bye maintenance` at `hello`, as in maintenance; a resume still gets back in); the list shows `closed`. Nobody playing is warned or sent away. Maintenance is apart: `end_maintenance` does not open a world staff closed |
-| `open_logins` | `admin` | `reason` | Logins open again, unless maintenance is on |
+| `open_logins` | `admin` | `reason` | Logins open again, unless maintenance is on. Refused: `row_lost` (T-824: another process took this world's row; stop this one) |
 | `close_new_characters` | `admin` | `reason` | No new character on this world (`world_closed` at creation, also from another world's gateway once the row says so); existing ones play on |
 | `open_new_characters` | `admin` | `reason` | New characters may be made here again |
 

@@ -247,6 +247,9 @@ gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDi
 // T-819: one character in play per account across worlds; the login writes the presence, the heartbeat ends games the account began elsewhere.
 var presence = worldStore is null ? null : new Game.Server.Worlds.WorldPresence(worldStore, localWorld.Id);
 gateway.Presence = presence;
+// T-824 (ADR-002 row 651): a process whose world row another one took keeps its games and takes no new login. Wired before the heartbeat starts; the admin API shows it and refuses by it.
+var worldLogins = new WorldLogins(gateway);
+if (beacon is not null) beacon.RowLost += worldLogins.LoseRow;
 GatewayHost host;
 try
 {
@@ -272,6 +275,7 @@ if (adminOptions.Enabled)
         {
             Moderation = moderation, Checks = checks, ChatReports = chatStore, NextItemId = saves is null ? null : saves.NextItemId, Content = content, EraseWait = TimeSpan.FromDays(options.AccountEraseDays),
             Local = localWorld, Worlds = worldStore,   // T-821: the world staff run, and the shared list
+            Logins = worldLogins,
         };
         var commands = new AdminCommands(AdminCommandTable.AllCommands(), road, adminEvents, log);
         var api = new AdminApi(adminOptions, new ServiceCredential(Environment.GetEnvironmentVariable(adminOptions.CredentialEnv)!), new AdminRateLimit(adminOptions, TimeProvider.System),

@@ -504,7 +504,8 @@ What an admin command or audit row is about: `account`, `character`, `request` (
 The `error` of a refused admin request or command (T-804, docs/ADMIN_API.md): `invalid_request`, `unauthorized`, `invalid_staff`, `unknown_role`, `forbidden`, `reason_required`, `not_found`,
 `unknown_target`, `rate_limited`, `timeout`, `unavailable`, and (T-806) `already_banned`, `not_banned`, `already_muted`, `not_muted`, `character_busy` (a server holds the character but this one's world
 does not have it), `never_saved`, `unknown_item`, `item_gone`, `not_enough`, `inventory_full`, `currency_limit`, `maintenance_on`, `maintenance_off`, `request_closed`, `account_deleting`, (T-901) `report_closed`, and (T-821) `out_of_scope` (the staff member's world scope does not reach the world answering, the target
-character's world, an account that does not play here, or an account-wide command or read). `rate_limited` comes with a `Retry-After` header. A refused command changed nothing and wrote no audit row.
+character's world, an account that does not play here, or an account-wide command or read), and (T-824) `row_lost` (`open_logins` on a process whose world row another process took: it takes no
+new login again). `rate_limited` comes with a `Retry-After` header. A refused command changed nothing and wrote no audit row.
 
 ## Admin scopes
 (T-821, ADR-004 point 9.) Which world scope an admin command needs: the `scope` of each command in `GET /admin/v1/commands`. `world`: a role scoped to some worlds may run it on one of them;

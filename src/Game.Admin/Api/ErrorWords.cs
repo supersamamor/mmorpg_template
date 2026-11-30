@@ -52,6 +52,7 @@ public static class ErrorWords
         [AdminErrors.AccountDeleting] = "The account is waiting to be erased. Its owner can still keep it by signing in.",
         [AdminErrors.ReportClosed] = "That chat report is closed already.",
         [AdminErrors.OutOfScope] = "Your role does not reach this: another world, a character or game on another world, or an account-wide command, which needs a role on every world.",
+        [AdminErrors.RowLost] = "Another process took this world over, so this one takes no new sign-ins again. Stop it.",
         [Unreachable] = "The game server could not be reached. Is it running with its admin API on, and is Server:Url right?",
         [NoAnswerInTime] = "The game server did not answer in time.",
         [BadAnswer] = "The server's answer was not the admin API's. Check that Server:Url points at the admin port.",
