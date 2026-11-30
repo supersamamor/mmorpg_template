@@ -286,6 +286,24 @@ public class PanelPageTests
             (request.Headers[AdminHeaders.StaffId], request.Headers[AdminHeaders.StaffRole]).ShouldBe(("development|robinq", "support"));
     }
 
+    [Theory]
+    [InlineData(false, "open", "not lost")]
+    [InlineData(true, "closed (row lost)", "lost")]
+    public async Task The_status_page_says_whether_the_worlds_row_was_lost(bool lost, string logins, string row)
+    {
+        var world = $$$""","world":{"id":"east","name":"Eastmarch","players":1,"player_limit":10,"open_for_logins":{{{(lost ? "false" : "true")}}},"logins_closed":false,"open_for_characters":true,"row_lost":{{{(lost ? "true" : "false")}}}}}""";
+        var (server, panel, browser) = await StartAsync("support",
+            r => r.PathAndQuery == "/admin/v1/status" ? new FakeAnswer(Body: FakeAdminServer.StatusJson[..^1] + world) : null);
+        await using var s = server;
+        await using var p = panel;
+        using var b = browser;
+
+        var status = await browser.GetAsync("/");
+        status.Html.ShouldContain($"data-fact=\"logins\">{logins}<");
+        status.Html.ShouldContain($"data-fact=\"row_lost\">{row}<");
+        status.Text.Contains("Stop it when you can").ShouldBe(lost);
+    }
+
     [Fact]
     public async Task Pages_show_the_data_with_names_from_content()
     {

@@ -312,7 +312,7 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
 
     /// <summary>This world and its live settings now (T-821).</summary>
     private AdminWorldStatus WorldStatusNow() =>
-        new(World.Id, World.Name, gateway.SlotsInUse, gateway.PlayerLimit, !gateway.InMaintenance, commands.Road.Logins.ClosedByStaff, World.OpenForCharacters);
+        new(World.Id, World.Name, gateway.SlotsInUse, gateway.PlayerLimit, !gateway.InMaintenance, commands.Road.Logins.ClosedByStaff, World.OpenForCharacters, commands.Road.Logins.RowLost);
 
     /// <summary>
     /// The worlds of <paramref name="scope"/> from the shared list (T-821): each world writes its row every heartbeat, so this is what players' server list shows, and another world's

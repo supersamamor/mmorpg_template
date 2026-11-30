@@ -48,7 +48,8 @@ public sealed class WorldPresence(IWorldStore store, string world)
 /// <summary>
 /// The world's row (ADR-004 point 6, T-819): taken at start (<see cref="ClaimAsync"/>; a second process with the same world id is refused while the first one's row is fresh), then written
 /// every heartbeat from a task of its own, never a tick thread, with the gateway's players (as the player limit counts them), the live player limit, whether it is open for logins (not in
-/// maintenance) and for new characters; marked offline at a clean stop. Each heartbeat also runs <see cref="WorldPresence.EndElsewhereAsync"/>.
+/// maintenance) and for new characters; marked offline at a clean stop. Each heartbeat also runs <see cref="WorldPresence.EndElsewhereAsync"/>. A row another process took is raised once
+/// (<see cref="RowLost"/>, T-824).
 /// </summary>
 public sealed class WorldBeacon(IWorldStore store, LocalWorld world, int heartbeatMs, int offlineAfterMs, IServerLog log) : IAsyncDisposable
 {
@@ -61,6 +62,11 @@ public sealed class WorldBeacon(IWorldStore store, LocalWorld world, int heartbe
 
     /// <summary>This process's mark on the row: the row is written only while it is still this one's.</summary>
     public Guid Instance { get; } = Guid.NewGuid();
+
+    /// <summary>
+    /// Raised once, on the heartbeat that found the row taken by another process (T-824, ADR-002 row 651); the row is not written again. Subscribe before <see cref="Start"/>.
+    /// </summary>
+    public event Action? RowLost;
 
     /// <summary>The world.</summary>
     public LocalWorld World => world;
@@ -132,6 +138,7 @@ public sealed class WorldBeacon(IWorldStore store, LocalWorld world, int heartbe
             {
                 _lost = true;   // another process took the world id after this one was silent too long: never write over it
                 log.Error($"[world] the row of world '{world.Id}' was taken by another process (this one was silent for {offlineAfterMs} ms or more); it is no longer written from here.");
+                RowLost?.Invoke();
             }
         }
         if (_presence is { } presence) await presence.EndElsewhereAsync(gateway, cancellation).ConfigureAwait(false);

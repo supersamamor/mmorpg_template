@@ -88,8 +88,11 @@ public sealed class AdminRoad(GameWorld world, Gateway gateway, IAdminStore stor
     /// <summary>The shared world list (T-819), for <c>GET /admin/v1/worlds</c>; null without a database (the list is this world alone).</summary>
     public Game.Server.Worlds.IWorldStore? Worlds { get; init; }
 
-    /// <summary>Whether this world takes new logins: staff's switch and maintenance's (T-821).</summary>
-    public WorldLogins Logins { get; } = new(gateway);
+    /// <summary>
+    /// Whether this world takes new logins: staff's switch, maintenance's (T-821) and a lost world row's (T-824). The server gives its own, the one a lost row closes: two on one
+    /// gateway would undo each other.
+    /// </summary>
+    public WorldLogins Logins { get; init; } = new(gateway);
 
     /// <summary>One live world change at a time (T-821).</summary>
     internal SemaphoreSlim WorldGate { get; } = new(1, 1);

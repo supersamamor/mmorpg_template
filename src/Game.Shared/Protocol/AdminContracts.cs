@@ -162,10 +162,11 @@ namespace Game.Shared.Protocol
     /// <param name="Name">The name players see.</param>
     /// <param name="Players">Players as the player limit counts them (characters held, in a grace period too, and logins joining).</param>
     /// <param name="PlayerLimit">The player limit in effect.</param>
-    /// <param name="OpenForLogins">False while new logins are refused (staff closed it, or maintenance).</param>
+    /// <param name="OpenForLogins">False while new logins are refused (staff closed it, maintenance, or a lost row).</param>
     /// <param name="LoginsClosed">True while staff have closed it to logins (<c>close_logins</c>), maintenance apart.</param>
     /// <param name="OpenForCharacters">False while it takes no new characters.</param>
-    public sealed record AdminWorldStatus(string Id, string Name, int Players, int PlayerLimit, bool OpenForLogins, bool LoginsClosed, bool OpenForCharacters);
+    /// <param name="RowLost">True once another process took this world's row (T-824): this one takes no new login until it is stopped.</param>
+    public sealed record AdminWorldStatus(string Id, string Name, int Players, int PlayerLimit, bool OpenForLogins, bool LoginsClosed, bool OpenForCharacters, bool RowLost = false);
 
     /// <summary>The answer of <c>GET /admin/v1/worlds</c> (T-821): the world answering, and the worlds of the scope from the shared list, by id.</summary>
     public sealed record AdminWorldsAnswer(string Current, IReadOnlyList<AdminWorldRow> Worlds);

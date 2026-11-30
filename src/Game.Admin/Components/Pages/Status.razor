@@ -24,9 +24,14 @@ else
             <h2 data-world="@world.Id">World @world.Name (@world.Id)</h2>
             <dl class="facts">
                 <dt>Players</dt><dd data-fact="world_players">@world.Players of @world.PlayerLimit</dd>
-                <dt>Logins</dt><dd data-fact="logins">@(world.OpenForLogins ? "open" : world.LoginsClosed ? "closed by staff" : "closed (maintenance)")</dd>
+                <dt>Logins</dt><dd data-fact="logins">@(world.OpenForLogins ? "open" : world.RowLost ? "closed (row lost)" : world.LoginsClosed ? "closed by staff" : "closed (maintenance)")</dd>
+                <dt>World row</dt><dd data-fact="row_lost">@(world.RowLost ? "lost" : "not lost")</dd>
                 <dt>New characters</dt><dd data-fact="new_characters">@(world.OpenForCharacters ? "open" : "closed")</dd>
             </dl>
+            @if (world.RowLost)
+            {
+                <p class="warning" role="alert">Another process took this world's row. This one keeps the games it has and takes no new sign-ins. Stop it when you can: its games then end saved.</p>
+            }
         }
         <dl class="facts">
             <dt>Players online</dt><dd data-fact="players_online">@status.PlayersOnline</dd>

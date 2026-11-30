@@ -5,15 +5,17 @@ using Game.Shared.Vocabulary;
 namespace Game.Server.Admin;
 
 /// <summary>
-/// Whether this world takes new logins (T-821): staff's <c>close_logins</c> and T-806's maintenance are two reasons apart, and the gateway's one switch (<see cref="Gateway.InMaintenance"/>,
-/// which <c>hello</c> checks and the world's row publishes as "open for logins") is on while either is. So ending maintenance does not open a world staff closed, and opening logins does
-/// not end maintenance. One per server (<see cref="AdminRoad.Logins"/>). Thread-safe.
+/// Whether this world takes new logins (T-821): staff's <c>close_logins</c>, T-806's maintenance and a lost world row (T-824) are three reasons apart, and the gateway's one switch
+/// (<see cref="Gateway.InMaintenance"/>, which <c>hello</c> checks and the world's row publishes as "open for logins") is on while any is. So ending maintenance does not open a world
+/// staff closed, opening logins does not end maintenance, and nothing opens a process that lost its row. One per server, with or without the admin API
+/// (<see cref="AdminRoad.Logins"/>). Thread-safe.
 /// </summary>
 public sealed class WorldLogins(Gateway gateway)
 {
     private readonly object _lock = new();
     private bool _closed;
     private bool _maintenance;
+    private bool _rowLost;
 
     /// <summary>True while staff have closed the world to logins (<c>close_logins</c>).</summary>
     public bool ClosedByStaff
@@ -21,7 +23,13 @@ public sealed class WorldLogins(Gateway gateway)
         get { lock (_lock) return _closed; }
     }
 
-    /// <summary>True while new logins are refused, for either reason.</summary>
+    /// <summary>True once another process took this world's row (T-824); never false again in this process.</summary>
+    public bool RowLost
+    {
+        get { lock (_lock) return _rowLost; }
+    }
+
+    /// <summary>True while new logins are refused, for any reason.</summary>
     public bool Closed => gateway.InMaintenance;
 
     /// <summary>Closes or opens the world to logins as staff asked; returns whether staff had it closed before.</summary>
@@ -46,7 +54,19 @@ public sealed class WorldLogins(Gateway gateway)
         }
     }
 
-    private void Apply() => gateway.InMaintenance = _closed || _maintenance;
+    /// <summary>
+    /// Another process took this world's row (<c>WorldBeacon.RowLost</c>, T-824, ADR-002 row 651): no new login from now until this process stops; the games running go on.
+    /// </summary>
+    public void LoseRow()
+    {
+        lock (_lock)
+        {
+            _rowLost = true;
+            Apply();
+        }
+    }
+
+    private void Apply() => gateway.InMaintenance = _closed || _maintenance || _rowLost;
 }
 
 /// <summary>
@@ -115,7 +135,10 @@ public sealed class CloseLoginsCommand : IAdminCommand
     public Task<AdminResult> RunAsync(AdminCall call, AdminRoad road, CancellationToken cancellation) => LoginSwitch.SetAsync(call, road, Action, closed: true, cancellation);
 }
 
-/// <summary><c>open_logins</c> (T-821, <c>admin</c>, world scope): new logins get in again, unless maintenance is on (<see cref="CloseLoginsCommand"/>).</summary>
+/// <summary>
+/// <c>open_logins</c> (T-821, <c>admin</c>, world scope): new logins get in again, unless maintenance is on (<see cref="CloseLoginsCommand"/>). Refused <c>row_lost</c> once this
+/// process lost its world's row (T-824).
+/// </summary>
 public sealed class OpenLoginsCommand : IAdminCommand
 {
     /// <inheritdoc />
@@ -127,11 +150,15 @@ public sealed class OpenLoginsCommand : IAdminCommand
 
 internal static class LoginSwitch
 {
-    public static Task<AdminResult> SetAsync(AdminCall call, AdminRoad road, string action, bool closed, CancellationToken cancellation) =>
-        WorldChange.RunAsync(call, road, action,
+    public static Task<AdminResult> SetAsync(AdminCall call, AdminRoad road, string action, bool closed, CancellationToken cancellation)
+    {
+        // T-824: opening could open nothing, so it says so. A loss that lands after this check still keeps the gateway closed (WorldLogins).
+        if (!closed && road.Logins.RowLost) return Task.FromResult(AdminResult.Refused(AdminErrors.RowLost));
+        return WorldChange.RunAsync(call, road, action,
             () => new() { ["logins_closed"] = road.Logins.ClosedByStaff, ["open_for_logins"] = !road.Logins.Closed },
             new() { ["logins_closed"] = closed },
             () => road.Logins.SetClosedByStaff(closed) != closed, cancellation);
+    }
 }
 
 /// <summary>

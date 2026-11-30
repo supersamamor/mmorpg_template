@@ -213,6 +213,58 @@ public sealed class WorldScopeDatabaseTests(DatabaseFixture fixture) : IClassFix
         }
     }
 
+    // ---- a lost row (T-824) --------------------------------------------------------------------------------------------------------------------
+
+    [DatabaseFact]
+    public async Task A_row_taken_by_a_second_process_closes_this_ones_logins_once_and_the_games_go_on()
+    {
+        var east = WorldId();
+        await using var rig = await WorldAsync(east);
+        await using var beacon = new WorldBeacon(Worlds, rig.Game.Accounts!.World, 60_000, 15_000, _log);
+        var raised = 0;
+        beacon.RowLost += () => raised++;
+        beacon.RowLost += rig.Road.Logins.LoseRow;   // as Program wires it
+        (await beacon.ClaimAsync(rig.Game.Gateway.PlayerLimit, openForLogins: true, default)).ShouldBeTrue();
+        beacon.Start(rig.Game.Gateway, rig.Game.Gateway.Presence);
+        var (token, _) = await AccountAsync(rig);
+        var player = await rig.Game.PlayAsync(token, (await rig.Game.Accounts.CreateAsync(token, "E" + Tag(), default)).Value!.Id);
+        await player.WaitForAsync<WelcomeMessage>();
+        var other = await AccountAsync(rig);
+        var theirs = (await rig.Game.Accounts.CreateAsync(other.Token, "O" + Tag(), default)).Value!.Id;
+        await beacon.BeatOnceAsync(default);
+        raised.ShouldBe(0, "the row is this one's");
+
+        // This process is silent too long, and a second one takes the row.
+        await using (var db = Database.Open())
+            await db.Database.ExecuteSqlAsync($"UPDATE worlds SET seen_at = now() - interval '16 seconds' WHERE id = {east}");
+        var second = Guid.NewGuid();
+        (await Worlds.StartAsync(new WorldBeat(east, "Successor", null, 0, 10, true, true), second, 15_000, default)).ShouldBe(WorldStartOutcome.Started);
+        await beacon.BeatOnceAsync(default);
+        await beacon.BeatOnceAsync(default);
+        raised.ShouldBe(1, "raised once");
+        _log.Lines.Count(l => l.Contains("was taken by another process")).ShouldBe(1);
+
+        // No new login, as with closed logins; the game running plays on.
+        (await (await rig.Game.PlayAsync(other.Token, theirs)).WaitForByeAsync()).ShouldBe(ByeReasons.Maintenance);
+        await player.SendAsync(new PingMessage(824));
+        (await player.WaitForAsync<PongMessage>()).Seq.ShouldBe(824);
+        player.Closed.ShouldBeFalse();
+
+        rig.Http.Staff = ("oidc|ash", "Ash", StaffRoles.Admin);
+        rig.Http.Worlds = east;
+        var status = (await rig.Http.GetAsync(AdminPaths.Status)).Body.GetProperty("world");
+        (status.GetProperty("row_lost").GetBoolean(), status.GetProperty("open_for_logins").GetBoolean()).ShouldBe((true, false));
+        var open = await RunAsync(rig, AdminActions.OpenLogins, new());
+        (open.Status, open.Error).ShouldBe((409, AdminErrors.RowLost));
+        rig.Game.Gateway.InMaintenance.ShouldBeTrue();
+
+        // Its clean stop leaves the successor's row alone.
+        await beacon.StopAsync();
+        await using var after = Database.Open();
+        var stored = await after.Worlds.AsNoTracking().SingleAsync(w => w.Id == east);
+        (stored.Instance, stored.Name, stored.OpenForLogins, stored.StoppedAt).ShouldBe((second, "Successor", true, (DateTime?)null));
+    }
+
     // ---- the audit log -------------------------------------------------------------------------------------------------------------------------
 
     [DatabaseFact]

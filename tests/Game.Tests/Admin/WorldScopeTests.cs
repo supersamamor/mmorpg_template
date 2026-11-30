@@ -330,6 +330,43 @@ public class WorldScopeTests
     }
 
     [Fact]
+    public async Task After_the_worlds_row_is_lost_logins_stay_closed_and_open_logins_is_refused()
+    {
+        var (rig, _, _, player) = await EastAsync();
+        await using var _rig = rig;
+        rig.Http.Worlds = East;
+        async Task<(int Status, string? Error)> RunAsync(string action, int? warning = null)
+        {
+            var body = new Dictionary<string, object> { ["reason"] = "T-824 " + action };
+            if (warning is { } seconds) body["warning_seconds"] = seconds;
+            var (status, answer, _) = await rig.Http.PostAsync(AdminPaths.Commands + "/" + action, body);
+            return (status, answer.TryGetProperty("error", out var e) ? e.GetString() : null);
+        }
+        async Task<(bool RowLost, bool OpenForLogins, bool LoginsClosed)> StatusAsync()
+        {
+            var world = (await rig.Http.GetAsync(AdminPaths.Status)).Body.GetProperty("world");
+            return (world.GetProperty("row_lost").GetBoolean(), world.GetProperty("open_for_logins").GetBoolean(), world.GetProperty("logins_closed").GetBoolean());
+        }
+
+        (await StatusAsync()).ShouldBe((false, true, false));
+        rig.Road.Logins.LoseRow();
+        (await StatusAsync()).ShouldBe((true, false, false), "not closed by staff: its own reason");
+        player.Closed.ShouldBeFalse();
+
+        (await RunAsync(AdminActions.OpenLogins)).ShouldBe((409, AdminErrors.RowLost));
+        rig.Memory!.Audit.ShouldBeEmpty("a refused command writes no audit row");
+
+        // Nothing else opens it either: staff's switch both ways, and maintenance on and off.
+        (await RunAsync(AdminActions.CloseLogins)).ShouldBe((200, null));
+        (await RunAsync(AdminActions.OpenLogins)).ShouldBe((409, AdminErrors.RowLost));
+        rig.Road.Logins.SetClosedByStaff(false);
+        (await RunAsync(AdminActions.StartMaintenance, 600)).ShouldBe((200, null));
+        (await RunAsync(AdminActions.EndMaintenance)).ShouldBe((200, null));
+        rig.Game.Gateway.InMaintenance.ShouldBeTrue();
+        (await StatusAsync()).ShouldBe((true, false, false));
+    }
+
+    [Fact]
     public async Task Without_a_database_the_world_list_is_this_world_alone()
     {
         var (rig, _, _, _) = await EastAsync();

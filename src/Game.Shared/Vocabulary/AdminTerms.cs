@@ -222,11 +222,14 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string OutOfScope = "out_of_scope";
 
+        /// <summary><c>open_logins</c> on a process whose world row another one took (T-824, ADR-002 row 651): it takes no new login again; stop it.</summary>
+        public const string RowLost = "row_lost";
+
         /// <summary>Every admin error.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             InvalidRequest, Unauthorized, InvalidStaff, UnknownRole, Forbidden, ReasonRequired, NotFound, UnknownTarget, RateLimited, Timeout, Unavailable,
             AlreadyBanned, NotBanned, AlreadyMuted, NotMuted, CharacterBusy, NeverSaved, UnknownItem, ItemGone, NotEnough, InventoryFull, CurrencyLimit, MaintenanceOn, MaintenanceOff,
-            RequestClosed, AccountDeleting, ReportClosed, OutOfScope);
+            RequestClosed, AccountDeleting, ReportClosed, OutOfScope, RowLost);
     }
 
     /// <summary>Kinds of support request (VOCABULARY.md "Support request kinds", T-806).</summary>
