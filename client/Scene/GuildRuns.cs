@@ -184,9 +184,45 @@ public sealed class GuildRuns
         await UntilAsync(() => Session.Guild.State.Members.Count == 1, 60, "the member left");
         Check(Session.Guild.Leading, "the founder still leads");
         Print("guild: the member left; the guild has its founder");
-        Session.LeaveGuild();   // the last member: the guild ends and its name is free
-        await UntilAsync(() => !Session.Guild.InGuild, 15, "the guild disbanded");
+        await DisbandAsync();
         await LeaveAsync();
+    }
+
+    /// <summary>
+    /// The last member's leave: the guild ends and its name is free. The founder's earlier guild messages may have spent the server's burst (ARCHITECTURE §6.11), so a <c>rate_limited</c>
+    /// refusal is waited out for the time it names and the leave is sent once more (T-823). Any other refusal fails the run, and so does a second one: the limit did not refill when it said.
+    /// </summary>
+    private async Task DisbandAsync()
+    {
+        GuildRefusedMessage? refused = null;
+        void Heard(ServerMessage message)
+        {
+            if (message is GuildRefusedMessage { Intent: MessageTypes.GuildLeave } no) refused = no;
+        }
+
+        Session.GuildReceived += Heard;
+        try
+        {
+            Session.LeaveGuild();
+            await UntilAsync(() => !Session.Guild.InGuild || refused is not null, 15, "the answer to the last leave");
+            if (refused is { } first)
+            {
+                Check(first is { Reason: GuildReasons.RateLimited, RetryAfterSeconds: > 0 and <= 15 }, "the last leave may only be refused by the rate limit, with a short wait: " + first);
+                var wait = first.RetryAfterSeconds!.Value;
+                Print($"guild: the last leave was refused rate_limited; sending it again in {wait} s");
+                await SecondsAsync(wait);
+                refused = null;
+                Session.LeaveGuild();
+                await UntilAsync(() => !Session.Guild.InGuild || refused is not null, 15, "the answer to the leave sent again");
+                Check(refused is null, "the leave sent after the named wait was refused: " + refused);
+            }
+        }
+        finally
+        {
+            Session.GuildReceived -= Heard;
+        }
+
+        Print("guild: the last member left; the guild is disbanded");
     }
 
     /// <summary>The member: <paramref name="founder"/> is the founder's character name.</summary>
