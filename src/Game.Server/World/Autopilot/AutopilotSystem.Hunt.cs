@@ -324,8 +324,14 @@ public sealed partial class AutopilotSystem
                     use = new UseSkill(player.Id, slot.SkillId, level, null, null);
                     break;
                 default:
-                    if (!skill.IsUseful(vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp, player.Statuses, _balance.SupportBelowPercent)) continue;
-                    use = new UseSkill(player.Id, slot.SkillId, level, null, null);
+                    // The caster first (its own low HP ends an auto-battle); else, for a friendly skill with a range, the hurt partner it helps most (T-817).
+                    EntityId? on = null;
+                    if (!skill.IsUseful(vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp, player.Statuses, _balance.SupportBelowPercent))
+                    {
+                        if (PartnerToHelp(run, skill) is not { } partner) continue;
+                        on = partner.Id;
+                    }
+                    use = new UseSkill(player.Id, slot.SkillId, level, on, null);
                     break;
             }
             if (!Send(use)) return false;

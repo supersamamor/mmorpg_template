@@ -220,6 +220,10 @@ public sealed class BalanceRule : IValidationRule
             Range(context, "auto_battle.stop_below_hp_percent", "must be from 0 to 100.");
         if (b.IdleStopMs < 0)
             Range(context, "auto_battle.idle_stop_ms", "must not be negative.");
+        // T-817: partners share EXP and see each other.
+        var partyRange = Math.Min(Math.Max(0, balance.Party.ExpRange), sight > 0 ? sight : int.MaxValue);
+        if (b.PartyRangeCells < 1 || b.PartyRangeCells > partyRange)
+            Range(context, "auto_battle.party_range_cells", $"must be from 1 to party.exp_range and what every player is sure to see ({partyRange}).");
     }
 
     /// <summary>There is a slot, the name lengths are ordered and fit the database column, and every letter and separator entry can be read.</summary>

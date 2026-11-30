@@ -28,7 +28,9 @@ public sealed partial class AutopilotSystem
         if (LowHp(run))
         {
             // A supportive shortcut skill that still has a use (a heal) gets its chance first; when none has, the player takes over.
-            if (run.Casting || TryCast(run, state, null)) return;
+            if (run.Casting) return;
+            Partners(run);
+            if (TryCast(run, state, null)) return;
             Stop(run, AutopilotStops.LowHp);
             return;
         }
@@ -40,13 +42,14 @@ public sealed partial class AutopilotSystem
 
     /// <summary>
     /// One thought of auto-battle, the first of these that applies: wait for a cast; go on with the fight while its target is still in the area and allowed; go on fetching an item;
-    /// fetch one of its own drops lying in the area; help oneself (a supportive skill); fight back; the nearest allowed monster in the area by walking distance; or go back to the
-    /// anchor and wait there.
+    /// fetch one of its own drops lying in the area; help oneself or a hurt partner (a supportive skill); fight back for itself, then for a partner; the monster most partners are on
+    /// (T-817); the nearest allowed monster in the area by walking distance; or go back to the anchor and wait there.
     /// </summary>
     private void Battle(AutopilotRun run, ProgressionState state)
     {
         if (run.Player.CannotMove || run.Casting) return;   // a stun: every order would be refused
         var battle = run.Battle!;
+        Partners(run);   // T-817: the party members fighting beside it, if any
         if (run.Target is { } current)
         {
             if (TryTarget(current, out var target) && InArea(battle, target.Cell, run.Retaliating ? _content.Battle.RetaliateExtraCells : 0)
@@ -71,7 +74,7 @@ public sealed partial class AutopilotSystem
             Stop(run, AutopilotStops.BagFull);   // it cannot fight
             return;
         }
-        if (BattleFightBack(run, state) is { } attacker)
+        if ((BattleFightBack(run, state) ?? PartnerFightBack(run, state)) is { } attacker)
         {
             run.Retaliating = true;
             Engage(run, state, attacker);
@@ -80,6 +83,12 @@ public sealed partial class AutopilotSystem
 
         if (!string.Equals(battle.Filter, AutoBattleFilters.Attackers, StringComparison.Ordinal))
         {
+            if (PartyTarget(run, state) is { } shared)
+            {
+                run.Retaliating = false;   // in the area: no search, combat's approach walks it there
+                Engage(run, state, shared);
+                return;
+            }
             BattleCandidates(run, state);
             if (_cells.Count > 0 && run.SearchMs <= 0)
             {

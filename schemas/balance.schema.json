@@ -511,6 +511,14 @@
         "idle_stop_ms": {
           "type": "integer",
           "description": "A run without a kill for this long stops (nothing_to_fight). 0 = never."
+        },
+        "party_enabled": {
+          "type": "boolean",
+          "description": "Party-aware auto-battle (T-817): true lets the auto-battle runs of one party's members who stand within PartyRangeCells of each other on one map instance prefer the monster most of them are on, fight back what hits a partner, and cast ranged friendly skills on a hurt partner. False: each member fights alone, as before T-817."
+        },
+        "party_range_cells": {
+          "type": "integer",
+          "description": "Two members of one party are partners while they stand within this many cells (Chebyshev) of each other. From 1 to party.exp_range, so partners always share each other's EXP, and never beyond what every player is sure to see."
         }
       },
       "additionalProperties": false,

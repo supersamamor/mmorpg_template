@@ -194,6 +194,11 @@ auto_battle:
   stop_below_hp_percent: 20
   # Five minutes without a kill: far longer than any respawn (20 s), so an empty area does not use up the day.
   idle_stop_ms: 300000
+  # Party members on auto-battle near each other fight together (T-817): the monster most of them are on first, what hits a partner fought back, ranged friendly skills on a hurt partner.
+  # Always on for a party (no fight choice): being in a party and side by side is the choice, and the EXP is shared anyway. False makes every member fight alone.
+  party_enabled: true
+  # Partners stand within twelve cells of each other: the party's EXP range (party.exp_range), so whoever they help shares the kill, and all of it is in sight.
+  party_range_cells: 12
 characters:
   # Three characters per account: one per job path to try, and a small list that fits the character-select screen of a phone without scrolling far.
   max_slots: 3

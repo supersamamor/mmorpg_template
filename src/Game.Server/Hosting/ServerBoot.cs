@@ -241,7 +241,7 @@ public static class ServerPipeline
             .Add(() => new QuestSystem(quests, progressions, inventories))
             .Add(() => new Game.Server.World.Party.PartySystem(parties, balance.Party, partyStatusTicks))
             .Add(() => new OutfitSystem(outfits, progressions))
-            .Add(() => new AutopilotSystem(autopilot, progressions, clock))
+            .Add(() => new AutopilotSystem(autopilot, progressions, clock, parties))
             .Add(() => new Game.Server.World.Admin.AdminSystem())
             .Add(() => AoiSystem.Create(balance));
         if (keeper is not null) pipeline.Add(() => new SaveSystem(keeper, clock, keeper.Saves.Options.IntervalMs));

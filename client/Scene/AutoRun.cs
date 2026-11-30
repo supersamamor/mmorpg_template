@@ -21,7 +21,7 @@ namespace Game.Client.Scene;
 /// comes back; <c>--measure N</c> reports fps, draw calls, triangles and allocations with N entities on screen. Which monster to hunt comes from the
 /// command line, never from code. Nothing here is needed to play, and none of it can do more than a player's intents.
 /// </summary>
-public sealed class AutoRun
+public sealed partial class AutoRun
 {
     private readonly Main _main;
     private readonly string[] _args;
@@ -49,6 +49,7 @@ public sealed class AutoRun
         Array.IndexOf(args, "--e2e-chat") >= 0 || Array.IndexOf(args, "--e2e-chat-listen") >= 0 ||
         Array.IndexOf(args, "--e2e-party") >= 0 || Array.IndexOf(args, "--e2e-party-join") >= 0 ||
         Array.IndexOf(args, "--e2e-minimap") >= 0 || Array.IndexOf(args, "--e2e-minimap-join") >= 0 ||
+        Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
         Array.IndexOf(args, "--measure") >= 0;
@@ -99,6 +100,8 @@ public sealed class AutoRun
             else if (Array.IndexOf(_args, "--e2e-saving") >= 0) await SavingRunAsync();
             else if (Array.IndexOf(_args, "--e2e-kick") >= 0) await KickRunAsync();
             else if (Array.IndexOf(_args, "--e2e-moderation") >= 0) await ModerationRunAsync();
+            else if (Value("--e2e-party-battle-join") is { } leader) await PartyBattleRunAsync(leader, false);   // T-817
+            else if (Value("--e2e-party-battle") is { } mate) await PartyBattleRunAsync(mate, true);
             else if (PartyRuns.Args(_args, "--e2e-party-join") is { } join) await new PartyRuns(_main, _monster ?? string.Empty).AllyAsync(join.Name, join.Base, join.Job);   // T-902
             else if (PartyRuns.Args(_args, "--e2e-party") is { } lead) await new PartyRuns(_main, _monster ?? throw new InvalidOperationException("the party run needs --e2e-monster")).LeaderAsync(lead.Name, lead.Base, lead.Job);
             else if (Value("--e2e-minimap-join") is { } walker) await new MinimapRuns(_main, ShotAsync).AllyAsync(walker);   // T-812

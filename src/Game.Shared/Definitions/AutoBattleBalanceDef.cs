@@ -29,5 +29,17 @@ namespace Game.Shared.Definitions
 
         /// <summary>A run without a kill for this long stops (<c>nothing_to_fight</c>). 0 = never.</summary>
         public int IdleStopMs { get; init; } = 300000;
+
+        /// <summary>
+        /// Party-aware auto-battle (T-817): true lets the auto-battle runs of one party's members who stand within <see cref="PartyRangeCells"/> of each other on one map instance prefer the
+        /// monster most of them are on, fight back what hits a partner, and cast ranged friendly skills on a hurt partner. False: each member fights alone, as before T-817.
+        /// </summary>
+        public bool PartyEnabled { get; init; } = true;
+
+        /// <summary>
+        /// Two members of one party are partners while they stand within this many cells (Chebyshev) of each other. From 1 to <c>party.exp_range</c>, so partners always share each other's
+        /// EXP, and never beyond what every player is sure to see.
+        /// </summary>
+        public int PartyRangeCells { get; init; } = 12;
     }
 }
