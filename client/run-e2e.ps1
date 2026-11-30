@@ -492,7 +492,7 @@ function Invoke-Scenario([string] $Name) {
                 }
                 finally { $env:GAME_DB_CONNECTION = $null }
                 try {
-                    $run = Start-GodotClient (Get-RunClientArgs "--e2e-worlds" @("e2e-alpha", "e2e-beta")) -EngineArgs $engineArgs
+                    $run = Start-GodotClient (Get-RunClientArgs "--e2e-worlds" @("--e2e-world-ids", "e2e-alpha", "e2e-beta")) -EngineArgs $engineArgs
                     return (Wait-GodotClient $run 240).Code
                 }
                 finally { Stop-GameServer $holder.Beta }

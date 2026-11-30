@@ -36,11 +36,13 @@ public sealed class WorldRuns
 
     private AccountPanel Screen => _main.Hud!.Accounts!;
 
-    /// <summary>The worlds named after <c>--e2e-worlds</c>, or null.</summary>
+    /// <summary>With <c>--e2e-worlds</c>, the two world ids named after <c>--e2e-world-ids</c>; otherwise null.</summary>
     public static (string Alpha, string Beta)? Args(string[] args)
     {
-        var at = Array.IndexOf(args, "--e2e-worlds");
-        return at >= 0 && at + 2 < args.Length ? (args[at + 1], args[at + 2]) : null;
+        if (Array.IndexOf(args, "--e2e-worlds") < 0) return null;
+        var at = Array.IndexOf(args, "--e2e-world-ids");
+        if (at < 0 || at + 2 >= args.Length) throw new InvalidOperationException("the worlds run needs --e2e-world-ids <world A> <world B>");
+        return (args[at + 1], args[at + 2]);
     }
 
     /// <summary>The whole run.</summary>
