@@ -72,6 +72,25 @@ namespace Game.Shared.Definitions
 
         /// <summary>Guilds (T-904, ARCHITECTURE §6.11).</summary>
         public GuildBalanceDef Guild { get; init; } = new GuildBalanceDef();
+
+        /// <summary>Personal storage at an NPC (T-818, ARCHITECTURE §6.8.1).</summary>
+        public StorageBalanceDef Storage { get; init; } = new StorageBalanceDef();
+    }
+
+    /// <summary>
+    /// Personal storage (T-818): the <c>storage</c> section of <c>balance.yaml</c>. The storage is the account's, opened at an NPC's <c>storage</c> service. It counts entries, never weight:
+    /// a stack is one entry (stacks by the bag's rules: <c>max_stack</c>, cards and refine level), and what it holds weighs nothing until it is back in a bag.
+    /// </summary>
+    public sealed record StorageBalanceDef
+    {
+        /// <summary>Most entries the storage holds (moves under way count). At least 1, at most 500.</summary>
+        public int MaxEntries { get; init; } = 100;
+
+        /// <summary>Most currency the storage holds (deposits under way count). At least 0.</summary>
+        public long MaxCurrency { get; init; } = 1_000_000_000;
+
+        /// <summary>Currency taken each time a storage service opens (0 for free), in the same transaction as the dialogue choice that opens it. At least 0.</summary>
+        public long OpenFee { get; init; }
     }
 
     /// <summary>

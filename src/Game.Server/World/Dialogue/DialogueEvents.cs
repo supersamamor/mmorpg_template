@@ -69,10 +69,10 @@ public sealed record DialogueEffectsRequested(EntityId Player, string Key) : IGa
 public readonly record struct ItemQuantity(string ItemId, int Quantity);
 
 /// <summary>
-/// <c>DialogueItemsRequested</c>: a choice's item actions, to apply to <c>Player</c>'s bag as one transaction (all <c>Takes</c>, then all <c>Gives</c>, or nothing).
-/// The inventory answers with <see cref="DialogueItemsResolved"/> carrying the same <c>Token</c>.
+/// <c>DialogueItemsRequested</c>: a choice's item actions, to apply to <c>Player</c>'s bag as one transaction (all <c>Takes</c>, then all <c>Gives</c>, and <c>Currency</c> taken, or
+/// nothing). <c>Currency</c> is a service's fee (T-818: <c>storage.open_fee</c>). The inventory answers with <see cref="DialogueItemsResolved"/> carrying the same <c>Token</c>.
 /// </summary>
-public sealed record DialogueItemsRequested(EntityId Player, long Token, IReadOnlyList<ItemQuantity> Takes, IReadOnlyList<ItemQuantity> Gives) : IGameEvent
+public sealed record DialogueItemsRequested(EntityId Player, long Token, IReadOnlyList<ItemQuantity> Takes, IReadOnlyList<ItemQuantity> Gives, long Currency = 0) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.DialogueItemsRequested;

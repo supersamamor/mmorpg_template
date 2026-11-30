@@ -1,6 +1,7 @@
 using Game.Shared.Accounts;
 using Game.Shared.Definitions;
 using Game.Shared.Formulas;
+using Game.Shared.Shop;
 using Game.Shared.Vocabulary;
 
 namespace Game.Content.Validation.Rules;
@@ -91,6 +92,16 @@ public sealed class BalanceRule : IValidationRule
         Party(context, balance.Party);
         Trade(context, balance.Trade);
         Guild(context, balance);
+        Storage(context, balance);
+    }
+
+    /// <summary>Personal storage (T-818): room for one entry at least (and at most 500, a window of ten screens), no negative currency, a fee no dearer than any price.</summary>
+    private static void Storage(ValidationContext context, BalanceDef balance)
+    {
+        var storage = balance.Storage;
+        if (storage.MaxEntries < 1 || storage.MaxEntries > 500) Range(context, "storage.max_entries", "must be between 1 and 500.");
+        if (storage.MaxCurrency < 0) Range(context, "storage.max_currency", "must not be negative.");
+        if (storage.OpenFee < 0 || storage.OpenFee > ShopRules.MaxUnitPrice) Range(context, "storage.open_fee", $"must be between 0 and {ShopRules.MaxUnitPrice}.");
     }
 
     /// <summary>

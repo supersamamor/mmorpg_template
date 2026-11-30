@@ -196,10 +196,17 @@ public sealed record CharacterSave(CharacterTicket Ticket, long Version, Charact
 /// <para>T-904 uses the same road for a guild founding (<see cref="ForGuild"/>): the save that first lacks the founding cost also turns the reserved guild into a founded one, so the cost and the
 /// guild land together. Such a note has no audit row.</para>
 /// <para>T-905 too (<see cref="ForStorage"/>): the save that first has the bag's side of a guild storage move lands the storage's side and its log line in the same transaction.</para>
+/// <para>T-818 too (<see cref="ForPersonalStorage"/>): the same for a move between the bag and the account's personal storage.</para>
 /// </summary>
 public sealed class StaffNote(Game.Server.Admin.AuditDraft? audit, IReadOnlyList<(long Id, string ItemId, int Quantity)>? made = null, long? foundsGuild = null,
-    Game.Server.Guild.StorageMove? storage = null)
+    Game.Server.Guild.StorageMove? storage = null, Game.Server.Storage.PersonalStorageMove? personal = null)
 {
+    /// <summary>The note of a personal storage move (T-818): the save that has the bag's side lands the storage's side.</summary>
+    public static StaffNote ForPersonalStorage(Game.Server.Storage.PersonalStorageMove move) => new(null, null, null, null, move ?? throw new ArgumentNullException(nameof(move)));
+
+    /// <summary>The personal storage move this save lands (T-818), or null.</summary>
+    public Game.Server.Storage.PersonalStorageMove? PersonalStorage { get; } = personal;
+
     /// <summary>The note of a guild storage move (T-905): the save that has the bag's side lands the storage's side.</summary>
     public static StaffNote ForStorage(Game.Server.Guild.StorageMove move) => new(null, null, null, move ?? throw new ArgumentNullException(nameof(move)));
 

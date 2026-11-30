@@ -1,7 +1,7 @@
 using Game.Client.Core;
 using Game.Client.Core.Bundle;
-using Game.Client.Core.Guild;
 using Game.Client.Core.Net;
+using Game.Client.Core.Storage;
 using Game.Shared.Protocol;
 using Game.Shared.Vocabulary;
 using Godot;
@@ -9,13 +9,14 @@ using Godot;
 namespace Game.Client.Scene;
 
 /// <summary>
-/// The guild's storage window on the phone HUD (T-905, ARCHITECTURE §7.4 and §6.11), opened from the guild panel's Storage button: a heading (entries out of the size, the storage's
-/// currency), three tabs (Storage: what it holds, tap to take; Bag: what this character carries and may put in, tap to put; Log: the newest moves, only for a rank with <c>storage_log</c>),
-/// Close; the scroll list; the quantity picker (−, units, +, Take or Put) once a stack is tapped; and a coins row (an amount, Put, Take). The client only hides what the rank cannot do and what
-/// cannot go in (worn, not tradeable); the server checks every move in its database. Words come from <see cref="UiText"/>. It redraws only when the guild, the storage or the bag changed.
-/// While open, the session opens the storage again every few seconds, so other members' moves arrive without reopening (T-810).
+/// The storage window on the phone HUD (ARCHITECTURE §7.4), one window for two storages, each behind an <see cref="IStorageSource"/>: the guild's (T-905, §6.11), opened from the guild panel's
+/// Storage button, and the account's personal storage (T-818, §6.8.1), which opens by itself when a storage NPC's service sends it and closes when the service ends. A heading (entries out
+/// of the size, the storage's currency), three tabs (Storage: what it holds, tap to take; Bag: what this character carries and may put in, tap to put; Log: the newest moves, only for a guild
+/// rank with <c>storage_log</c>), Close; the scroll list; the quantity picker (−, units, +, Take or Put) once a stack is tapped; and a coins row (an amount, Put, Take). The client only hides
+/// what the player cannot do and what cannot go in (worn, not tradeable); the server checks every move in its database. Words come from <see cref="UiText"/>. It redraws only when the
+/// source or the bag changed. While the guild's is open, the session opens it again every few seconds, so other members' moves arrive without reopening (T-810).
 /// </summary>
-public sealed class GuildStoragePanel
+public sealed class StoragePanel
 {
     private const double PanelMaxWidthDp = 460;
 
@@ -27,7 +28,7 @@ public sealed class GuildStoragePanel
     }
 
     private readonly ClientSession _session;
-    private readonly GuildBook _guild;
+    private readonly IStorageSource _source;
     private readonly DisplayBundle? _bundle;
     private readonly List<Control> _interactive;
     private readonly Action _tap;
@@ -37,6 +38,7 @@ public sealed class GuildStoragePanel
     private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+    private readonly Label _notice = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false, Modulate = new Color(1f, 0.8f, 0.4f) };   // T-818: a refused move
     private readonly HBoxContainer _head = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Button _storageTab = new() { Text = UiText.GuildStorage, ToggleMode = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Button _bagTab = new() { Text = UiText.GuildStorageBag, ToggleMode = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -62,19 +64,18 @@ public sealed class GuildStoragePanel
     private long _picked;
     private int _pickedMax;
     private int _chosen = 1;
-    private int _shownGuild = -1;
+    private int _shownGuild = -1;   // the source's version last drawn (-1: draw again)
     private int _shownBag = -1;
-    private int _shownStorage = -1;
     private Func<double, float> _dp = dp => (float)dp;
     private float _target = 48;
     private Vector2 _safeSize;
     private bool _samples;
 
-    /// <summary>Builds the window (closed) into <paramref name="safe"/>.</summary>
-    public GuildStoragePanel(Control safe, ClientSession session, DisplayBundle? bundle, List<Control> interactive, Action tap)
+    /// <summary>Builds the window (closed) into <paramref name="safe"/>, showing <paramref name="source"/>.</summary>
+    public StoragePanel(Control safe, ClientSession session, IStorageSource source, DisplayBundle? bundle, List<Control> interactive, Action tap)
     {
         _session = session;
-        _guild = session.Guild;
+        _source = source;
         _bundle = bundle;
         _interactive = interactive;
         _tap = tap;
@@ -84,6 +85,7 @@ public sealed class GuildStoragePanel
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
         _panel.AddChild(_box);
         _box.AddChild(_title);
+        _box.AddChild(_notice);
         foreach (var c in new Control[] { _storageTab, _bagTab, _logTab, _close }) _head.AddChild(c);
         _box.AddChild(_head);
         _scroll.AddChild(_list);
@@ -136,10 +138,13 @@ public sealed class GuildStoragePanel
     /// <summary>The entry buttons shown in the list.</summary>
     public IReadOnlyList<Button> EntryButtons => _entries.Where(b => b.Visible).ToList();
 
+    /// <summary>The refused move's words under the heading, or empty (T-818).</summary>
+    public string Notice => _notice.Visible ? _notice.Text : string.Empty;
+
     /// <summary>The heading and the list as drawn (for the scripted run).</summary>
     public string Text => _title.Text + " | " + string.Join(" | ", _entries.Where(b => b.Visible).Select(b => b.Text).Concat(_logLines.Where(l => l.Visible).Select(l => l.Text)));
 
-    /// <summary>Opens (and asks the server for the storage) or closes the window.</summary>
+    /// <summary>Opens (the guild's asks the server for the storage) or closes the window (a personal storage's service closes with it).</summary>
     public void SetOpen(bool open)
     {
         if (open == _area.Visible) return;
@@ -148,9 +153,9 @@ public sealed class GuildStoragePanel
         if (open)
         {
             _tab = Tab.Storage;
-            _session.OpenGuildStorage();
+            _source.Opened();
         }
-        else _session.CloseGuildStorage();
+        else _source.Closed();
         Unpick();
         _shownGuild = -1;
     }
@@ -175,27 +180,32 @@ public sealed class GuildStoragePanel
         _shownGuild = _shownBag = -1;
     }
 
-    /// <summary>Redraws when the guild or the bag changed; closes off line and out of a guild.</summary>
+    /// <summary>
+    /// Redraws when the source or the bag changed; closes off line and when the storage went away (out of a guild; the storage service ended). A personal storage opens here once its service
+    /// has sent it.
+    /// </summary>
     public void Refresh(ConnectionPhase phase)
     {
         if (_samples) return;
-        if (Open && (phase != ConnectionPhase.Online || !_guild.InGuild))
+        if (Open && (phase != ConnectionPhase.Online || !_source.Available))
         {
             SetOpen(false);
             return;
         }
-        if (!Open || (_shownGuild == _guild.Version && _shownStorage == _guild.StorageVersion && _shownBag == _session.Inventory.Version)) return;
-        _shownGuild = _guild.Version;
-        _shownStorage = _guild.StorageVersion;
+        if (!Open && _source.OpensItself && phase == ConnectionPhase.Online && _source.Available) SetOpen(true);
+        if (!Open || (_shownGuild == _source.Version && _shownBag == _session.Inventory.Version)) return;
+        _shownGuild = _source.Version;
         _shownBag = _session.Inventory.Version;
-        Draw(_guild.Storage, leaderView: false);
+        Draw(_source.Storage, leaderView: false);
     }
 
     /// <summary>Fills the window with the longest words it shows (the layout check): a full storage of the longest lines with the quantity picker, or the full log.</summary>
-    public void ShowSamples(bool log)
+    public void ShowSamples(bool log, string? notice = null)
     {
         _samples = true;
         _area.Visible = true;
+        _notice.Text = notice ?? string.Empty;   // T-818: the longest refusal under the heading
+        _notice.Visible = _notice.Text.Length > 0;
         _tab = log ? Tab.Log : Tab.Storage;
         var sample = new string('W', 24);   // any id: samples show the longest name whatever it is
         var lines = Enumerable.Range(0, 50).Select(i => new InventoryEntryRecord(i + 1, sample, 99, null, ["a", "b", "c", "d"], 10)).ToList();
@@ -220,6 +230,7 @@ public sealed class GuildStoragePanel
     {
         _samples = false;
         _area.Visible = false;
+        _notice.Visible = false;
         _amount.Text = string.Empty;
         Unpick();
         _shownGuild = _shownBag = -1;
@@ -231,12 +242,13 @@ public sealed class GuildStoragePanel
         Unpick();
         _shownGuild = -1;
         if (_samples) return;
-        Draw(_guild.Storage, leaderView: false);
+        Draw(_source.Storage, leaderView: false);
     }
 
     private string NameOf(string itemId) => _samples ? new string('W', 24) : _bundle?.NameOf(itemId) ?? itemId;
 
-    private bool May(string permission, bool leaderView) => leaderView || _guild.May(permission);
+    /// <summary>What the player may do here; the layout samples (<paramref name="leaderView"/>) show all a storage of this kind can show.</summary>
+    private bool May(string permission, bool leaderView) => (leaderView && _source.HasLog) || _source.May(permission);
 
     private void Draw(GuildStorageMessage? storage, bool leaderView)
     {
@@ -244,6 +256,11 @@ public sealed class GuildStoragePanel
         var mayLog = storage?.Log is not null && May(GuildPermissions.StorageLog, leaderView);
         if (_tab == Tab.Log && !mayLog) _tab = Tab.Storage;
         _title.Text = storage is null ? UiText.GuildStorage : UiText.GuildStorageTitle(storage.Entries.Count, storage.Size, currencyName, storage.Currency);
+        if (!_samples)
+        {
+            _notice.Text = _source.Notice ?? string.Empty;
+            _notice.Visible = _notice.Text.Length > 0;
+        }
         _storageTab.ButtonPressed = _tab == Tab.Storage;
         _bagTab.ButtonPressed = _tab == Tab.Bag;
         _logTab.ButtonPressed = _tab == Tab.Log;
@@ -350,8 +367,8 @@ public sealed class GuildStoragePanel
     {
         if (!_samples)
         {
-            if (_tab == Tab.Bag) _session.DepositToGuild(entry, quantity);
-            else _session.WithdrawFromGuild(entry, quantity);
+            if (_tab == Tab.Bag) _source.Deposit(entry, quantity);
+            else _source.Withdraw(entry, quantity);
         }
         Unpick();
     }
@@ -360,8 +377,8 @@ public sealed class GuildStoragePanel
     {
         if (long.TryParse(_amount.Text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount > 0 && !_samples)
         {
-            if (put) _session.DepositCurrencyToGuild(amount);
-            else _session.WithdrawCurrencyFromGuild(amount);
+            if (put) _source.DepositCurrency(amount);
+            else _source.WithdrawCurrency(amount);
         }
         _amount.Clear();
         _amount.ReleaseFocus();

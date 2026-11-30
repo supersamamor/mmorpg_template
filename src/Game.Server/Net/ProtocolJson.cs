@@ -186,6 +186,11 @@ public static class ProtocolJson
                     : currency is { } paidIn ? new GuildDepositMessage(null, 0, paidIn) : null,
                 MessageTypes.GuildWithdraw => entry is not null ? (quantity is { } withdrawn ? new GuildWithdrawMessage(entry, withdrawn, 0) : null)
                     : currency is { } takenOut ? new GuildWithdrawMessage(null, 0, takenOut) : null,
+                // T-818: the same shape for personal storage; the open service, the storage and the database decide the rest
+                MessageTypes.StorageDeposit => entry is not null ? (quantity is { } stored ? new StorageDepositMessage(entry, stored, 0) : null)
+                    : currency is { } putIn ? new StorageDepositMessage(null, 0, putIn) : null,
+                MessageTypes.StorageWithdraw => entry is not null ? (quantity is { } fetched ? new StorageWithdrawMessage(entry, fetched, 0) : null)
+                    : currency is { } fetchedCoins ? new StorageWithdrawMessage(null, 0, fetchedCoins) : null,
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -372,6 +377,12 @@ public static class ProtocolJson
                 break;
             case GuildWithdrawMessage guildWithdraw:
                 WriteStorageMove(w, guildWithdraw.Entry, guildWithdraw.Quantity, guildWithdraw.Currency);
+                break;
+            case StorageDepositMessage storageDeposit:   // T-818
+                WriteStorageMove(w, storageDeposit.Entry, storageDeposit.Quantity, storageDeposit.Currency);
+                break;
+            case StorageWithdrawMessage storageWithdraw:
+                WriteStorageMove(w, storageWithdraw.Entry, storageWithdraw.Quantity, storageWithdraw.Currency);
                 break;
         }
         w.WriteEndObject();
@@ -767,6 +778,13 @@ public static class ProtocolJson
                 if (guildRefused.RetryAfterSeconds is { } guildWait) w.WriteNumber("retry_after", guildWait);
                 if (guildRefused.Name is not null) w.WriteString("name", guildRefused.Name);
                 break;
+            case StorageMessage storage:   // T-818
+                w.WriteNumber("size", storage.Size);
+                w.WriteNumber("currency", storage.Currency);
+                w.WriteStartArray("entries");
+                foreach (var e in storage.Entries) WriteEntry(w, e);
+                w.WriteEndArray();
+                break;
             case GuildStorageMessage guildStorage:
                 w.WriteNumber("size", guildStorage.Size);
                 w.WriteNumber("currency", guildStorage.Currency);
@@ -1154,6 +1172,7 @@ public static class ProtocolJson
                 MessageTypes.GuildRefused => intent is null || reason is null ? null : new GuildRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.GuildTags => new GuildTagsMessage((IReadOnlyList<GuildTagRecord>?)tags ?? Array.Empty<GuildTagRecord>()),
                 MessageTypes.GuildStorage => new GuildStorageMessage(storageSize, currency, (IReadOnlyList<InventoryEntryRecord>?)inventoryEntries ?? Array.Empty<InventoryEntryRecord>(), storageLog),
+                MessageTypes.Storage => new StorageMessage(storageSize, currency, (IReadOnlyList<InventoryEntryRecord>?)inventoryEntries ?? Array.Empty<InventoryEntryRecord>()),
                 MessageTypes.Bye => reason is null ? null : new ByeMessage(reason, retryAfter),
                 null => null,
                 _ => throw new UnknownTypeException(),

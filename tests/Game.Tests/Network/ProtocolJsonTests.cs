@@ -98,6 +98,10 @@ public class ProtocolJsonTests
         { "guild_storage_open", new GuildStorageOpenMessage(), """{"type":"guild_storage_open"}""" },
         { "guild_deposit", new GuildDepositMessage(981, 5, 0), """{"type":"guild_deposit","entry":981,"quantity":5}""" },
         { "guild_withdraw", new GuildWithdrawMessage(null, 0, 300), """{"type":"guild_withdraw","currency":300}""" },
+        { "storage_deposit", new StorageDepositMessage(981, 5, 0), """{"type":"storage_deposit","entry":981,"quantity":5}""" },
+        { "storage_deposit currency", new StorageDepositMessage(null, 0, 300), """{"type":"storage_deposit","currency":300}""" },
+        { "storage_withdraw", new StorageWithdrawMessage(981, 2, 0), """{"type":"storage_withdraw","entry":981,"quantity":2}""" },
+        { "storage_withdraw currency", new StorageWithdrawMessage(null, 0, 300), """{"type":"storage_withdraw","currency":300}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -360,6 +364,11 @@ public class ProtocolJsonTests
             """{"type":"guild_storage","size":50,"currency":1200,"entries":[{"id":981,"item":"item.healing_draught","quantity":5}],"log":[""" +
             """{"at":1764320000,"name":"Ada","move":"deposit","item":"item.healing_draught","entry":981,"quantity":5},{"at":1764320060,"name":"","move":"withdraw","currency":300}]}"""
         },
+        {
+            "storage", new StorageMessage(100, 1200, [new InventoryEntryRecord(981, "item.healing_draught", 5)]),
+            """{"type":"storage","size":100,"currency":1200,"entries":[{"id":981,"item":"item.healing_draught","quantity":5}]}"""
+        },
+        { "storage empty", new StorageMessage(100, 0, []), """{"type":"storage","size":100,"currency":0,"entries":[]}""" },
     };
 
     [Theory]

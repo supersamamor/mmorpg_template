@@ -91,6 +91,12 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
     /// <summary>Guild storage log (T-905).</summary>
     public DbSet<GuildStorageLogRow> GuildStorageLog => Set<GuildStorageLogRow>();
 
+    /// <summary>Personal storage: entries, currency and moves under way (T-818).</summary>
+    public DbSet<AccountStorageRow> AccountStorage => Set<AccountStorageRow>();
+
+    /// <summary>The unique index that makes an account's storage head row one (T-818).</summary>
+    public const string AccountStorageHeadIndex = "ux_account_storage_head";
+
     /// <summary>The unique index on guild names' keys (T-904).</summary>
     public const string GuildNameIndex = "ux_guilds_name_key";
 
@@ -428,6 +434,29 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.HasIndex(l => new { l.GuildId, l.At }).HasDatabaseName("ix_guild_storage_log_guild_at");
             e.HasIndex(l => l.CharacterId).HasDatabaseName("ix_guild_storage_log_character");
             e.HasOne<GuildRow>().WithMany().HasForeignKey(l => l.GuildId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<AccountStorageRow>(e =>
+        {
+            e.ToTable("account_storage", t => t.HasCheckConstraint("ck_account_storage_amounts", "quantity >= 0 AND currency >= 0"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            e.Property(s => s.AccountId).HasColumnName("account_id");
+            e.Property(s => s.EntryId).HasColumnName("entry_id");
+            e.Property(s => s.ItemId).HasColumnName("item_id").HasMaxLength(128);
+            e.Property(s => s.Quantity).HasColumnName("quantity");
+            e.Property(s => s.Cards).HasColumnName("cards");
+            e.Property(s => s.Refine).HasColumnName("refine");
+            e.Property(s => s.Currency).HasColumnName("currency");
+            e.Property(s => s.HoldId).HasColumnName("hold_id");
+            e.Property(s => s.HoldCharacterId).HasColumnName("hold_character_id");
+            e.Property(s => s.HoldMove).HasColumnName("hold_move").HasMaxLength(16);
+            e.Property(s => s.CreatedAt).HasColumnName("created_at");
+            e.HasIndex(s => s.AccountId, "ix_account_storage_account");
+            e.HasIndex(s => s.AccountId, AccountStorageHeadIndex).IsUnique().HasFilter("item_id IS NULL AND hold_id IS NULL");
+            e.HasIndex(s => s.EntryId, "ux_account_storage_entry").IsUnique().HasFilter("entry_id IS NOT NULL");
+            e.HasIndex(s => s.HoldId, "ix_account_storage_hold").HasFilter("hold_id IS NOT NULL");
+            e.HasIndex(s => s.HoldCharacterId, "ix_account_storage_hold_character").HasFilter("hold_character_id IS NOT NULL");
+            e.HasOne<AccountRow>().WithMany().HasForeignKey(s => s.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

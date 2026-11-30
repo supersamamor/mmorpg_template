@@ -180,6 +180,11 @@ public sealed class UiState
             SetFlash(UiText.OutfitRefused(rejected.Reason), now);
             return;
         }
+        if (rejected.Intent is MessageTypes.StorageDeposit or MessageTypes.StorageWithdraw)
+        {
+            SetFlash(UiText.StorageRefused(rejected.Reason), now);   // T-818
+            return;
+        }
         if (IsItemIntent(rejected.Intent))
         {
             if (UiText.ItemRefused(rejected.Reason) is { Length: > 0 } why) SetFlash(why, now);

@@ -134,6 +134,86 @@ namespace Game.Server.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Game.Server.Persistence.AccountStorageRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.PrimitiveCollection<string[]>("Cards")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("cards");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("Currency")
+                        .HasColumnType("bigint")
+                        .HasColumnName("currency");
+
+                    b.Property<long?>("EntryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entry_id");
+
+                    b.Property<Guid?>("HoldCharacterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hold_character_id");
+
+                    b.Property<Guid?>("HoldId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hold_id");
+
+                    b.Property<string>("HoldMove")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("hold_move");
+
+                    b.Property<string>("ItemId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("item_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("Refine")
+                        .HasColumnType("integer")
+                        .HasColumnName("refine");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_account_storage_account");
+
+                    b.HasIndex(new[] { "HoldId" }, "ix_account_storage_hold")
+                        .HasFilter("hold_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "HoldCharacterId" }, "ix_account_storage_hold_character")
+                        .HasFilter("hold_character_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "EntryId" }, "ux_account_storage_entry")
+                        .IsUnique()
+                        .HasFilter("entry_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "AccountId" }, "ux_account_storage_head")
+                        .IsUnique()
+                        .HasFilter("item_id IS NULL AND hold_id IS NULL");
+
+                    b.ToTable("account_storage", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_account_storage_amounts", "quantity >= 0 AND currency >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Game.Server.Persistence.AdminAuditRow", b =>
                 {
                     b.Property<long>("Id")
@@ -1089,6 +1169,15 @@ namespace Game.Server.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Game.Server.Persistence.AccountSanctionRow", b =>
+                {
+                    b.HasOne("Game.Server.Persistence.AccountRow", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.AccountStorageRow", b =>
                 {
                     b.HasOne("Game.Server.Persistence.AccountRow", null)
                         .WithMany()

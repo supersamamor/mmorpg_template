@@ -67,6 +67,9 @@ public sealed class ClientSession
     /// <summary>The shop the server opened (T-603): its stock and prices, what it pays, the tab, pick and quantity the panel shows. The server prices and decides every trade.</summary>
     public Game.Client.Core.Shop.ShopBook Shop { get; } = new Game.Client.Core.Shop.ShopBook();
 
+    /// <summary>The account's personal storage while a storage service is open (T-818).</summary>
+    public Game.Client.Core.Storage.StorageBook Storage { get; } = new Game.Client.Core.Storage.StorageBook();
+
     /// <summary>The quest log, the tracked quest and the NPC markers (T-602). The server decides every count and step; this only holds what it sent.</summary>
     public QuestBook Quests { get; } = new QuestBook();
 
@@ -197,6 +200,7 @@ public sealed class ClientSession
         Inventory.Reset();
         Dialogue.Reset();
         Shop.Reset();
+        Storage.Reset();
         Quests.Reset();
         Autopilot.Reset();
         Skills.Reset();
@@ -558,9 +562,13 @@ public sealed class ClientSession
             case DialogueEndedMessage ended:
                 Dialogue.Ended(ended.Reason);
                 if (Dialogue.Service != Game.Shared.Vocabulary.ServiceIds.Shop) Shop.Close();   // a finished graph leaves its service open; anything else ends it
+                if (Dialogue.Service != Game.Shared.Vocabulary.ServiceIds.Storage) Storage.Close();   // T-818: the same for the storage
                 break;
             case ShopMessage shop:
                 Shop.Apply(shop);
+                break;
+            case StorageMessage storage:   // T-818: only while its service is open (one that arrives after the window closed is old news)
+                if (Dialogue.Service == Game.Shared.Vocabulary.ServiceIds.Storage) Storage.Apply(storage);
                 break;
             case ServiceOpenedMessage service:
                 Dialogue.ServiceOpened(service.Service);
@@ -576,6 +584,14 @@ public sealed class ClientSession
                 {
                     Dialogue.ServiceClosed();   // the server says no shop is open or in reach: the panel closes
                     Shop.Close();
+                }
+                if (rejected.Intent is MessageTypes.StorageDeposit or MessageTypes.StorageWithdraw) Storage.Refused(UiText.StorageRefused(rejected.Reason));   // T-818
+                if (rejected.Intent is MessageTypes.StorageDeposit or MessageTypes.StorageWithdraw
+                    && rejected.Reason is Game.Shared.Vocabulary.StorageReasons.ServiceRequired or Game.Shared.Vocabulary.StorageReasons.OutOfRange
+                    && Dialogue.Service == Game.Shared.Vocabulary.ServiceIds.Storage)
+                {
+                    Dialogue.ServiceClosed();   // T-818: no storage is open or in reach: the window closes
+                    Storage.Close();
                 }
                 Ui.OnRejected(rejected, viewNow);
                 break;
@@ -912,6 +928,43 @@ public sealed class ClientSession
     {
         if (Connection.Phase == ConnectionPhase.Online && Guild.InGuild && amount > 0) Send(new GuildWithdrawMessage(null, 0, amount));
     }
+
+    // ---- personal storage (T-818): intents only, while a storage service is open; the server checks the service, the room and the bag ----
+
+    /// <summary>Puts <paramref name="quantity"/> units of bag entry <paramref name="entry"/> into the personal storage.</summary>
+    public void DepositToStorage(long entry, int quantity)
+    {
+        if (StorageOpen && quantity > 0) Send(new StorageDepositMessage(entry, quantity, 0));
+    }
+
+    /// <summary>Puts coins into the personal storage.</summary>
+    public void DepositCurrencyToStorage(long amount)
+    {
+        if (StorageOpen && amount > 0) Send(new StorageDepositMessage(null, 0, amount));
+    }
+
+    /// <summary>Takes <paramref name="quantity"/> units of storage entry <paramref name="entry"/> out.</summary>
+    public void WithdrawFromStorage(long entry, int quantity)
+    {
+        if (StorageOpen && quantity > 0) Send(new StorageWithdrawMessage(entry, quantity, 0));
+    }
+
+    /// <summary>Takes coins out of the personal storage.</summary>
+    public void WithdrawCurrencyFromStorage(long amount)
+    {
+        if (StorageOpen && amount > 0) Send(new StorageWithdrawMessage(null, 0, amount));
+    }
+
+    /// <summary>The storage window was closed by the player: the dialogue ends (so its service does on the server), and the window does not open again until a new talk.</summary>
+    public void CloseStorage()
+    {
+        if (Dialogue.Service != Game.Shared.Vocabulary.ServiceIds.Storage) return;
+        CloseDialogue();
+        Dialogue.ServiceClosed();
+        Storage.Close();
+    }
+
+    private bool StorageOpen => Connection.Phase == ConnectionPhase.Online && Dialogue.Service == Game.Shared.Vocabulary.ServiceIds.Storage;
 
     /// <summary>Writes the guild's notice (the server cleans it and checks the rank).</summary>
     public void WriteGuildNotice(string text)

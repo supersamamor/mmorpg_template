@@ -52,6 +52,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
+        Array.IndexOf(args, "--e2e-storage") >= 0 ||
         Array.IndexOf(args, "--measure") >= 0;
 
     /// <summary>For a refused bundle: save a picture of the refusal screen if asked, then quit.</summary>
@@ -110,6 +111,7 @@ public sealed partial class AutoRun
             else if (Array.IndexOf(_args, "--e2e-trade") >= 0) await TradeRunsOf().TraderAsync();
             else if (Value("--e2e-guild-join") is { } founder) await new GuildRuns(_main, () => ShotAsync(), Value("--e2e-guild-ids")).MemberAsync(founder);   // T-904, T-905's merchant
             else if (Array.IndexOf(_args, "--e2e-guild") >= 0) await new GuildRuns(_main, () => ShotAsync()).FounderAsync();
+            else if (Array.IndexOf(_args, "--e2e-storage") >= 0) await new StorageRuns(_main, Value("--e2e-storage-ids")).RunAsync();   // T-818
             else if (Value("--e2e-chat-listen") is { } speaker) await new ChatRuns(_main, () => ShotAsync()).ListenerAsync(speaker);   // T-901
             else if (Array.IndexOf(_args, "--e2e-chat") >= 0) await new ChatRuns(_main, () => ShotAsync()).SpeakerAsync();
             else if (Value("--e2e-appearance-watch") is { } looks) await new LookRuns(_main, ShotAsync).WatcherAsync(looks);

@@ -134,6 +134,7 @@ public sealed class PostgresAccountStore(GameDatabase database) : IAccountStore
         await db.CharacterStates.Where(s => characters.Contains(s.CharacterId)).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.Characters.Where(c => c.AccountId == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.Sessions.Where(s => s.AccountId == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
+        await PostgresPersonalStorageStore.DeleteOfAsync(db, account, cancellation).ConfigureAwait(false);   // T-818: its storage goes with it
         await db.Accounts.Where(a => a.Id == account).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.AccountDeletions.Where(d => d.AccountId == account).ExecuteUpdateAsync(s => s.SetProperty(d => d.ErasedAt, now), cancellation).ConfigureAwait(false);
         await transaction.CommitAsync(cancellation).ConfigureAwait(false);

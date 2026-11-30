@@ -189,7 +189,13 @@ public sealed class Gateway : IChatDirectory
             // Dialogue (T-601), owner only: the node the player is at, how it ended, a service that opened, and a refused talk or choice as rejected.
             events.Subscribe<DialogueShown>(e => Owner(e.Player)?.Post(new DialogueMessage(e.Npc.Value, e.Speaker, e.Portrait, e.Text, e.Choices, e.More)));
             events.Subscribe<DialogueEnded>(e => Owner(e.Player)?.Post(new DialogueEndedMessage(e.Reason)));
-            events.Subscribe<ServiceOpened>(e => Owner(e.Player)?.Post(new ServiceOpenedMessage(e.Service, e.Npc.Value)));
+            events.Subscribe<ServiceOpened>(e =>
+            {
+                Owner(e.Player)?.Post(new ServiceOpenedMessage(e.Service, e.Npc.Value));
+                // T-818: a storage service's answer is the account's storage, read off the tick (after service_opened: a session's posts keep their order).
+                if (e.Service == Game.Shared.Vocabulary.ServiceIds.Storage && Storage is { } storage && Owner(e.Player) is { } owner && ChatPeerOf(owner) is { } peer)
+                    _ = Task.Run(() => storage.ShowAsync(peer, CancellationToken.None));
+            });
             events.Subscribe<ShopOpened>(e => Owner(e.Player)?.Post(new ShopMessage(e.Npc.Value, e.ShopId, e.MaxQuantity, e.Stock, e.Sell)));
             events.Subscribe<DialogueRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(e.Intent, e.Reason, null, e.Target)));
             // Quests (T-602), owner only: each change of one quest, a refused start or abandon as rejected, the whole log when the NPC markers change, and the
@@ -236,6 +242,9 @@ public sealed class Gateway : IChatDirectory
 
     /// <summary>Guilds (T-904): set once, before sessions arrive; null when the server has none (no database: then guild messages are ignored).</summary>
     public Game.Server.Guild.GuildService? Guild { get; set; }
+
+    /// <summary>Personal storage (T-818): set once, before sessions arrive; null when the server has none (no database: then storage moves are ignored).</summary>
+    public Game.Server.Storage.PersonalStorage? Storage { get; set; }
 
     /// <summary>Parties (T-902): set once, before sessions arrive; null when the server has none (then party messages are ignored).</summary>
     public Game.Server.Party.PartyService? Party { get; set; }

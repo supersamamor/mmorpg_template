@@ -51,6 +51,8 @@
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
 #   .\client\run-e2e.ps1 -Run guild                       a new account's character founds a guild through the guild panel, invites a second (it accepts), they talk on the guild channel,
 #                                                         the leader writes the notice and promotes the second, which leaves; the last member disbands it (T-904; needs PostgreSQL like account)
+#   .\client\run-e2e.ps1 -Run storage                     a new account's character opens its storage at the merchant, puts a stack and its coins in through the window, signs out; signed in
+#                                                         again, a second character of the account sees them, is refused in words, and takes both out (T-818; needs PostgreSQL like account)
 #   .\client\run-e2e.ps1 -Run reload                      a development server with --hot-reload on its own content copy (weak monsters); the client plays, the script changes a
 #                                                         monster's display name in the copy, the server swaps the content in between ticks and says content_changed; the client shows
 #                                                         "Content changed on the server. Restart the game to see it." and still plays (T-801)
@@ -60,7 +62,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
@@ -727,6 +729,18 @@ function Invoke-Scenario([string] $Name) {
                 if (Select-String -Path $server.Log -Pattern "\[guild\].*(failed|could not)" -Quiet) { Write-Host "[run-e2e] the guild service logged a failure"; return 1 }
                 return $result.Code
             }
+            "storage" {
+                # T-818: a database like account; one client, one account, two of its characters. The storage NPC is the meadow's merchant (content/npcs/, content/dialogue/).
+                $env:GAME_DB_CONNECTION = Get-E2EConnection
+                try { $server = Start-GameServer } finally { $env:GAME_DB_CONNECTION = $null }
+                $run = Start-GodotClient (Get-RunClientArgs "--e2e-storage" @("--e2e-storage-ids", "npc.merchant")) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 180
+                $moves = @(Select-String -Path $server.Log -Pattern "\[storage\] (deposit|withdraw) by .* landed")
+                Write-Host "[run-e2e] storage moves on the server log: $($moves.Count)"
+                if ($result.Code -eq 0 -and $moves.Count -ne 4) { Write-Host "[run-e2e] expected two deposits and two withdrawals to land, found $($moves.Count)"; return 1 }
+                if (Select-String -Path $server.Log -Pattern "\[storage\].*(could not|not made|not undone)" -Quiet) { Write-Host "[run-e2e] the storage service logged a failure"; return 1 }
+                return $result.Code
+            }
             "party" {
                 # T-902: two dev-login clients, no database. The expected EXP comes from content/: the Gel Slime's base and job EXP through formulas.yaml party_exp for a party of two,
                 # split evenly with the odd point to the leader (listed first). The script knows the formula's shape, so a changed party_exp stops it here instead of passing wrongly.
@@ -984,12 +998,12 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
 $skipped = @()
-$databaseRuns = @("account", "saving", "appearance", "wardrobe", "kick", "moderation", "chat", "trade", "guild")
+$databaseRuns = @("account", "saving", "appearance", "wardrobe", "kick", "moderation", "chat", "trade", "guild", "storage")
 if (@($runs | Where-Object { $databaseRuns -contains $_ }).Count -gt 0 -and -not $env:GAME_TEST_DB_CONNECTION) {
     if ($Run -ne "all") { throw "The $Run run needs a PostgreSQL server: set `$env:GAME_TEST_DB_CONNECTION." }
     $skipped = $databaseRuns
