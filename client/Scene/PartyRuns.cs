@@ -108,16 +108,19 @@ public sealed class PartyRuns
             }
             Session.TapEntity(monster.Id);
             await SecondsAsync(0.5);
-            if (Session.Ui.Target != monster.Id)
+            // A slime can fall within that half second, which clears the target as a refused attack does: only the slime tells them apart. Walking on
+            // after a kill would kill a second one and double the gain.
+            var refused = Session.Ui.Target != monster.Id;
+            var fight = Stopwatch.StartNew();
+            while (Session.Ui.Target == monster.Id && !Session.Ui.Dead && fight.Elapsed.TotalSeconds < 30) await FramesAsync(1);
+            await SecondsAsync(0.3);   // attack_stopped can be here before the delta that says the slime is dead
+            killed = World.Find(monster.Id) is null or { Dead: true };
+            if (killed) Print($"party: killed slime #{monster.Id} at {monster.Cell}; ally at {AllyCell(ally)}, own {Own().Cell}");
+            else if (refused)
             {
                 Session.TapGround(StepToward(monster.Cell), Clocks.View());   // out of the safe zone first
                 await SecondsAsync(1.5);
-                continue;
             }
-            var fight = Stopwatch.StartNew();
-            while (Session.Ui.Target == monster.Id && !Session.Ui.Dead && fight.Elapsed.TotalSeconds < 30) await FramesAsync(1);
-            killed = World.Find(monster.Id) is { Dead: true } || World.Find(monster.Id) is null;
-            if (killed) Print($"party: killed slime #{monster.Id} at {monster.Cell}; ally at {AllyCell(ally)}, own {Own().Cell}");
         }
         await CheckGainAsync(before, baseGain, jobGain, "leader");
 
