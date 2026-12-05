@@ -56,7 +56,8 @@ public class SampleContentFormulaTests(ITestOutputHelper output)
     [Fact]
     public void Every_derived_stat_has_a_formula()
     {
-        foreach (var stat in DerivedStats.All) Db.Value.Formulas.Derived.ShouldContainKey(stat);
+        // The bonus stats (T-1001) need no formula: without one their base is 0, which is neutral.
+        foreach (var stat in DerivedStats.All.Except(DerivedStats.Bonuses)) Db.Value.Formulas.Derived.ShouldContainKey(stat);
     }
 
     [Fact]

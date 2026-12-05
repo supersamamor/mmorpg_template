@@ -37,6 +37,22 @@ namespace Game.Shared.Definitions
 
         /// <summary>Number of hits; the total is split visually only. Default 1.</summary>
         public int Hits { get; init; } = 1;
+
+        /// <summary>
+        /// Share of the target's defence this hit ignores (T-1001), as a formula from 0 (none, the default) to 1 (all of it): the damage formula sees
+        /// the target's <c>def</c> and <c>mdef</c> scaled by 1 minus it. A constant outside 0–1 is a load error; a computed value is clamped.
+        /// </summary>
+        [Formula]
+        public string IgnoreDef { get; init; } = "0";
+
+        /// <summary>True for a hit that is critical whenever it lands (T-1001): no crit roll is drawn. Default false.</summary>
+        public bool AlwaysCrit { get; init; }
+
+        /// <summary>
+        /// True for true damage (T-1001): the damage formula sees no <c>def</c> / <c>mdef</c> (as <c>ignore_def</c> 1) and the element table is
+        /// skipped (multiplier 1, so no weakness, resistance or immunity). Default false.
+        /// </summary>
+        public bool TrueDamage { get; init; }
     }
 
     /// <summary><c>heal</c>: restore HP.</summary>

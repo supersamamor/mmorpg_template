@@ -1067,6 +1067,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         var changed = state.WeightLimit != holder.ToldLimit || !string.Equals(load, state.Load, StringComparison.Ordinal);
         state.Load = load;
         holder.Entity.Load = load;
+        holder.Entity.CarriedWeight = state.Weight;
         if (!changed) return;
         if (publish && context is not null)
         {
@@ -1086,6 +1087,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         }
         state.Load = _rules.LoadOf(state.Weight, state.WeightLimit);
         holder.Entity.Load = state.Load;
+        holder.Entity.CarriedWeight = state.Weight;
         holder.ToldLimit = state.WeightLimit;
         state.Revision++;
         context.Publish(new InventoryChanged(holder.Entity.Id, state.Revision, cause, itemId, _delta.Upserted.ToArray(), _delta.Removed.ToArray(),

@@ -12,6 +12,9 @@ namespace Game.Shared.Combat
     /// </summary>
     public sealed class AttackContext
     {
+        /// <summary>The value of <c>hp_percent</c> / <c>t_hp_percent</c> at full HP, and where the HP is not known (a duel on paper).</summary>
+        public const double FullHpPercent = 100;
+
         private static readonly IReadOnlyList<IDamageModifier> NoModifiers = Empty.List<IDamageModifier>();
 
         /// <summary>Attacker stats (written as caster variables: <c>atk</c>, <c>hit</c>, ...).</summary>
@@ -58,6 +61,18 @@ namespace Game.Shared.Combat
         /// rolls for it. False (default) for auto-attacks and skill hits.
         /// </summary>
         public bool AlwaysHits { get; set; }
+
+        /// <summary>Formula variable <c>hp_percent</c>: the attacker's HP as a percent of its maximum (0–100). 100 by default.</summary>
+        public double AttackerHpPercent { get; set; } = FullHpPercent;
+
+        /// <summary>Formula variable <c>t_hp_percent</c>: the defender's HP as a percent of its maximum (0–100). 100 by default.</summary>
+        public double DefenderHpPercent { get; set; } = FullHpPercent;
+
+        /// <summary>Formula variable <c>distance</c>: cells between attacker and defender (Chebyshev). 0 by default.</summary>
+        public int Distance { get; set; }
+
+        /// <summary>Formula variable <c>carried_weight</c>: the weight the attacker carries. 0 by default.</summary>
+        public int CarriedWeight { get; set; }
 
         /// <summary>True when the magic damage formula applies.</summary>
         public bool IsMagic => Effect != null && Effect.Magic;

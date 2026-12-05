@@ -170,6 +170,14 @@ Rule of thumb: if a bug in it would be silent (balance, concurrency, dupes) → 
 | T-827 | The `party` e2e run: the leader sometimes gets twice the expected EXP (ADR-002 rows 712, 713) | Claude Code | Sonnet 5.5 | [T-827](../tasks/prompts/T-827.md) | T-902 | Review | Found by T-825's verification; e2e script only |
 | T-808 | Flaky tests: the password-change and deletion sign-in races, the saving link test, the trade class clean-up, the admin kick test (ADR-002 rows 450, 470, 488, 497) | Claude Code | Opus 5.5 | [T-808](../tasks/prompts/T-808.md) | T-701, T-703, T-710, T-804, T-903 | Review | Restricted `Persistence/**`: only `PostgresAccountStore.TryAddSessionAsync`, `TryChangePasswordAsync` and `RunAsync`, if the race is real |
 
+## Phase 10 - Game extension (corporate parody)
+
+Branch `extend/job-based-mmorpg` only: the template extended into a job-based game. Engine tasks add generic primitives; the jobs' skills come later as YAML.
+
+| ID | Task | Agent | Model | Prompt | Depends on | Status | Notes |
+|----|------|-------|-------|--------|------------|--------|-------|
+| T-1001 | Combat stats and damage options: bonus stats (`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`), `damage` options (`ignore_def`, `always_crit`, `true_damage`), situation formula variables (`hp_percent`, `t_hp_percent`, `distance`, `carried_weight`) | Claude Code | Fable 5.2 | [T-1001](../tasks/prompts/T-1001.md) | T-501, T-502 | Review | First of nine engine tasks; no restricted area (`content/formulas.yaml` not edited); the reference client bundle re-exported because its stat list grew |
+
 ## Backlog (prompts written when the previous phase is Done)
 
 | ID | Phase | Task | Agent | Model | Status |

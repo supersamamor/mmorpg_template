@@ -129,6 +129,12 @@ public sealed class Entity
     public string Load { get; set; } = WeightStates.Normal;
 
     /// <summary>
+    /// The weight a player carries (T-1001): the formula variable <c>carried_weight</c>. Set by the inventory with <see cref="Load"/>, read by combat.
+    /// 0 for everything else.
+    /// </summary>
+    public int CarriedWeight { get; set; }
+
+    /// <summary>
     /// The entity's active statuses (T-501), or null before its first one. Changed only by the effect runner's host (combat) on the instance's tick;
     /// movement, the AI and combat read its <c>prevents_*</c> flags through <see cref="CannotMove"/>, <see cref="CannotAttack"/> and
     /// <see cref="CannotUseSkills"/>.

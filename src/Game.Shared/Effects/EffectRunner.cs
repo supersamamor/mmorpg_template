@@ -4,6 +4,7 @@ using Game.Shared.Combat;
 using Game.Shared.Definitions;
 using Game.Shared.Formulas;
 using Game.Shared.Random;
+using Game.Shared.Stats;
 using Game.Shared.Vocabulary;
 using Game.Shared.World;
 
@@ -28,8 +29,9 @@ namespace Game.Shared.Effects
     /// whose id is listed or that carries a listed tag. <c>modify_stat</c>: only in a status's <c>on_apply</c>, where it adds its modifier with the
     /// source <c>status:&lt;id&gt;</c> until the status ends. <c>knockback</c>: pushes the target away from the caster (or the area's center) along
     /// the nearest of the 8 directions, one cell at a time, stopping before a cell that is not walkable or a diagonal that would cut a corner.
-    /// <c>teleport</c> / <c>summon</c>: handed to the world. Formulas see the caster as caster variables, the target as <c>t_</c> variables and
-    /// <c>level</c>.</para>
+    /// <c>teleport</c> / <c>summon</c>: handed to the world. Formulas see the caster as caster variables, the target as <c>t_</c> variables,
+    /// <c>level</c> and the situation variables (<c>hp_percent</c>, <c>t_hp_percent</c>, <c>distance</c>, <c>carried_weight</c>; T-1001). A
+    /// <c>heal</c> is scaled by the caster's <c>heal_power</c> and the target's <c>heal_taken</c> before it is floored.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -42,6 +44,12 @@ namespace Game.Shared.Effects
         private static readonly int WeaponAtkSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.WeaponAtk);
         private static readonly int RefineSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Refine);
         private static readonly int LevelSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel);
+        private static readonly int HpPercentSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.HpPercent);
+        private static readonly int TargetHpPercentSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetHpPercent);
+        private static readonly int DistanceSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Distance);
+        private static readonly int CarriedWeightSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.CarriedWeight);
+        private static readonly int HealPowerStat = StatIndex.IndexOf(DerivedStats.HealPower);
+        private static readonly int HealTakenStat = StatIndex.IndexOf(DerivedStats.HealTaken);
 
         private readonly EffectLibrary _library;
         private readonly IEffectWorld _world;
@@ -144,7 +152,8 @@ namespace Game.Shared.Effects
                     break;
                 case CompiledAmount amount when amount.Def is HealEffect:
                     Fill(caster, target, level);
-                    _world.Heal(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)));
+                    _world.Heal(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)
+                        * caster.Stats.GetMultiplier(HealPowerStat) * target.Stats.GetMultiplier(HealTakenStat)));
                     break;
                 case CompiledAmount amount:
                     Fill(caster, target, level);
@@ -203,6 +212,10 @@ namespace Game.Shared.Effects
             a.DefenderRace = target.Race;
             a.DefenderSize = target.Size;
             a.AlwaysHits = tick;
+            a.AttackerHpPercent = caster.HpPercent;
+            a.DefenderHpPercent = target.HpPercent;
+            a.Distance = GridDistance.Chebyshev(caster.Cell, target.Cell);
+            a.CarriedWeight = caster.CarriedWeight;
             var result = _resolver.Resolve(a);
             _world.Damage(caster, target.Id, result, tick);
         }
@@ -282,6 +295,11 @@ namespace Game.Shared.Effects
             f[WeaponAtkSlot] = caster.WeaponAtk;
             f[RefineSlot] = caster.Refine;
             f[LevelSlot] = level;
+            f[HpPercentSlot] = caster.HpPercent;
+            f[CarriedWeightSlot] = caster.CarriedWeight;
+            if (!target.IsSet) return;
+            f[TargetHpPercentSlot] = target.HpPercent;
+            f[DistanceSlot] = GridDistance.Chebyshev(caster.Cell, target.Cell);
         }
 
         private static int Amount(double value)

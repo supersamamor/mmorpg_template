@@ -56,8 +56,29 @@ namespace Game.Shared.Vocabulary
         /// <summary>Skill variables.</summary>
         public static readonly VocabularySet Skill = new VocabularySet(SkillLevel);
 
-        /// <summary>Every variable a formula may use: caster, target, then skill.</summary>
-        public static readonly VocabularySet All = VocabularySet.Union(Caster, Target, Skill);
+        /// <summary><c>hp_percent</c>: the caster's HP as a percent of its maximum, 0 to 100 (T-1001).</summary>
+        public const string HpPercent = "hp_percent";
+
+        /// <summary><c>t_hp_percent</c>: the target's HP as a percent of its maximum, 0 to 100 (T-1001).</summary>
+        public const string TargetHpPercent = "t_hp_percent";
+
+        /// <summary><c>distance</c>: cells between caster and target (Chebyshev), 0 on the same cell (T-1001).</summary>
+        public const string Distance = "distance";
+
+        /// <summary><c>carried_weight</c>: the weight the caster carries (a player's inventory weight; 0 for everything else) (T-1001).</summary>
+        public const string CarriedWeight = "carried_weight";
+
+        /// <summary>
+        /// Situation variables (T-1001): what the fight looks like at the moment an effect or an attack resolves. Supplied to effect formulas and
+        /// the combat formulas only, so they are refused where nothing fills them (costs, timings, modifiers, derived stats).
+        /// </summary>
+        public static readonly VocabularySet Situation = new VocabularySet(HpPercent, TargetHpPercent, Distance, CarriedWeight);
+
+        /// <summary>Caster, target and skill variables: what a formula outside a fight may use (<see cref="All"/> without <see cref="Situation"/>).</summary>
+        public static readonly VocabularySet Standing = VocabularySet.Union(Caster, Target, Skill);
+
+        /// <summary>Every variable a formula may use: caster, target, skill, then situation.</summary>
+        public static readonly VocabularySet All = VocabularySet.Union(Standing, Situation);
 
         private static VocabularySet BuildTarget()
         {

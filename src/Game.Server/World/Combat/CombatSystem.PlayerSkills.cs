@@ -260,7 +260,7 @@ public sealed partial class CombatSystem
         }
 
         var aim = cast.Skill.Def.Target;
-        var range = cast.Self ? 0 : aim.Range;
+        var range = cast.Self ? 0 : SkillRules.Range(aim, player.Stats);   // the caster's skill_range included
         if (cast.Self || (GridDistance.Chebyshev(player.Cell, to) <= range && InSight(player.Cell, to, range)))
         {
             if (chase.Goal is not null && (chase.Walking || chase.MovePending(_tick))) Stop(context, chase);

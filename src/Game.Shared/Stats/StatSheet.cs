@@ -32,6 +32,9 @@ namespace Game.Shared.Stats
     {
         private const double FloorTolerance = 1e-9;
 
+        /// <summary>Percent points per whole: 10 means +10%.</summary>
+        public const double PercentScale = 100;
+
         private static readonly int[] CasterSlots = BuildSlots(FormulaSymbols.Default, string.Empty);
         private static readonly int[] TargetSlots = BuildSlots(FormulaSymbols.Default, FormulaVariables.TargetPrefix);
         private static readonly int BaseLevelSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.BaseLevel);
@@ -85,6 +88,13 @@ namespace Game.Shared.Stats
         /// <summary>Final value floored to an integer.</summary>
         /// <param name="stat">Stat id.</param>
         public int GetInt(string stat) => GetInt(StatIndex.IndexOf(stat));
+
+        /// <summary>
+        /// A percent bonus stat (<c>damage_dealt</c>, <c>heal_power</c>, ...) as a multiplier: (100 + value) / 100, never below 0. Exactly 1 at
+        /// value 0, so a stat nobody modified changes no number.
+        /// </summary>
+        /// <param name="statIndex">Stat index.</param>
+        public double GetMultiplier(int statIndex) => Math.Max(0, (PercentScale + Get(statIndex)) / PercentScale);
 
         /// <summary>
         /// Writes the levels and every final stat into <paramref name="context"/> for combat or skill formulas:
@@ -174,7 +184,7 @@ namespace Game.Shared.Stats
         private double Combine(int index, double baseValue)
         {
             if (_hasOverride[index]) return _override[index];
-            var value = (baseValue + _flat[index]) * (100 + _percent[index]) / 100;
+            var value = (baseValue + _flat[index]) * (PercentScale + _percent[index]) / PercentScale;
             return double.IsNaN(value) || double.IsInfinity(value) ? 0 : value;
         }
 

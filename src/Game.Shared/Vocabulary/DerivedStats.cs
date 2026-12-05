@@ -1,6 +1,9 @@
 namespace Game.Shared.Vocabulary
 {
-    /// <summary>Derived stat ids. Their values come from formulas in <c>content/formulas.yaml</c>. VOCABULARY.md: "Derived stats".</summary>
+    /// <summary>
+    /// Derived stat ids. Their values come from formulas in <c>content/formulas.yaml</c>; the <see cref="Bonuses"/> need none and are 0 without one.
+    /// VOCABULARY.md: "Derived stats".
+    /// </summary>
     public static class DerivedStats
     {
         /// <summary><c>max_hp</c>: Maximum HP.</summary>
@@ -48,6 +51,24 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>weight_limit</c>: Carry weight limit.</summary>
         public const string WeightLimit = "weight_limit";
 
+        /// <summary><c>crit_damage</c>: percent points added to the critical multiplier (25 turns 1.5 into 1.75). Base 0.</summary>
+        public const string CritDamage = "crit_damage";
+
+        /// <summary><c>damage_dealt</c>: percent more (or, negative, less) damage its bearer deals. Base 0.</summary>
+        public const string DamageDealt = "damage_dealt";
+
+        /// <summary><c>damage_taken</c>: percent more (or, negative, less) damage its bearer takes. Base 0.</summary>
+        public const string DamageTaken = "damage_taken";
+
+        /// <summary><c>heal_power</c>: percent more (or less) HP its bearer's <c>heal</c> effects restore. Base 0.</summary>
+        public const string HealPower = "heal_power";
+
+        /// <summary><c>heal_taken</c>: percent more (or less) HP a <c>heal</c> effect restores on its bearer. Base 0.</summary>
+        public const string HealTaken = "heal_taken";
+
+        /// <summary><c>skill_range</c>: cells added to the range of its bearer's skills that have one (<c>target.range</c> above 0). Base 0.</summary>
+        public const string SkillRange = "skill_range";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -64,7 +85,19 @@ namespace Game.Shared.Vocabulary
             CastTimeMod,
             HpRegen,
             SpRegen,
-            WeightLimit);
+            WeightLimit,
+            CritDamage,
+            DamageDealt,
+            DamageTaken,
+            HealPower,
+            HealTaken,
+            SkillRange);
+
+        /// <summary>
+        /// The bonus stats (T-1001): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
+        /// </summary>
+        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

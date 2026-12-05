@@ -641,6 +641,109 @@ public class ValidatorTests : IDisposable
         issue.Line.ShouldBe(3);
     }
 
+    // ---- combat stats and damage options (T-1001) ----------------------------------------------------------------
+
+    private const string TwinStrikeMultiplier = "    multiplier: 0.9 + level * 0.1\n";
+
+    [Fact]
+    public void The_damage_options_bonus_stats_and_situation_variables_validate()
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier,
+            "    multiplier: (0.9 + level * 0.1) * (1 + clamp(ceil(20 - t_hp_percent), 0, 1)) + distance * 0.1 + carried_weight / 1000 + hp_percent / 1000\n" +
+            "    ignore_def: level * 0.1\n    always_crit: true\n    true_damage: false\n");
+        Edit("skills/second_wind.yaml", "amount: 20 + level * 15 + int", "amount: (20 + level * 15 + int) * (1 + 0.25 * clamp(ceil(40 - t_hp_percent), 0, 1)) + heal_power");
+        Edit("jobs/warden.yaml", "  - stat: vit\n    op: flat\n    value: floor(job_level / 10)",
+            "  - stat: vit\n    op: flat\n    value: floor(job_level / 10)\n  - stat: damage_dealt\n    op: flat\n    value: job_level * 0.2\n" +
+            "  - stat: skill_range\n    op: flat\n    value: \"1\"");
+        Edit("statuses/poison.yaml", "    modifier: { stat: def, op: percent, value: \"-25\" }",
+            "    modifier: { stat: def, op: percent, value: \"-25\" }\n  - type: modify_stat\n    modifier: { stat: damage_taken, op: flat, value: \"12 + t_hp_percent * 0\" }");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("\"1.5\"")]
+    [InlineData("\"-0.1\"")]
+    [InlineData("2 - 0.5")]        // a constant expression is checked too
+    public void A_constant_ignore_def_outside_0_to_1_is_an_error(string value)
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + "    ignore_def: " + value + "\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/twin_strike.yaml", "effects[0]");
+        issue.Message.ShouldContain("ignore_def");
+        issue.Message.ShouldContain("from 0 to 1");
+    }
+
+    [Theory]
+    [InlineData("\"0\"")]
+    [InlineData("\"1\"")]
+    [InlineData("level * 5")]      // computed: clamped when it runs
+    public void An_ignore_def_within_range_or_computed_is_accepted(string value)
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + "    ignore_def: " + value + "\n");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", TwinStrikeMultiplier, "    multiplier: 1 + hp_pct\n", "effects[0].multiplier", "hp_pct")]
+    [InlineData("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + "    ignore_def: pierce * 0.5\n", "effects[0].ignore_def", "pierce")]
+    [InlineData("skills/twin_strike.yaml", TwinStrikeMultiplier, "    multiplier: 1 + t_distance\n", "effects[0].multiplier", "t_distance")]
+    [InlineData("skills/second_wind.yaml", "amount: 20 + level * 15 + int", "amount: 20 + healing_power", "effects[0].amount", "healing_power")]
+    public void An_unknown_name_in_an_effect_formula_is_an_error_with_file_and_path(string file, string from, string to, string path, string name)
+    {
+        Edit(file, from, to);
+
+        var issue = Single(Validate(), FormulaErrorCodes.UnknownVariable);
+
+        ShouldBe(issue, file, path);
+        issue.Message.ShouldContain(name);
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", "sp_cost: 8 + level", "sp_cost: 8 + level + distance", "sp_cost", "distance")]
+    [InlineData("skills/second_wind.yaml", "cooldown_ms: 8000 - level * 500", "cooldown_ms: 8000 - hp_percent", "cooldown_ms", "hp_percent")]
+    [InlineData("skills/ember_bolt.yaml", "cast_time_ms: 800 + level * 100", "cast_time_ms: 800 + t_hp_percent", "cast_time_ms", "t_hp_percent")]
+    [InlineData("jobs/warden.yaml", "value: floor(job_level / 10)", "value: floor(carried_weight / 10)", "stat_bonuses[1].value", "carried_weight")]
+    [InlineData("items/iron_blade.yaml", "value: \"1\"", "value: \"hp_percent\"", "equip.modifiers[0].value", "hp_percent")]
+    [InlineData("formulas.yaml", "  hit: base_level + dex + 10", "  hit: base_level + dex + 10 + distance", "derived.hit", "distance")]
+    public void A_situation_variable_where_nothing_fills_it_is_an_error_with_file_and_path(string file, string from, string to, string path, string name)
+    {
+        Edit(file, from, to);
+
+        var issue = Validate().Issues.First(i => i.Code == FormulaErrorCodes.UnknownVariable);
+
+        issue.File.ShouldBe(file);
+        issue.Path.ShouldBe(path);
+        issue.Message.ShouldContain(name);
+    }
+
+    [Fact]
+    public void An_unknown_bonus_stat_name_is_reported()
+    {
+        Edit("jobs/warden.yaml", "  - stat: vit\n", "  - stat: crit_dmg\n");
+
+        ShouldBe(Single(Validate(), ValidationCodes.VocabUnknown), "jobs/warden.yaml", "stat_bonuses[1].stat");
+    }
+
+    [Theory]
+    [InlineData("    always_crits: true\n", "effects[0].always_crits")]
+    [InlineData("    ignore_defence: \"0.5\"\n", "effects[0].ignore_defence")]
+    [InlineData("    truedamage: true\n", "effects[0].truedamage")]
+    public void A_misspelt_damage_option_is_a_load_error_with_file_and_path(string line, string path)
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + line);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe("skills/twin_strike.yaml");
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+        error.Line.ShouldBeGreaterThan(0);
+    }
+
     [Fact]
     public void Crashing_rule_becomes_an_error_and_does_not_stop_the_others()
     {

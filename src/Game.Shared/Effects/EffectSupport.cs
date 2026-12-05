@@ -1,4 +1,6 @@
+using System.Globalization;
 using Game.Shared.Definitions;
+using Game.Shared.Formulas;
 
 namespace Game.Shared.Effects
 {
@@ -29,7 +31,7 @@ namespace Game.Shared.Effects
 
     /// <summary>
     /// What the <see cref="EffectRunner"/> can run where (T-501). Content validation calls <see cref="Check"/> for every effect, so an effect the
-    /// runner could not run is a load error, never a runtime refusal.
+    /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001).
     /// </summary>
     public static class EffectSupport
     {
@@ -79,6 +81,9 @@ namespace Game.Shared.Effects
                     break;
                 case DamageEffect damage:
                     if (damage.Hits < 1) return "hits must be at least 1";
+                    if (ConstantOutside(damage.IgnoreDef, 0, 1, out var share))
+                        return "ignore_def is the share of the target's defence ignored: it must be from 0 to 1, not " +
+                            share.ToString("R", CultureInfo.InvariantCulture);
                     break;
                 case HealEffect _:
                 case RestoreSpEffect _:
@@ -94,5 +99,18 @@ namespace Game.Shared.Effects
         }
 
         private static string Bool(bool value) => value ? "true" : "false";
+
+        /// <summary>
+        /// True when <paramref name="text"/> is a formula without variables whose value is outside <paramref name="min"/>..<paramref name="max"/>.
+        /// A formula with variables is clamped when it runs; one that does not parse is the formula rule's error, not this one's.
+        /// </summary>
+        private static bool ConstantOutside(string text, double min, double max, out double value)
+        {
+            value = 0;
+            var parsed = Formula.Parse(text, FormulaSymbols.Default);
+            if (!parsed.Success || parsed.Formula!.Variables.Count != 0) return false;
+            value = parsed.Formula.Evaluate(new FormulaContext(FormulaSymbols.Default));
+            return double.IsNaN(value) || value < min || value > max;
+        }
     }
 }

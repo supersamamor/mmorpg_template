@@ -16,6 +16,9 @@ public class EffectRuleTests
         { "summon in an area", new SummonEffect { MonsterId = "monster.x" }, EffectSite.GroundSkill, true },
         { "knockback of oneself", new KnockbackEffect(), EffectSite.Item, false },
         { "damage aimed at a cell", new DamageEffect(), EffectSite.GroundSkill, false },
+        { "ignore_def above 1", new DamageEffect { IgnoreDef = "1.01" }, EffectSite.EntitySkill, false },
+        { "ignore_def below 0", new DamageEffect { IgnoreDef = "-1" }, EffectSite.StatusOnTick, false },
+        { "ignore_def a constant expression above 1", new DamageEffect { IgnoreDef = "max(2, 1)" }, EffectSite.GroundSkill, true },
     };
 
     [Theory]
@@ -32,5 +35,20 @@ public class EffectRuleTests
         EffectSupport.Check(new ApplyStatusEffect { StatusId = "status.a" }, EffectSite.StatusOnApply, false, "status.b").ShouldBeNull();
         EffectSupport.Check(new ApplyStatusEffect { StatusId = "status.a" }, EffectSite.StatusOnApply, false, "status.a").ShouldNotBeNull();
         EffectSupport.Check(new AreaEffect { Friendly = false }, EffectSite.GroundSkill, false, skillFriendly: true).ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("0.35")]
+    [InlineData("level * 0.5")]     // computed: the resolver clamps it
+    [InlineData("t_def / 100")]
+    [InlineData("nonsense +")]      // a formula that does not parse is the formula rule's error, reported once there
+    public void Allows_the_damage_options_of_T1001(string ignoreDef)
+    {
+        var effect = new DamageEffect { IgnoreDef = ignoreDef, AlwaysCrit = true, TrueDamage = true };
+        EffectSupport.Check(effect, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(effect, EffectSite.StatusOnTick, false).ShouldBeNull();
+        EffectSupport.Check(effect, EffectSite.GroundSkill, true).ShouldBeNull();
     }
 }

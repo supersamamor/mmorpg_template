@@ -599,6 +599,10 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         a.DefenderRace = target.Def is { Race.Length: > 0 } race ? race.Race : null;
         a.DefenderSize = target.Def is { Size.Length: > 0 } size ? size.Size : null;
         a.AlwaysHits = false;
+        a.AttackerHpPercent = attacker.Entity.Vitals?.HpPercent ?? AttackContext.FullHpPercent;
+        a.DefenderHpPercent = target.Entity.Vitals?.HpPercent ?? AttackContext.FullHpPercent;
+        a.Distance = GridDistance.Chebyshev(attacker.Entity.Cell, target.Entity.Cell);
+        a.CarriedWeight = attacker.Entity.CarriedWeight;
         return _resolver!.Resolve(a);
     }
 

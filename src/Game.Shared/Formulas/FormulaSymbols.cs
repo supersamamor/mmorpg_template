@@ -17,6 +17,12 @@ namespace Game.Shared.Formulas
         /// <summary>Every whitelisted variable (<see cref="FormulaVariables.All"/>).</summary>
         public static readonly FormulaSymbols Default = new FormulaSymbols(FormulaVariables.All);
 
+        /// <summary>
+        /// <see cref="FormulaVariables.Standing"/>: the whitelist without the situation variables, for checking formulas that are evaluated outside a
+        /// fight (costs, timings, modifiers, derived stats). For validation only: its slots are not <see cref="Default"/>'s.
+        /// </summary>
+        public static readonly FormulaSymbols Standing = new FormulaSymbols(FormulaVariables.Standing);
+
         /// <summary>Only <c>base_level</c>: formulas awarded per base level.</summary>
         public static readonly FormulaSymbols BaseLevelOnly = new FormulaSymbols(new VocabularySet(FormulaVariables.BaseLevel));
 

@@ -13,6 +13,11 @@ namespace Game.Shared.Skills
     /// </summary>
     public static class SkillRules
     {
+        /// <summary>The shortest range of a skill that is aimed at something: a negative <c>skill_range</c> never turns it into a skill on the caster.</summary>
+        public const int MinAimedRange = 1;
+
+        private static readonly int SkillRangeStat = StatIndex.IndexOf(DerivedStats.SkillRange);
+
         /// <summary>The "Skill reasons" term of a refused skill point spend.</summary>
         public static string ReasonFor(SpendError error)
         {
@@ -66,6 +71,18 @@ namespace Game.Shared.Skills
             caster.WriteTo(scratch);
             scratch[FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel)] = level;
             return (int)Math.Max(0, Math.Min(Math.Floor(cost.Evaluate(scratch) + 1e-9), int.MaxValue));
+        }
+
+        /// <summary>
+        /// The range a skill reaches for <paramref name="caster"/> (T-1001): <c>target.range</c> plus the caster's <c>skill_range</c> (floored), never
+        /// below <see cref="MinAimedRange"/>. A skill on the caster itself (range 0 or less) has no range to extend and stays as it is. The one
+        /// rule every range check uses: the walk into range, the check when the skill resolves, the monster AI and the autopilot.
+        /// </summary>
+        public static int Range(SkillTargetDef target, StatSheet? caster)
+        {
+            if (target == null) throw new ArgumentNullException(nameof(target));
+            if (target.Range <= 0 || caster == null) return target.Range;
+            return (int)Math.Max(MinAimedRange, Math.Min((long)target.Range + caster.GetInt(SkillRangeStat), int.MaxValue));
         }
 
         /// <summary>The modifier source of a passive skill: <c>skill:&lt;id&gt;</c>.</summary>

@@ -4,6 +4,7 @@ using Game.Shared.Definitions;
 using Game.Shared.Effects;
 using Game.Shared.Formulas;
 using Game.Shared.Protocol;
+using Game.Shared.Skills;
 using Game.Shared.Stats;
 using Game.Shared.Vocabulary;
 using Game.Shared.World;
@@ -304,7 +305,7 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
             if (_nowMs < brain.SkillReadyMs[i] || !_catalog.Effects.TryGetSkill(entry.SkillId, out var skill)) continue;
             var aim = skill.Def.Target;
             var self = !aim.Ground && aim.Range <= 0;
-            if (!self && GridDistance.Chebyshev(brain.Entity.Cell, target.Cell) > aim.Range) continue;
+            if (!self && GridDistance.Chebyshev(brain.Entity.Cell, target.Cell) > SkillRules.Range(aim, stats)) continue;
             if (!(entry.Chance > 0) || (entry.Chance < 1 && context.Random.NextDouble() >= entry.Chance)) continue;
 
             var level = Math.Max(1, entry.Level);

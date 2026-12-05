@@ -29,7 +29,13 @@ namespace Game.Shared.Combat
         /// <summary>The element table multiplier.</summary>
         public const string Element = "element_multiplier";
 
-        /// <summary>The critical multiplier (1 when not critical).</summary>
+        /// <summary>The attacker's <c>damage_dealt</c> as a multiplier (T-1001); recorded only when it is not 1.</summary>
+        public const string DamageDealt = "damage_dealt";
+
+        /// <summary>The defender's <c>damage_taken</c> as a multiplier (T-1001); recorded only when it is not 1.</summary>
+        public const string DamageTaken = "damage_taken";
+
+        /// <summary>The critical multiplier (1 when not critical), the attacker's <c>crit_damage</c> included.</summary>
         public const string Crit = "crit_multiplier";
 
         /// <summary>Damage before clamping: <see cref="Defense"/> × every multiplier.</summary>
@@ -69,7 +75,8 @@ namespace Game.Shared.Combat
     /// </summary>
     /// <remarks>
     /// Order for a physical hit: <c>hit_chance, hit_roll, crit_chance, crit_roll, base, defense, skill_multiplier,
-    /// element_multiplier</c>, one step per <see cref="IDamageModifier"/>, then <c>crit_multiplier, raw, final</c>.
+    /// element_multiplier</c>, one step per <see cref="IDamageModifier"/>, <c>damage_dealt</c> and <c>damage_taken</c> when they are not 1,
+    /// then <c>crit_multiplier, raw, final</c>. An <c>always_crit</c> hit has no <c>crit_chance, crit_roll</c>.
     /// Magic attacks skip the four chance/roll steps. A miss stops after <c>hit_roll</c> with <c>final = 0</c>.
     /// </remarks>
     public sealed class DamageBreakdown

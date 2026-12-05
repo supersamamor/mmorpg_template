@@ -9,14 +9,18 @@ namespace Game.Shared.Effects
     /// <summary>
     /// What the <see cref="EffectRunner"/> knows of one entity: the numbers its formulas and the resolver read, and where it stands. A plain copy;
     /// <see cref="Stats"/> is the entity's live sheet. Statuses keep the copy of their applier as their source, so a caster that has left still
-    /// has numbers for the ticks.
+    /// has numbers for the ticks: an <c>on_tick</c> formula sees the applier's cell, <c>hp_percent</c> and <c>carried_weight</c> as they were when
+    /// it applied the status.
     /// </summary>
     public readonly struct EffectActor
     {
         /// <summary>Creates an actor.</summary>
         public EffectActor(long id, StatSheet stats, GridCell cell, string facing, bool dead, bool player, string? attackElement = null,
-            string? defenseElement = null, string? race = null, string? size = null, int weaponAtk = 0, int refine = 0)
+            string? defenseElement = null, string? race = null, string? size = null, int weaponAtk = 0, int refine = 0,
+            double hpPercent = AttackContext.FullHpPercent, int carriedWeight = 0)
         {
+            HpPercent = hpPercent;
+            CarriedWeight = carriedWeight;
             Id = id;
             Stats = stats;
             Cell = cell;
@@ -66,6 +70,12 @@ namespace Game.Shared.Effects
 
         /// <summary>The formula variable <c>refine</c>.</summary>
         public int Refine { get; }
+
+        /// <summary>The formula variable <c>hp_percent</c> (as a target: <c>t_hp_percent</c>): its HP as a percent of its maximum, 0–100.</summary>
+        public double HpPercent { get; }
+
+        /// <summary>The formula variable <c>carried_weight</c>: what a player carries, 0 for everything else.</summary>
+        public int CarriedWeight { get; }
 
         /// <summary>True for a filled actor (a default one has no sheet).</summary>
         public bool IsSet => Stats != null;

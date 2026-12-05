@@ -31,7 +31,13 @@
           "cast_time_mod",
           "hp_regen",
           "sp_regen",
-          "weight_limit"
+          "weight_limit",
+          "crit_damage",
+          "damage_dealt",
+          "damage_taken",
+          "heal_power",
+          "heal_taken",
+          "skill_range"
         ]
       },
       "description": "Formula per derived stat id (DerivedStats), e.g. max_hp."

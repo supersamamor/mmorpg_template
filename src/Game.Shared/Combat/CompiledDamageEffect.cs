@@ -10,10 +10,11 @@ namespace Game.Shared.Combat
     /// </summary>
     public sealed class CompiledDamageEffect
     {
-        private CompiledDamageEffect(DamageEffect source, Formula multiplier)
+        private CompiledDamageEffect(DamageEffect source, Formula multiplier, Formula ignoreDef)
         {
             Source = source;
             Multiplier = multiplier;
+            IgnoreDef = ignoreDef;
         }
 
         /// <summary>The content record.</summary>
@@ -28,12 +29,21 @@ namespace Game.Shared.Combat
         /// <summary>Multiplier formula; variable <c>level</c> is the skill level.</summary>
         public Formula Multiplier { get; }
 
-        /// <summary>Compiles <paramref name="effect"/>. Throws <see cref="FormulaException"/> for an invalid multiplier (validated content never has one).</summary>
+        /// <summary>Share of the target's defence ignored, 0 to 1 (the resolver clamps it).</summary>
+        public Formula IgnoreDef { get; }
+
+        /// <summary>True when a landed hit is always critical.</summary>
+        public bool AlwaysCrit => Source.AlwaysCrit;
+
+        /// <summary>True for true damage: no defence, no element table.</summary>
+        public bool TrueDamage => Source.TrueDamage;
+
+        /// <summary>Compiles <paramref name="effect"/>. Throws <see cref="FormulaException"/> for an invalid formula (validated content never has one).</summary>
         /// <param name="effect">The damage effect.</param>
         public static CompiledDamageEffect Compile(DamageEffect effect)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
-            return new CompiledDamageEffect(effect, Formula.Compile(effect.Multiplier));
+            return new CompiledDamageEffect(effect, Formula.Compile(effect.Multiplier), Formula.Compile(effect.IgnoreDef));
         }
     }
 }

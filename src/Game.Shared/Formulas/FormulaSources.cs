@@ -12,7 +12,9 @@ namespace Game.Shared.Formulas
     /// <summary>
     /// Lists every formula string in a definition, with its YAML path, so validation and engine code can compile
     /// them without knowing where formulas live. Explicit (no reflection) to stay trim/AOT-safe: when a definition
-    /// or effect type gains a formula field, add it here.
+    /// or effect type gains a formula field, add it here. Effect formulas and the combat formulas use the whole whitelist; formulas evaluated
+    /// outside a fight (derived stats, costs, timings, modifiers) are checked against <see cref="FormulaSymbols.Standing"/>, so a situation
+    /// variable there (<c>hp_percent</c>, <c>distance</c>, ...) is a load error instead of a silent 0 (T-1001).
     /// </summary>
     public static class FormulaSources
     {
@@ -21,7 +23,7 @@ namespace Game.Shared.Formulas
         public static IReadOnlyList<FormulaSource> Of(FormulaSetDef set)
         {
             var list = new List<FormulaSource>();
-            foreach (var pair in set.Derived) list.Add(new FormulaSource("derived." + pair.Key, pair.Value));
+            foreach (var pair in set.Derived) list.Add(new FormulaSource("derived." + pair.Key, pair.Value, FormulaSymbols.Standing));
             list.Add(new FormulaSource("physical_damage", set.PhysicalDamage));
             list.Add(new FormulaSource("magic_damage", set.MagicDamage));
             list.Add(new FormulaSource("hit_chance", set.HitChance));
@@ -50,9 +52,9 @@ namespace Game.Shared.Formulas
         {
             var list = new List<FormulaSource>
             {
-                new FormulaSource("sp_cost", skill.SpCost),
-                new FormulaSource("cast_time_ms", skill.CastTimeMs),
-                new FormulaSource("cooldown_ms", skill.CooldownMs),
+                new FormulaSource("sp_cost", skill.SpCost, FormulaSymbols.Standing),
+                new FormulaSource("cast_time_ms", skill.CastTimeMs, FormulaSymbols.Standing),
+                new FormulaSource("cooldown_ms", skill.CooldownMs, FormulaSymbols.Standing),
             };
             AddEffects(list, "effects", skill.Effects);
             AddModifiers(list, "passive_modifiers", skill.PassiveModifiers);
@@ -91,7 +93,7 @@ namespace Game.Shared.Formulas
 
         private static void AddModifiers(List<FormulaSource> list, string path, IReadOnlyList<ModifierDef> modifiers)
         {
-            for (var i = 0; i < modifiers.Count; i++) list.Add(new FormulaSource(path + "[" + i + "].value", modifiers[i].Value));
+            for (var i = 0; i < modifiers.Count; i++) list.Add(new FormulaSource(path + "[" + i + "].value", modifiers[i].Value, FormulaSymbols.Standing));
         }
 
         private static void AddEffects(List<FormulaSource> list, string path, IReadOnlyList<EffectDef> effects)
@@ -103,6 +105,7 @@ namespace Game.Shared.Formulas
                 {
                     case DamageEffect damage:
                         list.Add(new FormulaSource(at + "multiplier", damage.Multiplier));
+                        list.Add(new FormulaSource(at + "ignore_def", damage.IgnoreDef));
                         break;
                     case HealEffect heal:
                         list.Add(new FormulaSource(at + "amount", heal.Amount));

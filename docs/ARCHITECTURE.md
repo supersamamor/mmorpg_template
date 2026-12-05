@@ -393,10 +393,19 @@ offered). How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
 Modifier sources: base allocation, job bonus, equipment, cards, refine, statuses.
 Each modifier carries its source so it can be removed cleanly (unequip, buff expiry).
 Derived stats (ATK, MATK, DEF, HIT, FLEE, CRIT, ASPD, MaxHP, MaxSP, move speed) come from formulas.
+**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; units in VOCABULARY "Derived stats")
+are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all six (percent points, or cells), so they
+change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
+"no bonus", and a fork that wants a base writes a `derived` formula for the stat. `StatSheet.GetMultiplier` turns a percent stat into
+(100 + value) / 100, never below 0.
 
 ### 6.2 Formulas
 Expression strings in `content/formulas.yaml`, evaluated with a sandboxed expression
 library. Variables are whitelisted (stats, levels, skill level, target stats). Compiled once at load.
+**Situation variables** (T-1001: `hp_percent`, `t_hp_percent`, `distance`, `carried_weight`) describe the fight at the moment an effect or an attack
+resolves. The effect runner and the resolver fill them (`EffectActor.HpPercent` / `CarriedWeight`, `AttackContext`), so they are valid in effect formulas
+and the combat formulas only; a formula evaluated outside a fight (a cost, a timing, a modifier, a derived stat) is checked against
+`FormulaSymbols.Standing` and refuses them at load.
 
 ### 6.3 Effects
 Skills, consumables, cards and statuses are lists of **effects**. Effect types are the
@@ -411,6 +420,14 @@ New *kind* of behavior = new effect type + tests.
   `damage`: `CombatResolver` with the effect's multiplier and element (a status tick always lands and never crits: no rolls). `heal` / `restore_sp`: the
   amount, floored, never below 0, never above max. `apply_status`: `chance` (a roll only strictly between 0 and 1) then `duration_ms` (0 or less applies
   nothing). `remove_status`: every status with a listed id or tag. `modify_stat`: in a status's `on_apply`, a modifier with the source `status:<id>` (§6.1).
+- **Damage options and bonus stats** (T-1001), all in `CombatResolver`, so skills, status ticks and auto-attacks share them. `ignore_def`: the damage
+  formula alone sees `t_def` and `t_mdef` scaled by 1 minus the share (clamped to 0..1; a defence below 0 is left alone), so `formulas.yaml` needs no pierce
+  variable and every other formula of the hit (the multiplier, the chances) sees the real defence. `true_damage`: as `ignore_def` 1 and an element
+  multiplier of 1. `always_crit`: a landed hit is critical and no crit roll is drawn. Then, after the element multiplier and the damage modifiers: × the
+  attacker's `damage_dealt` × the defender's `damage_taken` (each (100 + stat) / 100, never below 0), and a crit multiplies by
+  `crit_multiplier` + `crit_damage` / 100 (never below 0). `heal`: the amount × the caster's `heal_power` × the target's `heal_taken`, then floored.
+  With the situation variables (§6.2) an execute, a distance bonus or a weight scaling is a `multiplier` expression, not code. A stat at 0 multiplies by
+  exactly 1, so content that does not use them resolves to the same numbers as before.
 - **Order.** Effects run in list order on the primary target; one on a dead or vanished target is skipped (a killing `damage` ends the list there).
   `area` collects its targets first, then runs all its children on one before the next: living entities within `radius` (Chebyshev) of its center (the
   ground cell, else the target's cell, else the caster's), on the caster's side (`friendly`, the caster included) or the other side (players and monsters
@@ -435,6 +452,8 @@ New *kind* of behavior = new effect type + tests.
   resolution (`cannot_use_skills`).
 - **Load errors, not runtime refusals.** `EffectSupport` (validation code `effect.unsupported`) refuses an effect the runner cannot run where it stands
   (VOCABULARY "Effect types"); a status applying itself is refused, and nesting of statuses' `on_apply` stops at `EffectRunner.MaxDepth`.
+  A constant `ignore_def` outside 0..1 is refused the same way (T-1001); a misspelt option is the loader's unknown-key error and an unknown variable the
+  formula rule's, each with file and path.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
@@ -684,7 +703,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   learned (`not_learned`), not passive, level up to the learned level (`level_too_high`), not held by `prevents_skills`, weapon type in `weapon_types` (`unarmed` without a
   weapon: `wrong_weapon`), off cooldown, SP for the cost at that level (`not_enough_sp`), a hostile skill not from a safe zone, then the aim: a ground skill needs an
   in-bounds cell, an entity skill a living target on the right side (`friendly` against the players' side; none given: a friendly skill is cast on the caster).
-  An accepted order replaces any auto-attack or cast and **walks into range** like an auto-attack (`target.range` Chebyshev, and line of sight above range 1), then
+  An accepted order replaces any auto-attack or cast and **walks into range** like an auto-attack (the skill's range, `SkillRules.Range`: `target.range` plus the caster's `skill_range`, never below 1, T-1001; Chebyshev, and line of sight above range 1), then
   **casts standing still** for `cast_time_ms` × the caster's `cast_time_mod` (floored; `SkillCastStarted` when above 0). A move, `stop`, a new order, death,
   `prevents_skills` or a lost target ends the cast without cost (`SkillCastEnded` `cancelled` or `interrupted`). **When the cast time is up** the SP is spent and the cooldown
   starts (`SkillCooldownStarted`, `SkillCastEnded` `done`) and a `SkillRequested` goes out, which the effect runner's host resolves on the next tick with all the checks of
@@ -700,6 +719,9 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
 - **Hits.** Every attack goes through `CombatResolver` with one reused `AttackContext` (monster element, race and size from `MonsterDef`;
   a player's `weapon_atk`, `refine` and attack element from its equipped weapon, `Entity.Weapon`, set by the inventory, §6.8; 0 and neutral unarmed).
   A weapon's `attack_range` replaces `combat.player_attack_range`. HP changes by the damage, clamped to 0..max; `DamageDealt` carries amount, `hit`/`crit`/`miss` and HP left.
+  An auto-attack reads the attacker's `damage_dealt` and `crit_damage` and the target's `damage_taken`, and its formulas see the situation variables
+  (HP percent of both, their distance, the attacker's `Entity.CarriedWeight`, which the inventory keeps) (T-1001, §6.3). The same `SkillRules.Range` is
+  used when a skill resolves, by the monster AI before it starts a cast, and by the autopilot when it looks for a partner to help.
 - **Death** at 0 HP, in the same step: `Dead = true` (movement stops it, the router drops its intents, combat ignores it), `EntityDied`. A monster
   stays as a corpse for `death.corpse_ms`, is then despawned, and is respawned by the spawner. A player stays dead on its cell until `Respawn`, then comes back with
   `death.respawn_hp_percent` of max HP at the respawn point of the map it died on (the map's `respawn` cell, else the first warp arriving on it, else the `new_character` start); on death it loses

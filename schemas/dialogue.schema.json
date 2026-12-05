@@ -338,6 +338,18 @@
                                     "hits": {
                                       "type": "integer",
                                       "description": "Number of hits; the total is split visually only. Default 1."
+                                    },
+                                    "ignore_def": {
+                                      "type": "string",
+                                      "description": "Share of the target's defence this hit ignores (T-1001), as a formula from 0 (none, the default) to 1 (all of it): the damage formula sees the target's def and mdef scaled by 1 minus it. A constant outside 0–1 is a load error; a computed value is clamped."
+                                    },
+                                    "always_crit": {
+                                      "type": "boolean",
+                                      "description": "True for a hit that is critical whenever it lands (T-1001): no crit roll is drawn. Default false."
+                                    },
+                                    "true_damage": {
+                                      "type": "boolean",
+                                      "description": "True for true damage (T-1001): the damage formula sees no def / mdef (as ignore_def 1) and the element table is skipped (multiplier 1, so no weakness, resistance or immunity). Default false."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -449,7 +461,13 @@
                                             "cast_time_mod",
                                             "hp_regen",
                                             "sp_regen",
-                                            "weight_limit"
+                                            "weight_limit",
+                                            "crit_damage",
+                                            "damage_dealt",
+                                            "damage_taken",
+                                            "heal_power",
+                                            "heal_taken",
+                                            "skill_range"
                                           ],
                                           "description": "Primary or derived stat id (Stats), e.g. str, atk."
                                         },

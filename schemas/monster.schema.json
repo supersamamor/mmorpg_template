@@ -88,7 +88,13 @@
           "cast_time_mod",
           "hp_regen",
           "sp_regen",
-          "weight_limit"
+          "weight_limit",
+          "crit_damage",
+          "damage_dealt",
+          "damage_taken",
+          "heal_power",
+          "heal_taken",
+          "skill_range"
         ]
       },
       "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result."

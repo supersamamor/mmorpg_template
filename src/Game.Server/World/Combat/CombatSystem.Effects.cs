@@ -5,6 +5,7 @@ using Game.Shared.Combat;
 using Game.Shared.Definitions;
 using Game.Shared.Effects;
 using Game.Shared.Progression;
+using Game.Shared.Skills;
 using Game.Shared.Vocabulary;
 using Game.Shared.World;
 using Game.Shared.Wardrobe;
@@ -53,7 +54,7 @@ public sealed partial class CombatSystem
 
     /// <summary>
     /// A skill request on the tick it is resolved: the caster alive here and free to cast; a ground skill's cell, or an entity skill's target alive here,
-    /// on the right side, not a player in a safe zone for a hostile skill; within <c>target.range</c> (Chebyshev) and, above range 1, in line of sight.
+    /// on the right side, not a player in a safe zone for a hostile skill; within its range (<see cref="SkillRules.Range"/>, Chebyshev) and, above range 1, in line of sight.
     /// </summary>
     private string? CheckSkill(SkillRequested request, out Combatant? caster, out CompiledSkill? skill)
     {
@@ -83,8 +84,9 @@ public sealed partial class CombatSystem
             if (!target.Friendly && t.Entity.Kind == EntityKind.Player && InSafeZone(t.Entity.Cell)) return SkillReasons.SafeZone;
             to = t.Entity.Cell;
         }
-        if (GridDistance.Chebyshev(from, to) > target.Range) return SkillReasons.OutOfRange;
-        if (!InSight(from, to, target.Range)) return SkillReasons.NoLineOfSight;
+        var range = SkillRules.Range(target, caster.Entity.Stats);   // the caster's skill_range included
+        if (GridDistance.Chebyshev(from, to) > range) return SkillReasons.OutOfRange;
+        if (!InSight(from, to, range)) return SkillReasons.NoLineOfSight;
         return null;
     }
 
@@ -181,7 +183,7 @@ public sealed partial class CombatSystem
         entity.StatusLook = new StatusLook(icons, set.Revision);
     }
 
-    /// <summary>What the runner needs of a combatant (attack and defence element, race, size, weapon).</summary>
+    /// <summary>What the runner needs of a combatant (attack and defence element, race, size, weapon, HP percent, carried weight).</summary>
     private static EffectActor ActorOf(Combatant c)
     {
         var e = c.Entity;
@@ -193,7 +195,9 @@ public sealed partial class CombatSystem
             race: def is { Race.Length: > 0 } ? def.Race : null,
             size: def is { Size.Length: > 0 } ? def.Size : null,
             weaponAtk: weapon?.WeaponAtk ?? 0,
-            refine: weapon?.Refine ?? 0);
+            refine: weapon?.Refine ?? 0,
+            hpPercent: e.Vitals?.HpPercent ?? AttackContext.FullHpPercent,
+            carriedWeight: e.CarriedWeight);
     }
 
     /// <summary>

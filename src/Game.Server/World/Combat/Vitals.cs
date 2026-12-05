@@ -51,6 +51,9 @@ public sealed class Vitals
     /// <summary>Current HP, 0..<see cref="MaxHp"/>. 0 means dead (combat sets <see cref="Entity.Dead"/> in the same step).</summary>
     public int Hp { get; internal set; }
 
+    /// <summary>HP as a percent of <see cref="MaxHp"/>, 0 to 100: the formula variables <c>hp_percent</c> / <c>t_hp_percent</c> (T-1001).</summary>
+    public double HpPercent => MaxHp <= 0 ? 0 : Math.Clamp(Game.Shared.Combat.AttackContext.FullHpPercent * Hp / MaxHp, 0, Game.Shared.Combat.AttackContext.FullHpPercent);
+
     /// <summary>Current SP, 0..<see cref="MaxSp"/>.</summary>
     public int Sp { get; internal set; }
 

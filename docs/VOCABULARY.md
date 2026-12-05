@@ -103,7 +103,21 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 
 ## Derived stats
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
-`aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`
+`aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
+`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`
+
+**Bonus stats** (T-1001): the last six. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
+A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
+
+| Id | Unit | Meaning |
+|----|------|---------|
+| `crit_damage` | percent points | Added to the critical multiplier (`balance.yaml` `combat.crit_multiplier`): 25 turns 1.5 into 1.75. The result is never below 0. Auto-attacks and skills |
+| `damage_dealt` | percent | Damage its bearer deals is multiplied by (100 + value) / 100, never below 0. Auto-attacks, `damage` effects and status ticks (the applier's) |
+| `damage_taken` | percent | Damage its bearer takes is multiplied by (100 + value) / 100, never below 0, whoever deals it. 12 on a debuffed enemy is "+12% from the whole party" |
+| `heal_power` | percent | HP its bearer's `heal` effects restore is multiplied by (100 + value) / 100, never below 0, before flooring. Consumables it uses too; not regeneration, not `restore_sp` |
+| `heal_taken` | percent | HP a `heal` effect restores on its bearer is multiplied by (100 + value) / 100, never below 0, before flooring |
+| `skill_range` | cells | Added (floored) to `target.range` of its bearer's skills that have a range (above 0, ground skills included); the result is never below 1. A skill on the caster itself (range 0) is unchanged. Not the auto-attack range |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -119,7 +133,7 @@ Sizes: `small`, `medium`, `large`
 ## Effect types (v1)
 | Type             | Purpose                                    |
 |------------------|--------------------------------------------|
-| `damage`         | Physical/magic damage via formula + element |
+| `damage`         | Physical/magic damage via formula + element; options `ignore_def`, `always_crit`, `true_damage` (below) |
 | `heal`           | Restore HP                                  |
 | `restore_sp`     | Restore SP                                  |
 | `apply_status`   | Apply a `status.*` with chance/duration     |
@@ -137,6 +151,11 @@ All twelve run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each 
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
 the caster itself; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
+
+**`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
+formula does not see; a constant outside 0 to 1 is a load error, a computed value is clamped), `always_crit` (bool: a hit that lands is critical, no crit roll
+is drawn; magic and status damage too), `true_damage` (bool: the damage formula sees no `def` / `mdef` and the element table is skipped, so no weakness,
+resistance or immunity; `damage_dealt` and `damage_taken` still apply). A physical hit still rolls to hit with any of them.
 
 ## Reset effects (T-503)
 `reset_stats`: every primary stat goes back to `progression.starting_stat_value` and exactly the points those steps cost (the sum of `stat_point_cost` over each +1 step) come back
@@ -408,6 +427,14 @@ The reward type is also `currency`. Per character, kept and saved with the bag (
 Caster: `base_level`, `job_level`, all primary & derived stat ids, `weapon_atk`, `refine`
 Target: `t_` prefix (e.g. `t_def`, `t_vit`, `t_level`)
 Skill: `level` (skill level)
+Situation (T-1001): `hp_percent` (the caster's HP as a percent of its maximum, 0 to 100), `t_hp_percent` (the target's), `distance` (cells between caster
+and target, Chebyshev; 0 on the same cell or without a target), `carried_weight` (the weight the caster carries: a player's inventory weight, 0 for
+everything else). Filled for effect formulas (`multiplier`, `ignore_def`, `amount`, `chance`, `duration_ms`, a `modify_stat` value) and the combat formulas
+(`physical_damage`, `magic_damage`, `hit_chance`, `crit_chance`, `combat.crit_multiplier`), for skills, consumables, statuses and auto-attacks. Anywhere
+else (`sp_cost`, `cast_time_ms`, `cooldown_ms`, modifier values of jobs, items, cards and passives, `derived`) they are a load error. A status's
+`on_tick` sees its applier's `hp_percent`, `carried_weight` and cell as they were when the status was applied, and its bearer's as they are now.
+There is no `if`: a threshold is `clamp(ceil(20 - t_hp_percent), 0, 1)` (1 below 20%, else 0), so "double below 20% HP" is the multiplier
+`1 + clamp(ceil(20 - t_hp_percent), 0, 1)`.
 Party EXP share only (T-902, `formulas.yaml` `party_exp`, and nothing else in it): `exp` (the party's part of a kill's base or job EXP), `share_count` (how many members share it),
 `level_spread` (the highest base level of those members minus the lowest).
 Balance-only: `stat_value` (current value of the stat being raised) is valid only in `balance.yaml` `progression.stat_point_cost`; `progression.stat_points_per_base_level` may use only `base_level`, `progression.skill_points_per_job_level` only `job_level`.

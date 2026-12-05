@@ -22,7 +22,7 @@ public class VocabularyTests
         { "Attach points", AttachPoints.All, ["head", "face", "mouth", "back", "hand_r", "hand_l"] },
         { "Animation ids", AnimationIds.All, ["idle", "walk", "attack", "cast", "hit", "die", "sit", "pick_up"] },
         { "Primary stats", PrimaryStats.All, ["str", "agi", "vit", "int", "dex", "luk"] },
-        { "Derived stats", DerivedStats.All, ["max_hp", "max_sp", "atk", "matk", "def", "mdef", "hit", "flee", "crit", "aspd", "move_speed", "cast_time_mod", "hp_regen", "sp_regen", "weight_limit"] },
+        { "Derived stats", DerivedStats.All, ["max_hp", "max_sp", "atk", "matk", "def", "mdef", "hit", "flee", "crit", "aspd", "move_speed", "cast_time_mod", "hp_regen", "sp_regen", "weight_limit", "crit_damage", "damage_dealt", "damage_taken", "heal_power", "heal_taken", "skill_range"] },
         { "Modifier ops", ModifierOps.All, ["flat", "percent", "override"] },
         { "Elements", Elements.All, ["neutral", "fire", "water", "earth", "wind", "holy", "shadow", "poison", "ghost", "undead"] },
         { "Races", MonsterRaces.All, ["formless", "beast", "plant", "insect", "fish", "demon", "undead", "humanoid", "dragon", "angel"] },
@@ -134,7 +134,7 @@ public class VocabularyTests
     [Fact]
     public void Formula_variables_cover_caster_target_and_skill()
     {
-        foreach (var name in new[] { "base_level", "job_level", "weapon_atk", "refine", "str", "max_hp", "move_speed", "level", "t_def", "t_vit", "t_level" })
+        foreach (var name in new[] { "base_level", "job_level", "weapon_atk", "refine", "str", "max_hp", "move_speed", "level", "t_def", "t_vit", "t_level", "hp_percent", "t_hp_percent", "distance", "carried_weight", "crit_damage", "t_damage_taken" })
             FormulaVariables.All.Contains(name).ShouldBeTrue(name);
 
         FormulaVariables.All.Contains("foo").ShouldBeFalse();

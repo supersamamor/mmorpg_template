@@ -1,6 +1,7 @@
 using Game.Server.World.Combat;
 using Game.Shared.Autopilot;
 using Game.Shared.Progression;
+using Game.Shared.Skills;
 using Game.Shared.World;
 
 namespace Game.Server.World.Autopilot;
@@ -99,12 +100,13 @@ public sealed partial class AutopilotSystem
     private Entity? PartnerToHelp(AutopilotRun run, AutopilotSkill skill)
     {
         if (!ReferenceEquals(_partnersOf, run) || _partners.Count == 0 || skill.Def.Target.Range <= 0) return null;
+        var range = SkillRules.Range(skill.Def.Target, run.Player.Stats);
         Entity? best = null;
         long bestHp = 0, bestMax = 1;
         for (var i = 0; i < _partners.Count; i++)
         {
             var partner = _partners[i];
-            if (partner.Vitals is not { } v || GridDistance.Chebyshev(run.Player.Cell, partner.Cell) > skill.Def.Target.Range) continue;
+            if (partner.Vitals is not { } v || GridDistance.Chebyshev(run.Player.Cell, partner.Cell) > range) continue;
             if (!skill.IsUseful(v.Hp, v.MaxHp, v.Sp, v.MaxSp, partner.Statuses, _balance.SupportBelowPercent)) continue;
             var max = Math.Max(1, v.MaxHp);
             if (best is not null && (long)v.Hp * bestMax >= bestHp * max) continue;
