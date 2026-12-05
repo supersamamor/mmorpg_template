@@ -31,8 +31,8 @@ namespace Game.Shared.Effects
             switch (def)
             {
                 case DamageEffect d: return new CompiledDamage(d);
-                case HealEffect h: return new CompiledAmount(h, Formula.Compile(h.Amount));
-                case RestoreSpEffect r: return new CompiledAmount(r, Formula.Compile(r.Amount));
+                case HealEffect h: return new CompiledAmount(h, Formula.Compile(h.Amount), h.StacksOf);
+                case RestoreSpEffect r: return new CompiledAmount(r, Formula.Compile(r.Amount), r.StacksOf);
                 case ApplyStatusEffect a: return new CompiledApplyStatus(a);
                 case RemoveStatusEffect r: return new CompiledPlain(r);
                 case ModifyStatEffect m: return new CompiledModifyStat(m);
@@ -41,6 +41,7 @@ namespace Game.Shared.Effects
                 case SummonEffect s: return new CompiledPlain(s);
                 case ResetStatsEffect r: return new CompiledPlain(r);
                 case ResetSkillsEffect r: return new CompiledPlain(r);
+                case InterruptEffect i: return new CompiledPlain(i);
                 case AreaEffect a: return new CompiledArea(a, CompileList(a.Effects));
                 default: throw new ArgumentException("Effect type '" + def.Type + "' has no runner.", nameof(def));
             }
@@ -60,19 +61,33 @@ namespace Game.Shared.Effects
     /// <summary><c>damage</c>: the multiplier compiled for the resolver.</summary>
     public sealed class CompiledDamage : CompiledEffect
     {
-        internal CompiledDamage(DamageEffect def) : base(def) => Damage = CompiledDamageEffect.Compile(def);
+        internal CompiledDamage(DamageEffect def) : base(def)
+        {
+            Damage = CompiledDamageEffect.Compile(def);
+            StacksOf = string.IsNullOrEmpty(def.StacksOf) ? null : def.StacksOf;
+        }
 
         /// <summary>What <see cref="AttackContext.Effect"/> points at.</summary>
         public CompiledDamageEffect Damage { get; }
+
+        /// <summary>The status whose stacks the formulas see as <c>stacks</c> / <c>t_stacks</c> (T-1003), or null.</summary>
+        public string? StacksOf { get; }
     }
 
     /// <summary><c>heal</c> or <c>restore_sp</c>: the amount formula.</summary>
     public sealed class CompiledAmount : CompiledEffect
     {
-        internal CompiledAmount(EffectDef def, Formula amount) : base(def) => Amount = amount;
+        internal CompiledAmount(EffectDef def, Formula amount, string? stacksOf) : base(def)
+        {
+            Amount = amount;
+            StacksOf = string.IsNullOrEmpty(stacksOf) ? null : stacksOf;
+        }
 
         /// <summary>Points restored (caster and <c>t_</c> target variables, <c>level</c>); fractions are floored, below 0 counts as 0.</summary>
         public Formula Amount { get; }
+
+        /// <summary>The status whose stacks <see cref="Amount"/> sees as <c>stacks</c> / <c>t_stacks</c> (T-1003), or null.</summary>
+        public string? StacksOf { get; }
     }
 
     /// <summary><c>apply_status</c>: chance and duration formulas.</summary>
@@ -124,7 +139,7 @@ namespace Game.Shared.Effects
         public IReadOnlyList<CompiledEffect> Children { get; }
     }
 
-    /// <summary>An effect with no formula (<c>remove_status</c>, <c>knockback</c>, <c>teleport</c>, <c>summon</c>): the record is enough.</summary>
+    /// <summary>An effect with no formula (<c>remove_status</c>, <c>knockback</c>, <c>teleport</c>, <c>summon</c>, <c>interrupt</c>, the resets): the record is enough.</summary>
     public sealed class CompiledPlain : CompiledEffect
     {
         internal CompiledPlain(EffectDef def) : base(def)

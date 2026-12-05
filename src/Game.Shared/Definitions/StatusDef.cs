@@ -51,6 +51,12 @@ namespace Game.Shared.Definitions
         public bool PreventsSkills { get; init; }
 
         /// <summary>
+        /// True (T-1003, a sleep): the status ends (<c>broken</c>) when its bearer loses HP to anything but this status's own effects. Damage that
+        /// takes no HP (a miss, damage an <c>absorb</c> pool or <c>immune</c> took, a fully redirected hit) does not break it. Default false.
+        /// </summary>
+        public bool BreaksOnDamage { get; init; }
+
+        /// <summary>
         /// A shield (T-1002): a pool of damage the status soaks before the bearer's HP, as a formula evaluated when the status is applied (the applier as
         /// caster, the bearer as <c>t_</c> target, <c>level</c>); floored, never below 0. A new stack adds its value to the pool; a refresh at
         /// <c>max_stacks</c> raises the pool to the new value if that is higher. The status ends (<c>depleted</c>) when a hit leaves the pool empty,

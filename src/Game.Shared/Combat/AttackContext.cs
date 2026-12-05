@@ -74,6 +74,12 @@ namespace Game.Shared.Combat
         /// <summary>Formula variable <c>carried_weight</c>: the weight the attacker carries. 0 by default.</summary>
         public int CarriedWeight { get; set; }
 
+        /// <summary>Formula variable <c>stacks</c> (T-1003): the attacker's stacks of the status the effect names with <c>stacks_of</c>. 0 by default.</summary>
+        public int AttackerStacks { get; set; }
+
+        /// <summary>Formula variable <c>t_stacks</c> (T-1003): the defender's stacks of the status the effect names with <c>stacks_of</c>. 0 by default.</summary>
+        public int DefenderStacks { get; set; }
+
         /// <summary>True when the magic damage formula applies.</summary>
         public bool IsMagic => Effect != null && Effect.Magic;
 

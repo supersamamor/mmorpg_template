@@ -508,7 +508,13 @@ public class EffectTests
 
         public void CollectArea(in EffectActor caster, GridCell center, int radius, bool friendly, List<long> into) => into.Clear();
 
-        public void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus) => Hits.Add(result);
+        public int Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
+        {
+            Hits.Add(result);
+            return Math.Max(0, result.Damage);
+        }
+
+        public void Interrupt(long caster, long target) { }
 
         public int HpOf(long id) => 1;
 

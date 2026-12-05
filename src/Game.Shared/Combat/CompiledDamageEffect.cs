@@ -10,11 +10,13 @@ namespace Game.Shared.Combat
     /// </summary>
     public sealed class CompiledDamageEffect
     {
-        private CompiledDamageEffect(DamageEffect source, Formula multiplier, Formula ignoreDef)
+        private CompiledDamageEffect(DamageEffect source, Formula multiplier, Formula ignoreDef, Formula? leechHp, Formula? leechSp)
         {
             Source = source;
             Multiplier = multiplier;
             IgnoreDef = ignoreDef;
+            LeechHp = leechHp;
+            LeechSp = leechSp;
         }
 
         /// <summary>The content record.</summary>
@@ -32,6 +34,12 @@ namespace Game.Shared.Combat
         /// <summary>Share of the target's defence ignored, 0 to 1 (the resolver clamps it).</summary>
         public Formula IgnoreDef { get; }
 
+        /// <summary>Share of the HP the hit took that goes to the caster's HP (T-1003); null when the effect leeches none (a constant 0 or less).</summary>
+        public Formula? LeechHp { get; }
+
+        /// <summary>Share of the HP the hit took that goes to the caster's SP (T-1003); null when the effect leeches none.</summary>
+        public Formula? LeechSp { get; }
+
         /// <summary>True when a landed hit is always critical.</summary>
         public bool AlwaysCrit => Source.AlwaysCrit;
 
@@ -43,7 +51,16 @@ namespace Game.Shared.Combat
         public static CompiledDamageEffect Compile(DamageEffect effect)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
-            return new CompiledDamageEffect(effect, Formula.Compile(effect.Multiplier), Formula.Compile(effect.IgnoreDef));
+            return new CompiledDamageEffect(effect, Formula.Compile(effect.Multiplier), Formula.Compile(effect.IgnoreDef), Leech(effect.LeechHp),
+                Leech(effect.LeechSp));
+        }
+
+        /// <summary>The leech formula, or null for one that can never give anything (no variables and a value of 0 or less): most effects.</summary>
+        private static Formula? Leech(string text)
+        {
+            var formula = Formula.Compile(text);
+            if (formula.Variables.Count != 0) return formula;
+            return formula.Evaluate(new FormulaContext(FormulaSymbols.Default)) > 0 ? formula : null;
         }
     }
 }

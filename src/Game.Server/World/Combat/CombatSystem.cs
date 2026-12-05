@@ -620,7 +620,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// <see cref="Resolved"/>). The EXP share counts the HP a monster really lost to each player's hits, so absorbed damage earns none and redirected damage
     /// earns it on the monster that took it. Allocates nothing for a target without such statuses.
     /// </remarks>
-    private void Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus, bool redirected = false)
+    /// <returns>The HP the target lost to it (T-1003: what a leech takes its share of, and what breaks a <c>breaks_on_damage</c> status when above 0).</returns>
+    private int Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus, bool redirected = false)
     {
         if (!redirected) Resolved++;
         var resume = _nowMs + _content.Balance.Regen.OutOfCombatDelayMs;   // any resolved attack, a miss too, is combat for both
@@ -648,10 +649,14 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             : redirected ? HitResults.Redirected
             : fromStatus ? HitResults.Status : !result.Hit ? HitResults.Miss : result.Crit ? HitResults.Crit : HitResults.Hit;
         context.Publish(new DamageDealt(attackerId, targetId, intake.Damage, outcome, vitals.Hp));
+        var lost = Math.Max(0, before - vitals.Hp);
+        // T-1003: a status with breaks_on_damage (a sleep) ends when its bearer really lost HP; death ends every status anyway.
+        if (lost > 0 && vitals.Hp > 0 && target.Entity.Statuses is { BreaksOnDamage: true }) _runner!.BreakOnDamage(targetId.Value);
         if (intake.Prevented is { } saved) _runner!.RunLethal(attackerId.Value, targetId.Value, saved);   // at 1 HP: its on_lethal runs now
         if (vitals.Hp == 0 && !target.Entity.Dead) Die(context, target, attackerId);
         else if (!fromStatus && !redirected && result.Hit && !target.Entity.Dead && target.Entity.Statuses is { Strikes: true })
             _runner!.RunStruck(attackerId.Value, targetId.Value);
+        return lost;
     }
 
     private static string? ElementOf(MonsterDef? def) => def is { Element.Length: > 0 } ? def.Element : null;
@@ -949,6 +954,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         public long StopIssuedTick = Never;
         public long NextRepathMs;
         public PlayerCast? Cast;           // set when this chase is a skill cast (T-502), not an auto-attack
+        public EntityId? InterruptedBy;    // an interrupt effect landed on the running cast (T-1003): it ends when the cast is next looked at
 
         public bool MovePending(long tick) => tick - MoveIssuedTick <= 1;
 
@@ -964,6 +970,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             StopIssuedTick = Never;
             NextRepathMs = 0;
             Cast = null;
+            InterruptedBy = null;
         }
     }
 

@@ -38,7 +38,8 @@ public readonly record struct MonsterAiView(string State, EntityId? Target, Grid
 /// Casting: <see cref="SkillCastStarted"/> with the cast time (the skill's <c>cast_time_ms</c> at the entry's <c>level</c> × the monster's
 /// <c>cast_time_mod</c>, floored), the monster stands and neither attacks nor walks, and when the time is up it raises
 /// <see cref="SkillRequested"/> for combat to resolve; the cooldown (<c>cooldown_ms</c>) starts then. A cast of 0 ms requests at once. Losing the
-/// target or a <c>prevents_skills</c> status drops the cast.</para>
+/// target or a <c>prevents_skills</c> status drops the cast, and so does an <c>interrupt</c> effect (T-1003: combat raises <c>InterruptRequested</c>, the AI
+/// answers with <c>SkillCastEnded</c> <c>interrupted</c> and <c>SkillInterrupted</c>).</para>
 /// <para><b>Statuses:</b> a monster held by <c>prevents_move</c> sends no moves (it keeps its state and retries later), one held by
 /// <c>prevents_attack</c> requests no attacks, and one held by <c>prevents_skills</c> casts nothing.</para>
 /// <para>Allocation after warm-up: only the intents and events it raises, and the per-monster state when a monster spawns.</para>
@@ -509,6 +510,21 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<MovementStarted>(e => Walking(e.Entity, true));
         events.Subscribe<MovementStopped>(e => Walking(e.Entity, false));
         events.Subscribe<MoveRejected>(OnMoveRejected);
+        events.Subscribe<InterruptRequested>(OnInterrupt);
+    }
+
+    /// <summary>
+    /// An <c>interrupt</c> effect landed on a monster (T-1003): a running cast (one with a cast time) ends here, before the AI's next tick could finish it, with
+    /// <c>SkillCastEnded</c> <c>interrupted</c> and <c>SkillInterrupted</c>. As for a cast a <c>prevents_skills</c> status drops, the skill's cooldown does not
+    /// start. A monster that is not casting ignores it.
+    /// </summary>
+    private void OnInterrupt(InterruptRequested e)
+    {
+        if (!_byId.TryGetValue(e.Target.Value, out var brain) || brain.Entity.Dead || brain.Casting is not { CastMs: > 0 } cast) return;
+        brain.Casting = null;
+        var events = _instance!.Events;
+        events.Publish(new SkillCastEnded(brain.Entity.Id, cast.Skill.Id, CastResults.Interrupted));
+        events.Publish(new SkillInterrupted(e.Source, brain.Entity.Id, cast.Skill.Id));
     }
 
     private void OnSpawned(EntitySpawned e)

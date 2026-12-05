@@ -53,8 +53,10 @@ internal sealed class DuelWorld : IEffectWorld
     {
         var runner = Runner;
         var intake = runner is null ? new DamageIntake(damage) : runner.TakeDamage(attacker, target, damage, fromStatus, redirected);
-        _hp[target] = Math.Max(0, _hp[target] - intake.Damage);
+        var before = _hp[target];
+        _hp[target] = Math.Max(0, before - intake.Damage);
         if (runner is null) return;
+        if (_hp[target] < before && _hp[target] > 0) runner.BreakOnDamage(target);   // T-1003: a sleep ends when its bearer loses HP
         if (intake.Prevented is { } saved) runner.RunLethal(attacker, target, saved);
         if (attack && _hp[target] > 0) runner.RunStruck(attacker, target);
     }
@@ -103,13 +105,20 @@ internal sealed class DuelWorld : IEffectWorld
         if (_hp[id] > 0) into.Add(id);
     }
 
-    public void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
+    public int Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
     {
         var before = _hp[target];
         Take(caster.Id, target, result.Damage, fromStatus, redirected: false, attack: !fromStatus && result.Hit);
-        if (target != PlayerId) return;
+        var lost = Math.Max(0, before - _hp[target]);
+        if (target != PlayerId) return lost;
         if (fromStatus) StatusDamage += before - _hp[target];
         else SkillDamage += before - _hp[target];
+        return lost;
+    }
+
+    /// <summary>The duel keeps its casts in its own loop (<see cref="Duel"/>), not in this world: an <c>interrupt</c> does nothing in a simulated fight (T-1003).</summary>
+    public void Interrupt(long caster, long target)
+    {
     }
 
     public int HpOf(long id) => id is PlayerId or MonsterId ? _hp[id] : 0;

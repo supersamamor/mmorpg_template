@@ -111,6 +111,8 @@ namespace Game.Shared.Formulas
                     case DamageEffect damage:
                         list.Add(new FormulaSource(at + "multiplier", damage.Multiplier));
                         list.Add(new FormulaSource(at + "ignore_def", damage.IgnoreDef));
+                        list.Add(new FormulaSource(at + "leech_hp", damage.LeechHp));
+                        list.Add(new FormulaSource(at + "leech_sp", damage.LeechSp));
                         break;
                     case HealEffect heal:
                         list.Add(new FormulaSource(at + "amount", heal.Amount));

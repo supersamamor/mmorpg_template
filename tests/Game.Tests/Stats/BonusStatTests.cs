@@ -155,7 +155,7 @@ public class BonusStatTests
     [Fact]
     public void The_situation_variables_are_in_the_whitelist_but_not_among_the_standing_ones()
     {
-        FormulaVariables.Situation.Ordered.ShouldBe(["hp_percent", "t_hp_percent", "distance", "carried_weight"]);
+        FormulaVariables.Situation.Ordered.ShouldBe(["hp_percent", "t_hp_percent", "distance", "carried_weight", "stacks", "t_stacks"]);
         foreach (var name in FormulaVariables.Situation)
         {
             FormulaVariables.All.Contains(name).ShouldBeTrue(name);

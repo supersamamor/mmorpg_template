@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Game.Shared.Definitions;
 using Game.Shared.Formulas;
+using Game.Shared.Vocabulary;
 
 namespace Game.Shared.Effects
 {
@@ -39,8 +40,10 @@ namespace Game.Shared.Effects
 
     /// <summary>
     /// What the <see cref="EffectRunner"/> can run where (T-501). Content validation calls <see cref="Check"/> for every effect, so an effect the
-    /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001) and a status
-    /// whose damage-intake fields cannot work (<see cref="CheckIntake"/>, T-1002).
+    /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001), a status
+    /// whose damage-intake fields cannot work (<see cref="CheckIntake"/>, T-1002), and the status rules of T-1003 where they cannot work: an
+    /// <c>interrupt</c> or a leech aimed at the caster itself, a negative leech, a <c>max_count</c> below 1, and <c>stacks_of</c> without a formula
+    /// that reads <c>stacks</c> / <c>t_stacks</c> (or such a formula without <c>stacks_of</c>).
     /// </summary>
     public static class EffectSupport
     {
@@ -53,6 +56,9 @@ namespace Game.Shared.Effects
         {
             var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick || site == EffectSite.StatusOnLethal ||
                 site == EffectSite.StatusOnStruck;
+            // Outside an area these sites aim at the caster itself: a consumable's user, a self skill's caster, the bearer of an on_lethal.
+            var onSelf = !inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill ||
+                site == EffectSite.StatusOnLethal);
             switch (effect)
             {
                 case ModifyStatEffect _:
@@ -82,8 +88,7 @@ namespace Game.Shared.Effects
                         ? null
                         : effect.Type + " changes its user's points for good: it is allowed only directly in a consumable (or a service), never in a skill, a status or an area";
                 case KnockbackEffect knockback:
-                    if (!inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill || site == EffectSite.StatusOnLethal))
-                        return "knockback pushes its target away from the caster: the target here is the caster itself";
+                    if (onSelf) return "knockback pushes its target away from the caster: the target here is the caster itself";
                     if (knockback.Cells < 1) return "cells must be at least 1";
                     break;
                 case ApplyStatusEffect apply:
@@ -94,10 +99,21 @@ namespace Game.Shared.Effects
                     if (ConstantOutside(damage.IgnoreDef, 0, 1, out var share))
                         return "ignore_def is the share of the target's defence ignored: it must be from 0 to 1, not " +
                             share.ToString("R", CultureInfo.InvariantCulture);
+                    if (Leech("leech_hp", damage.LeechHp, onSelf) is { } leechHp) return leechHp;
+                    if (Leech("leech_sp", damage.LeechSp, onSelf) is { } leechSp) return leechSp;
+                    if (Stacks(damage.StacksOf, damage.Multiplier, damage.IgnoreDef, damage.LeechHp, damage.LeechSp) is { } damageStacks) return damageStacks;
                     break;
-                case HealEffect _:
-                case RestoreSpEffect _:
-                case RemoveStatusEffect _:
+                case HealEffect heal:
+                    if (Stacks(heal.StacksOf, heal.Amount) is { } healStacks) return healStacks;
+                    break;
+                case RestoreSpEffect restore:
+                    if (Stacks(restore.StacksOf, restore.Amount) is { } restoreStacks) return restoreStacks;
+                    break;
+                case RemoveStatusEffect remove:
+                    if (remove.MaxCount.HasValue && remove.MaxCount.Value < 1) return "max_count must be at least 1 when given";
+                    break;
+                case InterruptEffect _:
+                    if (onSelf) return "interrupt ends its target's cast: the target here is the caster itself";
                     break;
                 default:
                     return "effect type '" + effect.Type + "' has no runner";
@@ -148,6 +164,8 @@ namespace Game.Shared.Effects
             {
                 Add("struck_range", "struck_range has no meaning without on_struck");
             }
+            if (status.Immune && status.BreaksOnDamage)
+                Add("breaks_on_damage", "an immune status takes no damage: its breaks_on_damage would never end it");
             if (status.Immune)
             {
                 // The intake order is immune, redirect, absorb, lethal: behind immune the others would never act.
@@ -159,6 +177,36 @@ namespace Game.Shared.Effects
         }
 
         private static string Bool(bool value) => value ? "true" : "false";
+
+        /// <summary>Why a <c>leech_hp</c> / <c>leech_sp</c> cannot work (T-1003): a constant below 0, or a leech where the target is the caster itself.</summary>
+        private static string? Leech(string name, string text, bool onSelf)
+        {
+            if (ConstantOutside(text, 0, double.MaxValue, out var share))
+                return name + " is the share of the damage restored to the caster: it must not be below 0, not " +
+                    share.ToString("R", CultureInfo.InvariantCulture);
+            var parsed = Formula.Parse(text, FormulaSymbols.Default);
+            var leeches = parsed.Success && (parsed.Formula!.Variables.Count != 0 || parsed.Formula.Evaluate(new FormulaContext(FormulaSymbols.Default)) > 0);
+            return leeches && onSelf ? name + " restores to the caster a share of the damage it dealt to someone else: the target here is the caster itself" : null;
+        }
+
+        /// <summary>
+        /// Why <c>stacks_of</c> and the formulas of its effect disagree (T-1003): a formula reads <c>stacks</c> or <c>t_stacks</c> but no status is
+        /// named (it would always be 0), or a status is named and no formula reads its stacks.
+        /// </summary>
+        private static string? Stacks(string? stacksOf, params string[] formulas)
+        {
+            var reads = false;
+            for (var i = 0; i < formulas.Length && !reads; i++)
+            {
+                var parsed = Formula.Parse(formulas[i], FormulaSymbols.Default);
+                if (!parsed.Success) continue;   // the formula rule's error
+                reads = parsed.Formula!.Variables.Contains(FormulaVariables.Stacks) || parsed.Formula.Variables.Contains(FormulaVariables.TargetStacks);
+            }
+            var named = !string.IsNullOrEmpty(stacksOf);
+            if (reads && !named) return "stacks and t_stacks count the stacks of the status named by stacks_of: this effect has none, so they would always be 0";
+            if (named && !reads) return "stacks_of names a status, but no formula of this effect reads stacks or t_stacks";
+            return null;
+        }
 
         /// <summary>
         /// True when <paramref name="text"/> is a formula without variables whose value is outside <paramref name="min"/>..<paramref name="max"/>.

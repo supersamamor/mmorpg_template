@@ -133,11 +133,11 @@ Sizes: `small`, `medium`, `large`
 ## Effect types (v1)
 | Type             | Purpose                                    |
 |------------------|--------------------------------------------|
-| `damage`         | Physical/magic damage via formula + element; options `ignore_def`, `always_crit`, `true_damage` (below) |
-| `heal`           | Restore HP                                  |
-| `restore_sp`     | Restore SP                                  |
+| `damage`         | Physical/magic damage via formula + element; options `ignore_def`, `always_crit`, `true_damage`, `leech_hp`, `leech_sp`, `stacks_of` (below) |
+| `heal`           | Restore HP; option `stacks_of`              |
+| `restore_sp`     | Restore SP; option `stacks_of`              |
 | `apply_status`   | Apply a `status.*` with chance/duration     |
-| `remove_status`  | Cleanse statuses by id or tag               |
+| `remove_status`  | Cleanse statuses by id or tag; options `debuff`, `max_count` (T-1003, below) |
 | `modify_stat`    | Temporary stat modifier (used by statuses)  |
 | `knockback`      | Push target N cells                         |
 | `teleport`       | Move caster (random/save point/map)         |
@@ -145,17 +145,32 @@ Sizes: `small`, `medium`, `large`
 | `area`           | Wrap child effects over an AoE shape        |
 | `reset_stats`    | Allocated stats back to the start value, points refunded (T-503) |
 | `reset_skills`   | Learned skills back to 0, points refunded, passives off (T-503) |
+| `interrupt`      | End the target's running cast (T-1003)      |
 
-All twelve run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All thirteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
-the caster itself; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
+the caster itself, and neither is `interrupt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
 formula does not see; a constant outside 0 to 1 is a load error, a computed value is clamped), `always_crit` (bool: a hit that lands is critical, no crit roll
 is drawn; magic and status damage too), `true_damage` (bool: the damage formula sees no `def` / `mdef` and the element table is skipped, so no weakness,
 resistance or immunity; `damage_dealt` and `damage_taken` still apply). A physical hit still rolls to hit with any of them.
+
+## Status rules (T-1003)
+All data, all optional. With them a sleep, an interrupt, "strip 1 buff", a detonate and a drain tether are YAML.
+
+| Term | Where | Meaning |
+|------|-------|---------|
+| `breaks_on_damage` | a status | bool: the status ends (`broken`, "Status end reasons") when its bearer **loses HP** to anything but this status's own effect lists (`on_apply`, `on_tick`, `on_lethal`, `on_struck`). Damage that takes no HP does not break it: a miss, a hit that `immune`, an `absorb` pool or a full `redirect` took whole. What gets past a shield does. All stacks end together. A bearer that dies of the hit loses it as `died`. In one effect list the order decides: a `damage` before the `apply_status` does not break the sleep it brings, one after it does. Not with `immune` (load error) |
+| `interrupt` | an effect | Ends the target's **running cast**: one with a cast time that has started and not yet finished. The cast ends with the cast result `interrupted`; no SP is spent and no cooldown starts (a monster's skill cooldown does not start either, so add a silence, `prevents_skills`, to keep it from casting again). A target that is not casting, or is still walking into range, is not affected. `SkillInterrupted` names who interrupted whom. Player and monster casts alike. `stats --duel` does not model it |
+| `debuff`, `max_count` | `remove_status` | `debuff`: `true` removes only debuffs, `false` only buffs (the status's `debuff`); absent: no filter. With `status_ids` or `tags` a status must be named by one of them **and** pass the filter; with neither list, `debuff` alone selects ("any buff"). `max_count` (at least 1): remove at most that many, **newest first**: the status that started last goes first (a new stack or a refresh does not make a status newer). Absent: every match, in application order, as before. "Strip 1 buff" is `{ type: remove_status, debuff: false, max_count: 1 }` |
+| `stacks_of` | `damage`, `heal`, `restore_sp` | A status id (a missing one is a load error). The effect's formulas then see `t_stacks` (the target's stacks of it) and `stacks` (the caster's), 0 when absent ("Formula variables"). A detonate is a `damage` with `multiplier: 1 + t_stacks * 0.5` and `stacks_of`, followed by a `remove_status` of that status. Load errors: `stacks_of` on an effect no formula of which reads either variable, and either variable on an effect without `stacks_of` |
+| `leech_hp`, `leech_sp` | `damage` | Expressions of 0 (default) or more: that share of the **HP the target lost** to this hit (after its `immune`, `redirect`, `absorb` and `on_lethal`, and never more than the HP it had) is restored to the caster as HP or SP, floored, never above its maximum; `HpRestored` / `SpRestored` with the caster as source and target. Not scaled by `heal_power` or `heal_taken`: it is a share of damage, not a `heal`. In a status's `on_tick` the caster is the status's **applier**, who gets it only while alive and on the same map instance (the tick itself still lands). A constant below 0 is a load error; a computed value below 0 counts as 0 |
+
+A **drain tether** is a status whose `on_tick` is a `damage` with `leech_hp` / `leech_sp`; a **healing beam** is a status whose `on_tick` is a `heal` (it heals the
+bearer, with the applier as source). Both last their duration: nothing here ends a status when its applier moves, walks out of range or is interrupted.
 
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
@@ -191,7 +206,7 @@ In `StatRaiseRefused` and on the wire as `rejected` (`intent` `raise_stat`, with
 ## Status end reasons
 In `StatusRemoved` (a status that runs out raises `StatusExpired` instead): `removed` (a `remove_status` by id or tag), `died` (every status ends on death),
 `warped` (its bearer moved to another map: statuses are timed by one map instance's tick clock; a warp within the map keeps them),
-`depleted` (T-1002: a hit emptied its `absorb` pool).
+`depleted` (T-1002: a hit emptied its `absorb` pool), `broken` (T-1003: its bearer lost HP and the status has `breaks_on_damage`).
 
 ## Skill reasons
 In `SkillRefused` (a `SkillRequested` dropped before its effects ran): `caster_dead`, `target_dead`, `target_gone`, `out_of_range`, `no_line_of_sight`, `safe_zone`,
@@ -206,7 +221,7 @@ Player skills (T-502), in `SkillRefused` for a `use_skill`, in `SkillLearnRefuse
 
 ## Cast results
 In `SkillCastEnded` and a delta's `cast_ends`: `done` (the cast time ran out), `cancelled` (the caster moved, gave a new order or stopped), `interrupted` (a stun,
-death, lost target, or SP or cooldown that no longer allow it).
+death, lost target, SP or cooldown that no longer allow it, or an `interrupt` effect, T-1003).
 
 ## Inventory
 **Entry**: one stack of an item, or one equipment item with its own instance id; worn entries stay in the inventory and count toward `inventory.max_entries`
@@ -354,7 +369,9 @@ inventory swaps them on its next tick), `TradeSwapResolved` (the inventory's ans
 entry id given and received, the units, the currency and both permanent character ids; for quests, logs and dupe audits),
 `DamageAbsorbed` (T-1002: a status's `absorb` pool soaked damage: source, target, status, amount, what the pool still holds), `DamageRedirected` (a `redirect` status sent a share of its
 bearer's damage to its applier: source, from, to, status, amount; the applier's own `DamageDealt` follows), `DeathPrevented` (damage would have killed an entity and a status's `on_lethal`
-kept it at 1 HP: entity, source, status, when it is ready again). All three stay on the server's bus: none is sent to a client
+kept it at 1 HP: entity, source, status, when it is ready again). All three stay on the server's bus: none is sent to a client,
+`InterruptRequested` (T-1003: an `interrupt` effect landed on a monster: source, target; the monster AI, which runs monster casts, answers), `SkillInterrupted` (an `interrupt`
+effect ended a running cast: source, target, skill; raised after that cast's `SkillCastEnded` `interrupted`, by combat for a player and by the monster AI for a monster)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -458,7 +475,9 @@ Target: `t_` prefix (e.g. `t_def`, `t_vit`, `t_level`)
 Skill: `level` (skill level)
 Situation (T-1001): `hp_percent` (the caster's HP as a percent of its maximum, 0 to 100), `t_hp_percent` (the target's), `distance` (cells between caster
 and target, Chebyshev; 0 on the same cell or without a target), `carried_weight` (the weight the caster carries: a player's inventory weight, 0 for
-everything else). Filled for effect formulas (`multiplier`, `ignore_def`, `amount`, `chance`, `duration_ms`, a `modify_stat` value, a status's `absorb` and `redirect`) and the combat formulas
+everything else), `stacks` and `t_stacks` (T-1003: the caster's and the target's stacks of the status the effect names with `stacks_of`, read when the effect runs;
+0 without the status, and always 0 where there is no `stacks_of`: auto-attacks, `apply_status`, `modify_stat`, a status's `absorb` and `redirect`).
+Filled for effect formulas (`multiplier`, `ignore_def`, `leech_hp`, `leech_sp`, `amount`, `chance`, `duration_ms`, a `modify_stat` value, a status's `absorb` and `redirect`) and the combat formulas
 (`physical_damage`, `magic_damage`, `hit_chance`, `crit_chance`, `combat.crit_multiplier`), for skills, consumables, statuses and auto-attacks. Anywhere
 else (`sp_cost`, `cast_time_ms`, `cooldown_ms`, modifier values of jobs, items, cards and passives, `derived`) they are a load error. A status's
 `on_tick` sees its applier's `hp_percent`, `carried_weight` and cell as they were when the status was applied, and its bearer's as they are now.

@@ -143,10 +143,18 @@ namespace Game.Shared.Effects
 
         /// <summary>
         /// A <c>damage</c> effect landed (or missed) on <paramref name="target"/>: pass it through the damage intake
-        /// (<see cref="EffectRunner.TakeDamage"/>), change HP, raise <c>DamageDealt</c>, handle a death, then the reactions
-        /// (<see cref="EffectRunner.RunLethal"/>, <see cref="EffectRunner.RunStruck"/>).
+        /// (<see cref="EffectRunner.TakeDamage"/>), change HP, raise <c>DamageDealt</c>, end the statuses that break on damage
+        /// (<see cref="EffectRunner.BreakOnDamage"/>, T-1003: only when HP was lost and the target lives), handle a death, then the reactions
+        /// (<see cref="EffectRunner.RunLethal"/>, <see cref="EffectRunner.RunStruck"/>). Returns the HP <paramref name="target"/> lost to it
+        /// (0 for a miss, for a hit its statuses took whole, and for a target that is not here): what <c>leech_hp</c> / <c>leech_sp</c> take a share of.
         /// </summary>
-        void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus);
+        int Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus);
+
+        /// <summary>
+        /// An <c>interrupt</c> by <paramref name="caster"/> on <paramref name="target"/> (T-1003): end the target's running cast with the cast
+        /// result <c>interrupted</c> and raise <c>SkillInterrupted</c>; nothing when it is not casting. A world without casts does nothing.
+        /// </summary>
+        void Interrupt(long caster, long target);
 
         /// <summary>The current HP of <paramref name="id"/> (0 when it is dead or not here): the damage intake asks it to see whether damage would kill (T-1002).</summary>
         int HpOf(long id);

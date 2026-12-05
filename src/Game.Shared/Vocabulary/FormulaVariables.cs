@@ -69,10 +69,19 @@ namespace Game.Shared.Vocabulary
         public const string CarriedWeight = "carried_weight";
 
         /// <summary>
+        /// <c>stacks</c>: how many stacks the caster has of the status the effect names with <c>stacks_of</c> (T-1003); 0 when it has none, and
+        /// for an effect without <c>stacks_of</c>.
+        /// </summary>
+        public const string Stacks = "stacks";
+
+        /// <summary><c>t_stacks</c>: how many stacks the target has of the status the effect names with <c>stacks_of</c> (T-1003); 0 as for <see cref="Stacks"/>.</summary>
+        public const string TargetStacks = "t_stacks";
+
+        /// <summary>
         /// Situation variables (T-1001): what the fight looks like at the moment an effect or an attack resolves. Supplied to effect formulas and
         /// the combat formulas only, so they are refused where nothing fills them (costs, timings, modifiers, derived stats).
         /// </summary>
-        public static readonly VocabularySet Situation = new VocabularySet(HpPercent, TargetHpPercent, Distance, CarriedWeight);
+        public static readonly VocabularySet Situation = new VocabularySet(HpPercent, TargetHpPercent, Distance, CarriedWeight, Stacks, TargetStacks);
 
         /// <summary>Caster, target and skill variables: what a formula outside a fight may use (<see cref="All"/> without <see cref="Situation"/>).</summary>
         public static readonly VocabularySet Standing = VocabularySet.Union(Caster, Target, Skill);

@@ -419,7 +419,7 @@ New *kind* of behavior = new effect type + tests.
 - **Numbers** come from the effect's own formulas and `formulas.yaml`, with the caster as caster variables, the target as `t_` variables and `level`.
   `damage`: `CombatResolver` with the effect's multiplier and element (a status tick always lands and never crits: no rolls). `heal` / `restore_sp`: the
   amount, floored, never below 0, never above max. `apply_status`: `chance` (a roll only strictly between 0 and 1) then `duration_ms` (0 or less applies
-  nothing). `remove_status`: every status with a listed id or tag. `modify_stat`: in a status's `on_apply`, a modifier with the source `status:<id>` (§6.1).
+  nothing). `remove_status`: every status with a listed id or tag (T-1003: optionally only buffs or only debuffs, and at most `max_count`, newest first). `modify_stat`: in a status's `on_apply`, a modifier with the source `status:<id>` (§6.1).
 - **Damage options and bonus stats** (T-1001), all in `CombatResolver`, so skills, status ticks and auto-attacks share them. `ignore_def`: the damage
   formula alone sees `t_def` and `t_mdef` scaled by 1 minus the share (clamped to 0..1; a defence below 0 is left alone), so `formulas.yaml` needs no pierce
   variable and every other formula of the hit (the multiplier, the chances) sees the real defence. `true_damage`: as `ignore_def` 1 and an element
@@ -473,6 +473,26 @@ New *kind* of behavior = new effect type + tests.
     only (hard rule 11).
   - *Aggro.* The monster AI reads `DamageDealt` as before: a hit provokes its target whatever the intake left of it (absorbed and `immune` hits too, as a
     miss does), and a monster that takes a redirected share is provoked by the original attacker. Kill credit and EXP: §6.7.
+- **Status rules** (T-1003; terms in VOCABULARY "Status rules"). Five additions, all data, so a sleep, an interrupt, a limited dispel, a detonate and a drain are YAML:
+  - *`breaks_on_damage`.* After the intake, where the world applies HP, it calls `EffectRunner.BreakOnDamage` when the target **lost HP and lives**: every such
+    status of it ends (`broken`). So the rule is "HP went down": a miss and a hit that `immune`, a pool or a full redirect took whole break nothing, and what
+    gets past a shield does. The runner remembers which status's own list it is running (`on_apply`, `on_tick`, `on_lethal`, `on_struck`) and spares that
+    one, so a status that hurts its bearer does not end itself; damage from a status it applied in turn is not its own. Death ends it as `died`.
+  - *`interrupt`.* The runner hands it to the world (`IEffectWorld.Interrupt`). Whoever runs a cast ends it (hard rule 7): combat marks a player's running cast
+    and ends it the next time it pursues that cast (the same tick when the interrupt came from a skill, because skills resolve before the casts are pursued);
+    for a monster combat raises `InterruptRequested` and the monster AI, hearing it at the end of that tick, drops the cast before its next tick could finish
+    it. Both raise `SkillCastEnded` (`interrupted`) and then `SkillInterrupted`. A cast is running once its cast time has started: an instant skill, a
+    caster still walking into range and a non-caster are untouched. Nothing is paid and no cooldown starts. The duel (`stats --duel`) ignores it.
+  - *`remove_status` with `debuff` and `max_count`.* The set is kept in application order, so "newest first" walks it from the end; without `max_count`
+    the order and the result are as before T-1003.
+  - *`stacks_of`.* `damage`, `heal` and `restore_sp` may name a status; the runner reads its stacks on the caster and the target when the effect runs and
+    gives them to the formulas as `stacks` and `t_stacks` (through `AttackContext` for the resolver, so `multiplier` and `ignore_def` see them). For a tick
+    the caster is the applier: its stacks are looked up live, 0 once it is gone.
+  - *`leech_hp` / `leech_sp`.* `IEffectWorld.Damage` returns the HP the target lost (after the intake, capped by the HP it had); the runner restores the
+    shares to the caster through the world's `Heal` / `RestoreSp`, which already refuse a dead or absent entity, so a tick whose applier died or left
+    restores nothing. No leech from one's own HP (caster and target the same).
+  - *Tethers and beams* are statuses with `on_tick` (`heal` and `restore_sp` there aim at the bearer, with the applier as source). They last their
+    duration: a channel that breaks when its caster moves is not built.
 - **Load errors, not runtime refusals.** `EffectSupport` (validation code `effect.unsupported`) refuses an effect the runner cannot run where it stands
   (VOCABULARY "Effect types"); a status applying itself is refused, and nesting of statuses' `on_apply` stops at `EffectRunner.MaxDepth`.
   A constant `ignore_def` outside 0..1 is refused the same way (T-1001); a misspelt option is the loader's unknown-key error and an unknown variable the
@@ -480,11 +500,14 @@ New *kind* of behavior = new effect type + tests.
   The damage fields of a status are checked the same way (T-1002, `EffectSupport.CheckIntake` and the `effect` rule): values out of range, a range or
   cooldown without its field, `immune` beside a field it would switch off, an effect `on_lethal` / `on_struck` cannot run, and a status that applies
   itself from them, directly or through other statuses' `on_apply`.
+  The status rules too (T-1003): `interrupt` or a leech where the target is the caster itself, a constant leech below 0, a `max_count` below 1,
+  `stacks_of` naming a missing status (a missing reference) or read by no formula, `stacks` / `t_stacks` without `stacks_of`, and `breaks_on_damage` beside `immune`.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
-  `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
+  `InterruptRequested` → `SkillInterrupted` (T-1003); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -691,14 +714,14 @@ Two systems in `Game.Server/World/Monsters`, after movement in the tick (`Server
   attack's place. A cast stands the monster still for `cast_time_ms` × its `cast_time_mod` (`SkillCastStarted`), then raises `SkillRequested`, which combat
   resolves on its next tick like an attack request (caster alive and free to cast, target alive and on the right side, range, line of sight above range 1,
   no hostile skill on a player in a safe zone; else `SkillRefused`), running the skill's effects through the runner (§6.3). The cooldown (`cooldown_ms`)
-  starts when the cast ends. A lost target or `prevents_skills` drops a cast. A monster held by `prevents_move` sends no moves and one held by
+  starts when the cast ends. A lost target, `prevents_skills` or an `interrupt` effect (T-1003: `InterruptRequested` from combat, §6.3) drops a cast, and a dropped cast starts no cooldown. A monster held by `prevents_move` sends no moves and one held by
   `prevents_attack` requests no attacks. `stats --duel` models the same choice (ADR-002 row 118).
 - **A player's summon** (T-502, ADR-002 row 205). The rule: it is on its owner's side. `Ally` replaces the wild state machine for a monster with
   `SummonedByPlayer`: it never scans for or targets a player; it attacks the nearest living monster that is not a player's summon within its `chase_range` of itself **and**
   of its owner (a scan every `think_interval_ms`), or whoever just hit its owner or itself; with nothing to fight it follows its owner to within `ai.wander_radius` cells
   (re-pathing every `repath_interval_ms`). It has no home and no leash and stays idle while its owner is gone. It earns nobody EXP or loot (credit goes to players only).
   Combat refuses a player's `attack` on it (`invalid_target`), and areas and skills treat it as an ally.
-- **Cast events** (T-502). A monster's cast with a cast time also raises `SkillCastEnded` (`done`, or `interrupted` when it loses its target or is stunned), for the cast bars.
+- **Cast events** (T-502). A monster's cast with a cast time also raises `SkillCastEnded` (`done`, or `interrupted` when it loses its target, is stunned or is hit by an `interrupt` effect), for the cast bars.
 - **The AI only decides.** It walks with `MoveTo` / `StopMove` intents (applied on the next tick) and follows the movement events; it asks
   combat to attack with the `AttackRequested` event (attacker, target, both cells, range, time). Combat (§6.7) re-checks and resolves the hit and
   publishes `DamageDealt` / `EntityDied`, which the AI and the spawner listen to. Nobody calls another system.
@@ -731,7 +754,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   in-bounds cell, an entity skill a living target on the right side (`friendly` against the players' side; none given: a friendly skill is cast on the caster).
   An accepted order replaces any auto-attack or cast and **walks into range** like an auto-attack (the skill's range, `SkillRules.Range`: `target.range` plus the caster's `skill_range`, never below 1, T-1001; Chebyshev, and line of sight above range 1), then
   **casts standing still** for `cast_time_ms` × the caster's `cast_time_mod` (floored; `SkillCastStarted` when above 0). A move, `stop`, a new order, death,
-  `prevents_skills` or a lost target ends the cast without cost (`SkillCastEnded` `cancelled` or `interrupted`). **When the cast time is up** the SP is spent and the cooldown
+  `prevents_skills`, a lost target or an `interrupt` effect (T-1003, with `SkillInterrupted`) ends the cast without cost (`SkillCastEnded` `cancelled` or `interrupted`). **When the cast time is up** the SP is spent and the cooldown
   starts (`SkillCooldownStarted`, `SkillCastEnded` `done`) and a `SkillRequested` goes out, which the effect runner's host resolves on the next tick with all the checks of
   §6.6 (range and sight again; a refusal there still costs the SP). Cost, cast time and cooldown are formulas of the skill `level`.
 - **Player auto-attack.** `AttackTarget` (monsters only; refused in a `safe` zone) keeps attacking until the target dies or leaves, the player
@@ -746,6 +769,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   a player's `weapon_atk`, `refine` and attack element from its equipped weapon, `Entity.Weapon`, set by the inventory, §6.8; 0 and neutral unarmed).
   A weapon's `attack_range` replaces `combat.player_attack_range`. The target's statuses act on the damage first (the damage intake, T-1002, §6.3: `immune`, `redirect`, `absorb`,
   `on_lethal`); HP changes by what is left, clamped to 0..max; `DamageDealt` carries that amount, a "Hit results" term and HP left.
+  A target that lost HP and lives then loses its `breaks_on_damage` statuses (T-1003), and the HP lost is what a `damage` effect's leech takes its share of.
   An auto-attack reads the attacker's `damage_dealt` and `crit_damage` and the target's `damage_taken`, and its formulas see the situation variables
   (HP percent of both, their distance, the attacker's `Entity.CarriedWeight`, which the inventory keeps) (T-1001, §6.3). The same `SkillRules.Range` is
   used when a skill resolves, by the monster AI before it starts a cast, and by the autopilot when it looks for a partner to help.

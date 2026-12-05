@@ -53,6 +53,24 @@ namespace Game.Shared.Definitions
         /// skipped (multiplier 1, so no weakness, resistance or immunity). Default false.
         /// </summary>
         public bool TrueDamage { get; init; }
+
+        /// <summary>
+        /// Life leech (T-1003): the share of the HP this hit took from its target that is restored to the caster as HP, as a formula of 0 (none,
+        /// the default) or more; floored, never above the caster's max HP. In a status's <c>on_tick</c> the caster is the status's applier, who
+        /// gets it only while alive and on the same map instance. A constant below 0 is a load error; a computed value below 0 counts as 0.
+        /// </summary>
+        [Formula]
+        public string LeechHp { get; init; } = "0";
+
+        /// <summary>SP leech (T-1003): as <see cref="LeechHp"/>, restored to the caster as SP (never above its max SP).</summary>
+        [Formula]
+        public string LeechSp { get; init; } = "0";
+
+        /// <summary>
+        /// A status id (T-1003): the formulas of this effect then see how many stacks of it the target has as <c>t_stacks</c> and the caster as
+        /// <c>stacks</c> (0 when absent). Null (default): both are 0.
+        /// </summary>
+        public string? StacksOf { get; init; }
     }
 
     /// <summary><c>heal</c>: restore HP.</summary>
@@ -64,6 +82,9 @@ namespace Game.Shared.Definitions
         /// <summary>HP restored, as a formula.</summary>
         [Formula]
         public string Amount { get; init; } = "0";
+
+        /// <summary>A status id (T-1003): <see cref="Amount"/> then sees its stacks on the target as <c>t_stacks</c> and on the caster as <c>stacks</c>.</summary>
+        public string? StacksOf { get; init; }
     }
 
     /// <summary><c>restore_sp</c>: restore SP.</summary>
@@ -75,6 +96,9 @@ namespace Game.Shared.Definitions
         /// <summary>SP restored, as a formula.</summary>
         [Formula]
         public string Amount { get; init; } = "0";
+
+        /// <summary>A status id (T-1003): <see cref="Amount"/> then sees its stacks on the target as <c>t_stacks</c> and on the caster as <c>stacks</c>.</summary>
+        public string? StacksOf { get; init; }
     }
 
     /// <summary><c>apply_status</c>: apply a status with a chance and a duration.</summary>
@@ -95,7 +119,11 @@ namespace Game.Shared.Definitions
         public string DurationMs { get; init; } = "0";
     }
 
-    /// <summary><c>remove_status</c>: cleanse statuses by id and/or tag.</summary>
+    /// <summary>
+    /// <c>remove_status</c>: cleanse statuses by id and/or tag, optionally only buffs or only debuffs (<see cref="Debuff"/>) and at most
+    /// <see cref="MaxCount"/> of them (T-1003). A status matches when one of <see cref="StatusIds"/> or <see cref="Tags"/> names it (with neither
+    /// list, <see cref="Debuff"/> alone selects) and it passes the <see cref="Debuff"/> filter.
+    /// </summary>
     public sealed record RemoveStatusEffect : EffectDef
     {
         /// <inheritdoc />
@@ -106,6 +134,18 @@ namespace Game.Shared.Definitions
 
         /// <summary>Remove every active status carrying any of these tags (<see cref="StatusDef.Tags"/>).</summary>
         public IReadOnlyList<string> Tags { get; init; } = Empty.List<string>();
+
+        /// <summary>
+        /// T-1003: true removes only debuffs, false only buffs (<see cref="StatusDef.Debuff"/>); null (default) does not filter. Without
+        /// <see cref="StatusIds"/> and <see cref="Tags"/> it selects by itself: <c>debuff: false</c> is "any buff".
+        /// </summary>
+        public bool? Debuff { get; init; }
+
+        /// <summary>
+        /// T-1003: remove at most this many statuses, the newest first (the one that started last; a stack or a refresh does not make a status
+        /// newer). At least 1 when given; null (default) removes every match.
+        /// </summary>
+        public int? MaxCount { get; init; }
     }
 
     /// <summary>
@@ -187,6 +227,16 @@ namespace Game.Shared.Definitions
 
         /// <summary>Effects applied to each entity in the area.</summary>
         public IReadOnlyList<EffectDef> Effects { get; init; } = Empty.List<EffectDef>();
+    }
+
+    /// <summary>
+    /// <c>interrupt</c> (T-1003): ends the target's running cast (a cast with a cast time that has started) with the cast result
+    /// <c>interrupted</c>: nothing is paid and no cooldown starts. Nothing happens to a target that is not casting.
+    /// </summary>
+    public sealed record InterruptEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Interrupt;
     }
 
     /// <summary>

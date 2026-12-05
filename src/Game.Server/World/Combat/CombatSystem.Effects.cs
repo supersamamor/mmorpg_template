@@ -255,11 +255,27 @@ public sealed partial class CombatSystem
             area.Clear();
         }
 
-        public void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
+        public int Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
+        {
+            if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead) return 0;
+            combat._combatants.TryGetValue(caster.Id, out var source);
+            return combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus);
+        }
+
+        /// <summary>
+        /// T-1003. A player's cast is combat's own: a running one (its cast time has started) is marked and ends the next time combat looks at it, this tick when
+        /// the interrupt came from a skill (skills resolve before the casts are pursued), with <c>SkillCastEnded</c> <c>interrupted</c> and <c>SkillInterrupted</c>.
+        /// A monster's cast is the monster AI's, so combat only asks (<c>InterruptRequested</c>, hard rule 7). A player who is not casting: nothing.
+        /// </summary>
+        public void Interrupt(long caster, long target)
         {
             if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead) return;
-            combat._combatants.TryGetValue(caster.Id, out var source);
-            combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus);
+            if (t.Entity.Kind != EntityKind.Player)
+            {
+                Publish(new InterruptRequested(new EntityId(caster), t.Entity.Id));
+                return;
+            }
+            if (combat._chaseById.TryGetValue(target, out var chase) && chase.Cast is { CastMs: > 0, EndsAtMs: >= 0 }) chase.InterruptedBy ??= new EntityId(caster);
         }
 
         public int HpOf(long id) => combat._combatants.TryGetValue(id, out var c) && !c.Entity.Dead && c.Entity.Vitals is { } vitals ? vitals.Hp : 0;

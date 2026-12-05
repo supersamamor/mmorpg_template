@@ -39,6 +39,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>reset_skills</c>: Every learned skill back to 0, refunding the skill points spent (T-503).</summary>
         public const string ResetSkills = "reset_skills";
 
+        /// <summary><c>interrupt</c>: End the target's running cast (T-1003).</summary>
+        public const string Interrupt = "interrupt";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -52,6 +55,7 @@ namespace Game.Shared.Vocabulary
             Summon,
             Area,
             ResetStats,
-            ResetSkills);
+            ResetSkills,
+            Interrupt);
     }
 }

@@ -55,6 +55,8 @@ namespace Game.Shared.Combat
         private static readonly int TargetHpPercentSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetHpPercent);
         private static readonly int DistanceSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Distance);
         private static readonly int CarriedWeightSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.CarriedWeight);
+        private static readonly int StacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Stacks);
+        private static readonly int TargetStacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetStacks);
         private static readonly int CritDamageStat = StatIndex.IndexOf(DerivedStats.CritDamage);
         private static readonly int DamageDealtStat = StatIndex.IndexOf(DerivedStats.DamageDealt);
         private static readonly int DamageTakenStat = StatIndex.IndexOf(DerivedStats.DamageTaken);
@@ -95,6 +97,8 @@ namespace Game.Shared.Combat
             f[TargetHpPercentSlot] = context.DefenderHpPercent;
             f[DistanceSlot] = context.Distance;
             f[CarriedWeightSlot] = context.CarriedWeight;
+            f[StacksSlot] = context.AttackerStacks;
+            f[TargetStacksSlot] = context.DefenderStacks;
 
             var effect = context.Effect;
             var trueDamage = effect != null && effect.TrueDamage;

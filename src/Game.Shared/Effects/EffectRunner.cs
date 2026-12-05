@@ -38,6 +38,11 @@ namespace Game.Shared.Effects
     /// 1 HP). After the world applied the HP it calls <see cref="RunLethal"/> for a prevented death and <see cref="RunStruck"/> for a landed attack;
     /// both run their effects as status effects (they always land, never crit, and their damage is <c>status</c> damage, so it triggers no
     /// <c>on_struck</c> in turn).</para>
+    /// <para><b>Status rules</b> (T-1003). <c>remove_status</c> takes a <c>debuff</c> filter and a <c>max_count</c> (newest first). An effect with
+    /// <c>stacks_of</c> shows its formulas the stacks of that status on the caster (<c>stacks</c>) and the target (<c>t_stacks</c>). A
+    /// <c>damage</c> with <c>leech_hp</c> / <c>leech_sp</c> restores that share of the HP the target lost to the caster. <c>interrupt</c> is handed
+    /// to the world. A status with <c>breaks_on_damage</c> ends (<c>broken</c>) when its bearer loses HP (<see cref="BreakOnDamage"/>), except
+    /// to the status's own effects: the runner knows which status's list it is running.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -54,6 +59,8 @@ namespace Game.Shared.Effects
         private static readonly int TargetHpPercentSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetHpPercent);
         private static readonly int DistanceSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Distance);
         private static readonly int CarriedWeightSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.CarriedWeight);
+        private static readonly int StacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Stacks);
+        private static readonly int TargetStacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetStacks);
         private static readonly int HealPowerStat = StatIndex.IndexOf(DerivedStats.HealPower);
         private static readonly int HealTakenStat = StatIndex.IndexOf(DerivedStats.HealTaken);
 
@@ -65,6 +72,7 @@ namespace Game.Shared.Effects
         private readonly FormulaContext _formula = new FormulaContext(FormulaSymbols.Default);
         private readonly Stack<List<long>> _areaPool = new Stack<List<long>>();
         private readonly Stack<List<ActiveStatus>> _statusPool = new Stack<List<ActiveStatus>>();
+        private ActiveStatus? _running;   // the status whose own effect list is running now (its damage does not break it)
 
         /// <summary>A runner over <paramref name="world"/>, drawing from <paramref name="random"/>.</summary>
         public EffectRunner(CombatRules rules, EffectLibrary library, IEffectWorld world, IRandom random)
@@ -108,12 +116,15 @@ namespace Game.Shared.Effects
                 var interval = active.Status.Def.TickIntervalMs;
                 while (active.NextTickMs <= now && active.NextTickMs <= active.EndsAtMs && set.Contains(active))
                 {
+                    var outer = _running;
+                    _running = active;
                     for (var s = 0; s < active.Stacks; s++)
                     {
                         var ticks = active.Status.OnTick;
                         for (var e = 0; e < ticks.Count; e++)
                             RunOne(ticks[e], active.Source, bearer, null, active.Source.Cell, active.Level, true, 1);
                     }
+                    _running = outer;
                     active.NextTickMs += interval;
                     if (!_world.TryGetActor(bearer, out var self) || self.Dead) break;   // died of it: the world ended its statuses
                 }
@@ -227,11 +238,35 @@ namespace Game.Shared.Effects
             var now = _world.NowMs;
             _world.DeathPrevented(attacker, bearer, status, now + (set?.LethalCooldownLeftMs(status.Id, now) ?? 0));
             var effects = status.Status.OnLethal;
+            var outer = _running;
+            _running = status;
             for (var i = 0; i < effects.Count; i++)
             {
-                if (!TryTarget(bearer, out var self)) return;
+                if (!TryTarget(bearer, out var self)) break;
                 RunOne(effects[i], self, bearer, null, self.Cell, status.Level, true, 1);
             }
+            _running = outer;
+        }
+
+        /// <summary>
+        /// <paramref name="bearer"/> just lost HP and lives (T-1003): every status of it with <c>breaks_on_damage</c> ends (<c>broken</c>), in
+        /// application order, except the one whose own effect list dealt the damage (its <c>on_apply</c>, <c>on_tick</c>, <c>on_lethal</c> or
+        /// <c>on_struck</c> is running). The world calls it where it applies damage, only when HP went down: a miss, and a hit that
+        /// <c>immune</c>, an <c>absorb</c> pool or a full <c>redirect</c> took whole, break nothing.
+        /// </summary>
+        public void BreakOnDamage(long bearer)
+        {
+            var set = _world.StatusesOf(bearer, false);
+            if (set == null || !set.BreaksOnDamage) return;
+            var list = _statusPool.Count > 0 ? _statusPool.Pop() : new List<ActiveStatus>();
+            set.CopyTo(list);
+            for (var i = 0; i < list.Count; i++)
+            {
+                var active = list[i];
+                if (active.Status.Def.BreaksOnDamage && !ReferenceEquals(active, _running)) End(bearer, set, active, StatusEndReasons.Broken);
+            }
+            list.Clear();
+            _statusPool.Push(list);
         }
 
         /// <summary>
@@ -252,6 +287,8 @@ namespace Game.Shared.Effects
                 var effects = active.Status.OnStruck;
                 if (effects.Count == 0 || !set.Contains(active)) continue;
                 var alive = true;
+                var outer = _running;
+                _running = active;
                 for (var e = 0; e < effects.Count; e++)
                 {
                     if (!TryTarget(bearer, out var self) || !TryTarget(attacker, out var foe))
@@ -262,6 +299,7 @@ namespace Game.Shared.Effects
                     if (GridDistance.Chebyshev(self.Cell, foe.Cell) > active.Status.Def.StruckRange) break;
                     RunOne(effects[e], self, attacker, null, self.Cell, active.Level, true, 1);
                 }
+                _running = outer;
                 if (!alive) break;
             }
             list.Clear();
@@ -290,12 +328,12 @@ namespace Game.Shared.Effects
                     Damage(caster, target, damage, level, tick);
                     break;
                 case CompiledAmount amount when amount.Def is HealEffect:
-                    Fill(caster, target, level);
+                    Fill(caster, target, level, amount.StacksOf);
                     _world.Heal(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)
                         * caster.Stats.GetMultiplier(HealPowerStat) * target.Stats.GetMultiplier(HealTakenStat)));
                     break;
                 case CompiledAmount amount:
-                    Fill(caster, target, level);
+                    Fill(caster, target, level, amount.StacksOf);
                     _world.RestoreSp(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)));
                     break;
                 case CompiledApplyStatus apply:
@@ -312,6 +350,9 @@ namespace Game.Shared.Effects
                     break;
                 case CompiledPlain plain when plain.Def is KnockbackEffect knockback:
                     Knockback(caster, target, origin, knockback.Cells);
+                    break;
+                case CompiledPlain plain when plain.Def is InterruptEffect:
+                    _world.Interrupt(caster.Id, target.Id);
                     break;
                 // modify_stat outside a status's on_apply is refused at load (EffectSupport); nothing to do here.
             }
@@ -355,8 +396,26 @@ namespace Game.Shared.Effects
             a.DefenderHpPercent = target.HpPercent;
             a.Distance = GridDistance.Chebyshev(caster.Cell, target.Cell);
             a.CarriedWeight = caster.CarriedWeight;
+            a.AttackerStacks = StacksOn(caster.Id, damage.StacksOf);
+            a.DefenderStacks = StacksOn(target.Id, damage.StacksOf);
             var result = _resolver.Resolve(a);
-            _world.Damage(caster, target.Id, result, tick);
+            var lost = _world.Damage(caster, target.Id, result, tick);
+
+            // Leech (T-1003): a share of the HP the target really lost, to the caster (in a tick: the applier, if the world still has it alive).
+            var compiled = damage.Damage;
+            if (lost <= 0 || caster.Id == target.Id || (compiled.LeechHp == null && compiled.LeechSp == null)) return;
+            Fill(caster, target, level, damage.StacksOf);   // after the hit: the reactions it set off used the shared context
+            var hp = compiled.LeechHp == null ? 0 : Amount(lost * compiled.LeechHp.Evaluate(_formula));
+            var sp = compiled.LeechSp == null ? 0 : Amount(lost * compiled.LeechSp.Evaluate(_formula));
+            if (hp > 0) _world.Heal(caster.Id, caster.Id, hp);
+            if (sp > 0) _world.RestoreSp(caster.Id, caster.Id, sp);
+        }
+
+        /// <summary>The stacks <paramref name="id"/> has of <paramref name="statusId"/> now; 0 without a status id, the entity or the status.</summary>
+        private int StacksOn(long id, string? statusId)
+        {
+            if (statusId == null) return 0;
+            return _world.StatusesOf(id, false)?.Find(statusId)?.Stacks ?? 0;
         }
 
         private void Apply(CompiledApplyStatus apply, in EffectActor caster, in EffectActor target, int level, int depth)
@@ -387,6 +446,8 @@ namespace Game.Shared.Effects
             _world.StatusStarted(caster.Id, target.Id, active, change);
             if (change == StatusChange.Refreshed) return;
             var onApply = status.OnApply;
+            var outer = _running;
+            _running = active;
             for (var i = 0; i < onApply.Count; i++)
             {
                 if (onApply[i] is CompiledModifyStat modify)
@@ -399,6 +460,7 @@ namespace Game.Shared.Effects
                     RunOne(onApply[i], caster, target.Id, null, caster.Cell, level, false, depth + 1);
                 }
             }
+            _running = outer;
         }
 
         private void Remove(long bearer, RemoveStatusEffect remove)
@@ -407,14 +469,33 @@ namespace Game.Shared.Effects
             if (set == null || set.IsEmpty) return;
             var list = _statusPool.Count > 0 ? _statusPool.Pop() : new List<ActiveStatus>();
             set.CopyTo(list);
-            for (var i = 0; i < list.Count; i++)
-                if (Matches(list[i].Status.Def, remove)) End(bearer, set, list[i], StatusEndReasons.Removed);
+            if (remove.MaxCount is int max)
+            {
+                // At most max_count (T-1003), the newest first: the set is in application order, so from its end.
+                for (var i = list.Count - 1; i >= 0 && max > 0; i--)
+                {
+                    if (!Matches(list[i].Status.Def, remove) || !set.Contains(list[i])) continue;
+                    End(bearer, set, list[i], StatusEndReasons.Removed);
+                    max--;
+                }
+            }
+            else
+            {
+                for (var i = 0; i < list.Count; i++)
+                    if (Matches(list[i].Status.Def, remove)) End(bearer, set, list[i], StatusEndReasons.Removed);
+            }
             list.Clear();
             _statusPool.Push(list);
         }
 
+        /// <summary>
+        /// Named by id or tag (with neither list, the <c>debuff</c> filter alone names every buff or every debuff), and of the kind the
+        /// <c>debuff</c> filter asks for (T-1003).
+        /// </summary>
         private static bool Matches(StatusDef status, RemoveStatusEffect remove)
         {
+            if (remove.Debuff is bool debuff && debuff != status.Debuff) return false;
+            if (remove.StatusIds.Count == 0 && remove.Tags.Count == 0) return remove.Debuff.HasValue;
             for (var i = 0; i < remove.StatusIds.Count; i++)
                 if (string.Equals(remove.StatusIds[i], status.Id, StringComparison.Ordinal)) return true;
             for (var i = 0; i < remove.Tags.Count; i++)
@@ -438,7 +519,7 @@ namespace Game.Shared.Effects
             if (to.X != target.Cell.X || to.Y != target.Cell.Y) _world.Knockback(caster.Id, target.Id, target.Cell, to);
         }
 
-        private void Fill(in EffectActor caster, in EffectActor target, int level)
+        private void Fill(in EffectActor caster, in EffectActor target, int level, string? stacksOf = null)
         {
             var f = _formula;
             f.Clear();
@@ -449,6 +530,11 @@ namespace Game.Shared.Effects
             f[LevelSlot] = level;
             f[HpPercentSlot] = caster.HpPercent;
             f[CarriedWeightSlot] = caster.CarriedWeight;
+            if (stacksOf != null)
+            {
+                f[StacksSlot] = StacksOn(caster.Id, stacksOf);
+                f[TargetStacksSlot] = StacksOn(target.Id, stacksOf);
+            }
             if (!target.IsSet) return;
             f[TargetHpPercentSlot] = target.HpPercent;
             f[DistanceSlot] = GridDistance.Chebyshev(caster.Cell, target.Cell);

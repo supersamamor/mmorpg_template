@@ -300,6 +300,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>DeathPrevented</c> (T-1002): damage would have killed an entity; a status's <c>on_lethal</c> kept it at 1 HP.</summary>
         public const string DeathPrevented = "DeathPrevented";
 
+        /// <summary>
+        /// <c>InterruptRequested</c> (T-1003): an <c>interrupt</c> effect landed on an entity whose casts combat does not run (a monster); the
+        /// monster AI answers with <c>SkillCastEnded</c> and <c>SkillInterrupted</c> if it is casting.
+        /// </summary>
+        public const string InterruptRequested = "InterruptRequested";
+
+        /// <summary><c>SkillInterrupted</c> (T-1003): an <c>interrupt</c> effect ended an entity's running cast: who did it, to whom, which skill.</summary>
+        public const string SkillInterrupted = "SkillInterrupted";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -400,6 +409,8 @@ namespace Game.Shared.Vocabulary
             ItemsTraded,
             DamageAbsorbed,
             DamageRedirected,
-            DeathPrevented);
+            DeathPrevented,
+            InterruptRequested,
+            SkillInterrupted);
     }
 }

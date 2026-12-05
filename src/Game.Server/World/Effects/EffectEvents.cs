@@ -188,6 +188,28 @@ public sealed record SkillCastEnded(EntityId Caster, string SkillId, string Resu
     public string Name => EventNames.SkillCastEnded;
 }
 
+/// <summary>
+/// <c>InterruptRequested</c> (T-1003): an <c>interrupt</c> effect by <c>Source</c> landed on <c>Target</c>, whose casts combat does not run (a monster's are the
+/// monster AI's). The AI ends a running cast when it hears this (<c>SkillCastEnded</c> <c>interrupted</c>, then <c>SkillInterrupted</c>); a target that is not
+/// casting ignores it.
+/// </summary>
+public sealed record InterruptRequested(EntityId Source, EntityId Target) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.InterruptRequested;
+}
+
+/// <summary>
+/// <c>SkillInterrupted</c> (T-1003): an <c>interrupt</c> effect by <c>Source</c> ended the running cast of <c>SkillId</c> by <c>Target</c>. Raised right after that
+/// cast's <c>SkillCastEnded</c> (<c>interrupted</c>), by whoever runs the cast: combat for a player, the monster AI for a monster. Nothing was paid and no
+/// cooldown started.
+/// </summary>
+public sealed record SkillInterrupted(EntityId Source, EntityId Target, string SkillId) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.SkillInterrupted;
+}
+
 /// <summary><c>SkillCooldownStarted</c> (T-502): <c>SkillId</c> of player <c>Player</c> is on cooldown for <c>Ms</c> milliseconds.</summary>
 public sealed record SkillCooldownStarted(EntityId Player, string SkillId, int Ms) : IGameEvent
 {

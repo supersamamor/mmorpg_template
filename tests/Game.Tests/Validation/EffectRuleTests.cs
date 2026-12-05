@@ -25,6 +25,23 @@ public class EffectRuleTests
         { "summon in on_struck", new SummonEffect { MonsterId = "monster.x" }, EffectSite.StatusOnStruck, false },
         { "reset_stats in on_lethal", new ResetStatsEffect(), EffectSite.StatusOnLethal, false },
         { "knockback of oneself in on_lethal", new KnockbackEffect(), EffectSite.StatusOnLethal, false },
+        // T-1003
+        { "interrupt of oneself by a consumable", new InterruptEffect(), EffectSite.Item, false },
+        { "interrupt of oneself by a self skill", new InterruptEffect(), EffectSite.SelfSkill, false },
+        { "interrupt of oneself in on_lethal", new InterruptEffect(), EffectSite.StatusOnLethal, false },
+        { "interrupt aimed at a cell", new InterruptEffect(), EffectSite.GroundSkill, false },
+        { "leech_hp below 0", new DamageEffect { LeechHp = "-0.5" }, EffectSite.EntitySkill, false },
+        { "leech_sp a constant expression below 0", new DamageEffect { LeechSp = "0.2 - 1" }, EffectSite.StatusOnTick, false },
+        { "leech from oneself", new DamageEffect { LeechHp = "0.5" }, EffectSite.SelfSkill, false },
+        { "a computed leech from oneself", new DamageEffect { LeechSp = "level * 0.1" }, EffectSite.Item, false },
+        { "max_count of 0", new RemoveStatusEffect { Debuff = false, MaxCount = 0 }, EffectSite.EntitySkill, false },
+        { "a negative max_count", new RemoveStatusEffect { Tags = ["poison"], MaxCount = -1 }, EffectSite.Item, false },
+        { "t_stacks without stacks_of", new DamageEffect { Multiplier = "1 + t_stacks" }, EffectSite.EntitySkill, false },
+        { "stacks in a leech without stacks_of", new DamageEffect { LeechHp = "0.1 * stacks" }, EffectSite.EntitySkill, false },
+        { "stacks in a heal without stacks_of", new HealEffect { Amount = "10 * stacks" }, EffectSite.Item, false },
+        { "t_stacks in a restore_sp without stacks_of", new RestoreSpEffect { Amount = "t_stacks" }, EffectSite.StatusOnTick, false },
+        { "stacks_of that no formula reads", new DamageEffect { StacksOf = "status.a" }, EffectSite.EntitySkill, false },
+        { "stacks_of on a heal that no formula reads", new HealEffect { Amount = "10", StacksOf = "status.a" }, EffectSite.Item, false },
     };
 
     [Theory]
@@ -56,6 +73,43 @@ public class EffectRuleTests
         EffectSupport.Check(effect, EffectSite.EntitySkill, false).ShouldBeNull();
         EffectSupport.Check(effect, EffectSite.StatusOnTick, false).ShouldBeNull();
         EffectSupport.Check(effect, EffectSite.GroundSkill, true).ShouldBeNull();
+    }
+
+    // ---- T-1003: interrupt, leech, max_count, stacks_of ----
+
+    [Fact]
+    public void Allows_the_status_rules_of_T1003_where_they_can_work()
+    {
+        EffectSupport.Check(new InterruptEffect(), EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(new InterruptEffect(), EffectSite.GroundSkill, true).ShouldBeNull();       // an area interrupt
+        EffectSupport.Check(new InterruptEffect(), EffectSite.SelfSkill, true).ShouldBeNull();         // around the caster
+        EffectSupport.Check(new InterruptEffect(), EffectSite.StatusOnApply, false).ShouldBeNull();    // the applier interrupts the bearer
+        EffectSupport.Check(new InterruptEffect(), EffectSite.StatusOnStruck, false).ShouldBeNull();   // the bearer interrupts its attacker
+
+        var leech = new DamageEffect { LeechHp = "0.5", LeechSp = "level * 0.05" };
+        EffectSupport.Check(leech, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(leech, EffectSite.StatusOnTick, false).ShouldBeNull();     // a drain tether: to the applier
+        EffectSupport.Check(leech, EffectSite.SelfSkill, true).ShouldBeNull();         // an area around the caster hits others
+        EffectSupport.Check(new DamageEffect { LeechHp = "0", LeechSp = "0" }, EffectSite.Item, false).ShouldBeNull();   // the defaults leech nothing
+        EffectSupport.Check(new DamageEffect { LeechHp = "nonsense +" }, EffectSite.EntitySkill, false).ShouldBeNull();   // the formula rule's error
+
+        EffectSupport.Check(new RemoveStatusEffect { Debuff = false, MaxCount = 1 }, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(new RemoveStatusEffect { Tags = ["poison"], Debuff = true }, EffectSite.Item, false).ShouldBeNull();
+
+        EffectSupport.Check(new DamageEffect { Multiplier = "1 + t_stacks * 0.5", StacksOf = "status.a" }, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(new DamageEffect { LeechHp = "0.1 * stacks", StacksOf = "status.a" }, EffectSite.StatusOnTick, false).ShouldBeNull();
+        EffectSupport.Check(new HealEffect { Amount = "10 * stacks", StacksOf = "status.a" }, EffectSite.Item, false).ShouldBeNull();
+        EffectSupport.Check(new RestoreSpEffect { Amount = "t_stacks", StacksOf = "status.a" }, EffectSite.StatusOnTick, false).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_status_that_is_immune_cannot_break_on_damage()
+    {
+        var problem = EffectSupport.CheckIntake(Status() with { Immune = true, BreaksOnDamage = true }).ShouldHaveSingleItem();
+        problem.Key.ShouldBe("breaks_on_damage");
+
+        EffectSupport.CheckIntake(Status() with { BreaksOnDamage = true, PreventsMove = true }).ShouldBeEmpty();
+        EffectSupport.CheckIntake(Status() with { BreaksOnDamage = true, Absorb = "100" }).ShouldBeEmpty();   // breaks only once the pool lets damage through
     }
 
     // ---- T-1002: the damage-intake fields of a status ----

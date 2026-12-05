@@ -230,6 +230,14 @@ public sealed partial class CombatSystem
         var player = chase.Player;
         var cast = chase.Cast!;
         if (player.Dead) return AbortCast(context, chase, SkillReasons.CasterDead, CastResults.Interrupted);
+        if (chase.InterruptedBy is { } interrupter)
+        {
+            // An interrupt effect (T-1003): the cast bar closes, nothing was paid and no cooldown started.
+            var interrupted = cast.Skill.Id;
+            AbortCast(context, chase, null, CastResults.Interrupted);
+            context.Publish(new SkillInterrupted(interrupter, player.Id, interrupted));
+            return false;
+        }
         if (chase.EndReason is { } ended)
             return ended == AttackReasons.Cancelled
                 ? AbortCast(context, chase, null, CastResults.Cancelled)

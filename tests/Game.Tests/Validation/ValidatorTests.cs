@@ -825,6 +825,114 @@ public class ValidatorTests : IDisposable
         ShouldBe(Single(Validate(), ValidationCodes.RefMissing), "statuses/iron_skin.yaml", "on_struck[0].status_id");
     }
 
+    // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
+
+    private const string CleanseTags = "    tags: [poison]\n";
+
+    [Fact]
+    public void The_status_rules_of_T1003_validate()
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier,
+            "    multiplier: (0.9 + level * 0.1) * (1 + t_stacks * 0.5) + stacks * 0\n    stacks_of: status.poison\n" +
+            "    leech_hp: 0.1 + level * 0.02\n    leech_sp: \"0.05\"\n");
+        Edit("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: remove_status\n    status_ids: [status.poison]\n  - type: interrupt\n");
+        Edit("skills/cleanse.yaml", CleanseTags, CleanseTags + "    debuff: true\n    max_count: 2\n");
+        Edit("skills/second_wind.yaml", "amount: 20 + level * 15 + int", "amount: 20 + level * 15 + int + stacks * 10\n    stacks_of: status.swift");
+        Edit("statuses/stun.yaml", "prevents_skills: true\n", "prevents_skills: true\nbreaks_on_damage: true\non_apply:\n  - type: interrupt\n");
+        Edit("statuses/poison.yaml", "    element: poison\n", "    element: poison\n    leech_hp: \"0.5\"\n  - type: restore_sp\n    amount: 1 + t_stacks\n    stacks_of: status.poison\n");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("    leech_hp: \"-0.5\"\n", "leech_hp", "below 0")]
+    [InlineData("    leech_sp: 1 - 2\n", "leech_sp", "below 0")]
+    [InlineData("    stacks_of: status.poison\n", "stacks_of", "no formula")]
+    [InlineData("    ignore_def: t_stacks * 0.1\n", "stacks_of", "always be 0")]
+    public void A_damage_option_of_T1003_that_cannot_work_is_an_error_with_file_and_path(string line, string names, string says)
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + line);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/twin_strike.yaml", "effects[0]");
+        issue.Message.ShouldContain(names);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void An_unknown_status_in_stacks_of_is_a_missing_reference()
+    {
+        Edit("skills/twin_strike.yaml", TwinStrikeMultiplier, "    multiplier: 1 + t_stacks\n    stacks_of: status.nope\n");
+
+        ShouldBe(Single(Validate(), ValidationCodes.RefMissing), "skills/twin_strike.yaml", "effects[0].stacks_of");
+    }
+
+    [Fact]
+    public void A_max_count_below_1_is_an_error_with_file_and_path()
+    {
+        Edit("skills/cleanse.yaml", CleanseTags, CleanseTags + "    max_count: 0\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/cleanse.yaml", "effects[0]");
+        issue.Message.ShouldContain("max_count");
+    }
+
+    [Theory]
+    [InlineData("  - type: interrupt\n", "effects[1]", "interrupt")]                                   // a self skill: it would interrupt its own caster
+    [InlineData("  - type: damage\n    leech_hp: \"0.5\"\n", "effects[1]", "leech_hp")]               // and leech from itself
+    public void A_T1003_effect_aimed_at_its_own_caster_is_an_error_with_file_and_path(string effect, string path, string says)
+    {
+        Edit("skills/second_wind.yaml", "    amount: 20 + level * 15 + int\n", "    amount: 20 + level * 15 + int\n" + effect);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/second_wind.yaml", path);
+        issue.Message.ShouldContain(says);
+        issue.Message.ShouldContain("caster itself");
+    }
+
+    [Fact]
+    public void An_immune_status_that_breaks_on_damage_is_an_error_with_file_and_path()
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags, "immune: true\nbreaks_on_damage: true\n" + IronSkinTags);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "statuses/iron_skin.yaml", "breaks_on_damage");
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", "sp_cost: 8 + level", "sp_cost: 8 + level + t_stacks", "sp_cost", "t_stacks")]
+    [InlineData("skills/twin_strike.yaml", "cooldown_ms: \"1500\"", "cooldown_ms: 1500 - stacks", "cooldown_ms", "stacks")]
+    [InlineData("skills/twin_strike.yaml", TwinStrikeMultiplier, TwinStrikeMultiplier + "    leech_hp: lifesteal\n", "effects[0].leech_hp", "lifesteal")]
+    public void A_stack_variable_where_nothing_fills_it_or_an_unknown_name_in_a_leech_is_a_formula_error(string file, string from, string to, string path, string name)
+    {
+        Edit(file, from, to);
+
+        var issue = Validate().Issues.First(i => i.Code == FormulaErrorCodes.UnknownVariable);
+
+        issue.File.ShouldBe(file);
+        issue.Path.ShouldBe(path);
+        issue.Message.ShouldContain(name);
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n    leech: \"0.5\"\n", "effects[0].leech")]
+    [InlineData("skills/cleanse.yaml", CleanseTags, CleanseTags + "    max: 1\n", "effects[0].max")]
+    [InlineData("statuses/iron_skin.yaml", IronSkinTags, "break_on_damage: true\n" + IronSkinTags, "break_on_damage")]
+    public void A_misspelt_T1003_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
     [Theory]
     [InlineData("absorbs: \"100\"\n", "absorbs")]
     [InlineData("on_lethal_hit:\n  - type: heal\n", "on_lethal_hit")]

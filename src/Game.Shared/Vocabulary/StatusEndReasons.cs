@@ -18,11 +18,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>depleted</c>: a hit emptied its <c>absorb</c> pool (T-1002).</summary>
         public const string Depleted = "depleted";
 
+        /// <summary><c>broken</c>: its bearer lost HP and the status has <c>breaks_on_damage</c> (T-1003).</summary>
+        public const string Broken = "broken";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Removed,
             Died,
             Warped,
-            Depleted);
+            Depleted,
+            Broken);
     }
 }

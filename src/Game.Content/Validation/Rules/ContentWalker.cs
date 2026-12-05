@@ -106,6 +106,9 @@ internal static class ContentWalker
                     break;
                 case SummonEffect s: yield return new(e.Owner, e.Path + ".monster_id", s.MonsterId, RefKind.Monster); break;
                 case TeleportEffect t when !string.IsNullOrEmpty(t.MapId): yield return new(e.Owner, e.Path + ".map_id", t.MapId!, RefKind.Map); break;
+                case DamageEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
+                case HealEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
+                case RestoreSpEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
             }
         }
 

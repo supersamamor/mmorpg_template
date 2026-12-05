@@ -350,6 +350,21 @@
                                     "true_damage": {
                                       "type": "boolean",
                                       "description": "True for true damage (T-1001): the damage formula sees no def / mdef (as ignore_def 1) and the element table is skipped (multiplier 1, so no weakness, resistance or immunity). Default false."
+                                    },
+                                    "leech_hp": {
+                                      "type": "string",
+                                      "description": "Life leech (T-1003): the share of the HP this hit took from its target that is restored to the caster as HP, as a formula of 0 (none, the default) or more; floored, never above the caster's max HP. In a status's on_tick the caster is the status's applier, who gets it only while alive and on the same map instance. A constant below 0 is a load error; a computed value below 0 counts as 0."
+                                    },
+                                    "leech_sp": {
+                                      "type": "string",
+                                      "description": "SP leech (T-1003): as LeechHp, restored to the caster as SP (never above its max SP)."
+                                    },
+                                    "stacks_of": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "A status id (T-1003): the formulas of this effect then see how many stacks of it the target has as t_stacks and the caster as stacks (0 when absent). Null (default): both are 0."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -363,6 +378,13 @@
                                     "amount": {
                                       "type": "string",
                                       "description": "HP restored, as a formula."
+                                    },
+                                    "stacks_of": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "A status id (T-1003): Amount then sees its stacks on the target as t_stacks and on the caster as stacks."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -376,6 +398,13 @@
                                     "amount": {
                                       "type": "string",
                                       "description": "SP restored, as a formula."
+                                    },
+                                    "stacks_of": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "A status id (T-1003): Amount then sees its stacks on the target as t_stacks and on the caster as stacks."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -425,10 +454,24 @@
                                         "type": "string"
                                       },
                                       "description": "Remove every active status carrying any of these tags (Tags)."
+                                    },
+                                    "debuff": {
+                                      "type": [
+                                        "boolean",
+                                        "null"
+                                      ],
+                                      "description": "T-1003: true removes only debuffs, false only buffs (Debuff); null (default) does not filter. Without StatusIds and Tags it selects by itself: debuff: false is \"any buff\"."
+                                    },
+                                    "max_count": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "T-1003: remove at most this many statuses, the newest first (the one that started last; a stack or a refresh does not make a status newer). At least 1 when given; null (default) removes every match."
                                     }
                                   },
                                   "additionalProperties": false,
-                                  "description": "remove_status: cleanse statuses by id and/or tag."
+                                  "description": "remove_status: cleanse statuses by id and/or tag, optionally only buffs or only debuffs (Debuff) and at most MaxCount of them (T-1003). A status matches when one of StatusIds or Tags names it (with neither list, Debuff alone selects) and it passes the Debuff filter."
                                 },
                                 {
                                   "properties": {
@@ -608,6 +651,15 @@
                                   },
                                   "additionalProperties": false,
                                   "description": "reset_skills (T-503): every learned skill goes back to 0, exactly the skill points spent come back, passives come off and running casts are cancelled; cooldowns are kept. Only on a consumable (or, later, a service), and only on its user."
+                                },
+                                {
+                                  "properties": {
+                                    "type": {
+                                      "const": "interrupt"
+                                    }
+                                  },
+                                  "additionalProperties": false,
+                                  "description": "interrupt (T-1003): ends the target's running cast (a cast with a cast time that has started) with the cast result interrupted: nothing is paid and no cooldown starts. Nothing happens to a target that is not casting."
                                 }
                               ],
                               "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."
