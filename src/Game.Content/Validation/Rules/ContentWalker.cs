@@ -36,6 +36,8 @@ internal static class ContentWalker
         {
             foreach (var e in Flatten(status.Id, "on_apply", status.OnApply)) yield return e;
             foreach (var e in Flatten(status.Id, "on_tick", status.OnTick)) yield return e;
+            foreach (var e in Flatten(status.Id, "on_lethal", status.OnLethal)) yield return e;
+            foreach (var e in Flatten(status.Id, "on_struck", status.OnStruck)) yield return e;
         }
         foreach (var d in db.Dialogue.All)
             foreach (var (key, node) in d.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))

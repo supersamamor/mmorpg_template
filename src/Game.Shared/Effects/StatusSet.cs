@@ -47,6 +47,14 @@ namespace Game.Shared.Effects
 
         /// <summary>The formula variable <c>level</c> of the skill (or item: 1) that applied it, for its <c>on_apply</c> and <c>on_tick</c> formulas.</summary>
         public int Level { get; internal set; }
+
+        /// <summary>
+        /// What is left of its <c>absorb</c> pool (T-1002); 0 for a status without one. Server-side only: never sent to a client.
+        /// </summary>
+        public long AbsorbLeft { get; internal set; }
+
+        /// <summary>Its <c>redirect</c> share, 0–1, as evaluated when it was last applied (T-1002); 0 for a status without one.</summary>
+        public double RedirectShare { get; internal set; }
     }
 
     /// <summary>
@@ -60,10 +68,16 @@ namespace Game.Shared.Effects
     /// that stack, so a stacked <c>modify_stat</c> counts once per stack), else only refreshes. Either way the end time becomes the later of the
     /// current end and now + the new duration (a shorter re-application never shortens it), the tick schedule stays as it was, and the newest
     /// applier becomes the <see cref="ActiveStatus.Source"/>. All stacks share one timer and end together.</para>
+    /// <para><b>Lethal cooldowns</b> (T-1002). The cooldown of a status's <c>on_lethal</c> is kept here by status id, not on the
+    /// <see cref="ActiveStatus"/>, because the set stays with its bearer when a status ends: expiry, removal, re-application and death keep the
+    /// cooldown. Times are the map's clock; a bearer that changes map goes through <see cref="SuspendCooldowns"/> and <see cref="ResumeCooldowns"/>
+    /// (as skill cooldowns do), so a warp neither resets nor lengthens one.</para>
     /// </remarks>
     public sealed class StatusSet
     {
         private readonly List<ActiveStatus> _active = new List<ActiveStatus>();
+        private Dictionary<string, long>? _lethalReady;   // status id -> the map time on_lethal is ready again (the time left while suspended)
+        private bool _cooldownsSuspended;
 
         /// <summary>The statuses, in application order.</summary>
         public IReadOnlyList<ActiveStatus> Active => _active;
@@ -85,6 +99,18 @@ namespace Game.Shared.Effects
 
         /// <summary>Some status has <c>prevents_skills</c>.</summary>
         public bool PreventsSkills { get; private set; }
+
+        /// <summary>Some status has <c>immune</c> (T-1002).</summary>
+        public bool Immune { get; private set; }
+
+        /// <summary>Some status has <c>redirect</c> (T-1002).</summary>
+        public bool Redirects { get; private set; }
+
+        /// <summary>Some status acts in the damage intake: <c>immune</c>, <c>redirect</c>, <c>absorb</c> or <c>on_lethal</c> (T-1002).</summary>
+        public bool Intakes { get; private set; }
+
+        /// <summary>Some status has <c>on_struck</c> (T-1002).</summary>
+        public bool Strikes { get; private set; }
 
         /// <summary>No status is active.</summary>
         public bool IsEmpty => _active.Count == 0;
@@ -153,20 +179,77 @@ namespace Game.Shared.Effects
             into.AddRange(_active);
         }
 
+        /// <summary>Milliseconds until the <c>on_lethal</c> of <paramref name="statusId"/> can save this bearer again (0 when ready).</summary>
+        public long LethalCooldownLeftMs(string statusId, long nowMs)
+        {
+            if (_lethalReady == null || !_lethalReady.TryGetValue(statusId, out var ready)) return 0;
+            return _cooldownsSuspended ? ready : Math.Max(0, ready - nowMs);
+        }
+
+        /// <summary>Starts the <c>on_lethal</c> cooldown of <paramref name="statusId"/> at <paramref name="nowMs"/> (0 or less: none).</summary>
+        public void StartLethalCooldown(string statusId, long nowMs, long cooldownMs)
+        {
+            if (cooldownMs <= 0)
+            {
+                _lethalReady?.Remove(statusId);
+                return;
+            }
+            _lethalReady ??= new Dictionary<string, long>(StringComparer.Ordinal);
+            _lethalReady[statusId] = _cooldownsSuspended ? cooldownMs : nowMs + cooldownMs;
+        }
+
+        /// <summary>Forgets every lethal cooldown (a simulated fight starting over).</summary>
+        public void ClearCooldowns()
+        {
+            _lethalReady?.Clear();
+            _cooldownsSuspended = false;
+        }
+
+        /// <summary>The bearer leaves a map whose clock reads <paramref name="nowMs"/>: the cooldowns become times left (those that are over are dropped).</summary>
+        public void SuspendCooldowns(long nowMs)
+        {
+            if (_cooldownsSuspended) return;
+            _cooldownsSuspended = true;
+            if (_lethalReady == null || _lethalReady.Count == 0) return;
+            foreach (var id in new List<string>(_lethalReady.Keys))
+            {
+                var left = _lethalReady[id] - nowMs;
+                if (left <= 0) _lethalReady.Remove(id);
+                else _lethalReady[id] = left;
+            }
+        }
+
+        /// <summary>The bearer arrives on a map whose clock reads <paramref name="nowMs"/>: the times left count from there. Nothing when not suspended.</summary>
+        public void ResumeCooldowns(long nowMs)
+        {
+            if (!_cooldownsSuspended) return;
+            _cooldownsSuspended = false;
+            if (_lethalReady == null || _lethalReady.Count == 0) return;
+            foreach (var id in new List<string>(_lethalReady.Keys)) _lethalReady[id] += nowMs;
+        }
+
         private void Changed()
         {
             Revision++;
-            bool move = false, attack = false, skills = false;
+            bool move = false, attack = false, skills = false, immune = false, redirects = false, intakes = false, strikes = false;
             for (var i = 0; i < _active.Count; i++)
             {
                 var def = _active[i].Status.Def;
                 move |= def.PreventsMove;
                 attack |= def.PreventsAttack;
                 skills |= def.PreventsSkills;
+                immune |= def.Immune;
+                redirects |= def.Redirect != null;
+                intakes |= def.Immune || def.Redirect != null || def.Absorb != null || def.OnLethal.Count > 0;
+                strikes |= def.OnStruck.Count > 0;
             }
             PreventsMove = move;
             PreventsAttack = attack;
             PreventsSkills = skills;
+            Immune = immune;
+            Redirects = redirects;
+            Intakes = intakes;
+            Strikes = strikes;
         }
     }
 }

@@ -744,6 +744,102 @@ public class ValidatorTests : IDisposable
         error.Line.ShouldBeGreaterThan(0);
     }
 
+    // ---- shields, immunity, redirect, cheat death, on_struck (T-1002) ----------------------------------------------
+
+    private const string IronSkinTags = "tags: [buff]\non_apply:\n  - type: modify_stat\n    modifier: { stat: def, op: percent, value: \"30\" }\n";
+    private const string SwiftStacks = "max_stacks: 1\n";
+
+    [Fact]
+    public void The_damage_intake_fields_of_a_status_validate()
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags,
+            "absorb: 200 + level * 80 + int * 2 + t_max_hp * 0.05\nredirect: 0.2 + level * 0.05\nredirect_range: 6\n" +
+            "on_lethal:\n  - type: heal\n    amount: max_hp * 0.15\n  - type: remove_status\n    tags: [poison]\nlethal_cooldown_ms: 180000\n" +
+            "on_struck:\n  - type: damage\n    magic: true\n    multiplier: 0.3 + level * 0.1\n  - type: apply_status\n    status_id: status.poison\n    duration_ms: \"3000\"\n" +
+            "struck_range: 2\n" + IronSkinTags);
+        Edit("statuses/swift.yaml", SwiftStacks, SwiftStacks + "immune: true\non_struck:\n  - type: knockback\n    cells: 1\n");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("absorb: \"0\"\n", "absorb", "at least 1")]
+    [InlineData("absorb: 10 - 20\n", "absorb", "at least 1")]
+    [InlineData("redirect: \"1.5\"\nredirect_range: 3\n", "redirect", "from 0 to 1")]
+    [InlineData("redirect: \"0.5\"\nredirect_range: 0\n", "redirect_range", "at least 1")]
+    [InlineData("redirect_range: 4\n", "redirect_range", "without redirect")]
+    [InlineData("lethal_cooldown_ms: 180000\n", "lethal_cooldown_ms", "without on_lethal")]
+    [InlineData("on_lethal:\n  - type: heal\n    amount: \"10\"\nlethal_cooldown_ms: -5\n", "lethal_cooldown_ms", "negative")]
+    [InlineData("on_struck:\n  - type: damage\nstruck_range: 0\n", "struck_range", "at least 1")]
+    [InlineData("struck_range: 3\n", "struck_range", "without on_struck")]
+    [InlineData("immune: true\nabsorb: \"100\"\n", "absorb", "immune")]
+    [InlineData("on_lethal:\n  - type: modify_stat\n    modifier: { stat: def, op: flat, value: \"1\" }\n", "on_lethal[0]", "modify_stat")]
+    [InlineData("on_struck:\n  - type: teleport\n", "on_struck[0]", "teleport")]
+    [InlineData("on_lethal:\n  - type: apply_status\n    status_id: status.iron_skin\n    duration_ms: \"1000\"\n", "on_lethal[0]", "apply itself")]
+    [InlineData("on_struck:\n  - type: area\n    radius: 1\n    effects:\n      - type: apply_status\n        status_id: status.iron_skin\n        duration_ms: \"1000\"\n",
+        "on_struck[0].effects[0]", "apply itself")]
+    public void An_intake_field_that_cannot_work_is_an_error_with_file_and_path(string lines, string path, string says)
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags, lines + IronSkinTags);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "statuses/iron_skin.yaml", path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void A_status_that_applies_itself_through_another_statuss_on_apply_is_an_error()
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags,
+            "on_struck:\n  - type: apply_status\n    status_id: status.swift\n    duration_ms: \"1000\"\n" + IronSkinTags);
+        Edit("statuses/swift.yaml", "on_apply:\n", "on_apply:\n  - type: apply_status\n    status_id: status.iron_skin\n    duration_ms: \"1000\"\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "statuses/iron_skin.yaml", "on_struck[0].status_id");
+        issue.Message.ShouldContain("status.swift");
+    }
+
+    [Theory]
+    [InlineData("absorb: 100 + shield_power\n", "absorb", "shield_power")]
+    [InlineData("redirect: share\nredirect_range: 2\n", "redirect", "share")]
+    [InlineData("on_lethal:\n  - type: heal\n    amount: max_health * 0.15\n", "on_lethal[0].amount", "max_health")]
+    [InlineData("on_struck:\n  - type: damage\n    multiplier: thorns\n", "on_struck[0].multiplier", "thorns")]
+    public void An_unknown_name_in_an_intake_formula_is_an_error_with_file_and_path(string lines, string path, string name)
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags, lines + IronSkinTags);
+
+        var issue = Single(Validate(), FormulaErrorCodes.UnknownVariable);
+
+        ShouldBe(issue, "statuses/iron_skin.yaml", path);
+        issue.Message.ShouldContain(name);
+    }
+
+    [Fact]
+    public void An_unknown_status_in_a_reaction_is_a_missing_reference()
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags,
+            "on_struck:\n  - type: apply_status\n    status_id: status.nope\n    duration_ms: \"1000\"\n" + IronSkinTags);
+
+        ShouldBe(Single(Validate(), ValidationCodes.RefMissing), "statuses/iron_skin.yaml", "on_struck[0].status_id");
+    }
+
+    [Theory]
+    [InlineData("absorbs: \"100\"\n", "absorbs")]
+    [InlineData("on_lethal_hit:\n  - type: heal\n", "on_lethal_hit")]
+    [InlineData("imune: true\n", "imune")]
+    public void A_misspelt_intake_field_is_a_load_error_with_file_and_path(string line, string path)
+    {
+        Edit("statuses/iron_skin.yaml", IronSkinTags, line + IronSkinTags);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe("statuses/iron_skin.yaml");
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
     [Fact]
     public void Crashing_rule_becomes_an_error_and_does_not_stop_the_others()
     {

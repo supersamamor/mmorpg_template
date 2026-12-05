@@ -15,10 +15,14 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>warped</c>: its bearer moved to another map (statuses keep only within one map instance, whose tick clock times them).</summary>
         public const string Warped = "warped";
 
+        /// <summary><c>depleted</c>: a hit emptied its <c>absorb</c> pool (T-1002).</summary>
+        public const string Depleted = "depleted";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Removed,
             Died,
-            Warped);
+            Warped,
+            Depleted);
     }
 }

@@ -81,13 +81,18 @@ namespace Game.Shared.Formulas
             return list;
         }
 
-        /// <summary>Formulas in a status: apply and tick effects.</summary>
+        /// <summary>Formulas in a status: its effect lists, and <c>absorb</c> and <c>redirect</c> (T-1002).</summary>
         /// <param name="status">The status.</param>
         public static IReadOnlyList<FormulaSource> Of(StatusDef status)
         {
             var list = new List<FormulaSource>();
             AddEffects(list, "on_apply", status.OnApply);
             AddEffects(list, "on_tick", status.OnTick);
+            AddEffects(list, "on_lethal", status.OnLethal);
+            AddEffects(list, "on_struck", status.OnStruck);
+            // Evaluated when the status is applied, by the effect runner: the applier, the bearer as target, level and the situation.
+            if (status.Absorb != null) list.Add(new FormulaSource("absorb", status.Absorb));
+            if (status.Redirect != null) list.Add(new FormulaSource("redirect", status.Redirect));
             return list;
         }
 

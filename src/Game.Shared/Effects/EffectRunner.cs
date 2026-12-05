@@ -32,6 +32,12 @@ namespace Game.Shared.Effects
     /// <c>teleport</c> / <c>summon</c>: handed to the world. Formulas see the caster as caster variables, the target as <c>t_</c> variables,
     /// <c>level</c> and the situation variables (<c>hp_percent</c>, <c>t_hp_percent</c>, <c>distance</c>, <c>carried_weight</c>; T-1001). A
     /// <c>heal</c> is scaled by the caster's <c>heal_power</c> and the target's <c>heal_taken</c> before it is floored.</para>
+    /// <para><b>Damage intake</b> (T-1002, <see cref="TakeDamage"/>). The one stage between a resolved hit and its target's HP, for auto-attacks,
+    /// <c>damage</c> effects and status ticks alike; every world calls it where it applies damage. Statuses act in this order: <c>immune</c> (no
+    /// damage at all), <c>redirect</c> (a share goes to the applier), <c>absorb</c> (pools soak what is left), <c>on_lethal</c> (the bearer stays at
+    /// 1 HP). After the world applied the HP it calls <see cref="RunLethal"/> for a prevented death and <see cref="RunStruck"/> for a landed attack;
+    /// both run their effects as status effects (they always land, never crit, and their damage is <c>status</c> damage, so it triggers no
+    /// <c>on_struck</c> in turn).</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -125,6 +131,139 @@ namespace Game.Shared.Effects
             var list = _statusPool.Count > 0 ? _statusPool.Pop() : new List<ActiveStatus>();
             set.CopyTo(list);
             for (var i = 0; i < list.Count; i++) End(bearer, set, list[i], reason);
+            list.Clear();
+            _statusPool.Push(list);
+        }
+
+        /// <summary>
+        /// The damage intake (T-1002): what the statuses of <paramref name="bearer"/> make of <paramref name="damage"/> dealt by
+        /// <paramref name="attacker"/>, before it reaches HP. Damage of 0 or less (a miss, an immune or healing element) passes untouched. In order:
+        /// <list type="number">
+        /// <item><c>immune</c>: any such status takes all of it; nothing else acts.</item>
+        /// <item><c>redirect</c> (not when <paramref name="redirected"/>): each such status, in application order, sends its share of what is left
+        /// (floored) to its applier through <see cref="IEffectWorld.Redirect"/>, if the applier is another living entity of this world within
+        /// <c>redirect_range</c> of the bearer and the world accepts it.</item>
+        /// <item><c>absorb</c>: each pool, in application order, soaks what it can of what is left (<see cref="IEffectWorld.Absorbed"/>); a status
+        /// whose pool is empty after a hit ends (<c>depleted</c>).</item>
+        /// <item><c>on_lethal</c>: when what is left would take the bearer's last HP, the first such status (application order) whose cooldown is
+        /// over lowers it to HP minus 1 and starts its cooldown; it is returned as <see cref="DamageIntake.Prevented"/>.</item>
+        /// </list>
+        /// The caller applies <see cref="DamageIntake.Damage"/> to HP. Allocates nothing for a bearer without such statuses.
+        /// </summary>
+        public DamageIntake TakeDamage(long attacker, long bearer, int damage, bool fromStatus, bool redirected)
+        {
+            if (damage <= 0) return new DamageIntake(damage);
+            var set = _world.StatusesOf(bearer, false);
+            if (set == null || !set.Intakes) return new DamageIntake(damage);
+            if (set.Immune) return new DamageIntake(0, immune: true);
+
+            var left = damage;
+            var sent = 0;
+            var soaked = 0;
+            ActiveStatus? prevented = null;
+            var list = _statusPool.Count > 0 ? _statusPool.Pop() : new List<ActiveStatus>();
+            set.CopyTo(list);
+
+            if (!redirected && set.Redirects && _world.TryGetActor(bearer, out var self))
+            {
+                for (var i = 0; i < list.Count && left > 0; i++)
+                {
+                    var active = list[i];
+                    if (!(active.RedirectShare > 0) || !set.Contains(active)) continue;
+                    var to = active.Source.Id;
+                    if (to == bearer || !TryTarget(to, out var protector)) continue;
+                    if (GridDistance.Chebyshev(self.Cell, protector.Cell) > active.Status.Def.RedirectRange) continue;
+                    var part = (int)Math.Min(left, Math.Floor(left * active.RedirectShare + FloorTolerance));
+                    if (part <= 0 || !_world.Redirect(attacker, bearer, to, active, part, fromStatus)) continue;
+                    left -= part;
+                    sent += part;
+                }
+            }
+
+            for (var i = 0; i < list.Count && left > 0; i++)
+            {
+                var active = list[i];
+                if (active.Status.Absorb == null || !set.Contains(active)) continue;
+                var soak = (int)Math.Min(left, Math.Max(0, active.AbsorbLeft));
+                if (soak > 0)
+                {
+                    active.AbsorbLeft -= soak;
+                    left -= soak;
+                    soaked += soak;
+                    _world.Absorbed(attacker, bearer, active, soak);
+                }
+                if (active.AbsorbLeft <= 0) End(bearer, set, active, StatusEndReasons.Depleted);
+            }
+
+            if (left > 0)
+            {
+                var hp = _world.HpOf(bearer);
+                var now = _world.NowMs;
+                for (var i = 0; i < list.Count && hp > 0 && left >= hp; i++)
+                {
+                    var active = list[i];
+                    if (active.Status.OnLethal.Count == 0 || !set.Contains(active) || set.LethalCooldownLeftMs(active.Id, now) > 0) continue;
+                    set.StartLethalCooldown(active.Id, now, active.Status.Def.LethalCooldownMs);
+                    left = hp - 1;
+                    prevented = active;
+                    break;
+                }
+            }
+
+            list.Clear();
+            _statusPool.Push(list);
+            return new DamageIntake(left, soaked, sent, false, prevented);
+        }
+
+        /// <summary>
+        /// A death was prevented (<see cref="DamageIntake.Prevented"/>) and the world left <paramref name="bearer"/> at 1 HP: announces it
+        /// (<see cref="IEffectWorld.DeathPrevented"/>) and runs the status's <c>on_lethal</c> on the bearer, with the bearer as caster and the
+        /// level the status was applied at. The effects run even if the status itself ended meanwhile.
+        /// </summary>
+        public void RunLethal(long attacker, long bearer, ActiveStatus status)
+        {
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            var set = _world.StatusesOf(bearer, false);
+            var now = _world.NowMs;
+            _world.DeathPrevented(attacker, bearer, status, now + (set?.LethalCooldownLeftMs(status.Id, now) ?? 0));
+            var effects = status.Status.OnLethal;
+            for (var i = 0; i < effects.Count; i++)
+            {
+                if (!TryTarget(bearer, out var self)) return;
+                RunOne(effects[i], self, bearer, null, self.Cell, status.Level, true, 1);
+            }
+        }
+
+        /// <summary>
+        /// A hit by <paramref name="attacker"/> landed on <paramref name="bearer"/> (an attack: not a status tick, not redirected damage) and the
+        /// bearer lives: every <c>on_struck</c> of its statuses, in application order, runs on the attacker if it stands within the status's
+        /// <c>struck_range</c>, with the bearer as caster and the level the status was applied at. Stops when either of them is dead or gone.
+        /// </summary>
+        public void RunStruck(long attacker, long bearer)
+        {
+            if (attacker == bearer) return;
+            var set = _world.StatusesOf(bearer, false);
+            if (set == null || !set.Strikes) return;
+            var list = _statusPool.Count > 0 ? _statusPool.Pop() : new List<ActiveStatus>();
+            set.CopyTo(list);
+            for (var i = 0; i < list.Count; i++)
+            {
+                var active = list[i];
+                var effects = active.Status.OnStruck;
+                if (effects.Count == 0 || !set.Contains(active)) continue;
+                var alive = true;
+                for (var e = 0; e < effects.Count; e++)
+                {
+                    if (!TryTarget(bearer, out var self) || !TryTarget(attacker, out var foe))
+                    {
+                        alive = false;
+                        break;
+                    }
+                    if (GridDistance.Chebyshev(self.Cell, foe.Cell) > active.Status.Def.StruckRange) break;
+                    RunOne(effects[e], self, attacker, null, self.Cell, active.Level, true, 1);
+                }
+                if (!alive) break;
+            }
             list.Clear();
             _statusPool.Push(list);
         }
@@ -232,6 +371,19 @@ namespace Game.Shared.Effects
             var set = _world.StatusesOf(target.Id, true);
             if (set == null) return;
             var active = set.Apply(status, caster, level, _world.NowMs, (long)Math.Min(duration, long.MaxValue / 4), out var change);
+            if (status.Absorb != null)
+            {
+                // The pool: set by the first application, raised by each new stack, topped up (never lowered) by a refresh.
+                long pool = Amount(status.Absorb.Evaluate(_formula));
+                active.AbsorbLeft = change == StatusChange.Applied ? pool
+                    : change == StatusChange.Stacked ? active.AbsorbLeft + pool
+                    : Math.Max(active.AbsorbLeft, pool);
+            }
+            if (status.Redirect != null)
+            {
+                var share = status.Redirect.Evaluate(_formula);
+                active.RedirectShare = double.IsNaN(share) ? 0 : Math.Min(1, Math.Max(0, share));
+            }
             _world.StatusStarted(caster.Id, target.Id, active, change);
             if (change == StatusChange.Refreshed) return;
             var onApply = status.OnApply;

@@ -262,6 +262,29 @@ public sealed partial class CombatSystem
             combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus);
         }
 
+        public int HpOf(long id) => combat._combatants.TryGetValue(id, out var c) && !c.Entity.Dead && c.Entity.Vitals is { } vitals ? vitals.Hp : 0;
+
+        /// <summary>
+        /// The redirected share lands on the protector through the same path as a hit, flagged as redirected: its own immune, absorb and on_lethal still act, nothing
+        /// redirects it again. A player standing in a safe zone cannot be hit, so it takes no redirected damage either: the bearer keeps it.
+        /// </summary>
+        public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus)
+        {
+            if (!combat._combatants.TryGetValue(protector, out var to) || to.Entity.Dead) return false;
+            if (to.Entity.Kind == EntityKind.Player && combat.InSafeZone(to.Entity.Cell)) return false;
+            var source = new EntityId(attacker);
+            Publish(new DamageRedirected(source, new EntityId(bearer), to.Entity.Id, status.Id, amount));
+            combat._combatants.TryGetValue(attacker, out var from);
+            combat.Land(combat._context!, source, from, to, new AttackResult(true, false, string.Empty, 1, amount, null), fromStatus, redirected: true);
+            return true;
+        }
+
+        public void Absorbed(long attacker, long bearer, ActiveStatus status, int amount) =>
+            Publish(new DamageAbsorbed(new EntityId(attacker), new EntityId(bearer), status.Id, amount, status.AbsorbLeft));
+
+        public void DeathPrevented(long attacker, long bearer, ActiveStatus status, long readyAtMs) =>
+            Publish(new DeathPrevented(new EntityId(bearer), new EntityId(attacker), status.Id, readyAtMs));
+
         public void Heal(long caster, long target, int amount)
         {
             if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Vitals is not { } vitals || t.Entity.Dead) return;

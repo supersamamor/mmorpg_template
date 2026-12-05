@@ -291,6 +291,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>ItemsTraded</c> (T-903): two players swapped what they offered (items with their entry ids, currency); for quests, logs and audits.</summary>
         public const string ItemsTraded = "ItemsTraded";
 
+        /// <summary><c>DamageAbsorbed</c> (T-1002): a status's <c>absorb</c> pool soaked damage before its bearer's HP.</summary>
+        public const string DamageAbsorbed = "DamageAbsorbed";
+
+        /// <summary><c>DamageRedirected</c> (T-1002): a <c>redirect</c> status sent a share of its bearer's damage to its applier.</summary>
+        public const string DamageRedirected = "DamageRedirected";
+
+        /// <summary><c>DeathPrevented</c> (T-1002): damage would have killed an entity; a status's <c>on_lethal</c> kept it at 1 HP.</summary>
+        public const string DeathPrevented = "DeathPrevented";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -388,6 +397,9 @@ namespace Game.Shared.Vocabulary
             TradeClosed,
             TradeSwapRequested,
             TradeSwapResolved,
-            ItemsTraded);
+            ItemsTraded,
+            DamageAbsorbed,
+            DamageRedirected,
+            DeathPrevented);
     }
 }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Game.Shared.Definitions;
 using Game.Shared.Formulas;
@@ -27,11 +29,18 @@ namespace Game.Shared.Effects
 
         /// <summary>A status's <c>on_tick</c>: its applier is the caster, its bearer the target.</summary>
         StatusOnTick,
+
+        /// <summary>A status's <c>on_lethal</c> (T-1002): its bearer is caster and target.</summary>
+        StatusOnLethal,
+
+        /// <summary>A status's <c>on_struck</c> (T-1002): its bearer is the caster, the attacker the target.</summary>
+        StatusOnStruck,
     }
 
     /// <summary>
     /// What the <see cref="EffectRunner"/> can run where (T-501). Content validation calls <see cref="Check"/> for every effect, so an effect the
-    /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001).
+    /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001) and a status
+    /// whose damage-intake fields cannot work (<see cref="CheckIntake"/>, T-1002).
     /// </summary>
     public static class EffectSupport
     {
@@ -42,7 +51,8 @@ namespace Game.Shared.Effects
         /// </summary>
         public static string? Check(EffectDef effect, EffectSite site, bool inArea, string? ownerStatusId = null, bool? skillFriendly = null)
         {
-            var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick;
+            var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick || site == EffectSite.StatusOnLethal ||
+                site == EffectSite.StatusOnStruck;
             switch (effect)
             {
                 case ModifyStatEffect _:
@@ -72,7 +82,7 @@ namespace Game.Shared.Effects
                         ? null
                         : effect.Type + " changes its user's points for good: it is allowed only directly in a consumable (or a service), never in a skill, a status or an area";
                 case KnockbackEffect knockback:
-                    if (!inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill))
+                    if (!inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill || site == EffectSite.StatusOnLethal))
                         return "knockback pushes its target away from the caster: the target here is the caster itself";
                     if (knockback.Cells < 1) return "cells must be at least 1";
                     break;
@@ -96,6 +106,56 @@ namespace Game.Shared.Effects
             if (site == EffectSite.GroundSkill && !inArea)
                 return effect.Type + " needs an entity, but a ground skill's own effects aim at a cell: put it inside an area";
             return null;
+        }
+
+        /// <summary>
+        /// The damage-intake fields of a status (T-1002) that cannot work as written, as (YAML path, why not) pairs; empty when all is well. The
+        /// effects inside <c>on_lethal</c> and <c>on_struck</c> go through <see cref="Check"/> like every list.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, string>> CheckIntake(StatusDef status)
+        {
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            List<KeyValuePair<string, string>>? problems = null;
+            void Add(string path, string problem) =>
+                (problems ??= new List<KeyValuePair<string, string>>()).Add(new KeyValuePair<string, string>(path, problem));
+
+            if (status.Absorb != null && ConstantOutside(status.Absorb, 1, double.MaxValue, out var pool))
+                Add("absorb", "absorb is the damage the shield soaks: it must be at least 1, not " + pool.ToString("R", CultureInfo.InvariantCulture));
+            if (status.Redirect != null)
+            {
+                if (ConstantOutside(status.Redirect, 0, 1, out var share))
+                    Add("redirect", "redirect is the share of the bearer's damage sent to the applier: it must be from 0 to 1, not " +
+                        share.ToString("R", CultureInfo.InvariantCulture));
+                if (status.RedirectRange < 1) Add("redirect_range", "redirect needs a redirect_range of at least 1 cell");
+            }
+            else if (status.RedirectRange != 0)
+            {
+                Add("redirect_range", "redirect_range has no meaning without redirect");
+            }
+            if (status.OnLethal.Count > 0)
+            {
+                if (status.LethalCooldownMs < 0) Add("lethal_cooldown_ms", "lethal_cooldown_ms must not be negative");
+            }
+            else if (status.LethalCooldownMs != 0)
+            {
+                Add("lethal_cooldown_ms", "lethal_cooldown_ms has no meaning without on_lethal");
+            }
+            if (status.OnStruck.Count > 0)
+            {
+                if (status.StruckRange < 1) Add("struck_range", "struck_range must be at least 1 cell");
+            }
+            else if (status.StruckRange != StatusDef.DefaultStruckRange)
+            {
+                Add("struck_range", "struck_range has no meaning without on_struck");
+            }
+            if (status.Immune)
+            {
+                // The intake order is immune, redirect, absorb, lethal: behind immune the others would never act.
+                if (status.Absorb != null) Add("absorb", "an immune status takes no damage: its absorb would never soak any");
+                if (status.Redirect != null) Add("redirect", "an immune status takes no damage: its redirect would never send any");
+                if (status.OnLethal.Count > 0) Add("on_lethal", "an immune status takes no damage: its on_lethal would never run");
+            }
+            return problems ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
         }
 
         private static string Bool(bool value) => value ? "true" : "false";

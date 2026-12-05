@@ -450,15 +450,41 @@ New *kind* of behavior = new effect type + tests.
   keeps them. Removal always takes the `status:<id>` modifiers off. `prevents_move`, `prevents_attack`, `prevents_skills` are read through
   `Entity.CannotMove` / `CannotAttack` / `CannotUseSkills` by movement (`cannot_move`), combat (`cannot_attack`; a running auto-attack pauses) and skill
   resolution (`cannot_use_skills`).
+- **Damage intake** (T-1002; fields in VOCABULARY "Status damage fields"). Nothing but this stage stands between a resolved hit and HP:
+  `EffectRunner.TakeDamage`, called by every world where it applies damage (the server's `CombatSystem.Land`, the duel), so auto-attacks, `damage` effects
+  and status ticks share it and players and monsters are treated alike. The bearer's statuses act in a fixed order, each on what the one before left:
+  **`immune`** (all of it; nothing else acts), **`redirect`** (each status's share, floored, goes to its applier if that is another living entity of the
+  instance within `redirect_range` and the world accepts it: not a player in a safe zone), **`absorb`** (the pools soak; an emptied one ends its status,
+  `depleted`), **`on_lethal`** (what is left would take the last HP: it is lowered to HP − 1 and the cooldown starts). The world applies the rest to HP and
+  then asks the runner for the reactions: `RunLethal` (the prevented death's effects, on the bearer) and `RunStruck` (`on_struck`, on the attacker of a
+  landed attack within `struck_range`, unless the hit killed the bearer).
+  - *Evaluated when applied.* The `absorb` pool and the `redirect` share are numbers on the active status (`ActiveStatus.AbsorbLeft`, `RedirectShare`), from
+    the applier's stats, the bearer's as `t_` and `level` at application; the stacking rule above decides how a re-application changes the pool.
+  - *No loops.* A redirected share is landed with `redirected` set: it is never redirected again and triggers no `on_struck`, so two bearers guarding
+    each other split one hit once. The reactions run as status effects (they always land, never crit, result `status`), and status damage triggers no
+    `on_struck`. `on_lethal` starts its cooldown before its effects run, so damage they deal to the bearer cannot be prevented again.
+  - *The lethal cooldown lives on the bearer*, in its `StatusSet` by status id (`Entity.Statuses` stays with the entity when its statuses end), in the
+    map's simulated time. So expiry, removal, re-application, death and respawn keep it; leaving a map turns it into time left and arriving counts it from
+    the new clock (`SuspendCooldowns` / `ResumeCooldowns`, as `SkillCooldowns` does). It is not saved with the character: like the statuses, it ends with
+    the session.
+  - *What a delta shows.* `DamageDealt.Amount`, and so the wire's `hits`, is the damage that reached HP. A hit that lost all of it is `immune` or
+    `absorbed` with 0; the applier's share is its own `DamageDealt` with `redirected`, raised before the bearer's so the attack link observers see (§10)
+    ends on the entity that was attacked. Pools, shares and cooldowns are in `DamageAbsorbed`, `DamageRedirected` and `DeathPrevented` on the server's bus
+    only (hard rule 11).
+  - *Aggro.* The monster AI reads `DamageDealt` as before: a hit provokes its target whatever the intake left of it (absorbed and `immune` hits too, as a
+    miss does), and a monster that takes a redirected share is provoked by the original attacker. Kill credit and EXP: §6.7.
 - **Load errors, not runtime refusals.** `EffectSupport` (validation code `effect.unsupported`) refuses an effect the runner cannot run where it stands
   (VOCABULARY "Effect types"); a status applying itself is refused, and nesting of statuses' `on_apply` stops at `EffectRunner.MaxDepth`.
   A constant `ignore_def` outside 0..1 is refused the same way (T-1001); a misspelt option is the loader's unknown-key error and an unknown variable the
   formula rule's, each with file and path.
+  The damage fields of a status are checked the same way (T-1002, `EffectSupport.CheckIntake` and the `effect` rule): values out of range, a range or
+  cooldown without its field, `immune` beside a field it would switch off, an effect `on_lethal` / `on_struck` cannot run, and a status that applies
+  itself from them, directly or through other statuses' `on_apply`.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
-  `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`; skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -718,7 +744,8 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   `Respawn`. Combat has no special case for it.
 - **Hits.** Every attack goes through `CombatResolver` with one reused `AttackContext` (monster element, race and size from `MonsterDef`;
   a player's `weapon_atk`, `refine` and attack element from its equipped weapon, `Entity.Weapon`, set by the inventory, §6.8; 0 and neutral unarmed).
-  A weapon's `attack_range` replaces `combat.player_attack_range`. HP changes by the damage, clamped to 0..max; `DamageDealt` carries amount, `hit`/`crit`/`miss` and HP left.
+  A weapon's `attack_range` replaces `combat.player_attack_range`. The target's statuses act on the damage first (the damage intake, T-1002, §6.3: `immune`, `redirect`, `absorb`,
+  `on_lethal`); HP changes by what is left, clamped to 0..max; `DamageDealt` carries that amount, a "Hit results" term and HP left.
   An auto-attack reads the attacker's `damage_dealt` and `crit_damage` and the target's `damage_taken`, and its formulas see the situation variables
   (HP percent of both, their distance, the attacker's `Entity.CarriedWeight`, which the inventory keeps) (T-1001, §6.3). The same `SkillRules.Range` is
   used when a skill resolves, by the monster AI before it starts a cast, and by the autopilot when it looks for a partner to help.
@@ -726,6 +753,9 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   stays as a corpse for `death.corpse_ms`, is then despawned, and is respawned by the spawner. A player stays dead on its cell until `Respawn`, then comes back with
   `death.respawn_hp_percent` of max HP at the respawn point of the map it died on (the map's `respawn` cell, else the first warp arriving on it, else the `new_character` start); on death it loses
   `death.exp_penalty_percent` of its level's requirement, never more than its EXP (`ProgressionRules.LoseBaseExp`: no level loss).
+- **Shields and shares in the credit** (T-1002). The damage shares below count the HP a monster **really lost** to each player's hits, so the intake needs no rule of its own:
+  damage an `absorb` pool or `immune` took earns no share (no HP was lost); a redirected share is credited on the monster that took it, to the original attacker, who is also
+  its killer if it dies of it; `on_struck` damage is the bearer's own (a player wearing thorns earns its share). A monster kept alive by `on_lethal` keeps its shares.
 - **Kill credit** (T-602): when a monster dies combat raises `MonsterKilled` with every player that has a damage share in it and is still on the map, in first-hit order: the
   same players who share its EXP. Quests count `kill` objectives from it; party members near the kill get credit through `PartyKillCredit` (T-902, §6.9).
 - **EXP.** Per monster, the HP each player took since its last full-HP moment. On death the players still on the map share `base_exp` /

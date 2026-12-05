@@ -6,7 +6,10 @@ namespace Game.Content.Validation.Rules;
 /// <summary>
 /// Every effect must be one the effect runner can run where it stands (<see cref="EffectSupport"/>, T-501): a skill's effects by its target kind,
 /// a consumable's, a status's <c>on_apply</c> and <c>on_tick</c>, and an area's children. Anything else is a load error, not a runtime refusal.
-/// A status with <c>on_tick</c> needs a <c>tick_interval_ms</c> above 0, and <c>max_stacks</c> is at least 1.
+/// A status with <c>on_tick</c> needs a <c>tick_interval_ms</c> above 0, and <c>max_stacks</c> is at least 1. A status's damage-intake fields
+/// (T-1002: <c>absorb</c>, <c>immune</c>, <c>redirect</c>, <c>on_lethal</c>, <c>on_struck</c>) must be able to work
+/// (<see cref="EffectSupport.CheckIntake"/>), and its <c>on_lethal</c> / <c>on_struck</c> may not come back to the status itself through the
+/// <c>on_apply</c> of the statuses they apply.
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {
@@ -33,6 +36,12 @@ public sealed class EffectRule : IValidationRule
                 context.Error(status.Id, "tick_interval_ms", ValidationCodes.EffectUnsupported, "on_tick needs a tick_interval_ms above 0");
             if (status.MaxStacks < 1)
                 context.Error(status.Id, "max_stacks", ValidationCodes.EffectUnsupported, "max_stacks must be at least 1");
+            Check(context, status.Id, "on_lethal", status.OnLethal, EffectSite.StatusOnLethal, status.Id, null);
+            Check(context, status.Id, "on_struck", status.OnStruck, EffectSite.StatusOnStruck, status.Id, null);
+            foreach (var problem in EffectSupport.CheckIntake(status))
+                context.Error(status.Id, problem.Key, ValidationCodes.EffectUnsupported, problem.Value);
+            CheckLoop(context, db, status, "on_lethal", status.OnLethal);
+            CheckLoop(context, db, status, "on_struck", status.OnStruck);
         }
         foreach (var dialogue in db.Dialogue.All)
             foreach (var (key, node) in dialogue.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))
@@ -40,6 +49,41 @@ public sealed class EffectRule : IValidationRule
                     for (var a = 0; a < node.Choices[c].Actions.Count; a++)
                         if (node.Choices[c].Actions[a] is RunEffectsAction run)
                             Check(context, dialogue.Id, $"nodes.{key}.choices[{c}].actions[{a}].effects", run.Effects, EffectSite.Service, null, null);
+    }
+
+    /// <summary>
+    /// A reaction list (<c>on_lethal</c>, <c>on_struck</c>) that applies a status whose <c>on_apply</c> leads back to the owner, within the
+    /// runner's nesting limit (<see cref="EffectRunner.MaxDepth"/>): the status would apply itself by a detour. A direct self-application is
+    /// <see cref="EffectSupport.Check"/>'s error.
+    /// </summary>
+    private static void CheckLoop(ValidationContext context, Registry.ContentDatabase db, StatusDef owner, string path, IReadOnlyList<EffectDef> effects)
+    {
+        for (var i = 0; i < effects.Count; i++)
+            foreach (var (at, apply) in Applies($"{path}[{i}]", effects[i]))
+                if (apply.StatusId != owner.Id && LeadsTo(db, apply.StatusId, owner.Id, 1) is { } via)
+                    context.Error(owner.Id, at + ".status_id", ValidationCodes.EffectUnsupported,
+                        $"a status may not apply itself: {apply.StatusId} applies {owner.Id} again{(via == apply.StatusId ? string.Empty : " (through " + via + ")")}");
+    }
+
+    private static IEnumerable<(string Path, ApplyStatusEffect Apply)> Applies(string path, EffectDef effect)
+    {
+        if (effect is ApplyStatusEffect apply) yield return (path, apply);
+        if (effect is not AreaEffect area) yield break;
+        for (var i = 0; i < area.Effects.Count; i++)
+            foreach (var nested in Applies($"{path}.effects[{i}]", area.Effects[i])) yield return nested;
+    }
+
+    /// <summary>The status whose <c>on_apply</c> applies <paramref name="target"/>, reached from <paramref name="from"/>; null when none does within the nesting limit.</summary>
+    private static string? LeadsTo(Registry.ContentDatabase db, string from, string target, int depth)
+    {
+        if (depth > EffectRunner.MaxDepth || !db.Statuses.TryGet(from, out var status) || status is null) return null;
+        for (var i = 0; i < status.OnApply.Count; i++)
+            foreach (var (_, apply) in Applies(string.Empty, status.OnApply[i]))
+            {
+                if (apply.StatusId == target) return from;
+                if (apply.StatusId != from && LeadsTo(db, apply.StatusId, target, depth + 1) is { } via) return via;
+            }
+        return null;
     }
 
     private static void Check(ValidationContext context, string owner, string path, IReadOnlyList<EffectDef> effects, EffectSite site, string? statusId,

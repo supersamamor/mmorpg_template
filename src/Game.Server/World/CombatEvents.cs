@@ -17,10 +17,11 @@ public sealed record EntityDied(EntityId Entity, EntityId? Killer, EntityKind Ki
 }
 
 /// <summary>
-/// <c>DamageDealt</c>: <c>Source</c> attacked <c>Target</c>; one per resolved attack. <c>Amount</c> is the resolver's damage: 0 on a miss or
-/// an immune element, negative when the element heals. The target's HP changed by <c>Amount</c>, clamped to 0..max_hp, leaving
-/// <c>HpLeft</c>. <c>Result</c> is a <see cref="HitResults"/> term. Published by combat (T-302); a passive monster that is hit takes the
-/// source as its target.
+/// <c>DamageDealt</c>: <c>Source</c> attacked <c>Target</c>; one per resolved attack, plus one per share a <c>redirect</c> status sent to its
+/// applier (result <c>redirected</c>, T-1002). <c>Amount</c> is the resolver's damage after the target's statuses acted on it (the damage intake,
+/// ARCHITECTURE §6.3): 0 on a miss, an immune element, an <c>immune</c> status or a hit wholly absorbed; negative when the element heals. The
+/// target's HP changed by <c>Amount</c>, clamped to 0..max_hp, leaving <c>HpLeft</c>. <c>Result</c> is a <see cref="HitResults"/> term. Published
+/// by combat (T-302); a passive monster that is hit takes the source as its target.
 /// </summary>
 public sealed record DamageDealt(EntityId Source, EntityId Target, int Amount, string Result, int HpLeft) : IGameEvent
 {

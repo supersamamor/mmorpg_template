@@ -157,6 +157,26 @@ formula does not see; a constant outside 0 to 1 is a load error, a computed valu
 is drawn; magic and status damage too), `true_damage` (bool: the damage formula sees no `def` / `mdef` and the element table is skipped, so no weakness,
 resistance or immunity; `damage_dealt` and `damage_taken` still apply). A physical hit still rolls to hit with any of them.
 
+## Status damage fields (T-1002)
+Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
+bearer's HP, for auto-attacks, skill `damage` and status ticks alike, for players and monsters. **Order: `immune`, then `redirect`, then `absorb`, then
+`on_lethal`**; `on_struck` answers afterwards. Damage of 0 or less (a miss, an immune or healing element) passes untouched.
+
+| Field | Meaning |
+|-------|---------|
+| `immune` | bool: the bearer takes no damage while the status lasts. Nothing else acts on that hit (no pool is used, nothing is redirected) |
+| `redirect`, `redirect_range` | `redirect`: an expression from 0 to 1, evaluated when the status is applied: that share (floored) of the bearer's damage goes to the status's **applier** instead, if the applier is another living entity on the same map instance within `redirect_range` cells (Chebyshev, at least 1) and not a player in a safe zone; otherwise the bearer keeps it. The share lands on the applier through the same intake (its own `immune`, `absorb` and `on_lethal` act) but is never redirected again and triggers no `on_struck`. Several such statuses act in application order, each on what is left |
+| `absorb` | An expression, evaluated when the status is applied (the applier as caster, the bearer as `t_`, `level`), floored: a pool that soaks damage before HP. A new stack adds its value; a refresh at `max_stacks` raises the pool to the new value if higher, never lowers it. The status ends (`depleted`) when a hit leaves the pool empty, or when its time is up. Several pools soak in application order |
+| `on_lethal`, `lethal_cooldown_ms` | An effect list: when the damage left would take the bearer's last HP, it stays at **1 HP**, then the effects run with the bearer as caster and target (a `heal` of `max_hp * 0.15`), and the cooldown starts. While it runs the bearer dies as usual. The first such status (application order) that is ready acts. **The cooldown belongs to the bearer and the status id** (kept on the entity, not on the active status): it survives the status expiring, being removed and applied again, death and respawn, and a warp to another map (carried as time left, like skill cooldowns). It is not saved: it ends with the session, as statuses do |
+| `on_struck`, `struck_range` | An effect list run on an **attacker whose hit landed** (not a miss; a hit that was absorbed or met `immune` still landed) from within `struck_range` cells (default 1), with the bearer as caster. Its damage is status damage (`status`: always lands, never crits, no swing), so it triggers no `on_struck` in turn. Not for status ticks or redirected damage, and not when the hit killed the bearer |
+
+`absorb` and `redirect` see the same variables as any effect formula. The effects of `on_lethal` and `on_struck` use the status's `level`. Load errors
+(`effect.unsupported`): a constant `absorb` below 1 or `redirect` outside 0 to 1; `redirect` without a `redirect_range` of at least 1; `struck_range` below 1;
+a negative `lethal_cooldown_ms`; a range or cooldown without its field; `immune` together with `absorb`, `redirect` or `on_lethal` (they would never act);
+in the two lists everything `on_tick` refuses (`modify_stat`, `teleport`, `summon`, the resets), a `knockback` in `on_lethal`, and a status that applies
+itself, directly or through the `on_apply` of the statuses it applies (up to the runner's nesting limit of 4).
+**What clients see:** only `hits` with the damage that reached HP (below, "Hit results"); never a pool, a share or a cooldown.
+
 ## Reset effects (T-503)
 `reset_stats`: every primary stat goes back to `progression.starting_stat_value` and exactly the points those steps cost (the sum of `stat_point_cost` over each +1 step) come back
 as unspent stat points. `reset_skills`: every learned skill goes to 0, exactly one skill point per level learned comes back, passive modifiers come off the sheet, a running cast is
@@ -170,7 +190,8 @@ In `StatRaiseRefused` and on the wire as `rejected` (`intent` `raise_stat`, with
 
 ## Status end reasons
 In `StatusRemoved` (a status that runs out raises `StatusExpired` instead): `removed` (a `remove_status` by id or tag), `died` (every status ends on death),
-`warped` (its bearer moved to another map: statuses are timed by one map instance's tick clock; a warp within the map keeps them).
+`warped` (its bearer moved to another map: statuses are timed by one map instance's tick clock; a warp within the map keeps them),
+`depleted` (T-1002: a hit emptied its `absorb` pool).
 
 ## Skill reasons
 In `SkillRefused` (a `SkillRequested` dropped before its effects ran): `caster_dead`, `target_dead`, `target_gone`, `out_of_range`, `no_line_of_sight`, `safe_zone`,
@@ -330,7 +351,10 @@ Any reason other than `finished` ends the services the dialogue opened too.
 `PartyKillCredit` (T-902: party members alive, on the instance and within `party.kill_credit_range` of a kill, who had no kill credit of their own; the quest system counts their `kill` objectives),
 `TradeAsked`, `TradeNoticed`, `TradeChanged`, `TradeRefused`, `TradeClosed` (T-903: the trade system's news for the two players), `TradeSwapRequested` (both confirmed the same offers; the
 inventory swaps them on its next tick), `TradeSwapResolved` (the inventory's answer: done, or a "Trade ends" term and nothing moved), `ItemsTraded` (two players swapped their offers: each
-entry id given and received, the units, the currency and both permanent character ids; for quests, logs and dupe audits)
+entry id given and received, the units, the currency and both permanent character ids; for quests, logs and dupe audits),
+`DamageAbsorbed` (T-1002: a status's `absorb` pool soaked damage: source, target, status, amount, what the pool still holds), `DamageRedirected` (a `redirect` status sent a share of its
+bearer's damage to its applier: source, from, to, status, amount; the applier's own `DamageDealt` follows), `DeathPrevented` (damage would have killed an entity and a status's `on_lethal`
+kept it at 1 HP: entity, source, status, when it is ready again). All three stay on the server's bus: none is sent to a client
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -404,7 +428,12 @@ In `ItemRefined` and the owner's `refine_result` (`result`): `success` (one leve
 
 ## Hit results
 In `DamageDealt` (and the wire's `hits`): `hit`, `crit`, `miss`, `status` (damage from a status's `on_tick`, e.g. poison: not an attack, so it always lands, never
-crits and shows no swing; its source is the status's applier)
+crits and shows no swing; its source is the status's applier; the damage of an `on_struck` list too, its source the status's bearer),
+`immune` (T-1002: the hit landed on a target with an `immune` status; amount 0), `absorbed` (the hit landed and the target's statuses took all of its damage, by an
+`absorb` pool or a full `redirect`; amount 0), `redirected` (the share of a hit on someone else that a `redirect` status sent to this target: not an attack on it, so
+no swing; its source is the original attacker).
+The amount is always the damage that reached the target's HP: a hit partly soaked or shared keeps its own result (`hit`, `crit`, `status`) with what got through, so a
+client is never told the size of a pool or a share.
 
 ## Effect names (client)
 Presentation hooks the client plays on combat events; theme data, not content. A manifest entry names the effect it plays with an `"effect"` field (`vfx.hit.normal` -> `effect.hit`, `vfx.hit.crit` -> `effect.crit`,
@@ -429,7 +458,7 @@ Target: `t_` prefix (e.g. `t_def`, `t_vit`, `t_level`)
 Skill: `level` (skill level)
 Situation (T-1001): `hp_percent` (the caster's HP as a percent of its maximum, 0 to 100), `t_hp_percent` (the target's), `distance` (cells between caster
 and target, Chebyshev; 0 on the same cell or without a target), `carried_weight` (the weight the caster carries: a player's inventory weight, 0 for
-everything else). Filled for effect formulas (`multiplier`, `ignore_def`, `amount`, `chance`, `duration_ms`, a `modify_stat` value) and the combat formulas
+everything else). Filled for effect formulas (`multiplier`, `ignore_def`, `amount`, `chance`, `duration_ms`, a `modify_stat` value, a status's `absorb` and `redirect`) and the combat formulas
 (`physical_damage`, `magic_damage`, `hit_chance`, `crit_chance`, `combat.crit_multiplier`), for skills, consumables, statuses and auto-attacks. Anywhere
 else (`sp_cost`, `cast_time_ms`, `cooldown_ms`, modifier values of jobs, items, cards and passives, `derived`) they are a load error. A status's
 `on_tick` sees its applier's `hp_percent`, `carried_weight` and cell as they were when the status was applied, and its bearer's as they are now.

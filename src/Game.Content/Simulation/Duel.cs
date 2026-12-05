@@ -76,6 +76,7 @@ public static class Duel
         var ready = new double[skills.Length];
         const long P = DuelWorld.PlayerId, M = DuelWorld.MonsterId;
         var pSkills = PlayerSkills(sim, player, world, monster, playerHp);
+        world.Runner = runner;   // the damage intake (T-1002) runs on the fight's own runner and random source
         var pReady = new double[pSkills.Length];
         var maxSp = player.Sheet.GetInt("max_sp");
         var wins = 0;
@@ -223,6 +224,7 @@ public static class Duel
                 const int Huge = int.MaxValue / 2;
                 var dry = new Pcg32Random(12345);
                 var dryRunner = new EffectRunner(sim.Combat, sim.Effects, world, dry);
+                world.Runner = dryRunner;
                 long total = 0;
                 for (var i = 0; i < Samples; i++)
                 {

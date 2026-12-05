@@ -82,6 +82,41 @@ namespace Game.Shared.Effects
     }
 
     /// <summary>
+    /// What the damage intake (<see cref="EffectRunner.TakeDamage"/>, T-1002) made of one resolved hit on one bearer: what reaches its HP, and what
+    /// its statuses did with the rest. A value type: the intake allocates nothing.
+    /// </summary>
+    public readonly struct DamageIntake
+    {
+        /// <summary>An intake result.</summary>
+        public DamageIntake(int damage, int absorbed = 0, int redirected = 0, bool immune = false, ActiveStatus? prevented = null)
+        {
+            Damage = damage;
+            Absorbed = absorbed;
+            Redirected = redirected;
+            Immune = immune;
+            Prevented = prevented;
+        }
+
+        /// <summary>The damage that reaches the bearer's HP (the resolver's damage when no status acted).</summary>
+        public int Damage { get; }
+
+        /// <summary>What <c>absorb</c> pools soaked.</summary>
+        public int Absorbed { get; }
+
+        /// <summary>What <c>redirect</c> statuses sent to their appliers.</summary>
+        public int Redirected { get; }
+
+        /// <summary>An <c>immune</c> status took all of it.</summary>
+        public bool Immune { get; }
+
+        /// <summary>
+        /// The status whose <c>on_lethal</c> keeps the bearer at 1 HP (<see cref="Damage"/> is already lowered to its HP minus 1 and the cooldown
+        /// started), or null. The caller applies the HP, then calls <see cref="EffectRunner.RunLethal"/>.
+        /// </summary>
+        public ActiveStatus? Prevented { get; }
+    }
+
+    /// <summary>
     /// The world an <see cref="EffectRunner"/> acts on (the server's map instance, or a tool's duel). The runner decides every number; the world
     /// applies the outcome and raises its events (hard rule 7: the effects never call other systems; the world publishes, they listen).
     /// </summary>
@@ -106,8 +141,32 @@ namespace Game.Shared.Effects
         /// </summary>
         void CollectArea(in EffectActor caster, GridCell center, int radius, bool friendly, List<long> into);
 
-        /// <summary>A <c>damage</c> effect landed (or missed) on <paramref name="target"/>: change HP, raise <c>DamageDealt</c>, handle a death.</summary>
+        /// <summary>
+        /// A <c>damage</c> effect landed (or missed) on <paramref name="target"/>: pass it through the damage intake
+        /// (<see cref="EffectRunner.TakeDamage"/>), change HP, raise <c>DamageDealt</c>, handle a death, then the reactions
+        /// (<see cref="EffectRunner.RunLethal"/>, <see cref="EffectRunner.RunStruck"/>).
+        /// </summary>
         void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus);
+
+        /// <summary>The current HP of <paramref name="id"/> (0 when it is dead or not here): the damage intake asks it to see whether damage would kill (T-1002).</summary>
+        int HpOf(long id);
+
+        /// <summary>
+        /// A <c>redirect</c> status on <paramref name="bearer"/> sends <paramref name="amount"/> (above 0) of the damage <paramref name="attacker"/>
+        /// dealt it to <paramref name="protector"/>, the status's applier (T-1002): raise <c>DamageRedirected</c> and land it there through the
+        /// damage intake with <c>redirected</c> set (<see cref="EffectRunner.TakeDamage"/>). False when the protector may not take it here (a
+        /// player in a safe zone): the bearer then keeps that damage.
+        /// </summary>
+        bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus);
+
+        /// <summary>The <c>absorb</c> pool of <paramref name="status"/> on <paramref name="bearer"/> soaked <paramref name="amount"/> (above 0): raise <c>DamageAbsorbed</c> (T-1002).</summary>
+        void Absorbed(long attacker, long bearer, ActiveStatus status, int amount);
+
+        /// <summary>
+        /// Damage by <paramref name="attacker"/> would have killed <paramref name="bearer"/>; the <c>on_lethal</c> of <paramref name="status"/> kept it
+        /// at 1 HP and is ready again at <paramref name="readyAtMs"/>: raise <c>DeathPrevented</c> (T-1002). Its effects run right after.
+        /// </summary>
+        void DeathPrevented(long attacker, long bearer, ActiveStatus status, long readyAtMs);
 
         /// <summary>A <c>heal</c> of <paramref name="amount"/> (≥ 0): restore HP up to max, raise <c>HpRestored</c>.</summary>
         void Heal(long caster, long target, int amount);

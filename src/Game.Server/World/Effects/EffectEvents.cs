@@ -29,6 +29,36 @@ public sealed record StatusRemoved(EntityId Target, string StatusId, string Reas
     public string Name => EventNames.StatusRemoved;
 }
 
+/// <summary>
+/// <c>DamageAbsorbed</c> (T-1002): the <c>absorb</c> pool of <c>StatusId</c> on <c>Target</c> soaked <c>Amount</c> of the damage <c>Source</c> dealt, before its HP;
+/// <c>PoolLeft</c> is what the pool still holds (at 0 the status ends, <c>depleted</c>). Server-side only: the pool is never sent to a client.
+/// </summary>
+public sealed record DamageAbsorbed(EntityId Source, EntityId Target, string StatusId, int Amount, long PoolLeft) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.DamageAbsorbed;
+}
+
+/// <summary>
+/// <c>DamageRedirected</c> (T-1002): the <c>redirect</c> of <c>StatusId</c> on <c>From</c> sent <c>Amount</c> of the damage <c>Source</c> dealt it to <c>To</c>, the status's
+/// applier. Raised before that damage lands on <c>To</c> (its own <c>DamageDealt</c>, result <c>redirected</c>, follows).
+/// </summary>
+public sealed record DamageRedirected(EntityId Source, EntityId From, EntityId To, string StatusId, int Amount) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.DamageRedirected;
+}
+
+/// <summary>
+/// <c>DeathPrevented</c> (T-1002): damage by <c>Source</c> would have killed <c>Entity</c>; the <c>on_lethal</c> of <c>StatusId</c> kept it at 1 HP and runs its effects next.
+/// It can do so again at <c>ReadyAtMs</c> (simulated time of this map).
+/// </summary>
+public sealed record DeathPrevented(EntityId Entity, EntityId Source, string StatusId, long ReadyAtMs) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.DeathPrevented;
+}
+
 /// <summary><c>HpRestored</c>: a <c>heal</c> by <c>Source</c> gave <c>Target</c> <c>Amount</c> HP (after the cap at max HP), leaving <c>Hp</c>.</summary>
 public sealed record HpRestored(EntityId Source, EntityId Target, int Amount, int Hp) : IGameEvent
 {

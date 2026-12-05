@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using Game.Shared.Formulas;
 using Game.Shared.Vocabulary;
 
 namespace Game.Shared.Definitions
 {
     /// <summary>
     /// A buff or debuff. Duration and chance come from the <c>apply_status</c> effect that applies it.
+    /// <c>immune</c>, <c>redirect</c>, <c>absorb</c> and <c>on_lethal</c> act, in that order, in the damage intake
+    /// (T-1002, ARCHITECTURE §6.3): the one stage between a resolved hit and the bearer's HP. <c>on_struck</c> answers the attacker afterwards.
     /// </summary>
     public sealed record StatusDef : IDefinition
     {
@@ -46,6 +49,55 @@ namespace Game.Shared.Definitions
 
         /// <summary>True if the affected entity cannot use skills.</summary>
         public bool PreventsSkills { get; init; }
+
+        /// <summary>
+        /// A shield (T-1002): a pool of damage the status soaks before the bearer's HP, as a formula evaluated when the status is applied (the applier as
+        /// caster, the bearer as <c>t_</c> target, <c>level</c>); floored, never below 0. A new stack adds its value to the pool; a refresh at
+        /// <c>max_stacks</c> raises the pool to the new value if that is higher. The status ends (<c>depleted</c>) when a hit leaves the pool empty,
+        /// or when its time is up. Null (default): no shield.
+        /// </summary>
+        [Formula]
+        public string? Absorb { get; init; }
+
+        /// <summary>True (T-1002): the bearer takes no damage while the status lasts (hits, skills and status ticks alike). Default false.</summary>
+        public bool Immune { get; init; }
+
+        /// <summary>
+        /// A share from 0 to 1 of the bearer's damage that goes to the status's applier instead (T-1002), as a formula evaluated when the status is
+        /// applied (clamped to 0–1; a constant outside it is a load error). Only while the applier is alive, on the same map instance and within
+        /// <c>redirect_range</c> cells; the share is floored. Redirected damage is never redirected again and triggers no
+        /// <c>on_struck</c>. Null (default): none.
+        /// </summary>
+        [Formula]
+        public string? Redirect { get; init; }
+
+        /// <summary>How far the applier may stand from the bearer for <c>redirect</c>, in cells (Chebyshev); at least 1 when it is set.</summary>
+        public int RedirectRange { get; init; }
+
+        /// <summary>
+        /// Effects run on the bearer when damage would kill it (T-1002): it stays at 1 HP instead, then these run with the bearer as caster and target
+        /// (for example a <c>heal</c>), and <c>lethal_cooldown_ms</c> starts. Nothing happens while the cooldown runs: the bearer dies.
+        /// </summary>
+        public IReadOnlyList<EffectDef> OnLethal { get; init; } = Empty.List<EffectDef>();
+
+        /// <summary>
+        /// Milliseconds before <c>on_lethal</c> can save the same bearer again. The cooldown belongs to the bearer and the status id, not to
+        /// the active status: expiry, removal, re-application, death and a warp keep it. 0: no cooldown.
+        /// </summary>
+        public int LethalCooldownMs { get; init; }
+
+        /// <summary>
+        /// Effects run on an attacker whose hit landed on the bearer from within <c>struck_range</c> cells (T-1002), with the bearer as caster.
+        /// They count as status damage (<c>status</c>: always lands, never crits, no swing). Not for status ticks, redirected damage or
+        /// <c>on_struck</c> damage itself, and not for the hit that kills the bearer.
+        /// </summary>
+        public IReadOnlyList<EffectDef> OnStruck { get; init; } = Empty.List<EffectDef>();
+
+        /// <summary>How far the attacker may stand for <c>on_struck</c>, in cells (Chebyshev). Default 1 (melee).</summary>
+        public int StruckRange { get; init; } = DefaultStruckRange;
+
+        /// <summary>The default <c>struck_range</c>: an adjacent attacker.</summary>
+        public const int DefaultStruckRange = 1;
 
         /// <summary>UI icon (<c>icon.*</c>).</summary>
         public string? IconAssetKey { get; init; }

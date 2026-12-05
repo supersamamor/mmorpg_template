@@ -510,6 +510,14 @@ public class EffectTests
 
         public void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus) => Hits.Add(result);
 
+        public int HpOf(long id) => 1;
+
+        public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus) => false;
+
+        public void Absorbed(long attacker, long bearer, ActiveStatus status, int amount) { }
+
+        public void DeathPrevented(long attacker, long bearer, ActiveStatus status, long readyAtMs) { }
+
         public void Heal(long caster, long target, int amount) { }
 
         public void RestoreSp(long caster, long target, int amount) { }

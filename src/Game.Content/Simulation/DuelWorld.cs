@@ -42,7 +42,22 @@ internal sealed class DuelWorld : IEffectWorld
 
     public int Hp(long id) => _hp[id];
 
-    public void Hit(long id, int damage) => _hp[id] = Math.Max(0, _hp[id] - damage);
+    /// <summary>The fight's runner, for the damage intake (T-1002); without one damage goes straight to HP.</summary>
+    public EffectRunner? Runner { get; set; }
+
+    /// <summary>An auto-attack on <paramref name="id"/> by the other fighter.</summary>
+    public void Hit(long id, int damage) => Take(id == PlayerId ? MonsterId : PlayerId, id, damage, fromStatus: false, redirected: false, attack: damage > 0);
+
+    /// <summary>Damage through the intake (shields, immunity, redirect, cheat death), then HP, then the reactions, as the server's combat does it.</summary>
+    private void Take(long attacker, long target, int damage, bool fromStatus, bool redirected, bool attack)
+    {
+        var runner = Runner;
+        var intake = runner is null ? new DamageIntake(damage) : runner.TakeDamage(attacker, target, damage, fromStatus, redirected);
+        _hp[target] = Math.Max(0, _hp[target] - intake.Damage);
+        if (runner is null) return;
+        if (intake.Prevented is { } saved) runner.RunLethal(attacker, target, saved);
+        if (attack && _hp[target] > 0) runner.RunStruck(attacker, target);
+    }
 
     /// <summary>Starts a fight: full HP, no statuses (the caller ends the last fight's statuses first, which removes their modifiers).</summary>
     public void Reset(int playerHp, int monsterHp)
@@ -53,6 +68,8 @@ internal sealed class DuelWorld : IEffectWorld
         SkillDamage = 0;
         StatusDamage = 0;
         StatusesApplied = 0;
+        _statuses[PlayerId].ClearCooldowns();   // each fight is a fresh one: no on_lethal cooldown left from the last
+        _statuses[MonsterId].ClearCooldowns();
     }
 
     /// <summary>The earliest time a status of <paramref name="id"/> ticks or ends, or <see cref="long.MaxValue"/>.</summary>
@@ -89,10 +106,27 @@ internal sealed class DuelWorld : IEffectWorld
     public void Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus)
     {
         var before = _hp[target];
-        Hit(target, result.Damage);
+        Take(caster.Id, target, result.Damage, fromStatus, redirected: false, attack: !fromStatus && result.Hit);
         if (target != PlayerId) return;
         if (fromStatus) StatusDamage += before - _hp[target];
         else SkillDamage += before - _hp[target];
+    }
+
+    public int HpOf(long id) => id is PlayerId or MonsterId ? _hp[id] : 0;
+
+    public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus)
+    {
+        if (protector is not (PlayerId or MonsterId) || _hp[protector] <= 0) return false;
+        Take(attacker, protector, amount, fromStatus, redirected: true, attack: false);
+        return true;
+    }
+
+    public void Absorbed(long attacker, long bearer, ActiveStatus status, int amount)
+    {
+    }
+
+    public void DeathPrevented(long attacker, long bearer, ActiveStatus status, long readyAtMs)
+    {
     }
 
     public void Heal(long caster, long target, int amount)

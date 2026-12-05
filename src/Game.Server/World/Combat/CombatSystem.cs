@@ -286,6 +286,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         Track(entity);
         SetUpPlayerSkills(entity);
         if (entity.Kind == EntityKind.Player && _progressions.TryGet(entity.Id, out var progression) && progression.OwedRewards.Count > 0) _questRewards.Add(entity.Id);
+        entity.Statuses?.ResumeCooldowns(_nowMs);   // nothing after a same-map warp, which never suspended them
         // Statuses timed on another map's clock end on arrival (StatusEndReasons.Warped); a same-map warp keeps them.
         if (entity.Statuses is { } set && !string.Equals(set.MapId, _instance.MapId, StringComparison.Ordinal))
         {
@@ -317,6 +318,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         if (_combatants.Remove(e.Entity.Value, out var combatant))
         {
             combatant.Entity.Cooldowns?.Suspend();   // the next map has its own clock
+            combatant.Entity.Statuses?.SuspendCooldowns(_nowMs);   // on_lethal cooldowns travel as time left (T-1002)
             _ordered.RemoveAt(_ordered.BinarySearch(combatant, CombatantOrder.Instance));
             ReleaseLog(combatant);
         }
@@ -607,13 +609,20 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     }
 
     /// <summary>
-    /// Applies a resolved hit (an auto-attack or a <c>damage</c> effect) to <paramref name="target"/>: the one HP, <see cref="DamageDealt"/>, death and
+    /// Applies a resolved hit (an auto-attack, a <c>damage</c> effect or a status tick) to <paramref name="target"/>: the one HP, <see cref="DamageDealt"/>, death and
     /// EXP-share path. <paramref name="attacker"/> is null when the source is no longer on this map (a status ticking after its applier left): the
     /// hit still lands, with <paramref name="attackerId"/> as the source and killer, but earns no EXP share.
     /// </summary>
-    private void Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus)
+    /// <remarks>
+    /// <b>Damage intake</b> (T-1002, ARCHITECTURE §6.3): the target's statuses act on the damage first (<see cref="EffectRunner.TakeDamage"/>: immune, redirect,
+    /// absorb, lethal, in that order), and only what is left reaches its HP and is the <see cref="DamageDealt"/> amount. A <paramref name="redirected"/> landing
+    /// is the share a <c>redirect</c> status sent here: it is not an attack on this target (no <c>on_struck</c>, never redirected again, not counted in
+    /// <see cref="Resolved"/>). The EXP share counts the HP a monster really lost to each player's hits, so absorbed damage earns none and redirected damage
+    /// earns it on the monster that took it. Allocates nothing for a target without such statuses.
+    /// </remarks>
+    private void Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus, bool redirected = false)
     {
-        Resolved++;
+        if (!redirected) Resolved++;
         var resume = _nowMs + _content.Balance.Regen.OutOfCombatDelayMs;   // any resolved attack, a miss too, is combat for both
         if (attacker is not null && !fromStatus)
         {
@@ -622,17 +631,27 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         }
         target.RegenResumeMs = resume;
         target.Entity.InCombatUntilMs = resume;
+        var targetId = target.Entity.Id;
+        var intake = target.Entity.Statuses is { Intakes: true }
+            ? _runner!.TakeDamage(attackerId.Value, targetId.Value, result.Damage, fromStatus, redirected)
+            : new DamageIntake(result.Damage);
         var vitals = target.Entity.Vitals!;
-        var before = vitals.Hp;
-        vitals.Hp = (int)Math.Clamp((long)before - result.Damage, 0, Math.Max(before, vitals.MaxHp));
+        var before = vitals.Hp;   // read after the intake: a redirect landed on someone else meanwhile
+        vitals.Hp = (int)Math.Clamp((long)before - intake.Damage, 0, Math.Max(before, vitals.MaxHp));
         if (target.Entity.Kind == EntityKind.Monster)
         {
             if (vitals.Hp >= vitals.MaxHp) ReleaseLog(target);                                    // back to full: the damage race restarts
             else if (attacker?.Entity.Kind == EntityKind.Player && before > vitals.Hp) Credit(target, attackerId, before - vitals.Hp);
         }
-        var outcome = fromStatus ? HitResults.Status : !result.Hit ? HitResults.Miss : result.Crit ? HitResults.Crit : HitResults.Hit;
-        context.Publish(new DamageDealt(attackerId, target.Entity.Id, result.Damage, outcome, vitals.Hp));
+        var outcome = intake.Immune ? HitResults.Immune
+            : intake.Damage == 0 && result.Damage > 0 ? HitResults.Absorbed
+            : redirected ? HitResults.Redirected
+            : fromStatus ? HitResults.Status : !result.Hit ? HitResults.Miss : result.Crit ? HitResults.Crit : HitResults.Hit;
+        context.Publish(new DamageDealt(attackerId, targetId, intake.Damage, outcome, vitals.Hp));
+        if (intake.Prevented is { } saved) _runner!.RunLethal(attackerId.Value, targetId.Value, saved);   // at 1 HP: its on_lethal runs now
         if (vitals.Hp == 0 && !target.Entity.Dead) Die(context, target, attackerId);
+        else if (!fromStatus && !redirected && result.Hit && !target.Entity.Dead && target.Entity.Statuses is { Strikes: true })
+            _runner!.RunStruck(attackerId.Value, targetId.Value);
     }
 
     private static string? ElementOf(MonsterDef? def) => def is { Element.Length: > 0 } ? def.Element : null;

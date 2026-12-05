@@ -132,7 +132,7 @@ namespace Game.Shared.Effects
         }
     }
 
-    /// <summary>A status with its <c>on_apply</c> and <c>on_tick</c> compiled.</summary>
+    /// <summary>A status with its effect lists (<c>on_apply</c>, <c>on_tick</c>, <c>on_lethal</c>, <c>on_struck</c>) and its <c>absorb</c> / <c>redirect</c> formulas compiled.</summary>
     public sealed class CompiledStatus
     {
         /// <summary>Compiles <paramref name="def"/>.</summary>
@@ -141,6 +141,10 @@ namespace Game.Shared.Effects
             Def = def ?? throw new ArgumentNullException(nameof(def));
             OnApply = CompiledEffect.CompileList(def.OnApply);
             OnTick = CompiledEffect.CompileList(def.OnTick);
+            OnLethal = CompiledEffect.CompileList(def.OnLethal);
+            OnStruck = CompiledEffect.CompileList(def.OnStruck);
+            Absorb = def.Absorb == null ? null : Formula.Compile(def.Absorb);
+            Redirect = def.Redirect == null ? null : Formula.Compile(def.Redirect);
             ModifierSource = "status:" + def.Id;
         }
 
@@ -155,6 +159,18 @@ namespace Game.Shared.Effects
 
         /// <summary>Run once per stack every <see cref="StatusDef.TickIntervalMs"/>.</summary>
         public IReadOnlyList<CompiledEffect> OnTick { get; }
+
+        /// <summary>Run on the bearer when damage would kill it (T-1002).</summary>
+        public IReadOnlyList<CompiledEffect> OnLethal { get; }
+
+        /// <summary>Run on an attacker whose hit landed on the bearer (T-1002).</summary>
+        public IReadOnlyList<CompiledEffect> OnStruck { get; }
+
+        /// <summary>The shield pool, evaluated when the status is applied (T-1002); null for none.</summary>
+        public Formula? Absorb { get; }
+
+        /// <summary>The share of the bearer's damage sent to the applier, evaluated when the status is applied (T-1002); null for none.</summary>
+        public Formula? Redirect { get; }
 
         /// <summary>The modifier source of its <c>modify_stat</c> effects (ARCHITECTURE §6.1): <c>status:&lt;id&gt;</c>.</summary>
         public string ModifierSource { get; }
