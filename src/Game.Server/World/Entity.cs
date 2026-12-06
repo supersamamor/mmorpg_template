@@ -191,6 +191,12 @@ public sealed class Entity
     /// </summary>
     public Triggers.EntityTriggers? Triggers { get; set; }
 
+    /// <summary>
+    /// The auras a player has from its learned passive skills (T-1007), or null when it has none (and for every other kind): kept by the aura
+    /// system. The auras of statuses are on <see cref="Statuses"/>.
+    /// </summary>
+    public Auras.EntityAuras? Auras { get; set; }
+
     /// <summary>A status with <c>prevents_move</c> holds it (only statuses timed on its current map count: see <see cref="Game.Shared.Effects.StatusSet.MapId"/>).</summary>
     public bool CannotMove => Statuses is { PreventsMove: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
 

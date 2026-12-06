@@ -259,6 +259,77 @@ namespace Game.Shared.Effects
         }
     }
 
+    /// <summary>Whom an aura covers (T-1007): the <see cref="Vocabulary.AuraSides"/> terms, in their order.</summary>
+    public enum AuraSide
+    {
+        /// <summary><c>party</c>.</summary>
+        Party,
+
+        /// <summary><c>enemies</c>.</summary>
+        Enemies,
+    }
+
+    /// <summary>
+    /// One <see cref="AuraDef"/> compiled (T-1007): its side as an enum, and where it stands (<see cref="SourceId"/>, <see cref="FromStatus"/>,
+    /// <see cref="Index"/>), which is the order a bearer's auras are worked out in. Immutable and thread-safe.
+    /// </summary>
+    public sealed class CompiledAura
+    {
+        internal CompiledAura(AuraDef def, string sourceId, bool fromStatus, int index)
+        {
+            Def = def ?? throw new ArgumentNullException(nameof(def));
+            SourceId = sourceId;
+            FromStatus = fromStatus;
+            Index = index;
+            Side = AuraSide.Party;
+            var known = false;
+            for (var i = 0; i < Vocabulary.AuraSides.All.Ordered.Count; i++)
+            {
+                if (!string.Equals(Vocabulary.AuraSides.All.Ordered[i], def.Side, StringComparison.Ordinal)) continue;
+                Side = (AuraSide)i;
+                known = true;
+            }
+            if (!known) throw new ArgumentException("'" + def.Side + "' is not an aura side.", nameof(def));   // validated content has none (the vocabulary rule)
+            Radius = Math.Max(0, def.Radius);
+            StatusId = def.StatusId;
+            OnlyDebuffed = def.OnlyDebuffed;
+        }
+
+        /// <summary>The content record.</summary>
+        public AuraDef Def { get; }
+
+        /// <summary>The passive skill or the status that carries it.</summary>
+        public string SourceId { get; }
+
+        /// <summary>True for a status's aura, false for a passive skill's.</summary>
+        public bool FromStatus { get; }
+
+        /// <summary>Its place in the source's <c>auras</c> list.</summary>
+        public int Index { get; }
+
+        /// <summary>Whom it covers.</summary>
+        public AuraSide Side { get; }
+
+        /// <summary>How far it reaches from its bearer, in cells (Chebyshev).</summary>
+        public int Radius { get; }
+
+        /// <summary>The status it holds on those it covers.</summary>
+        public string StatusId { get; }
+
+        /// <summary>Only enemies that have a debuff no aura holds.</summary>
+        public bool OnlyDebuffed { get; }
+
+        /// <summary>Compiles the <c>auras</c> list of a passive skill or a status; an empty list for none (shared, no allocation).</summary>
+        public static IReadOnlyList<CompiledAura> CompileList(IReadOnlyList<AuraDef> defs, string sourceId, bool fromStatus)
+        {
+            if (defs == null) throw new ArgumentNullException(nameof(defs));
+            if (defs.Count == 0) return Array.Empty<CompiledAura>();
+            var list = new CompiledAura[defs.Count];
+            for (var i = 0; i < defs.Count; i++) list[i] = new CompiledAura(defs[i], sourceId, fromStatus, i);
+            return list;
+        }
+    }
+
     /// <summary><c>modify_stat</c>: the modifier compiled (it goes on with the source <c>status:&lt;id&gt;</c>).</summary>
     public sealed class CompiledModifyStat : CompiledEffect
     {
@@ -311,7 +382,11 @@ namespace Game.Shared.Effects
             Redirect = def.Redirect == null ? null : Formula.Compile(def.Redirect);
             ModifierSource = "status:" + def.Id;
             Triggers = CompiledTrigger.CompileList(def.Triggers, def.Id, fromStatus: true);
+            Auras = CompiledAura.CompileList(def.Auras, def.Id, fromStatus: true);
         }
+
+        /// <summary>Its auras (T-1007): active around the bearer while the status lasts. Empty for none.</summary>
+        public IReadOnlyList<CompiledAura> Auras { get; }
 
         /// <summary>Its triggers (T-1006): active on the bearer while the status lasts. Empty for none.</summary>
         public IReadOnlyList<CompiledTrigger> Triggers { get; }
@@ -356,7 +431,11 @@ namespace Game.Shared.Effects
             CooldownMs = Formula.Compile(def.CooldownMs);
             SpCost = Formula.Compile(def.SpCost);
             Triggers = CompiledTrigger.CompileList(def.Triggers, def.Id, fromStatus: false);
+            Auras = CompiledAura.CompileList(def.Auras, def.Id, fromStatus: false);
         }
+
+        /// <summary>A passive skill's auras (T-1007): active around a player while it has the skill learned. Empty for none.</summary>
+        public IReadOnlyList<CompiledAura> Auras { get; }
 
         /// <summary>A passive skill's triggers (T-1006): active on a player while it has the skill learned. Empty for none.</summary>
         public IReadOnlyList<CompiledTrigger> Triggers { get; }
@@ -402,10 +481,18 @@ namespace Game.Shared.Effects
             foreach (var skill in skills) _skills[skill.Id] = new CompiledSkill(skill);
             foreach (var item in items)
                 if (item.Consumable != null) _items[item.Id] = CompiledEffect.CompileList(item.Consumable.Effects);
-            foreach (var status in statuses) _statuses[status.Id] = new CompiledStatus(status);
+            foreach (var status in statuses)
+            {
+                var compiled = new CompiledStatus(status);
+                _statuses[status.Id] = compiled;
+                HasStatusAuras |= compiled.Auras.Count > 0;
+            }
             if (dialogues != null) foreach (var dialogue in dialogues) CompileDialogue(dialogue);
             if (quests != null) foreach (var quest in quests) CompileQuest(quest);
         }
+
+        /// <summary>Some status carries an aura (T-1007): when false, nobody has to look at statuses for auras at all.</summary>
+        public bool HasStatusAuras { get; }
 
         /// <summary>
         /// A quest's <c>status</c> rewards (T-602) become one <c>apply_status</c> each (chance 1, the reward's duration), keyed by <see cref="Quests.QuestRules.RewardKey"/>, so the

@@ -21,12 +21,16 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>broken</c>: its bearer lost HP and the status has <c>breaks_on_damage</c> (T-1003).</summary>
         public const string Broken = "broken";
 
+        /// <summary><c>aura_ended</c>: an aura held it and no longer covers its bearer (T-1007).</summary>
+        public const string AuraEnded = "aura_ended";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Removed,
             Died,
             Warped,
             Depleted,
-            Broken);
+            Broken,
+            AuraEnded);
     }
 }

@@ -67,6 +67,15 @@ internal static class ContentWalker
             for (var i = 0; i < status.Triggers.Count; i++) yield return (status.Id, $"triggers[{i}]", status.Triggers[i]);
     }
 
+    /// <summary>Every aura of a passive skill or a status (T-1007) with its owner and its path.</summary>
+    public static IEnumerable<(string Owner, string Path, AuraDef Aura)> Auras(ContentDatabase db)
+    {
+        foreach (var skill in db.Skills.All)
+            for (var i = 0; i < skill.Auras.Count; i++) yield return (skill.Id, $"auras[{i}]", skill.Auras[i]);
+        foreach (var status in db.Statuses.All)
+            for (var i = 0; i < status.Auras.Count; i++) yield return (status.Id, $"auras[{i}]", status.Auras[i]);
+    }
+
     private static IEnumerable<EffectRef> Flatten(string owner, string path, IReadOnlyList<EffectDef> effects)
     {
         for (var i = 0; i < effects.Count; i++)
@@ -135,6 +144,9 @@ internal static class ContentWalker
 
         foreach (var (owner, path, trigger) in Triggers(db))
             if (!string.IsNullOrEmpty(trigger.StacksOf)) yield return new(owner, path + ".stacks_of", trigger.StacksOf!, RefKind.Status);
+
+        foreach (var (owner, path, aura) in Auras(db))
+            if (!string.IsNullOrEmpty(aura.StatusId)) yield return new(owner, path + ".status_id", aura.StatusId, RefKind.Status);   // an empty one is the effect rule's error
 
         foreach (var item in db.Items.All)
             if (item.Equip is { } eq)

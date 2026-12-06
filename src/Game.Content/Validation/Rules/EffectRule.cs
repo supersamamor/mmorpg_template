@@ -13,6 +13,9 @@ namespace Game.Content.Validation.Rules;
 /// The forced moves of T-1005 (<c>pull</c>, a <c>teleport</c> with a <c>mode</c>) are checked by <see cref="EffectSupport"/> like every effect.
 /// Triggers (T-1006): only a passive skill has them; each one's fields (<see cref="EffectSupport.CheckTrigger"/>) and effects (by its
 /// <c>target</c>) must be able to work; and a trigger may not feed itself (<see cref="CheckTriggers"/>).
+/// Auras (T-1007, <see cref="CheckAuras"/>): only a passive skill has them; each one's fields (<see cref="EffectSupport.CheckAura"/>); and the
+/// status it holds must be one that can be held without a timer (<see cref="EffectSupport.CheckHeld"/>: no auras of its own, no <c>absorb</c>,
+/// no <c>breaks_on_damage</c>, no stacks).
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {
@@ -29,6 +32,10 @@ public sealed class EffectRule : IValidationRule
             if (!skill.Passive && skill.Triggers.Count > 0)
                 context.Error(skill.Id, "triggers", ValidationCodes.EffectUnsupported,
                     "triggers are active while a passive skill is learned: this skill is not passive (give a status the trigger, or make it a passive skill)");
+            CheckAuras(context, db, skill.Id, skill.Auras);
+            if (!skill.Passive && skill.Auras.Count > 0)
+                context.Error(skill.Id, "auras", ValidationCodes.EffectUnsupported,
+                    "auras are active while a passive skill is learned: this skill is not passive (give a status the aura, or make it a passive skill)");
             if (skill.Passive) continue;
             var site = skill.Target.Ground ? EffectSite.GroundSkill : skill.Target.Range <= 0 ? EffectSite.SelfSkill : EffectSite.EntitySkill;
             Check(context, skill.Id, "effects", skill.Effects, site, null, skill.Target.Friendly);
@@ -50,6 +57,7 @@ public sealed class EffectRule : IValidationRule
             CheckLoop(context, db, status, "on_lethal", status.OnLethal);
             CheckLoop(context, db, status, "on_struck", status.OnStruck);
             CheckTriggers(context, db, status.Id, status.Triggers, status);
+            CheckAuras(context, db, status.Id, status.Auras);
         }
         foreach (var monster in db.Monsters.All)
             if (!(monster.Ai.TauntResist >= 0 && monster.Ai.TauntResist <= 1))
@@ -62,6 +70,24 @@ public sealed class EffectRule : IValidationRule
                     for (var a = 0; a < node.Choices[c].Actions.Count; a++)
                         if (node.Choices[c].Actions[a] is RunEffectsAction run)
                             Check(context, dialogue.Id, $"nodes.{key}.choices[{c}].actions[{a}].effects", run.Effects, EffectSite.Service, null, null);
+    }
+
+    /// <summary>
+    /// The auras of a passive skill or a status (T-1007): each one's own fields, then the status it holds (when it exists: a missing one is the
+    /// reference rule's error), which must be able to last without a timer and may not carry auras itself.
+    /// </summary>
+    private static void CheckAuras(ValidationContext context, Registry.ContentDatabase db, string owner, IReadOnlyList<AuraDef> auras)
+    {
+        for (var i = 0; i < auras.Count; i++)
+        {
+            var aura = auras[i];
+            var path = $"auras[{i}]";
+            foreach (var problem in EffectSupport.CheckAura(aura))
+                context.Error(owner, path + "." + problem.Key, ValidationCodes.EffectUnsupported, problem.Value);
+            if (string.IsNullOrEmpty(aura.StatusId) || !db.Statuses.TryGet(aura.StatusId, out var held) || held is null) continue;
+            if (EffectSupport.CheckHeld(held) is { } why)
+                context.Error(owner, path + ".status_id", ValidationCodes.EffectUnsupported, why);
+        }
     }
 
     /// <summary>

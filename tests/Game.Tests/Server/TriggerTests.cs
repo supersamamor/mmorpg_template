@@ -32,9 +32,10 @@ public class TriggerTests
     private static readonly MonsterDef Windy = TestCombat.Monster("monster.g_windy", maxHp: 1_000_000, aspd: 0.001, element: Elements.Wind);
     private static readonly MonsterDef Frail = TestCombat.Monster("monster.g_frail", maxHp: 1, aspd: 0.001);
 
-    private static CombatRig Rig(BalanceDef? balance = null, PartyRoster? parties = null, ulong seed = 1, MapGrid? grid = null, MapGrid[]? moreMaps = null) =>
+    private static CombatRig Rig(BalanceDef? balance = null, PartyRoster? parties = null, ulong seed = 1, MapGrid? grid = null, MapGrid[]? moreMaps = null,
+        bool auras = false) =>
         new(grid ?? TestCombat.Open(40, 8), [Dummy, Windy, Frail], balance ?? Balance(), effects: Effects, seed: seed, parties: parties, triggers: true,
-            content: Db, moreMaps: moreMaps);
+            content: Db, moreMaps: moreMaps, auras: auras);
 
     /// <summary>The fixture's own balance (its <c>triggers</c> and <c>skills</c> blocks are the sample's) with the combat rig's test numbers.</summary>
     private static BalanceDef Balance(TriggerBalanceDef? triggers = null, SkillBalanceDef? skills = null)
@@ -651,18 +652,19 @@ public class TriggerTests
     public void Zero_Variance_the_partys_skills_cost_nothing_when_the_chance_wins()
     {
         var roster = new PartyRoster();
-        var rig = Rig(parties: roster);
-        var owner = Player(rig, new GridCell(2, 2), ("skill.t_zero_variance", 10), ("skill.t_cantrip", 1));   // level 10: the chance is exactly 1
+        var rig = Rig(parties: roster, auras: true);
+        var owner = Player(rig, new GridCell(2, 2), ("skill.t_zero_variance", 10));   // level 10: the chance is exactly 1
         var member = Player(rig, new GridCell(4, 2), (Jab, 1));
         var dummy = rig.AddMonster(Dummy, new GridCell(6, 2));
         rig.Ticks();
         roster.Set(new PartyView(1, owner, [owner, member]));
         Drain(rig, owner, member);
 
-        rig.Send(new UseSkill(owner, "skill.t_cantrip", 0, null, null));   // the owner's own skill puts the status on the party
-        rig.Ticks(5);
-        Stacks(rig, member, ZeroVarianceBuff).ShouldBe(1);
-        rig.Get(owner).Vitals!.Sp.ShouldBe(48);   // this cast was paid: the owner had no status yet
+        // T-1007: the passive is an aura. It holds the status on the party near its owner, at the level it is learned at; nobody has to cast.
+        rig.TickUntil(() => Stacks(rig, member, ZeroVarianceBuff) == 1, 20, "the aura covers the member");
+        Stacks(rig, owner, ZeroVarianceBuff).ShouldBe(1);
+        rig.Get(member).Statuses!.Find(ZeroVarianceBuff)!.Level.ShouldBe(10);
+        rig.Of<StatusApplied>().ShouldAllBe(s => s.Caster == owner);
 
         rig.Send(new UseSkill(member, Jab, 0, dummy, null));   // 10 SP
         rig.Ticks(1);

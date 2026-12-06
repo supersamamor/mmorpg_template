@@ -6,9 +6,10 @@ using Game.Shared.Effects;
 namespace Game.Tests.Server;
 
 /// <summary>
-/// T-1006's test content, written as YAML and loaded by the real loader and validator: the sample content plus the nine passives of the task's
+/// T-1006's and T-1007's test content, written as YAML and loaded by the real loader and validator: the sample content plus the nine passives of the task's
 /// request ("Commission Driven", "Compound Interest", "Stack Overflow", "Root Cause Analysis", "Zero Variance", "Critical Path", "UAT",
-/// "Milestone Bonus", "Thick Skin"), the statuses they use, and the probe skills the engine tests need. Nothing here is game content: it lives
+/// "Milestone Bonus", "Thick Skin"), the aura parts of T-1007's three ("BIR Tax Exemption", "Compliance Aura", "Zero Variance"), the statuses they
+/// use, and the probe skills the engine tests need. Nothing here is game content: it lives
 /// in a temp folder for the test run. The wanderer's skill tree gets every fixture skill, so they can be learned for real.
 /// </summary>
 public static class TriggerFixture
@@ -149,20 +150,17 @@ public static class TriggerFixture
                 modifier: { stat: crit_damage, op: flat, value: "5" }
             """,
 
-        // "Zero Variance (Passive: chance for party skills to cost 0 MP)". The party gets a status whenever the owner uses a skill (an aura will
-        // hold it up without that, in a later task); the status refunds what a skill cost, by chance. At level 10 the chance is exactly 1.
+        // "Zero Variance (Passive: chance for party skills to cost 0 MP)". An aura (T-1007) holds a status on the party near its owner; the status
+        // refunds what a skill cost, by chance, at the level the passive is learned at. At level 10 the chance is exactly 1.
         ["skills/t_zero_variance.yaml"] = """
             id: skill.t_zero_variance
             name: Zero Variance
             max_level: 10
             passive: true
-            triggers:
-              - on: skill_used
-                target: party
-                effects:
-                  - type: apply_status
-                    status_id: status.t_zero_variance
-                    duration_ms: "30000"
+            auras:
+              - side: party
+                radius: 8
+                status_id: status.t_zero_variance
             """,
         ["statuses/t_zero_variance.yaml"] = """
             id: status.t_zero_variance
@@ -456,6 +454,173 @@ public static class TriggerFixture
                 modifier: { stat: atk, op: flat, value: "1" }
             """,
     };
+
+    // ---- T-1007: auras. The aura parts of "BIR Tax Exemption", "Compliance Aura" and (above) "Zero Variance", and the probes its tests need ----
+
+    public const string TaxExemptionBuff = "status.t_tax_exemption";
+    public const string NonCompliant = "status.t_non_compliant";
+    public const string Audit = "status.t_audit";
+    public const string Marked = "status.t_marked";
+    public const string Menace = "status.t_menace";
+    public const string Emboldened = "status.t_emboldened";
+    public const string Dread = "status.t_dread";
+    public const string Scorch = "status.t_scorch";
+    public const string Pep = "status.t_pep";
+
+    private static readonly Dictionary<string, string> AuraFiles = new()
+    {
+        // "BIR Tax Exemption (Passive: NPC shop discount, higher sell value, party weapon attack aura)": the aura part.
+        ["skills/t_tax_exemption.yaml"] = """
+            id: skill.t_tax_exemption
+            name: BIR Tax Exemption
+            max_level: 5
+            passive: true
+            auras:
+              - side: party
+                radius: 6
+                status_id: status.t_tax_exemption
+            """,
+        ["statuses/t_tax_exemption.yaml"] = """
+            id: status.t_tax_exemption
+            name: Tax Exemption
+            on_apply:
+              - type: modify_stat
+                modifier: { stat: atk, op: flat, value: level * 4 }
+            """,
+
+        // "Compliance Aura (Passive: debuffed enemies take +12% party damage)".
+        ["skills/t_compliance_aura.yaml"] = """
+            id: skill.t_compliance_aura
+            name: Compliance Aura
+            passive: true
+            auras:
+              - side: enemies
+                radius: 5
+                status_id: status.t_non_compliant
+                only_debuffed: true
+            """,
+        ["statuses/t_non_compliant.yaml"] = """
+            id: status.t_non_compliant
+            name: Non-Compliant
+            debuff: true
+            on_apply:
+              - type: modify_stat
+                modifier: { stat: damage_taken, op: flat, value: "12" }
+            """,
+
+        // A plain debuff from "another source", for only_debuffed.
+        ["skills/t_audit.yaml"] = """
+            id: skill.t_audit
+            name: Audit
+            max_level: 60
+            target: { range: 20, ground: false, friendly: false }
+            effects:
+              - { type: apply_status, status_id: status.t_audit, duration_ms: level * 1000 }
+            """,
+        ["statuses/t_audit.yaml"] = """
+            id: status.t_audit
+            name: Audit
+            debuff: true
+            """,
+        // An enemies aura without a condition: its status is a debuff, but one an aura holds, which only_debuffed does not count.
+        ["skills/t_spotlight.yaml"] = """
+            id: skill.t_spotlight
+            name: Spotlight
+            passive: true
+            auras:
+              - side: enemies
+                radius: 5
+                status_id: status.t_marked
+            """,
+        ["statuses/t_marked.yaml"] = """
+            id: status.t_marked
+            name: Marked
+            debuff: true
+            """,
+        // Two auras on one passive, for the cap per bearer.
+        ["skills/t_double_aura.yaml"] = """
+            id: skill.t_double_aura
+            name: Double Aura
+            passive: true
+            auras:
+              - { side: party, radius: 4, status_id: status.t_pep }
+              - { side: enemies, radius: 4, status_id: status.t_marked }
+            """,
+        ["statuses/t_pep.yaml"] = """
+            id: status.t_pep
+            name: Pep
+            """,
+        // An aura through a status: how a monster bears one. It emboldens its own side (itself only, in v1) and frightens the players near it.
+        ["skills/t_menace.yaml"] = """
+            id: skill.t_menace
+            name: Menace
+            max_level: 60
+            target: { range: 20, ground: false, friendly: false }
+            effects:
+              - { type: apply_status, status_id: status.t_menace, duration_ms: level * 1000 }
+            """,
+        ["statuses/t_menace.yaml"] = """
+            id: status.t_menace
+            name: Menace
+            auras:
+              - { side: party, radius: 4, status_id: status.t_emboldened }
+              - { side: enemies, radius: 3, status_id: status.t_dread }
+            """,
+        ["statuses/t_emboldened.yaml"] = """
+            id: status.t_emboldened
+            name: Emboldened
+            on_apply:
+              - type: modify_stat
+                modifier: { stat: damage_dealt, op: flat, value: level * 2 }
+            """,
+        ["statuses/t_dread.yaml"] = """
+            id: status.t_dread
+            name: Dread
+            debuff: true
+            on_apply:
+              - type: modify_stat
+                modifier: { stat: def, op: flat, value: "-3" }
+            """,
+        // A held status still ticks: an aura that burns the enemies near its bearer.
+        ["skills/t_heat.yaml"] = """
+            id: skill.t_heat
+            name: Heat
+            passive: true
+            auras:
+              - side: enemies
+                radius: 2
+                status_id: status.t_scorch
+            """,
+        ["statuses/t_scorch.yaml"] = """
+            id: status.t_scorch
+            name: Scorch
+            debuff: true
+            tick_interval_ms: 300
+            on_tick:
+              - { type: damage, amount: "3" }
+            """,
+        // The timed way to the tax exemption's status, and the cleanse that would take it.
+        ["skills/t_exempt.yaml"] = """
+            id: skill.t_exempt
+            name: Exempt
+            max_level: 5
+            target: { range: 0, ground: false, friendly: true }
+            effects:
+              - { type: apply_status, status_id: status.t_tax_exemption, duration_ms: "2000" }
+            """,
+        ["skills/t_cleanse.yaml"] = """
+            id: skill.t_cleanse
+            name: Cleanse
+            target: { range: 0, ground: false, friendly: true }
+            effects:
+              - { type: remove_status, debuff: false }
+            """,
+    };
+
+    static TriggerFixture()
+    {
+        foreach (var (file, yaml) in AuraFiles) Files.Add(file, yaml);
+    }
 
     private static readonly Lazy<(ContentDatabase Db, ValidationReport Report, EffectLibrary Effects)> Loaded = new(Load);
 

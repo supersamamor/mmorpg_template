@@ -56,6 +56,10 @@ namespace Game.Shared.Effects
     /// always land, their damage is <c>status</c> damage), and their formulas see <c>event_amount</c> and <c>event_sp_cost</c>. Whether a trigger
     /// fires is not decided here (<see cref="TriggerRules"/>, the world's trigger system). <c>reduce_cooldown</c> evaluates its amounts and is
     /// handed to the world. A <c>damage</c> with <c>amount</c> deals exactly that (the resolver), and one of 0 or less does not land at all.</para>
+    /// <para><b>Auras</b> (T-1007, <see cref="Hold"/> and <see cref="Release"/>). An aura's status is <em>held</em> on those it covers: applied
+    /// here like any status (its <c>on_apply</c>, its modifiers, the world's <c>StatusApplied</c>) but without a timer, with the aura's bearer as
+    /// its applier, and ended here (<c>aura_ended</c>) when the world's aura system lets go. Who is covered is not decided here. While it is
+    /// held a <c>remove_status</c> does not take it and a timed <c>apply_status</c> of the same status does nothing.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -358,6 +362,71 @@ namespace Game.Shared.Effects
             }
         }
 
+        /// <summary>
+        /// Holds <paramref name="status"/> on <paramref name="target"/> for an aura of <paramref name="bearer"/> (T-1007) at
+        /// <paramref name="level"/>: no chance, no duration, the bearer as its applier. A status that was not there starts (its
+        /// <c>on_apply</c> runs once; <see cref="StatusChange.Applied"/>). One that was there, held by another bearer or at another level, or
+        /// timed, is taken over without ending: its modifiers are worked out again with the new bearer's numbers and level
+        /// (<see cref="StatusChange.Refreshed"/>; no other <c>on_apply</c> effect runs again). False when the target is dead, gone or cannot
+        /// have statuses.
+        /// </summary>
+        public bool Hold(CompiledStatus status, in EffectActor bearer, long target, int level)
+        {
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            if (!bearer.IsSet) throw new ArgumentException("The bearer has no stats.", nameof(bearer));
+            if (!TryTarget(target, out var onto)) return false;
+            var set = _world.StatusesOf(onto.Id, true);
+            if (set == null) return false;
+            var active = set.Hold(status, bearer, level, _world.NowMs, out var change);
+            if (change == StatusChange.Refreshed) onto.Stats.Modifiers.RemoveBySource(status.ModifierSource);   // the last holder's numbers
+            Fill(bearer, onto, level);
+            if (status.Absorb != null)
+            {
+                long pool = Amount(status.Absorb.Evaluate(_formula));
+                active.AbsorbLeft = change == StatusChange.Applied ? pool : Math.Max(active.AbsorbLeft, pool);
+            }
+            if (status.Redirect != null)
+            {
+                var share = status.Redirect.Evaluate(_formula);
+                active.RedirectShare = double.IsNaN(share) ? 0 : Math.Min(1, Math.Max(0, share));
+            }
+            _world.StatusStarted(bearer.Id, onto.Id, active, change);
+            var onApply = status.OnApply;
+            var outer = _running;
+            _running = active;
+            for (var i = 0; i < onApply.Count; i++)
+            {
+                if (onApply[i] is CompiledModifyStat modify)
+                {
+                    for (var s = 0; s < active.Stacks; s++)   // one stack unless a timed status with stacks was taken over
+                    {
+                        Fill(bearer, onto, level);
+                        onto.Stats.Modifiers.Add(status.ModifierSource, modify.Modifier, _formula);
+                    }
+                }
+                else if (change == StatusChange.Applied)
+                {
+                    RunOne(onApply[i], bearer, onto.Id, null, bearer.Cell, level, false, 1);
+                }
+            }
+            _running = outer;
+            return true;
+        }
+
+        /// <summary>
+        /// Ends the status <paramref name="statusId"/> an aura holds on <paramref name="target"/> (T-1007), with the reason
+        /// <c>aura_ended</c>. Nothing, and false, when the target has no such status or nothing holds it (a timed one stays).
+        /// </summary>
+        public bool Release(long target, string statusId)
+        {
+            var set = _world.StatusesOf(target, false);
+            if (set == null || set.IsEmpty) return false;
+            var active = set.Find(statusId);
+            if (active == null || !active.Held) return false;
+            End(target, set, active, StatusEndReasons.AuraEnded);
+            return true;
+        }
+
         private void RunOne(CompiledEffect effect, in EffectActor caster, long targetId, GridCell? cell, GridCell origin, int level, bool tick, int depth)
         {
             switch (effect)
@@ -516,6 +585,7 @@ namespace Game.Shared.Effects
             if (!(duration >= 1)) return;
             var set = _world.StatusesOf(target.Id, true);
             if (set == null) return;
+            if (set.Find(status.Id) is { Held: true }) return;   // an aura holds it (T-1007): it is there already, and has no timer to refresh
             var active = set.Apply(status, caster, level, _world.NowMs, (long)Math.Min(duration, long.MaxValue / 4), out var change);
             if (status.Absorb != null)
             {
@@ -561,7 +631,7 @@ namespace Game.Shared.Effects
                 // At most max_count (T-1003), the newest first: the set is in application order, so from its end.
                 for (var i = list.Count - 1; i >= 0 && max > 0; i--)
                 {
-                    if (!Matches(list[i].Status.Def, remove) || !set.Contains(list[i])) continue;
+                    if (list[i].Held || !Matches(list[i].Status.Def, remove) || !set.Contains(list[i])) continue;   // an aura's status stays (T-1007)
                     End(bearer, set, list[i], StatusEndReasons.Removed);
                     max--;
                 }
@@ -569,7 +639,7 @@ namespace Game.Shared.Effects
             else
             {
                 for (var i = 0; i < list.Count; i++)
-                    if (Matches(list[i].Status.Def, remove)) End(bearer, set, list[i], StatusEndReasons.Removed);
+                    if (!list[i].Held && Matches(list[i].Status.Def, remove)) End(bearer, set, list[i], StatusEndReasons.Removed);
             }
             list.Clear();
             _statusPool.Push(list);

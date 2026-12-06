@@ -84,6 +84,25 @@ namespace Game.Shared.Definitions
 
         /// <summary>Player skills (T-1006, ARCHITECTURE §6.5): the bounds of <c>cooldown_mod</c> and <c>sp_cost_mod</c>.</summary>
         public SkillBalanceDef Skills { get; init; } = new SkillBalanceDef();
+
+        /// <summary>Auras (T-1007, ARCHITECTURE §6.3): how often coverage is refreshed and the two caps.</summary>
+        public AuraBalanceDef Auras { get; init; } = new AuraBalanceDef();
+    }
+
+    /// <summary>
+    /// Auras (T-1007): the <c>auras</c> section of <c>balance.yaml</c>. The caps are a safety net, not a rule a player meets: what is over a cap
+    /// is left out, in the fixed order the aura system works in.
+    /// </summary>
+    public sealed record AuraBalanceDef
+    {
+        /// <summary>Coverage is worked out again every this many ticks (and on the tick after a bearer died, left, learned or lost an aura). At least 1.</summary>
+        public int RefreshTicks { get; init; } = 5;
+
+        /// <summary>Most auras one bearer has active, its learned skills' first, then its statuses'. At least 1.</summary>
+        public int MaxPerBearer { get; init; } = 4;
+
+        /// <summary>Most entities one aura covers, the bearer first (a <c>party</c> aura), then the nearest. At least 1.</summary>
+        public int MaxTargets { get; init; } = 32;
     }
 
     /// <summary>

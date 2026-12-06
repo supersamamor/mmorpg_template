@@ -303,8 +303,8 @@ new outside event each time, like a status that refreshes itself whenever its be
   removes the stacks (`remove_status`) and applies the stun, one with `chance: clamp(4 - stacks, 0, 1)` that adds a stack.
 - *Interrupts and weakness hits stack the party's crit damage*: `on: interrupted_other` and `on: weakness_hit`, both `target: party`, applying a status with a
   `modify_stat` on `crit_damage`.
-- *A chance for a skill to cost nothing*: a status with `{ on: skill_used, chance: "0.15", effects: [{ type: restore_sp, amount: event_sp_cost }] }`; a passive gives
-  it to the party (`on: skill_used`, `target: party`, `apply_status`) until auras exist.
+- *A chance for a skill to cost nothing*: a status with `{ on: skill_used, chance: "0.15", effects: [{ type: restore_sp, amount: event_sp_cost }] }`; a passive
+  holds it on the party with an aura (`auras: [{ side: party, radius: 8, status_id: <that status> }]`, "Auras").
 - *Cooldowns and cast times 25% shorter*: a status with `modify_stat` `cooldown_mod` flat -25 and `cast_time_mod` percent -25.
 - *15% of a linked member's damage echoes onto the target*: a status with `{ on: hit, target: other, effects: [{ type: damage, amount: "event_amount * 0.15" }] }`.
 - *A boss phase restores 8% of the party's HP and SP*: `{ on: boss_phase, target: party, effects: [{ type: heal, amount: "t_max_hp * 0.08" }, { type: restore_sp, amount: "t_max_sp * 0.08" }] }` (reserved, see above).
@@ -315,6 +315,65 @@ new outside event each time, like a status that refreshes itself whenever its be
 left) and `ms` (expression), applied in that order to the cooldowns the target has **running**; never below 0, and a skill that is ready stays ready (nothing is
 banked). **Players only**: a monster's skill timers belong to the monster AI and are not affected. The owner's client is told with the message a cast's cooldown uses
 (`cooldown`, with the time now left; a cooldown cut to nothing is sent as 1 ms, because a client ignores 0).
+
+## Auras (T-1007)
+An **aura** keeps a status on others near its bearer for as long as they are near. All data: "the party near me hits harder", "debuffed enemies near me take more
+damage" and "a monster that frightens whoever comes close" are YAML. A passive skill and a status may carry `auras`, a list of:
+
+| Field | Meaning |
+|-------|---------|
+| `side` | An "Aura sides" term: whom it covers |
+| `radius` | How far it reaches from its bearer, in cells (Chebyshev), at least 1. No line of sight is asked: an aura is a presence, not a shot |
+| `status_id` | The status **held** on those it covers |
+| `only_debuffed` | `true` (only with `side: enemies`), default `false`: held only on an enemy that has at least one debuff from another source, which means a debuff no aura holds |
+
+- **Who bears it, and at which level.** A **passive skill**'s auras are active while a player has the skill learned, at its learned level (only a passive skill may
+  have them; they come with learning and go with a skill reset). A **status**'s auras are active while the status lasts, with the status's bearer as the aura's
+  bearer and the level the status was applied with: that is how a monster bears an aura, and how a buff gives a player one for a time. A dead bearer covers nobody.
+- **A held status** is an ordinary status with three differences: it has **no timer** (it never runs out; its end time on the server is "none", and a client is told
+  the longest time the wire can carry), the aura's **bearer is its applier** (its numbers and its level feed the status's formulas, and tick damage is credited to
+  it), and it ends when its entity is no longer covered, with `StatusRemoved` and the reason `aura_ended`. It is applied through the one effect runner: `on_apply`
+  runs once, `modify_stat` lasts while it is held, `on_tick` ticks, its triggers fire, `StatusApplied` is raised once and a client sees it like any status. It is held
+  **once**, never stacked. While it is held a `remove_status` does not take it (it would be back at the next refresh) and a timed `apply_status` of the same status
+  does nothing; an aura that covers an entity which has that status with a timer takes it over (it loses its timer and ends with the aura). Death and a change of
+  map end it as they end every status (`died`, `warped`).
+- **Several bearers of the same status.** The entity has the status once. The **highest level wins**; between equal levels **the bearer that holds it now keeps
+  it**, and when nobody holds it yet the lowest bearer entity id does. It stays until the last bearer stops covering the entity: when the holder goes and another
+  still covers, the status is **taken over without ending** (one `StatusApplied` with the change `refreshed`; its modifiers are worked out again with the new
+  bearer's numbers and level; nothing else of `on_apply` runs again). The same happens when the bearer's learned level changes.
+- **When.** Coverage is worked out every `auras.refresh_ticks` ticks (`balance.yaml`; 5, half a second), and on the next tick after a bearer died, left the map
+  instance, learned or reset its skills, or gained or lost a status that carries an aura. Combat applies a change on the tick after: entering or leaving an aura is
+  felt at most `refresh_ticks` + 1 ticks later. A party is read as it is at the refresh (joining and leaving need no event).
+- **Order** (no random number is drawn): bearers by entity id; a bearer's learned auras by skill id, then list order, before its statuses' (application order, then
+  list order); an aura's targets by distance, then entity id. Changes are raised by target entity id, then status id.
+- **Caps** (`balance.yaml` `auras`): a bearer has at most `max_per_bearer` auras active (in the order above; the rest are left out) and one aura covers at most
+  `max_targets` entities (the bearer first for `party`, then the nearest, then the lowest entity id).
+- **Not sent to a client**: auras are server only and are not in the client bundle; a client sees the status they hold.
+- `stats --duel` runs no auras.
+
+### Aura sides
+`party`, `enemies`
+
+- **`party`**: the bearer itself, then the members of its party who are players, alive, on the same map instance and within `radius` (the party is read the way a
+  trigger's `party` target reads it). A bearer in no party covers only itself. **A monster bearer covers only itself** in v1 (a monster has no party), and **summons
+  are not covered**: a player's summon is not a party member.
+- **`enemies`**: the living players and monsters of the other side within `radius` (a player's summon is on the players' side, so a monster's aura covers it and a
+  player's does not). The safe-zone rule of hostile areas holds: **never a player standing in a safe zone**; and a player bearer standing in a safe zone covers no
+  enemy at all, as it cannot cast a hostile skill from there.
+
+**Load errors** (`effect.unsupported` unless noted): an unknown `side` (`vocab.unknown`); a `radius` below 1; a missing `status_id`, or one that names no status
+(`ref.missing`); `only_debuffed` with `side: party`; auras on a skill that is not passive; and a status that cannot be held: one that **carries auras itself** (no
+chains: an aura does not hold up an aura, and a status may not hold itself up), one with `absorb` (emptied, the shield would be refilled at the next refresh),
+with `breaks_on_damage` (broken, it would be back a moment later) or with `max_stacks` above 1 (a held status never stacks). `tick_interval_ms` and `on_tick` are
+allowed: a held status ticks. `balance.yaml` `auras`: `refresh_ticks`, `max_per_bearer` and `max_targets` below 1 (`balance.range`).
+
+**Examples** (the aura parts of the passives the engine was extended for; each is a test fixture, `TriggerFixture`):
+- *The party near me has more weapon attack*: `auras: [{ side: party, radius: 6, status_id: <a status with modify_stat atk flat "level * 4"> }]`.
+- *Debuffed enemies take 12% more damage*: `auras: [{ side: enemies, radius: 5, status_id: <a debuff with modify_stat damage_taken flat "12">, only_debuffed: true }]`.
+  `damage_taken` is a stat of the **target**, so the enemy takes 12% more from **everyone** who hits it, not only from the bearer's party; in v1 only the players'
+  side damages a monster, so the difference is other players fighting the same monster. A party-only bonus cannot be written yet: it needs a condition on the
+  attacker ("the target has status X") that formulas do not have. A `damage` with a fixed `amount` ignores `damage_taken`, like every multiplier.
+- *A chance for the party's skills to cost nothing*: a `party` aura whose status carries the `skill_used` trigger that restores `event_sp_cost` ("Triggers").
 
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
@@ -350,7 +409,8 @@ In `StatRaiseRefused` and on the wire as `rejected` (`intent` `raise_stat`, with
 ## Status end reasons
 In `StatusRemoved` (a status that runs out raises `StatusExpired` instead): `removed` (a `remove_status` by id or tag), `died` (every status ends on death),
 `warped` (its bearer moved to another map: statuses are timed by one map instance's tick clock; a warp within the map keeps them),
-`depleted` (T-1002: a hit emptied its `absorb` pool), `broken` (T-1003: its bearer lost HP and the status has `breaks_on_damage`).
+`depleted` (T-1002: a hit emptied its `absorb` pool), `broken` (T-1003: its bearer lost HP and the status has `breaks_on_damage`),
+`aura_ended` (T-1007: an aura held it and no longer covers its bearer: it left the range, or the aura's bearer died, left the map, lost the skill or the status that carries the aura).
 
 ## Skill reasons
 In `SkillRefused` (a `SkillRequested` dropped before its effects ran): `caster_dead`, `target_dead`, `target_gone`, `out_of_range`, `no_line_of_sight`, `safe_zone`,
@@ -523,7 +583,10 @@ warp; server bus only: the client sees the cell change),
 `TriggerFired` (T-1006: the trigger system decided that a trigger fires: owner, the passive skill or status and the trigger's place in its list, level, the event's other party,
 `event_amount`, `event_sp_cost`; combat runs its effects on its next tick), `TriggerRunStarted` / `TriggerRunEnded` (combat brackets the events those effects raise with them: what
 lies between fires no trigger). All three stay on the server's bus. For triggers `DamageDealt` also says whether the hit met a weakness and `SkillRequested` / `SkillUsed` what the
-skill cost in SP (server bus only)
+skill cost in SP (server bus only),
+`AuraCovered` (T-1007: the aura system decided that an aura's bearer covers an entity: bearer, target, status, level; combat holds the status on its next tick, or takes it
+over from another bearer or level), `AuraUncovered` (no aura covers the entity with that status any more: target, status; combat ends it with `StatusRemoved` `aura_ended`).
+Both stay on the server's bus
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of

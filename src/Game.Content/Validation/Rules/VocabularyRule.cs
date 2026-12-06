@@ -5,7 +5,7 @@ namespace Game.Content.Validation.Rules;
 
 /// <summary>
 /// Values that come from a fixed vocabulary (<c>Game.Shared/Vocabulary</c>) must be members: stats, elements,
-/// equip slots, weapon types, monster race/size, animation ids, a teleport's mode, a trigger's <c>on</c> and <c>target</c> (T-1006). Effect, objective and reward <c>type</c>s are
+/// equip slots, weapon types, monster race/size, animation ids, a teleport's mode, a trigger's <c>on</c> and <c>target</c> (T-1006), an aura's <c>side</c> (T-1007). Effect, objective and reward <c>type</c>s are
 /// checked by the loader's discriminator tables, so they cannot reach this rule unknown.
 /// </summary>
 public sealed class VocabularyRule : IValidationRule
@@ -34,6 +34,9 @@ public sealed class VocabularyRule : IValidationRule
             Check(context, owner, path + ".on", trigger.On, TriggerEvents.All, "trigger event");
             Check(context, owner, path + ".target", trigger.Target, TriggerTargets.All, "trigger target");
         }
+
+        foreach (var (owner, path, aura) in ContentWalker.Auras(db))
+            Check(context, owner, path + ".side", aura.Side, AuraSides.All, "aura side");
 
         foreach (var job in db.Jobs.All)
         {

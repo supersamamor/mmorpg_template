@@ -111,6 +111,12 @@ namespace Game.Shared.Definitions
         /// </summary>
         public IReadOnlyList<TriggerDef> Triggers { get; init; } = Empty.List<TriggerDef>();
 
+        /// <summary>
+        /// Auras (T-1007): active while the status lasts, with its bearer as the aura's bearer and the level the status was applied with: how a
+        /// monster, or a buffed player, gets an aura. A status an aura holds may not carry auras itself (no chains). Server only.
+        /// </summary>
+        public IReadOnlyList<AuraDef> Auras { get; init; } = Empty.List<AuraDef>();
+
         /// <summary>UI icon (<c>icon.*</c>).</summary>
         public string? IconAssetKey { get; init; }
 

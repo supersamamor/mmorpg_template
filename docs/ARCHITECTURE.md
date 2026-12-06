@@ -80,6 +80,10 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   event raised in tick N is heard at the end of tick N; in tick N+1 the system sorts the triggers that listened (owner id, source, list order), applies caps, internal
   cooldowns and chances and raises `TriggerFired`; combat hears those at the end of N+1 and runs the effects in tick N+2, after the skills and before the consumables.
   So a trigger's effects always run at one fixed point of a tick, two ticks after their event, in a deterministic order.
+- **Auras in the tick** (T-1007, §6.3 "Auras"). The aura system (`auras`) runs after `triggers` in phase 2, so after `combat`. Every `auras.refresh_ticks` ticks (and on
+  the tick after a bearer died, left, learned or lost an aura) it reads the entities as combat left them, works out who is covered in a fixed order (bearer id, the
+  bearer's auras in order, targets by distance then id) and raises only the differences, `AuraCovered` and `AuraUncovered`, sorted by target id and status id; combat
+  hears them at the end of that tick and holds or ends the statuses in the next one, after the triggers and before the consumables. It draws no random number.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -543,6 +547,38 @@ New *kind* of behavior = new effect type + tests.
     ticks as any status), which is why validation refuses a trigger that would feed itself through such a status.
   - *Cost of the delay.* Two ticks between the event and the effects (§3). Conditions are read at the decision: two casts one tick apart see each other's stacks, two
     events of the same tick do not.
+- **Auras** (T-1007; terms, sides and the load errors in VOCABULARY "Auras"). A bearer keeps a status on those of a side who stand within a radius, for as long as they
+  do: `auras` on a passive skill (`SkillDef`, active while learned, at the learned level) and on a status (`StatusDef`, active while it lasts, its bearer as the aura's
+  bearer, at the level it was applied with).
+  - *A held status, not a refreshed one.* The status has **no timer**: `StatusSet.Hold` starts it with the end time `StatusSet.NoEnd`, which no tick clock reaches, so
+    `TickStatuses` never expires it and its `on_tick` schedule runs as usual. The alternative, a short duration re-applied on a cadence, would raise `StatusApplied` at
+    every refresh for every covered entity and resend each status look; a held status raises one event when it starts and one when it ends. `ActiveStatus.Held` marks
+    it: `remove_status` skips it, a timed `apply_status` of it does nothing, and only `EffectRunner.Release` (or death, or a change of map) ends it. The wire needs no
+    change: the view writer already clamps a status's time left to what an `int` holds, so a client is told the longest time there is (`Net/**` untouched).
+  - *Who decides, who applies.* `AuraSystem` (`Game.Server/World/Auras`, after the trigger system in the pipeline) only works out coverage and raises `AuraCovered` /
+    `AuraUncovered`; combat, the runner's host, holds and ends the statuses on its next tick (`CombatSystem.ResolveAuras` → `EffectRunner.Hold` / `Release`), so a held
+    status is applied through the one runner and announced with `StatusApplied` / `StatusRemoved` (`aura_ended`) like any other (hard rule 7: neither calls the
+    other). Combat re-checks what a tick may have changed (bearer and target alive here, the status still in the content, no player of the other side in a safe zone).
+  - *Who has auras.* A player's learned ones are a compiled list on `Entity.Auras`, **null when it has none**, rebuilt when the player arrives (a hot reload
+    included), learns a skill or resets its skills, as `Entity.Triggers` is. A status's are on its `CompiledStatus`, with a flag on the `StatusSet` (`HasAuras`) and one
+    on the library (`EffectLibrary.HasStatusAuras`). The system keeps a sorted list of the entities that have an aura: a learner is put on it when its list is built,
+    a status's bearer when `StatusApplied` names a status that carries one; an entity is dropped at the refresh that finds it gone or without auras.
+  - *The refresh.* For each bearer in id order, its auras up to `auras.max_per_bearer` (learned first, then its statuses'), each noting whom it covers up to
+    `auras.max_targets`. `party`: the bearer, then its party's members from the `PartyRoster` (the seam a trigger's `party` target reads; §6.9) who are players, alive,
+    on the instance and in range; a monster and a player in no party cover only themselves, and summons are not covered. `enemies`: the living players and monsters of
+    the other side in range, never a player in a safe zone and none while a player bearer stands in one, with `only_debuffed` only those with a debuff no aura holds.
+    The notes are sorted (target id, status id, level descending, bearer id) and compared with what each entity has: nothing is raised for a status already held by a
+    covering bearer at the winning level (so the holder keeps it between equal levels), `AuraCovered` otherwise (a start, or a take-over: `Hold` on a status that is
+    there swaps its applier and level and works its modifiers out again, one `StatusApplied` `refreshed`). What the last refresh wanted and this one does not is
+    `AuraUncovered`, if an aura still holds it there. The state is read from the entities each time, so a status that ended some other way (death, a warp) or a
+    request combat could not carry out is simply seen again at the next refresh.
+  - *Cost.* With no entity on the list a tick is two comparisons and no refresh ever runs; an event about an entity without auras costs a count check (or one flag for
+    status events). A refresh allocates nothing (reused lists, cached comparers; a test holds it at 0 bytes with 50 players and five bearers): only a change of
+    coverage allocates, its event. There is no shared spatial index a system may query (the AOI's buckets are the AOI system's own, and combat's `area` walks its
+    combatants): an `enemies` aura walks the instance's entities once per refresh, as an `area` does per cast; a `party` aura only reads the party's members. With
+    `refresh_ticks` 5 that is a fifth of one `area` per enemies aura per tick.
+  - *Limits (v1).* A monster's `party` aura covers itself only. `damage_taken` held on an enemy raises damage from everyone, not only the bearer's party
+    (VOCABULARY "Auras"). The duel (`stats --duel`) runs no auras. No status is saved, a held one included: it is there again one refresh after its entity is back.
 - **`reduce_cooldown`** (T-1006). The runner evaluates `percent` (clamped to 0..100) and `ms` (floored, never below 0) and hands them to the world
   (`IEffectWorld.ReduceCooldown`); combat shortens the target's running `SkillCooldowns` (`Reduce`: the percent of the time left first, then the milliseconds, never
   below 0) and raises `SkillCooldownStarted` with the time now left for each one that changed, which the gateway already sends as `cooldown` (no `Net/**` change; a
@@ -569,12 +605,15 @@ New *kind* of behavior = new effect type + tests.
   bad `chance`, `cooldown_ms` or `stacks_of`, no effects, triggers on a skill that is not passive, an effect that may not stand in a trigger, an event variable
   outside one, and a trigger that would fire itself through a status it applies; a `reduce_cooldown` that takes nothing off or a constant amount out of range; a
   `damage` `amount` below 1 or beside an option it switches off; `balance.yaml` `triggers` caps below 1 and `skills` bounds that would let a cost or cooldown go below 0.
+  And auras (T-1007, `EffectSupport.CheckAura` / `CheckHeld` and the `effect` rule; the full list in VOCABULARY "Auras"): an unknown `side` (`vocab.unknown`), a
+  `radius` below 1, a missing or unknown `status_id`, `only_debuffed` on `side: party`, auras on a skill that is not passive, and a status that cannot be held without a
+  timer (it carries auras itself, or has `absorb`, `breaks_on_damage` or `max_stacks` above 1); `balance.yaml` `auras` numbers below 1.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
   `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
-  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005), `TriggerFired` → `TriggerRunStarted` … `TriggerRunEnded` (T-1006); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005), `TriggerFired` → `TriggerRunStarted` … `TriggerRunEnded` (T-1006), `AuraCovered` / `AuraUncovered` → `StatusApplied` / `StatusRemoved` `aura_ended` (T-1007); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -750,6 +789,7 @@ in the progression store (saved with the character, §3): skill points, learned 
 - **Passives.** A learned `passive` skill adds its `passive_modifiers` to the stat sheet with the source `skill:<id>` (formulas of `level` and the sheet's own variables),
   removed and added again on every level change and when the character enters a map; it cannot be cast (`passive_skill`).
 - **Passive triggers** (T-1006). A passive skill may also carry `triggers` (§6.3 "Triggers"): effects that run when something happens to the player, at the learned level.
+- **Passive auras** (T-1007). A passive skill may also carry `auras` (§6.3 "Auras"): a status held on the party or the enemies near the player, at the learned level.
 - **Casting.** See §6.7 (player skills). Cooldowns live on `Entity.Cooldowns` (`SkillCooldowns`), counted on the map's tick clock and carried across a map change as time
   left, so a warp neither resets nor stretches a cooldown.
 - **Cost and cooldown stats** (T-1006). `SkillRules.SpCost` and `SkillRules.Cooldown` are the one place a player skill's cost and cooldown are worked out: the skill's
@@ -839,7 +879,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
 - **Per tick:** intents (`AttackTarget`, `StopAttack`, `Respawn`) → vitals clamp and regeneration → status ticks → the monster `AttackRequested` events raised last tick,
   in order, each re-checked (both alive on this map, a player target not in a `safe` zone, Chebyshev distance within the request's range,
   and for a ranged attack (range above 1) line of sight between the two cells, and an attacker free of `prevents_attack`; otherwise `AttackRefused` with a reason) →
-  skill requests → triggers fired last tick (T-1006, §6.3) → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
+  skill requests → triggers fired last tick (T-1006, §6.3) → aura statuses to hold or end (T-1007, §6.3) → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
 - **Player skills** (T-502). `UseSkill` is an intent combat owns (with `LearnSkill` and `ChangeJob`). It is checked on arrival, in this order: caster alive, skill known,
   learned (`not_learned`), not passive, level up to the learned level (`level_too_high`), not held by `prevents_skills`, weapon type in `weapon_types` (`unarmed` without a
   weapon: `wrong_weapon`), off cooldown, SP for the cost at that level (`not_enough_sp`), a hostile skill not from a safe zone, then the aim: a ground skill needs an

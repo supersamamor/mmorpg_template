@@ -35,6 +35,7 @@ internal static class SchemaRules
         : declaringType == typeof(TeleportEffect) && name == nameof(TeleportEffect.Mode) ? TeleportModes.All   // "mode" alone says too little to be a rule by name (T-1005)
         : declaringType == typeof(TriggerDef) && name == nameof(TriggerDef.On) ? TriggerEvents.All             // likewise "on" and "target" (T-1006)
         : declaringType == typeof(TriggerDef) && name == nameof(TriggerDef.Target) ? TriggerTargets.All
+        : declaringType == typeof(AuraDef) && name == nameof(AuraDef.Side) ? AuraSides.All                    // and an aura's "side" (T-1007)
         : Enums.GetValueOrDefault(name);
 
     /// <summary>(declaring type, property) → vocabulary per dictionary nesting level, for the keys.</summary>

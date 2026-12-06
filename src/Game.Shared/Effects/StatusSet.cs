@@ -53,6 +53,13 @@ namespace Game.Shared.Effects
         /// </summary>
         public long AbsorbLeft { get; internal set; }
 
+        /// <summary>
+        /// True for a status an aura holds (T-1007): it has no timer (<see cref="EndsAtMs"/> is <see cref="StatusSet.NoEnd"/>), its
+        /// <see cref="Source"/> is the aura's bearer, and it ends only when the aura system lets go of it, or with its bearer's death or change
+        /// of map. A <c>remove_status</c> and a timed <c>apply_status</c> leave it alone.
+        /// </summary>
+        public bool Held { get; internal set; }
+
         /// <summary>Its <c>redirect</c> share, 0–1, as evaluated when it was last applied (T-1002); 0 for a status without one.</summary>
         public double RedirectShare { get; internal set; }
     }
@@ -72,12 +79,18 @@ namespace Game.Shared.Effects
     /// <see cref="ActiveStatus"/>, because the set stays with its bearer when a status ends: expiry, removal, re-application and death keep the
     /// cooldown. Times are the map's clock; a bearer that changes map goes through <see cref="SuspendCooldowns"/> and <see cref="ResumeCooldowns"/>
     /// (as skill cooldowns do), so a warp neither resets nor lengthens one.</para>
+    /// <para><b>Held statuses</b> (T-1007, <see cref="Hold"/>). A status an aura keeps on its bearer has no timer: it ends at
+    /// <see cref="NoEnd"/>, which no tick clock reaches, so it never expires; its <c>on_tick</c> schedule runs as for any status. It never
+    /// stacks. Holding a status that is already there takes it over (a timed one loses its timer) and makes the new holder its source.</para>
     /// </remarks>
     public sealed class StatusSet
     {
         private readonly List<ActiveStatus> _active = new List<ActiveStatus>();
         private Dictionary<string, long>? _lethalReady;   // status id -> the map time on_lethal is ready again (the time left while suspended)
         private bool _cooldownsSuspended;
+
+        /// <summary>The end time of a status that has none (T-1007: one an aura holds). No tick clock reaches it.</summary>
+        public const long NoEnd = long.MaxValue;
 
         /// <summary>The statuses, in application order.</summary>
         public IReadOnlyList<ActiveStatus> Active => _active;
@@ -117,6 +130,9 @@ namespace Game.Shared.Effects
 
         /// <summary>Some status has <c>triggers</c> (T-1006).</summary>
         public bool HasTriggers { get; private set; }
+
+        /// <summary>Some status has <c>auras</c> (T-1007).</summary>
+        public bool HasAuras { get; private set; }
 
         /// <summary>No status is active.</summary>
         public bool IsEmpty => _active.Count == 0;
@@ -160,6 +176,40 @@ namespace Game.Shared.Effects
                 if (change == StatusChange.Stacked) active.Stacks++;
                 active.EndsAtMs = Math.Max(active.EndsAtMs, endsAt);
             }
+            active.Source = source;
+            active.Level = level;
+            Changed();
+            return active;
+        }
+
+        /// <summary>
+        /// Holds <paramref name="status"/> without a timer at <paramref name="nowMs"/> (T-1007, class remarks) for <paramref name="source"/>,
+        /// an aura's bearer. <see cref="StatusChange.Applied"/> when it was not there (the caller runs <c>on_apply</c>), else
+        /// <see cref="StatusChange.Refreshed"/>: the status stays as it is but for its source, its level and its end (the caller works its
+        /// modifiers out again). Never <see cref="StatusChange.Stacked"/>.
+        /// </summary>
+        public ActiveStatus Hold(CompiledStatus status, EffectActor source, int level, long nowMs, out StatusChange change)
+        {
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            var active = Find(status.Id);
+            if (active == null)
+            {
+                var interval = status.Def.TickIntervalMs;
+                active = new ActiveStatus(status)
+                {
+                    Stacks = 1,
+                    StartedAtMs = nowMs,
+                    NextTickMs = interval > 0 && status.OnTick.Count > 0 ? nowMs + interval : long.MaxValue,
+                };
+                _active.Add(active);
+                change = StatusChange.Applied;
+            }
+            else
+            {
+                change = StatusChange.Refreshed;
+            }
+            active.EndsAtMs = NoEnd;
+            active.Held = true;
             active.Source = source;
             active.Level = level;
             Changed();
@@ -237,7 +287,7 @@ namespace Game.Shared.Effects
         private void Changed()
         {
             Revision++;
-            bool move = false, attack = false, skills = false, immune = false, redirects = false, intakes = false, strikes = false, breaks = false, triggers = false;
+            bool move = false, attack = false, skills = false, immune = false, redirects = false, intakes = false, strikes = false, breaks = false, triggers = false, auras = false;
             for (var i = 0; i < _active.Count; i++)
             {
                 var def = _active[i].Status.Def;
@@ -250,6 +300,7 @@ namespace Game.Shared.Effects
                 strikes |= def.OnStruck.Count > 0;
                 breaks |= def.BreaksOnDamage;
                 triggers |= _active[i].Status.Triggers.Count > 0;
+                auras |= _active[i].Status.Auras.Count > 0;
             }
             PreventsMove = move;
             PreventsAttack = attack;
@@ -260,6 +311,7 @@ namespace Game.Shared.Effects
             Strikes = strikes;
             BreaksOnDamage = breaks;
             HasTriggers = triggers;
+            HasAuras = auras;
         }
     }
 }

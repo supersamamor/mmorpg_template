@@ -25,7 +25,7 @@ namespace Game.Shared.Definitions
         /// <summary>Highest skill level. Default 1.</summary>
         public int MaxLevel { get; init; } = 1;
 
-        /// <summary>True for a passive skill: no casting, only <see cref="PassiveModifiers"/> and <see cref="Triggers"/>.</summary>
+        /// <summary>True for a passive skill: no casting, only <see cref="PassiveModifiers"/>, <see cref="Triggers"/> and <see cref="Auras"/>.</summary>
         public bool Passive { get; init; }
 
         /// <summary>What the skill can be used on (sent to the client for targeting UI).</summary>
@@ -57,6 +57,12 @@ namespace Game.Shared.Definitions
         /// never in the client bundle. Only on a passive skill.
         /// </summary>
         public IReadOnlyList<TriggerDef> Triggers { get; init; } = Empty.List<TriggerDef>();
+
+        /// <summary>
+        /// Auras of a passive skill (T-1007): active while the skill is learned, at its learned level, with the player as bearer. Server only:
+        /// never in the client bundle. Only on a passive skill.
+        /// </summary>
+        public IReadOnlyList<AuraDef> Auras { get; init; } = Empty.List<AuraDef>();
 
         /// <summary>Animation played by the user (<see cref="AnimationIds"/>), e.g. <c>cast</c> or <c>attack</c>.</summary>
         public string? AnimationId { get; init; }

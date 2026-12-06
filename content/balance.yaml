@@ -294,3 +294,11 @@ skills:
   cooldown_mod_max: 400
   sp_cost_mod_min: -80
   sp_cost_mod_max: 400
+auras:
+  # T-1007: auras of passive skills and statuses (a status kept on those near its bearer). Coverage is worked out again every 5 ticks (half a second): walking in or out of an
+  # aura is felt within that time, and a bearer that dies, leaves or unlearns the skill is noticed on the next tick. Shorter costs more for nothing a player can see.
+  refresh_ticks: 5
+  # Four auras per bearer, its learned passives' first and then its statuses': more than a job's tree gives one character, and a stop for a stack of aura buffs on one entity.
+  max_per_bearer: 4
+  # One aura covers at most 32 entities, the nearest first: a full party is five, and a pack of monsters around a tank stays below it. Past it the farthest are left out.
+  max_targets: 32

@@ -58,7 +58,8 @@ namespace Game.Shared.Effects
     /// whose <c>mode</c> cannot work where it stands (<c>behind_target</c> without an entity target, <c>away</c> without <c>cells</c>, a mode
     /// beside a destination). Triggers (T-1006, <see cref="CheckTrigger"/>): a trigger's own fields, and in its effects no <c>teleport</c>,
     /// <c>summon</c>, <c>modify_stat</c> or reset; a <c>reduce_cooldown</c> that takes nothing off or a constant amount out of range; a
-    /// <c>damage</c> with <c>amount</c> beside an option the amount switches off.
+    /// <c>damage</c> with <c>amount</c> beside an option the amount switches off. Auras (T-1007, <see cref="CheckAura"/> and
+    /// <see cref="CheckHeld"/>): an aura's own fields, and a status that cannot be held without a timer.
     /// </summary>
     public static class EffectSupport
     {
@@ -247,6 +248,48 @@ namespace Game.Shared.Effects
                         Add("effects[" + i + "]", trigger.Effects[i].Type + " needs a living target, but the other party of a kill is dead: use target self or party, or an area around the place it died");
             }
             return problems ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
+        }
+
+        /// <summary>
+        /// The fields of one aura (T-1007) that cannot work as written, as (path inside the aura, why not) pairs; empty when all is well. An
+        /// unknown <c>side</c> is the vocabulary rule's error and an unknown <c>status_id</c> a missing reference; what the status itself must
+        /// be is <see cref="CheckHeld"/>.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, string>> CheckAura(AuraDef aura)
+        {
+            if (aura == null) throw new ArgumentNullException(nameof(aura));
+            List<KeyValuePair<string, string>>? problems = null;
+            void Add(string path, string problem) =>
+                (problems ??= new List<KeyValuePair<string, string>>()).Add(new KeyValuePair<string, string>(path, problem));
+
+            if (aura.Radius < 1) Add("radius", "radius is how many cells the aura reaches from its bearer: it must be at least 1");
+            if (string.IsNullOrEmpty(aura.StatusId)) Add("status_id", "an aura needs a status_id: the status it holds on those it covers");
+            if (aura.OnlyDebuffed && aura.Side == AuraSides.Party)
+                Add("only_debuffed", "only_debuffed picks the enemies that have a debuff: it has no meaning on side party");
+            return problems ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
+        }
+
+        /// <summary>
+        /// Why an aura cannot hold <paramref name="status"/> (T-1007), or null when it can. A held status has no timer and comes back as long as
+        /// its bearer is covered, so what ends a status early, or counts its applications, cannot work on it: <c>auras</c> of its own (an aura
+        /// would hold up an aura: no chains), an <c>absorb</c> pool (emptied, it would be refilled at the next refresh: a shield without end),
+        /// <c>breaks_on_damage</c> (broken, it would be back a moment later) and <c>max_stacks</c> above 1 (it is held once and never stacks).
+        /// </summary>
+        public static string? CheckHeld(StatusDef status)
+        {
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            if (status.Auras.Count > 0)
+                return "an aura's status may not carry auras itself (" + status.Id + " has auras): an aura does not hold up another aura";
+            if (status.Absorb != null)
+                return "an aura's status has no timer and is held again as long as its bearer is covered: the absorb pool of " + status.Id +
+                    " would be refilled each time it is emptied";
+            if (status.BreaksOnDamage)
+                return "an aura's status has no timer and is held again as long as its bearer is covered: breaks_on_damage of " + status.Id +
+                    " would end it only until the next refresh";
+            if (status.MaxStacks > 1)
+                return "an aura's status is held once and never stacks: max_stacks of " + status.Id + " is " +
+                    status.MaxStacks.ToString(CultureInfo.InvariantCulture);
+            return null;
         }
 
         /// <summary>The site a trigger's effects run at, by its <c>target</c>; null for a target that is no <see cref="TriggerTargets"/> term.</summary>

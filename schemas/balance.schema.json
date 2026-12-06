@@ -768,6 +768,25 @@
       },
       "additionalProperties": false,
       "description": "Player skills (T-1006, ARCHITECTURE §6.5): the bounds of cooldown_mod and sp_cost_mod."
+    },
+    "auras": {
+      "type": "object",
+      "properties": {
+        "refresh_ticks": {
+          "type": "integer",
+          "description": "Coverage is worked out again every this many ticks (and on the tick after a bearer died, left, learned or lost an aura). At least 1."
+        },
+        "max_per_bearer": {
+          "type": "integer",
+          "description": "Most auras one bearer has active, its learned skills' first, then its statuses'. At least 1."
+        },
+        "max_targets": {
+          "type": "integer",
+          "description": "Most entities one aura covers, the bearer first (a party aura), then the nearest. At least 1."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Auras (T-1007, ARCHITECTURE §6.3): how often coverage is refreshed and the two caps."
     }
   },
   "additionalProperties": false,

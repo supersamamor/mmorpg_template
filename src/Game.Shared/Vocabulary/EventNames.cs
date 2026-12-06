@@ -330,6 +330,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>TriggerRunEnded</c> (T-1006): the effects of the trigger named by the last <c>TriggerRunStarted</c> have run.</summary>
         public const string TriggerRunEnded = "TriggerRunEnded";
 
+        /// <summary>
+        /// <c>AuraCovered</c> (T-1007): the aura system decided that an aura's bearer covers an entity (or covers it at another level, or in
+        /// place of another bearer); combat holds the aura's status on it on its next tick.
+        /// </summary>
+        public const string AuraCovered = "AuraCovered";
+
+        /// <summary><c>AuraUncovered</c> (T-1007): no aura covers the entity with that status any more; combat ends it (<c>aura_ended</c>) on its next tick.</summary>
+        public const string AuraUncovered = "AuraUncovered";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -437,6 +446,8 @@ namespace Game.Shared.Vocabulary
             Pulled,
             TriggerFired,
             TriggerRunStarted,
-            TriggerRunEnded);
+            TriggerRunEnded,
+            AuraCovered,
+            AuraUncovered);
     }
 }

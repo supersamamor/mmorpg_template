@@ -1,5 +1,6 @@
 using Game.Shared.Definitions;
 using Game.Shared.Effects;
+using Game.Shared.Vocabulary;
 
 namespace Game.Tests.Validation;
 
@@ -388,5 +389,34 @@ public class EffectRuleTests
         EffectSupport.SiteOf(Trigger(target: "other")).ShouldBe(EffectSite.TriggerOther);
         EffectSupport.SiteOf(Trigger(target: "party")).ShouldBe(EffectSite.TriggerParty);
         EffectSupport.SiteOf(Trigger(target: "nobody")).ShouldBeNull();
+    }
+    // ---- T-1007: auras ----
+
+    [Fact]
+    public void An_aura_needs_a_radius_a_status_and_only_debuffed_only_on_enemies()
+    {
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Party, Radius = 1, StatusId = "status.a" }).ShouldBeEmpty();
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Enemies, Radius = 9, StatusId = "status.a", OnlyDebuffed = true }).ShouldBeEmpty();
+
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Party, StatusId = "status.a" }).Select(p => p.Key).ShouldBe(["radius"]);
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Enemies, Radius = 2 }).Select(p => p.Key).ShouldBe(["status_id"]);
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Party, Radius = 2, StatusId = "status.a", OnlyDebuffed = true }).Select(p => p.Key).ShouldBe(["only_debuffed"]);
+        EffectSupport.CheckAura(new AuraDef { Side = AuraSides.Party, Radius = -1, OnlyDebuffed = true }).Select(p => p.Key).ShouldBe(["radius", "status_id", "only_debuffed"]);
+        EffectSupport.CheckAura(new AuraDef { Side = "nobody", Radius = 2, StatusId = "status.a" }).ShouldBeEmpty();   // the vocabulary rule's error, reported once
+    }
+
+    [Fact]
+    public void A_status_can_be_held_by_an_aura_unless_it_ends_early_stacks_or_carries_auras()
+    {
+        var plain = new StatusDef { Id = "status.a" };
+        EffectSupport.CheckHeld(plain).ShouldBeNull();
+        // What a timer-less status can still do: tick, guard, answer, fire triggers, stop its bearer.
+        EffectSupport.CheckHeld(plain with { TickIntervalMs = 1000, OnTick = [new DamageEffect()], Immune = true, OnStruck = [new DamageEffect()], PreventsMove = true,
+            OnLethal = [new HealEffect { Amount = "1" }], LethalCooldownMs = 1000, Redirect = "0.5", RedirectRange = 3, Triggers = [new TriggerDef { On = "hit" }] }).ShouldBeNull();
+
+        EffectSupport.CheckHeld(plain with { Auras = [new AuraDef()] })!.ShouldContain("may not carry auras itself");
+        EffectSupport.CheckHeld(plain with { Absorb = "50" })!.ShouldContain("absorb pool");
+        EffectSupport.CheckHeld(plain with { BreaksOnDamage = true })!.ShouldContain("breaks_on_damage");
+        EffectSupport.CheckHeld(plain with { MaxStacks = 2 })!.ShouldContain("never stacks");
     }
 }

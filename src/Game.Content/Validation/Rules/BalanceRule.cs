@@ -96,6 +96,18 @@ public sealed class BalanceRule : IValidationRule
         Worlds(context, balance.Worlds);
         Triggers(context, balance.Triggers);
         Skills(context, balance.Skills);
+        Auras(context, balance.Auras);
+    }
+
+    /// <summary>Auras (T-1007): the refresh interval is at least one tick, and each cap leaves room for at least one.</summary>
+    private static void Auras(ValidationContext context, AuraBalanceDef a)
+    {
+        if (a.RefreshTicks < 1)
+            Range(context, "auras.refresh_ticks", "must be at least 1.");
+        if (a.MaxPerBearer < 1)
+            Range(context, "auras.max_per_bearer", "must be at least 1.");
+        if (a.MaxTargets < 1)
+            Range(context, "auras.max_targets", "must be at least 1.");
     }
 
     /// <summary>Triggers (T-1006): each cap lets at least one trigger fire, and the party range is not negative.</summary>

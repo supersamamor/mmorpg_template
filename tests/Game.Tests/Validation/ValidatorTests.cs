@@ -1178,6 +1178,136 @@ public class ValidatorTests : IDisposable
         json.ShouldNotContain("event_amount");
     }
 
+    // ---- auras (T-1007) ---------------------------------------------------------------------------------------------
+
+    private const string StunIcon = "icon_asset_key: icon.status.stun\n";
+    private const string PartyAura = "auras:\n  - side: party\n    radius: 6\n    status_id: status.iron_skin\n";
+
+    [Fact]
+    public void Auras_on_a_passive_skill_and_on_a_status_validate()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + PartyAura + "  - side: enemies\n    radius: 4\n    status_id: status.poison\n    only_debuffed: true\n");
+        Edit("statuses/stun.yaml", StunIcon, StunIcon + "auras:\n  - { side: enemies, radius: 1, status_id: status.poison }\n");   // a status may bear one (a ticking status may be held)
+
+        var report = Validate();
+
+        report.Errors.ShouldBeEmpty(string.Join("\n", report.Issues));
+        var db = ContentLoader.Load(_temp).Database!;
+        db.Skills.Get("skill.tough_body").Auras.ShouldBe([
+            new Game.Shared.Definitions.AuraDef { Side = "party", Radius = 6, StatusId = "status.iron_skin" },
+            new Game.Shared.Definitions.AuraDef { Side = "enemies", Radius = 4, StatusId = "status.poison", OnlyDebuffed = true }]);
+        db.Statuses.Get("status.stun").Auras.Single().Radius.ShouldBe(1);
+    }
+
+    [Fact]
+    public void An_unknown_aura_side_is_a_vocabulary_error_with_file_and_path()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "auras:\n  - side: allies\n    radius: 6\n    status_id: status.iron_skin\n");
+
+        var report = Validate();
+
+        var issue = Single(report, ValidationCodes.VocabUnknown);
+        ShouldBe(issue, "skills/tough_body.yaml", "auras[0].side");
+        issue.Message.ShouldContain("party, enemies");
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);   // reported once
+    }
+
+    [Theory]
+    // the aura's own fields
+    [InlineData("  - side: party\n    radius: 0\n    status_id: status.iron_skin\n", null, "auras[0].radius", "at least 1")]
+    [InlineData("  - side: party\n    status_id: status.iron_skin\n", null, "auras[0].radius", "at least 1")]
+    [InlineData("  - side: enemies\n    radius: 3\n", null, "auras[0].status_id", "needs a status_id")]
+    [InlineData("  - side: party\n    radius: 3\n    status_id: status.iron_skin\n    only_debuffed: true\n", null, "auras[0].only_debuffed", "no meaning on side party")]
+    // a status that cannot be held without a timer
+    [InlineData("  - side: enemies\n    radius: 3\n    status_id: status.stun\n", "auras:\n  - { side: party, radius: 2, status_id: status.swift }\n", "auras[0].status_id", "may not carry auras itself")]
+    [InlineData("  - side: party\n    radius: 3\n    status_id: status.stun\n", "absorb: \"50\"\n", "auras[0].status_id", "absorb pool of status.stun")]
+    [InlineData("  - side: enemies\n    radius: 3\n    status_id: status.stun\n", "breaks_on_damage: true\n", "auras[0].status_id", "breaks_on_damage of status.stun")]
+    [InlineData("  - side: enemies\n    radius: 3\n    status_id: status.stun\n", "max_stacks: 3\n", "auras[0].status_id", "never stacks")]
+    [InlineData("  - side: party\n    radius: 3\n    status_id: status.iron_skin\n  - side: enemies\n    radius: -2\n    status_id: status.poison\n", null, "auras[1].radius", "at least 1")]
+    public void An_aura_that_can_never_work_is_an_error_with_file_and_path(string aura, string? stun, string path, string says)
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "auras:\n" + aura);
+        if (stun is not null) Edit("statuses/stun.yaml", StunIcon, StunIcon + stun);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/tough_body.yaml", path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void A_status_that_holds_itself_up_or_an_aura_on_a_skill_that_is_not_passive_is_an_error()
+    {
+        Edit("statuses/stun.yaml", StunIcon, StunIcon + "auras:\n  - { side: enemies, radius: 2, status_id: status.stun }\n");   // a chain of one
+        var chain = Single(Validate(), ValidationCodes.EffectUnsupported);
+        ShouldBe(chain, "statuses/stun.yaml", "auras[0].status_id");
+        chain.Message.ShouldContain("may not carry auras itself");
+
+        Edit("statuses/stun.yaml", "auras:\n  - { side: enemies, radius: 2, status_id: status.stun }\n", string.Empty);
+        Edit("skills/twin_strike.yaml", "animation_id: attack\n", "animation_id: attack\n" + PartyAura);
+        var active = Single(Validate(), ValidationCodes.EffectUnsupported);
+        ShouldBe(active, "skills/twin_strike.yaml", "auras");
+        active.Message.ShouldContain("not passive");
+    }
+
+    [Fact]
+    public void An_unknown_aura_status_is_a_reference_error()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "auras:\n  - side: party\n    radius: 3\n    status_id: status.nope\n");
+
+        var report = Validate();
+
+        ShouldBe(Single(report, ValidationCodes.RefMissing), "skills/tough_body.yaml", "auras[0].status_id");
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);
+    }
+
+    [Theory]
+    [InlineData("skills/tough_body.yaml", ToughIcon, ToughIcon + "aura:\n  - side: party\n", "aura")]
+    [InlineData("skills/tough_body.yaml", ToughIcon, ToughIcon + "auras:\n  - side: party\n    range: 3\n", "auras[0].range")]
+    [InlineData("statuses/stun.yaml", StunIcon, StunIcon + "auras:\n  - side: party\n    status: status.swift\n", "auras[0].status")]
+    [InlineData("balance.yaml", "refresh_ticks: 5\n", "refresh_ticks: 5\n  refresh_ms: 500\n", "auras.refresh_ms")]
+    public void A_misspelt_aura_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
+    [Theory]
+    [InlineData("refresh_ticks: 5", "refresh_ticks: 0", "auras.refresh_ticks")]
+    [InlineData("max_per_bearer: 4", "max_per_bearer: 0", "auras.max_per_bearer")]
+    [InlineData("max_targets: 32", "max_targets: -1", "auras.max_targets")]
+    public void The_aura_cadence_and_caps_are_range_checked(string from, string to, string path)
+    {
+        Edit("balance.yaml", from, to);
+
+        ShouldBe(Single(Validate(), ValidationCodes.BalanceRange), "balance.yaml", path);
+    }
+
+    [Fact]
+    public void Auras_are_server_only_the_client_bundle_is_the_same_with_and_without_them()
+    {
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + PartyAura);
+        Edit("statuses/stun.yaml", StunIcon, StunIcon + "auras:\n  - { side: enemies, radius: 2, status_id: status.poison, only_debuffed: true }\n");
+        Edit("balance.yaml", "refresh_ticks: 5", "refresh_ticks: 3");
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+        ContentValidator.Validate(load.Database!, _temp, RealAssetKeys(), ContentValidator.DefaultRules).Errors.ShouldBeEmpty();
+
+        var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database!);
+
+        after.Hash.ShouldBe(before.Hash);
+        var json = System.Text.Encoding.UTF8.GetString(after.FileBytes);
+        json.ShouldNotContain("auras");
+        json.ShouldNotContain("only_debuffed");
+        json.ShouldNotContain("refresh_ticks");
+    }
+
     // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
 
     private const string CleanseTags = "    tags: [poison]\n";

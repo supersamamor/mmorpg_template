@@ -25,7 +25,7 @@
     },
     "passive": {
       "type": "boolean",
-      "description": "True for a passive skill: no casting, only PassiveModifiers and Triggers."
+      "description": "True for a passive skill: no casting, only PassiveModifiers, Triggers and Auras."
     },
     "target": {
       "type": "object",
@@ -647,6 +647,42 @@
         ]
       },
       "description": "Triggers of a passive skill (T-1006): active while the skill is learned, at its learned level, with the player as owner. Server only: never in the client bundle. Only on a passive skill."
+    },
+    "auras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "party",
+              "enemies"
+            ],
+            "description": "Whom it covers: an AuraSides term."
+          },
+          "radius": {
+            "type": "integer",
+            "description": "How far it reaches from its bearer, in cells (Chebyshev). At least 1."
+          },
+          "status_id": {
+            "type": "string",
+            "pattern": "^status\\.[a-z0-9_]+$",
+            "description": "The status held on those it covers."
+          },
+          "only_debuffed": {
+            "type": "boolean",
+            "description": "True (only with side: enemies): the status is held only on an enemy that has at least one debuff no aura holds. Default false."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An aura (T-1007, ARCHITECTURE §6.3): its bearer keeps the status StatusId on those of Side who stand within Radius cells of it, for as long as they do. A passive skill's auras are active while the skill is learned, at its learned level, with the player as bearer; a status's while the status lasts, at the level it was applied with, with the status's bearer as the aura's bearer. The status is held: it has no timer, the aura's bearer is its applier, and it ends (aura_ended) when its entity is no longer covered. Server only: never in the client bundle.",
+        "required": [
+          "side",
+          "status_id"
+        ]
+      },
+      "description": "Auras of a passive skill (T-1007): active while the skill is learned, at its learned level, with the player as bearer. Server only: never in the client bundle. Only on a passive skill."
     },
     "animation_id": {
       "type": [
