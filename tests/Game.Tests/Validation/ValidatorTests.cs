@@ -1655,4 +1655,133 @@ public class ValidatorTests : IDisposable
         json.RootElement.GetProperty("issues").EnumerateArray()
             .ShouldContain(i => i.GetProperty("code").GetString() == "ref.missing" && i.GetProperty("line").GetInt32() == 19);
     }
+
+    // ---- skill currency cost, shop price and item-effect stats (T-1009) -------------------------------------------------
+
+    private const string WindCost = "sp_cost: 6 + level * 2\n";
+    private const string DraughtRow = "  - item_id: item.healing_draught\n";
+
+    [Fact]
+    public void A_currency_cost_is_a_formula_of_level_and_the_casters_numbers_and_never_in_the_client_bundle()
+    {
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        Edit("skills/second_wind.yaml", WindCost, WindCost + "currency_cost: 10 * level + luk\n");
+
+        Validate().Issues.ShouldBeEmpty();
+
+        var after = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        after.Hash.ShouldBe(before.Hash);
+        System.Text.Encoding.UTF8.GetString(after.FileBytes).ShouldNotContain("currency_cost");
+    }
+
+    [Theory]
+    [InlineData("currency_cost: 10 * nope\n")]     // a name no formula knows
+    [InlineData("currency_cost: 10 * (level\n")]   // not an expression
+    public void A_bad_currency_cost_is_an_error_with_file_and_path(string line)
+    {
+        Edit("skills/second_wind.yaml", WindCost, WindCost + line);
+
+        var issue = Validate().Issues.ShouldHaveSingleItem();
+
+        issue.Code.ShouldStartWith("formula.");
+        ShouldBe(issue, "skills/second_wind.yaml", "currency_cost");
+    }
+
+    [Theory]
+    [InlineData("skills/second_wind.yaml", WindCost, WindCost + "currency_costs: \"5\"\n", "currency_costs")]
+    [InlineData("balance.yaml", "max_buy_quantity: 99\n", "max_buy_quantity: 99\n  buy_mod_lowest: -10\n", "shop.buy_mod_lowest")]
+    [InlineData("balance.yaml", "pickup_range: 1\n", "pickup_range: 1\n  item_cooldown_min: -10\n", "inventory.item_cooldown_min")]
+    public void A_misspelt_T1009_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
+    [Theory]
+    [InlineData("buy_mod_min: -50", "buy_mod_min: -100", "shop.buy_mod_min")]       // a price of 0
+    [InlineData("buy_mod_min: -50", "buy_mod_min: 5", "shop.buy_mod_min")]
+    [InlineData("buy_mod_max: 100", "buy_mod_max: -1", "shop.buy_mod_max")]
+    [InlineData("buy_mod_max: 100", "buy_mod_max: 901", "shop.buy_mod_max")]
+    [InlineData("sell_mod_min: -50", "sell_mod_min: -100", "shop.sell_mod_min")]
+    [InlineData("sell_mod_min: -50", "sell_mod_min: 1", "shop.sell_mod_min")]
+    [InlineData("sell_mod_max: 50", "sell_mod_max: -5", "shop.sell_mod_max")]
+    [InlineData("sell_mod_max: 50", "sell_mod_max: 901", "shop.sell_mod_max")]
+    [InlineData("item_cooldown_mod_min: -75", "item_cooldown_mod_min: -101", "inventory.item_cooldown_mod_min")]   // a cooldown below 0
+    [InlineData("item_cooldown_mod_min: -75", "item_cooldown_mod_min: 5", "inventory.item_cooldown_mod_min")]
+    [InlineData("item_cooldown_mod_max: 300", "item_cooldown_mod_max: -1", "inventory.item_cooldown_mod_max")]
+    public void The_shop_price_and_item_cooldown_stat_bounds_are_range_checked(string from, string to, string path)
+    {
+        Edit("balance.yaml", from, to);
+
+        var report = Validate();
+
+        ShouldBe(Single(report, ValidationCodes.BalanceRange), "balance.yaml", path);
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.ShopInvalid);   // one mistake, one error: nothing is priced with bounds that are refused
+    }
+
+    [Fact]
+    public void A_shop_price_the_strongest_discount_puts_below_the_best_sell_price_is_a_load_error_naming_the_item_and_the_shop()
+    {
+        Edit("shops/meadow_goods.yaml", DraughtRow, DraughtRow + "    price: 30\n");   // 15 at -50%; a shop pays 12 × 1.5 = 18 for it
+
+        var issue = Single(Validate(), ValidationCodes.ShopInvalid);
+
+        ShouldBe(issue, "shops/meadow_goods.yaml", "stock[0].price");
+        issue.Message.ShouldContain("item.healing_draught");
+        issue.Message.ShouldContain("shop.meadow_goods");
+        issue.Message.ShouldContain("15");
+        issue.Message.ShouldContain("18");
+    }
+
+    [Fact]
+    public void The_arbitrage_guard_passes_a_price_whose_lowest_equals_the_highest_sell_price()
+    {
+        Edit("shops/meadow_goods.yaml", DraughtRow, DraughtRow + "    price: 36\n");   // 18 against 18: nothing to gain
+
+        Validate().Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_items_own_prices_are_held_to_the_arbitrage_guard_on_the_stock_row_that_sells_it()
+    {
+        Edit("items/antidote.yaml", "sell_price: 9", "sell_price: 11");   // bought for 30 → 15 at the bound, sold for 11 → 16
+
+        var issue = Single(Validate(), ValidationCodes.ShopInvalid);
+
+        ShouldBe(issue, "shops/meadow_goods.yaml", "stock[1].item_id");
+        issue.Message.ShouldContain("item.antidote");
+        issue.Message.ShouldContain("shop.meadow_goods");
+    }
+
+    [Fact]
+    public void Bounds_too_wide_for_the_content_are_reported_on_every_row_they_break()
+    {
+        Edit("balance.yaml", "sell_mod_max: 50", "sell_mod_max: 70");   // every item sells for 30% of its price: 51% of it is above the 50% it can be bought for
+
+        var issues = Validate().Issues;
+
+        issues.ShouldNotBeEmpty();
+        issues.ShouldAllBe(i => i.Code == ValidationCodes.ShopInvalid && i.File == "shops/meadow_goods.yaml" && i.Message.Contains("shop.meadow_goods"));
+        issues.Select(i => i.Path).ShouldContain("stock[3].item_id");       // 120 → 60 to buy, 36 → 61.2 → 61 to sell
+        issues.Select(i => i.Path).ShouldNotContain("stock[0].item_id");    // 40 → 20 to buy, 12 → 20.4 → 20 to sell: the rounding keeps this one even
+        issues.ShouldNotContain(i => i.Message.Contains("item.realign_tonic"));   // sell_price 0: a shop does not take it back, so there is nothing to gain
+    }
+
+    [Fact]
+    public void Without_the_stats_the_guard_is_the_plain_rule_that_a_shop_does_not_sell_below_the_sell_price()
+    {
+        Edit("balance.yaml", "buy_mod_min: -50", "buy_mod_min: 0");
+        Edit("balance.yaml", "sell_mod_max: 50", "sell_mod_max: 0");
+        Edit("shops/meadow_goods.yaml", DraughtRow, DraughtRow + "    price: 12\n");
+
+        Validate().Issues.ShouldBeEmpty();   // 12 against 12
+
+        Edit("shops/meadow_goods.yaml", "    price: 12\n", "    price: 11\n");
+        ShouldBe(Single(Validate(), ValidationCodes.ShopInvalid), "shops/meadow_goods.yaml", "stock[0].price");
+    }
 }

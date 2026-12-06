@@ -40,7 +40,11 @@
           "skill_range",
           "threat",
           "cooldown_mod",
-          "sp_cost_mod"
+          "sp_cost_mod",
+          "shop_buy_mod",
+          "shop_sell_mod",
+          "item_power",
+          "item_cooldown_mod"
         ]
       },
       "description": "Formula per derived stat id (DerivedStats), e.g. max_hp."

@@ -492,6 +492,12 @@ namespace Game.Shared.Definitions
         /// it takes a shield off, and equipping a shield takes it off.
         /// </summary>
         public IReadOnlyList<string> TwoHandedWeaponTypes { get; init; } = Empty.List<string>();
+
+        /// <summary>The lowest <c>item_cooldown_mod</c> that counts, in percent points (T-1009): -100 (no cooldown) to 0.</summary>
+        public int ItemCooldownModMin { get; init; } = -100;
+
+        /// <summary>The highest <c>item_cooldown_mod</c> that counts, in percent points (T-1009): 0 or more.</summary>
+        public int ItemCooldownModMax { get; init; } = 1000;
     }
 
     /// <summary>Progression numbers. The max base level is not stored here: it is the length of the base EXP table plus one.</summary>

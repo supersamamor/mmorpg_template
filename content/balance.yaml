@@ -140,6 +140,11 @@ inventory:
   dropped_lifetime_ms: 120000
   # Held in both hands: a two-handed sword, a staff and a bow leave no hand for a shield (equipping one takes the other off).
   two_handed_weapon_types: [sword_2h, staff, bow]
+  # T-1009: the bounds of the stat item_cooldown_mod (percent points on the cooldown of a consumable its bearer uses; 0 is neutral). It counts only within these bounds,
+  # however many passives and items stack. At -75 a cooldown is a quarter of its number: a potion's second is still a quarter of a second, so no build drinks without
+  # a pause. At +300 it is four times its number, which caps what a curse can do.
+  item_cooldown_mod_min: -75
+  item_cooldown_mod_max: 300
 dialogue:
   # A dialogue starts and lasts within 2 cells (diagonals included) of the NPC: close enough to read as a conversation, far enough that a tap on an NPC
   # does not have to walk onto it. A talk from farther walks the player in first; walking beyond this ends the dialogue and any service it opened.
@@ -150,6 +155,14 @@ shop:
   # One purchase may ask for at most 99 units: a full stack of a consumable (max_stack 99), so one tap-and-hold does not need a second purchase, and the largest total
   # (99 x the dearest price, 700) stays far from any number limit.
   max_buy_quantity: 99
+  # T-1009: the bounds of the stats shop_buy_mod and shop_sell_mod (percent points on what a character pays a shop and is paid by one; 0 is neutral). They count only
+  # within these bounds, however many passives and items stack. A buy price rounds up and a sell price down, neither below 1. The strongest discount is half the price
+  # and the best sell bonus half as much again: every item here sells for 30% of its price, so the cheapest purchase (50%) stays above the dearest sale (45%). The
+  # validator refuses a shop row that these bounds would let anyone buy below what a shop pays for the item (no currency from buying and selling back).
+  buy_mod_min: -50
+  buy_mod_max: 100
+  sell_mod_min: -50
+  sell_mod_max: 50
 quests:
   # How many quests a character may have going at once; one more start is refused (too_many_active) until one is completed or abandoned.
   max_active: 10

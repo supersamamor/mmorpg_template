@@ -50,6 +50,10 @@
       "type": "string",
       "description": "SP cost, as a formula."
     },
+    "currency_cost": {
+      "type": "string",
+      "description": "Currency cost, as a formula of level and the caster's numbers (T-1009); \"0\" (default) for none. Floored, never below 0. Only a player pays it, with its SP, when the cast ends: a monster or a summon has no bag and casts the skill for nothing."
+    },
     "cast_time_ms": {
       "type": "string",
       "description": "Cast time in milliseconds, as a formula (before cast_time_mod)."
@@ -303,7 +307,11 @@
                       "skill_range",
                       "threat",
                       "cooldown_mod",
-                      "sp_cost_mod"
+                      "sp_cost_mod",
+                      "shop_buy_mod",
+                      "shop_sell_mod",
+                      "item_power",
+                      "item_cooldown_mod"
                     ],
                     "description": "Primary or derived stat id (Stats), e.g. str, atk."
                   },
@@ -703,7 +711,11 @@
               "skill_range",
               "threat",
               "cooldown_mod",
-              "sp_cost_mod"
+              "sp_cost_mod",
+              "shop_buy_mod",
+              "shop_sell_mod",
+              "item_power",
+              "item_cooldown_mod"
             ],
             "description": "Primary or derived stat id (Stats), e.g. str, atk."
           },

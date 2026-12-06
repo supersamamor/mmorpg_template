@@ -87,6 +87,30 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string SpCostMod = "sp_cost_mod";
 
+        /// <summary>
+        /// <c>shop_buy_mod</c>: percent more (or, negative, less: a discount) its bearer pays an NPC shop per unit (T-1009), within
+        /// <c>shop.buy_mod_min</c> .. <c>shop.buy_mod_max</c> of <c>balance.yaml</c>. Base 0.
+        /// </summary>
+        public const string ShopBuyMod = "shop_buy_mod";
+
+        /// <summary>
+        /// <c>shop_sell_mod</c>: percent more (or, negative, less) an NPC shop pays its bearer per unit sold (T-1009), within
+        /// <c>shop.sell_mod_min</c> .. <c>shop.sell_mod_max</c> of <c>balance.yaml</c>. Base 0.
+        /// </summary>
+        public const string ShopSellMod = "shop_sell_mod";
+
+        /// <summary>
+        /// <c>item_power</c>: percent more (or, negative, less) HP and SP the <c>heal</c> and <c>restore_sp</c> effects of a consumable its
+        /// bearer uses restore (T-1009), before <c>heal_power</c> and <c>heal_taken</c>. Base 0.
+        /// </summary>
+        public const string ItemPower = "item_power";
+
+        /// <summary>
+        /// <c>item_cooldown_mod</c>: percent longer (or, negative, shorter) cooldowns of the consumables its bearer uses (T-1009), within
+        /// <c>inventory.item_cooldown_mod_min</c> .. <c>inventory.item_cooldown_mod_max</c> of <c>balance.yaml</c>. Base 0.
+        /// </summary>
+        public const string ItemCooldownMod = "item_cooldown_mod";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -112,13 +136,18 @@ namespace Game.Shared.Vocabulary
             SkillRange,
             Threat,
             CooldownMod,
-            SpCostMod);
+            SpCostMod,
+            ShopBuyMod,
+            ShopSellMod,
+            ItemPower,
+            ItemCooldownMod);
 
         /// <summary>
-        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006; <c>shop_buy_mod</c>, <c>shop_sell_mod</c>, <c>item_power</c> and <c>item_cooldown_mod</c> T-1009): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
         /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
         /// </summary>
-        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat, CooldownMod, SpCostMod);
+        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat, CooldownMod, SpCostMod,
+            ShopBuyMod, ShopSellMod, ItemPower, ItemCooldownMod);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

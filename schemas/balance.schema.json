@@ -351,6 +351,14 @@
             ]
           },
           "description": "Weapon types held in both hands (WeaponTypes terms): such a weapon in weapon also takes the shield slot, so equipping it takes a shield off, and equipping a shield takes it off."
+        },
+        "item_cooldown_mod_min": {
+          "type": "integer",
+          "description": "The lowest item_cooldown_mod that counts, in percent points (T-1009): -100 (no cooldown) to 0."
+        },
+        "item_cooldown_mod_max": {
+          "type": "integer",
+          "description": "The highest item_cooldown_mod that counts, in percent points (T-1009): 0 or more."
         }
       },
       "additionalProperties": false,
@@ -388,6 +396,22 @@
         "max_buy_quantity": {
           "type": "integer",
           "description": "Most units one shop_buy may ask for; more is refused quantity_limit. At least 1."
+        },
+        "buy_mod_min": {
+          "type": "integer",
+          "description": "The lowest shop_buy_mod that counts, in percent points (T-1009): -99 to 0. The strongest discount a character can have. Default 0: without it in balance.yaml no discount counts."
+        },
+        "buy_mod_max": {
+          "type": "integer",
+          "description": "The highest shop_buy_mod that counts, in percent points (T-1009): 0 to MaxModPercent. Default 0."
+        },
+        "sell_mod_min": {
+          "type": "integer",
+          "description": "The lowest shop_sell_mod that counts, in percent points (T-1009): -99 to 0. Default 0."
+        },
+        "sell_mod_max": {
+          "type": "integer",
+          "description": "The highest shop_sell_mod that counts, in percent points (T-1009): 0 to MaxModPercent. The best sell bonus a character can have. Default 0. Content is refused at load when, at BuyModMin and this, a shop would sell an item for less than shops pay for it."
         }
       },
       "additionalProperties": false,

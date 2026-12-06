@@ -55,6 +55,7 @@ namespace Game.Shared.Formulas
             var list = new List<FormulaSource>
             {
                 new FormulaSource("sp_cost", skill.SpCost, FormulaSymbols.Standing),
+                new FormulaSource("currency_cost", skill.CurrencyCost, FormulaSymbols.Standing),
                 new FormulaSource("cast_time_ms", skill.CastTimeMs, FormulaSymbols.Standing),
                 new FormulaSource("cooldown_ms", skill.CooldownMs, FormulaSymbols.Standing),
             };

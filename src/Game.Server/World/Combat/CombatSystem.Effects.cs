@@ -30,26 +30,66 @@ public sealed partial class CombatSystem
         }
     }
 
-    /// <summary>The skill requests raised last tick, in raise order: re-checked, then their effects run.</summary>
+    /// <summary>
+    /// The skill requests raised last tick, in raise order: re-checked, then their effects run. T-1009: a request with a currency cost waits one more tick
+    /// for the inventory's answer (it is asked on the tick the request arrives here, and its answer arrives when that tick ends); the ones that waited
+    /// resolve first, the older before the newer, each only when the inventory took its cost.
+    /// </summary>
     private void ResolveSkills(TickContext context)
     {
+        if (_skillCostWaiting.Count > 0)
+        {
+            for (var i = 0; i < _skillCostWaiting.Count; i++)
+            {
+                var waited = _skillCostWaiting[i];
+                if (_skillCostAnswers.Remove(waited.Caster.Value, out var paid) && paid) Resolve(context, waited);
+                else RefuseUnpaid(context, waited);
+            }
+            _skillCostWaiting.Clear();
+        }
+        _skillCostAnswers.Clear();   // an answer nobody waited for (its caster's request never got here)
         (_skillRequests, _skillResolving) = (_skillResolving, _skillRequests);
         for (var i = 0; i < _skillResolving.Count; i++)
         {
             var request = _skillResolving[i];
-            var reason = CheckSkill(request, out var caster, out var skill);
-            if (reason is not null)
-            {
-                context.Publish(new SkillRefused(request.Caster, request.SkillId, request.Target, reason));
-                continue;
-            }
-            var self = !skill!.Def.Target.Ground && skill.Def.Target.Range <= 0;
-            var target = self ? caster!.Entity.Id : request.Target;
-            _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
-            SkillsUsed++;
-            context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost));
+            if (request.CurrencyCost > 0) _skillCostWaiting.Add(request);
+            else Resolve(context, request);
         }
         _skillResolving.Clear();
+    }
+
+    private void Resolve(TickContext context, SkillRequested request)
+    {
+        var reason = CheckSkill(request, out var caster, out var skill);
+        if (reason is not null)
+        {
+            context.Publish(new SkillRefused(request.Caster, request.SkillId, request.Target, reason));
+            return;
+        }
+        var self = !skill!.Def.Target.Ground && skill.Def.Target.Range <= 0;
+        var target = self ? caster!.Entity.Id : request.Target;
+        _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
+        SkillsUsed++;
+        context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost));
+    }
+
+    /// <summary>
+    /// T-1009. A skill whose currency cost the inventory did not take (the bag no longer held it when the inventory looked, or nobody answered: the player's
+    /// bag is not on this map): nothing runs, the caster is told <c>cannot_afford</c>, and what the cast took is given back: the SP (never above the maximum) and the cooldown it
+    /// started (told to the owner as a cooldown that is over, as a <c>reduce_cooldown</c> to nothing is).
+    /// </summary>
+    private void RefuseUnpaid(TickContext context, SkillRequested request)
+    {
+        context.Publish(new SkillRefused(request.Caster, request.SkillId, request.Target, SkillReasons.CannotAfford));
+        if (!_combatants.TryGetValue(request.Caster.Value, out var caster)) return;
+        var player = caster.Entity;
+        if (request.SpCost > 0 && player.Vitals is { } vitals && !player.Dead)
+            vitals.Sp = (int)Math.Max(vitals.Sp, Math.Min(vitals.MaxSp, (long)vitals.Sp + request.SpCost));
+        if (player.Cooldowns is { } cooldowns && cooldowns.LeftMs(request.SkillId) > 0)
+        {
+            cooldowns.Start(request.SkillId, 0);
+            context.Publish(new SkillCooldownStarted(player.Id, request.SkillId, 1));
+        }
     }
 
     /// <summary>
@@ -90,7 +130,7 @@ public sealed partial class CombatSystem
         return null;
     }
 
-    /// <summary>The consumables used last tick: each one's effects on its user, at level 1 (ARCHITECTURE §6.8).</summary>
+    /// <summary>The consumables used last tick: each one's effects on its user, at level 1 (ARCHITECTURE §6.8), its <c>heal</c> and <c>restore_sp</c> scaled by the user's <c>item_power</c>.</summary>
     private void UseItems()
     {
         (_itemUses, _itemResolving) = (_itemResolving, _itemUses);
@@ -99,7 +139,7 @@ public sealed partial class CombatSystem
             var use = _itemResolving[i];
             // A user who left the map or died in the tick between is not affected (the item was used up all the same).
             if (!_combatants.TryGetValue(use.Player.Value, out var user) || user.Entity.Dead) continue;
-            if (_content.Effects.TryGetItem(use.ItemId, out var effects)) _runner!.Run(effects, ActorOf(user), user.Entity.Id.Value, null, 1);
+            if (_content.Effects.TryGetItem(use.ItemId, out var effects)) _runner!.RunItem(effects, ActorOf(user));   // the user's item_power included (T-1009)
         }
         _itemResolving.Clear();
         UseDialogueEffects();

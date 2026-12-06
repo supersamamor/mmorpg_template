@@ -407,8 +407,8 @@ offered). How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
 Modifier sources: base allocation, job bonus, equipment, cards, refine, statuses.
 Each modifier carries its source so it can be removed cleanly (unequip, buff expiry).
 Derived stats (ATK, MATK, DEF, HIT, FLEE, CRIT, ASPD, MaxHP, MaxSP, move speed) come from formulas.
-**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; T-1006: `cooldown_mod` and `sp_cost_mod`, read where a player's cast is paid, §6.5; units in VOCABULARY "Derived stats")
-are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all nine (percent points, or cells), so they
+**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; T-1006: `cooldown_mod` and `sp_cost_mod`, read where a player's cast is paid, §6.5; T-1009: `shop_buy_mod` and `shop_sell_mod`, read where a shop prices a purchase or a sale, and `item_power` and `item_cooldown_mod`, read where a consumable is used, §6.8; units in VOCABULARY "Derived stats")
+are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all thirteen (percent points, or cells), so they
 change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
 "no bonus", and a fork that wants a base writes a `derived` formula for the stat. `StatSheet.GetMultiplier` turns a percent stat into
 (100 + value) / 100, never below 0.
@@ -754,7 +754,7 @@ Dialogue graphs, NPCs and their services are T-601; quests are T-602. The sectio
 - **Skills** (`AutopilotSkill`): the shortcut slots in slot order; the first one that is learned, allowed with the weapon, off cooldown and affordable (the same rules combat checks, so nothing is sent to be
   refused) and that has a use; else the auto-attack. Hostile skills with a range go on the target; hostile areas around the user when the target is within the smallest of them; friendly skills on the player
   only, and only when they would do something (`heal` / `restore_sp` below `support_below_percent`, a status not on yet, something to cleanse). **Ground skills** only when aimed at enemies and every effect is
-  a hostile `area` with `damage` in it, on the target's cell. Never: passive, `teleport`, `summon`, `reset_*`. No consumables at all.
+  a hostile `area` with `damage` in it, on the target's cell. Never: passive, `teleport`, `summon`, `reset_*`, and (T-1009) a skill with a `currency_cost` that is not the constant 0: the autopilot never spends a player's currency. No consumables at all.
 - **Travel.** "Nearest" is the fewest warps, then the shortest walk. `TravelMap` is built at boot: a distance field (one integer and one byte per cell) for every warp and every place a quest objective needs
   (NPC, `reach` cell, spawn area), and what is left of each journey after each warp. A route is then array reads, with no search. Fields go around warp cells that are not meant; a journey is
   walked in legs of at most `leg_cells`, shortened while a shortest walk could cross such a warp, halved when a leg is refused.
@@ -850,6 +850,7 @@ in the progression store (saved with the character, §3): skill points, learned 
   `skills.cooldown_mod_min` .. `_max` (the lowest bound is at least -100, so neither goes below 0). Beside `cast_time_mod`, which is a multiplier with a formula of its
   own; these two are bonus stats (§6.1), 0 without a modifier, and at 0 the skill's numbers are untouched. The cost is the same in the order's check, the payment and
   the autopilot's look ahead; the cooldown is fixed when the cast starts it (a running one is changed only by `reduce_cooldown`). Monsters' skills use neither.
+- **Currency cost** (T-1009). A skill may cost currency: `currency_cost`, a formula of `level` and the caster's numbers like `sp_cost` (default "0"; `SkillRules.CurrencyCost`: floored, never below 0, at most 10^12; no stat changes it). "Spend gold for a burst" is `currency_cost: 100 * level` on an ordinary damage skill. Only a **player** pays it: a monster or a summon has no bag and casts the skill for nothing, so a cost on a skill only monsters use is harmless. It is checked wherever the SP is checked and refused with `cannot_afford`; it is taken where the SP is taken, when the cast time is up, so an interrupted, cancelled or refused cast costs nothing (§6.7 for how combat and the inventory do this without calling each other). The autopilot and auto-battle **never** cast a skill whose `currency_cost` is not the constant 0 (`AutopilotSkill`, §6.4.2): the server does not spend a player's money on its behalf. The cost is server data: the display bundle does not carry it (§5.4).
 
 ### 6.6 Monster AI
 Two systems in `Game.Server/World/Monsters`, after movement in the tick (`ServerPipeline`: movement, `monster_spawner`, `monster_ai`, `combat`, AOI).
@@ -942,6 +943,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
   `prevents_skills`, a lost target or an `interrupt` effect (T-1003, with `SkillInterrupted`) ends the cast without cost (`SkillCastEnded` `cancelled` or `interrupted`). **When the cast time is up** the SP is spent and the cooldown
   starts (`SkillCooldownStarted`, `SkillCastEnded` `done`) and a `SkillRequested` goes out, which the effect runner's host resolves on the next tick with all the checks of
   §6.6 (range and sight again; a refusal there still costs the SP). Cost, cast time and cooldown are formulas of the skill `level`.
+- **A skill's currency cost** (T-1009, §6.5). The currency is in the bag, and the bag is the inventory's (rule 7), so combat neither reads nor changes it. *The check:* the inventory keeps a copy of the balance on the entity (`Entity.Currency`, set with `Entity.Load` on every inventory tick and every change), and combat compares the cost with it wherever it checks the SP (the order, the start and the end of the cast): `cannot_afford`. *The payment:* when the cast time is up combat takes the SP, starts the cooldown and raises `SkillCostRequested` (player, skill, amount) right before the cast's `SkillRequested`, which carries the amount (`CurrencyCost`). On its next tick the inventory takes the amount from the bag in one step or not at all, before that tick's intents, and answers `SkillCostResolved`; taken, the owner is sent `inventory_changed` with the cause `skill_cost` and the new `currency` (an existing message and a new vocabulary term: nothing in the protocol changed). **Combat runs the skill's effects only when the answer says the cost was taken.** Events are delivered at the end of a tick, so that answer arrives one tick after a skill without a cost would resolve: a request with a cost is held that one tick and resolves **two ticks after the cast ended instead of one** (100 ms later; requests that waited resolve first). A cost that was not taken (something spent the currency between combat's check and the inventory's tick, such as a trade confirmed on the same tick or a second cast in the tick before the copy was refreshed; or nobody answered) refuses the skill with `cannot_afford`, runs nothing, changes nothing in the bag, and gives back what the cast took: the SP (never above the maximum) and the cooldown (the owner is told a cooldown of 1 ms, as for a `reduce_cooldown` to nothing). A cost that was taken stays taken when the re-check then refuses the skill (the target died in between), like the SP. A character's bag can never go below 0: the inventory's check and its subtraction are one step.
 - **Player auto-attack.** `AttackTarget` (monsters only; refused in a `safe` zone) keeps attacking until the target dies or leaves, the player
   sends `StopAttack`, a new move order (seen as a `MovementStarted` / `MovementStopped` combat did not cause), or no path leads into range.
   The player walks in with `MoveTo` (re-path at most every `combat.player_repath_interval_ms`) and attacks at its `aspd` within
@@ -999,6 +1001,11 @@ derived stat `weight_limit` (`formulas.yaml`).
     or expired meanwhile is `item_gone`. Two players on one item in the same tick: the intent that arrived first wins.
   - *Use:* a consumable that is not worn, off its cooldown (`cooldown_ms` per item id, on the server clock so it holds across maps). Its effects go through
     the effect runner (T-501, §6.3): the inventory uses the item up and raises `ItemUsed`, and combat runs its effects on the user on its next tick, at level 1.
+    **Item stats** (T-1009): the cooldown a use starts is the item's `cooldown_ms` × (100 + the user's `item_cooldown_mod`) / 100, floored, with the stat counted only within
+    `inventory.item_cooldown_mod_min` .. `_max` (`InventoryRules.ItemCooldown`; cooldowns are per item id, there is no shared one, and a running one is not changed). While the item's own
+    effect list runs (`EffectRunner.RunItem`), every `heal` and `restore_sp` amount is multiplied by the user's `item_power`, (100 + value) / 100, never below 0: first, then `heal_power` and
+    `heal_taken` for a `heal`, then one flooring. What a status the item applies does is that status's and is not scaled. "+50% potion effectiveness, -50% item cooldown" is a passive with
+    `item_power` flat 50 and `item_cooldown_mod` flat -50.
     Every effect type runs (an effect that could not is a load error), so the antidote cures poison and the Swift Elixir applies Swift. `consumed: false` items stay.
   - *Equip:* kind `equip`; `slot` (any one of the item's `slots`; without one, the first of them that is free, else the first); `min_base_level`;
     `job_ids`, and for a weapon its type in the job's `weapon_types`. A filled slot swaps in the same operation. **Two-handed rule (data):** a weapon whose
@@ -1019,9 +1026,11 @@ derived stat `weight_limit` (`formulas.yaml`).
     the formula variable `refine` (Padded Vest `def: 4 + refine * 2`, Wooden Buckler `def: 2 + refine`); no formula change. Refining costs no currency until currency exists.
     Sample data: max +7; +1 and +2 always succeed, then 90/75/60/45/30 %, Temper Shards ×1–3, failures keep up to +4, down at +5 and +6, break at +7.
 - **What other systems read** (hard rule 7, no calls): the sheet's modifiers; `Entity.Weapon` (type, `weapon_atk`, refine, range, element) for combat;
-  `Entity.Look` (weapon type and the worn item ids that have a worn visual, in slot order) for the AOI; `Entity.Load` for combat.
+  `Entity.Look` (weapon type and the worn item ids that have a worn visual, in slot order) for the AOI; `Entity.Load` for combat; `Entity.Currency` (T-1009) for combat's check of a
+  skill's `currency_cost` (§6.7).
 - **Currency** (T-602): one balance per character, `InventoryState.Currency`, kept with the bag so one transaction can take items and pay or spend currency;
-  sent as `currency` in `inventory` and `inventory_changed` and shown in the bag with the bundle's `currency_name`. Quest rewards and shop sales add to it; shop purchases spend it.
+  sent as `currency` in `inventory` and `inventory_changed` and shown in the bag with the bundle's `currency_name`. Quest rewards and shop sales add to it; shop purchases spend it,
+  and so does a skill with a `currency_cost` (T-1009: `SkillCostRequested` → the amount taken in one step, `inventory_changed` `skill_cost`, `SkillCostResolved`; §6.7).
 - **Shops** (T-603, `ShopContent`, `InventorySystem`, `Game.Shared/Shop/ShopRules.cs`). A shop is a `ShopDef` (`shop.*`, `content/shops/`): a stock list of item ids with an optional own price; load
   validation needs at least one row, no item twice, every price from 1 to `ShopRules.MaxUnitPrice` (1,000,000,000; the item's `buy_price` counts when a row sets none) and every item to exist.
   `shop.max_buy_quantity` (`balance.yaml`, 99) caps one purchase. A dialogue opens it with `open_service` (`service: shop`, `shop_id`). The **inventory** system (not the dialogue system) owns the two
@@ -1037,6 +1046,16 @@ derived stat `weight_limit` (`formulas.yaml`).
   with the new `currency`). A refusal is `ItemRefused` → `rejected` (`intent` `shop_buy` / `shop_sell`, `entry` or `item`). When the shop opens the inventory answers `ServiceOpened` with `ShopOpened`
   (the owner's `shop` message: the priced stock, the sell prices of every item a shop buys, the buy limit). The display bundle has no prices (§5.4): the sell prices ride in `shop`, which only a
   player at a shop is sent.
+- **Shop price stats** (T-1009, `ShopRules.BuyPrice` / `SellPrice`). A character's `shop_buy_mod` and `shop_sell_mod` (bonus stats, §6.1; 0 without a modifier) change what it pays and is paid, on the server, when
+  the purchase or sale is priced: a buy costs the stock row's price × (100 + `shop_buy_mod`) / 100 **rounded up**, a sale pays the item's `sell_price` × (100 + `shop_sell_mod`) / 100 **rounded down**, neither below 1
+  nor above `ShopRules.MaxUnitPrice`, worked out in exact decimal arithmetic per unit and then multiplied by the quantity. Each stat counts only within its bounds in `balance.yaml` `shop`
+  (`buy_mod_min` .. `buy_mod_max`, `sell_mod_min` .. `sell_mod_max`; the sample: -50 .. 100 and -50 .. 50; a lowest bound from -99 to 0, a highest from 0 to 900; left out they are 0 and the stats do nothing).
+  **The arbitrage guard:** for every row of every shop, the lowest price anyone can pay (at `buy_mod_min`, rounded up) must not be below the highest price a shop pays for that item (its `sell_price` at
+  `sell_mod_max`, rounded down); otherwise buying and selling back would make currency. A content set that breaks it is a load error on the stock row naming the item and the shop (`ShopRule`; with both bounds at 0 it is the plain rule that a
+  shop does not sell below the sell price), and `ShopContent` refuses to boot with it whenever a bound lets the stats move a price; since both stats count only within the bounds the guard was checked at, no build of passives, items and buffs can break it at run time. **What the client shows:** the `shop` message
+  already carries a price per entry, so the inventory builds it with this player's prices (the shared lists when both stats are 0) and raises `ShopOpened` again when one of the two stats changes while the shop is
+  open (a buff ran out), so the list a client shows is the list the server charges by; nothing in the protocol changed. The total a purchase or sale moved reaches the client as the `currency` of its
+  `inventory_changed`. "NPC shop discount, higher sell value" is a passive with `shop_buy_mod` flat -5 × level and `shop_sell_mod` flat 5 × level.
 - **Personal storage** (T-818, §6.8.1 below).
 - **Quest turn-ins** (T-602): `QuestItemsRequested` takes the consumed items and gives the item rewards (`TryExchange`, all or nothing) and adds the currency, then `inventory_changed`
   (`quest`) and `QuestItemsResolved`; a refusal changes nothing and the quest waits (§6.4).

@@ -42,6 +42,11 @@ namespace Game.Server.World.Combat;
 /// What observers see of the statuses goes on <see cref="Entity.StatusLook"/> at the end of the tick.</para>
 /// <para><b>Triggers</b> (T-1006): the trigger system decides which triggers fire (<c>TriggerFired</c>); combat runs their effects on its next tick,
 /// after the skills, through the same runner. It also applies the stats <c>cooldown_mod</c> and <c>sp_cost_mod</c> where a player's cast is paid.</para>
+/// <para><b>Currency costs</b> (T-1009): a skill's <c>currency_cost</c> is checked with its SP against <see cref="Entity.Currency"/>, the inventory's mirror of the
+/// bag. Where the SP is taken combat asks the inventory to take the currency (<c>SkillCostRequested</c>). Events are delivered at the end of a tick, so the
+/// inventory's answer (<c>SkillCostResolved</c>) is there one tick after a skill without a cost would resolve: such a skill is held that one tick and resolves two
+/// ticks after its cast ended, only when the inventory answered that it took the cost; otherwise it is refused (<c>cannot_afford</c>) and the cast's SP and
+/// cooldown are given back.</para>
 /// <para><b>Auras</b> (T-1007): the aura system decides who is covered (<c>AuraCovered</c>, <c>AuraUncovered</c>); combat holds and ends the statuses on its next
 /// tick, after the triggers, through the same runner, so they are statuses like any other.</para>
 /// <para><b>Ground zones</b> (T-1008): a <c>zone</c> effect asks the ground zone system for a zone (<c>ZoneRequested</c>); that system decides when it acts
@@ -83,6 +88,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private List<AttackRequested> _resolving = new();
     private List<SkillRequested> _skillRequests = new();
     private List<SkillRequested> _skillResolving = new();
+    private readonly List<SkillRequested> _skillCostWaiting = new();   // T-1009: skills with a currency cost, held one tick for the inventory's answer
+    private readonly Dictionary<long, bool> _skillCostAnswers = new();   // by player: whether the inventory took the cost of its waiting skill
     private List<ItemUsed> _itemUses = new();
     private List<ItemUsed> _itemResolving = new();
     private List<DialogueEffectsRequested> _dialogueEffects = new();
@@ -274,6 +281,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         events.Subscribe<MoveRejected>(OnMoveRejected);
         events.Subscribe<MonsterReturned>(OnReturned);
         events.Subscribe<SkillRequested>(e => _skillRequests.Add(e));
+        events.Subscribe<SkillCostResolved>(e => _skillCostAnswers[e.Player.Value] = e.Reason is null);
         events.Subscribe<ItemUsed>(e => _itemUses.Add(e));
         events.Subscribe<DialogueEffectsRequested>(e => _dialogueEffects.Add(e));
         events.Subscribe<QuestRewardsRequested>(e => _questRewards.Add(e.Player));

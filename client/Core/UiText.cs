@@ -1145,6 +1145,7 @@ public static class UiText
         SkillReasons.LevelTooHigh => "You have not learned that level.",
         SkillReasons.PassiveSkill => "That works by itself.",
         SkillReasons.NotEnoughSp => "Not enough SP.",
+        SkillReasons.CannotAfford => "You cannot afford that.",   // T-1009: a skill's currency cost
         SkillReasons.OnCooldown => "Not ready yet.",
         SkillReasons.WrongWeapon => "Your weapon cannot do that.",
         SkillReasons.OutOfRange or "no_line_of_sight" => "You cannot reach that.",

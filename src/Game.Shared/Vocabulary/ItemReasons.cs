@@ -212,8 +212,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>storage</c> (T-818): an entry or currency moved between the bag and the account's personal storage.</summary>
         public const string Storage = "storage";
 
+        /// <summary><c>skill_cost</c> (T-1009): a skill's <c>currency_cost</c> was taken when its cast ended; only the currency changed.</summary>
+        public const string SkillCost = "skill_cost";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage);
+        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost);
     }
 
     /// <summary>What a failed refine does to the equipment, per level of <c>refine.yaml</c> (<c>failure</c>; ARCHITECTURE §6.8). VOCABULARY.md: "Refine failures".</summary>

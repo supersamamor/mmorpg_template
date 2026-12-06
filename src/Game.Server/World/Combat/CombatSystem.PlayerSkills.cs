@@ -213,14 +213,19 @@ public sealed partial class CombatSystem
         return null;
     }
 
-    /// <summary>Weapon, cooldown and SP: the checks that can change between the order and the end of the cast.</summary>
+    /// <summary>Weapon, cooldown, SP and currency (T-1009): the checks that can change between the order and the end of the cast.</summary>
     private string? CheckResources(Entity player, CompiledSkill skill, int level)
     {
         if (!SkillRules.WeaponAllowed(skill.Def, player.Weapon?.WeaponType ?? WeaponTypes.Unarmed)) return SkillReasons.WrongWeapon;
         if (player.Cooldowns is { } cooldowns && !cooldowns.IsReady(skill.Id)) return SkillReasons.OnCooldown;
         if (SpCostOf(player, skill, level) > (player.Vitals?.Sp ?? 0)) return SkillReasons.NotEnoughSp;
+        if (CurrencyCostOf(player, skill, level) > player.Currency) return SkillReasons.CannotAfford;
         return null;
     }
+
+    /// <summary>What the skill costs this player in currency (T-1009); 0 for a skill without a <c>currency_cost</c>, for which nothing is evaluated.</summary>
+    private long CurrencyCostOf(Entity player, CompiledSkill skill, int level) =>
+        skill.HasCurrencyCost && player.Stats is { } stats ? SkillRules.CurrencyCost(stats, skill.CurrencyCost, level, _skillFormula) : 0;
 
     private int SpCostOf(Entity player, CompiledSkill skill, int level) =>
         player.Stats is { } stats ? SkillRules.SpCost(stats, skill.SpCost, level, _skillFormula, _content.Balance.Skills) : 0;   // the caster's sp_cost_mod included
@@ -302,7 +307,10 @@ public sealed partial class CombatSystem
         return true;
     }
 
-    /// <summary>The cast time is up: pay the SP, start the cooldown, and ask for the skill to be resolved (re-checked on the next tick).</summary>
+    /// <summary>
+    /// The cast time is up: pay the SP, start the cooldown, and ask for the skill to be resolved (re-checked on the next tick). A <c>currency_cost</c> (T-1009)
+    /// is not combat's to take: the inventory is asked (<c>SkillCostRequested</c>) and answers before the skill resolves.
+    /// </summary>
     private bool FinishCast(TickContext context, Chase chase, Combatant self)
     {
         var player = chase.Player;
@@ -311,13 +319,15 @@ public sealed partial class CombatSystem
         if (reason is not null) return AbortCast(context, chase, reason, CastResults.Interrupted);
         var vitals = player.Vitals!;
         var spCost = SpCostOf(player, cast.Skill, cast.Level);
+        var currencyCost = CurrencyCostOf(player, cast.Skill, cast.Level);
         vitals.Sp -= spCost;
         var cooldownMs = SkillRules.Cooldown(player.Stats!, cast.Skill.CooldownMs, cast.Level, _skillFormula, _content.Balance.Skills);   // the caster's cooldown_mod included
         player.Cooldowns ??= new SkillCooldowns();
         player.Cooldowns.Start(cast.Skill.Id, cooldownMs);
         if (cast.CastMs > 0) context.Publish(new SkillCastEnded(player.Id, cast.Skill.Id, CastResults.Done));
         if (cooldownMs > 0) context.Publish(new SkillCooldownStarted(player.Id, cast.Skill.Id, (int)Math.Min(cooldownMs, int.MaxValue)));
-        context.Publish(new SkillRequested(player.Id, cast.Skill.Id, cast.Level, cast.Target, cast.Cell, _nowMs, spCost));
+        if (currencyCost > 0) context.Publish(new SkillCostRequested(player.Id, cast.Skill.Id, currencyCost));
+        context.Publish(new SkillRequested(player.Id, cast.Skill.Id, cast.Level, cast.Target, cast.Cell, _nowMs, spCost, currencyCost));
         Drop(chase);
         return false;
     }

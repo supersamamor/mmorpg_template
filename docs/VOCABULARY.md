@@ -104,9 +104,10 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 ## Derived stats
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
 `aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
-`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`, `cooldown_mod`, `sp_cost_mod`
+`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`, `cooldown_mod`, `sp_cost_mod`,
+`shop_buy_mod`, `shop_sell_mod`, `item_power`, `item_cooldown_mod`
 
-**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006): the last nine. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006; `shop_buy_mod`, `shop_sell_mod`, `item_power` and `item_cooldown_mod` T-1009): the last thirteen. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
 move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
 A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
 
@@ -121,6 +122,10 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 | `threat` | percent | T-1004. How much of its bearer's damage a monster counts as **threat** when it chooses between its attackers: each hit adds damage × value / 100 to the bearer's entry in that monster's threat table. 0 adds nothing (the monster keeps the target it has, as it always did); 50 on a tank pulls a monster off anyone without threat; a negative value hands the monster to any other attacker. See "Threat and taunt" |
 | `cooldown_mod` | percent | T-1006. The cooldown of its bearer's skills is multiplied by (100 + value) / 100 when a cast starts it, floored. The value counts only within `balance.yaml` `skills.cooldown_mod_min` .. `skills.cooldown_mod_max`, so a cooldown is never negative: -25 on a party buff is "cooldowns 25% shorter". Players' casts only (a monster's skill timers are the monster AI's). A cooldown already running is not changed (that is the effect `reduce_cooldown`) |
 | `sp_cost_mod` | percent | T-1006. The SP cost of its bearer's skills is multiplied by (100 + value) / 100, floored, wherever the cost is read (the check when the skill is ordered, the payment when the cast ends, the autopilot's look ahead). The value counts only within `skills.sp_cost_mod_min` .. `skills.sp_cost_mod_max`, so a cost is never negative |
+| `shop_buy_mod` | percent | T-1009. What its bearer pays an NPC shop per unit is the stock row's price × (100 + value) / 100, **rounded up**, never below 1: -25 is a 25% discount. The value counts only within `balance.yaml` `shop.buy_mod_min` .. `shop.buy_mod_max`. Read by the server when the purchase is priced and when the `shop` answer is built, so the client is shown the price it is charged; players only |
+| `shop_sell_mod` | percent | T-1009. What an NPC shop pays its bearer per unit is the item's `sell_price` × (100 + value) / 100, **rounded down**, never below 1 for an item a shop takes: 25 is "sells for a quarter more". The value counts only within `shop.sell_mod_min` .. `shop.sell_mod_max`. Content is refused at load when, at `buy_mod_min` and `sell_mod_max`, any shop would sell an item for less than shops pay for it (the arbitrage guard, ARCHITECTURE §6.8) |
+| `item_power` | percent | T-1009. The amount of the `heal` and `restore_sp` effects of a **consumable its bearer uses** is multiplied by (100 + value) / 100, never below 0: first, before `heal_power` and `heal_taken`, with one flooring at the end. Only the item's own effect list (the children of its `area`, `chain` and `random` included): not a skill's heal, not regeneration, and not what a status the item applies does (`on_apply`, `on_tick`). No bounds |
+| `item_cooldown_mod` | percent | T-1009. The cooldown of a consumable its bearer uses (`cooldown_ms`, per item id) is multiplied by (100 + value) / 100 when the use starts it, floored. The value counts only within `balance.yaml` `inventory.item_cooldown_mod_min` .. `inventory.item_cooldown_mod_max`, so a cooldown is never negative. A cooldown already running is not changed |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -532,7 +537,8 @@ In `SkillRefused` (a `SkillRequested` dropped before its effects ran): `caster_d
 `invalid_target`, `cannot_use_skills` (a status with `prevents_skills`).
 Player skills (T-502), in `SkillRefused` for a `use_skill`, in `SkillLearnRefused` for a `learn_skill` and in `JobChangeRefused` for a `change_job`, and on the wire as
 `rejected` (`intent` `use_skill`, `learn_skill` or `change_job`, with `skill` naming the skill or job):
-- use: `unknown_skill`, `not_learned` (level 0), `passive_skill` (cannot be cast), `level_too_high` (above the learned level), `not_enough_sp`, `on_cooldown`,
+- use: `unknown_skill`, `not_learned` (level 0), `passive_skill` (cannot be cast), `level_too_high` (above the learned level), `not_enough_sp`,
+  `cannot_afford` (T-1009: the skill's `currency_cost` at that level is more than the currency the caster carries; the same word the item, dialogue and guild reasons use for a price the bag cannot pay), `on_cooldown`,
   `wrong_weapon` (not in `weapon_types`; no weapon counts as `unarmed`). Range, sight, side and safe zone use the terms above.
 - learn: `unknown_skill`, `not_in_tree` (not in the job's tree or a parent job's), `at_max_level`, `prerequisite_not_met`, `not_enough_points`.
 - job change: `unknown_job`, `same_job`, `wrong_parent_job`, `base_level_too_low`, `job_level_too_low`, `quest_not_completed`, `not_unlocked`
@@ -675,7 +681,7 @@ Any reason other than `finished` ends the services the dialogue opened too.
 `MovementStopped`, `MoveRejected`, `AggroGained`, `AggroLost`, `MonsterReturned`, `AttackRequested`, `AttackRefused`, `AttackStarted`, `AttackStopped`,
 `ExpGained`, `ExpLost`, `PlayerRespawned`, `ItemDropped`, `ItemExpired`, `ItemUnequipped`, `ItemDiscarded`, `ItemRefused`, `InventoryChanged`,
 `CardInserted`, `ItemRefined`, `StatusRemoved`, `HpRestored`, `SpRestored`, `KnockedBack`, `Teleported`, `SummonRequested`, `MonsterSummoned`, `AreaApplied`,
-`SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`, `SkillCastEnded`, `SkillCooldownStarted`, `SkillLearnRefused`, `JobChangeRefused`,
+`SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`, `SkillCostRequested`, `SkillCostResolved` (T-1009: a player's cast ended on a skill with a `currency_cost`, and combat asks the inventory to take it: player, skill, amount; the inventory's answer: taken, or `cannot_afford` and nothing changed. Server bus only: the owner hears of the cost as `inventory_changed` `skill_cost`), `SkillCastEnded`, `SkillCooldownStarted`, `SkillLearnRefused`, `JobChangeRefused`,
 `StatRaised`, `StatRaiseRefused`, `StatsReset`, `SkillsReset`,
 `DialogueShown`, `DialogueEnded`, `DialogueRefused`, `ServiceOpened`, `ShopOpened`, `QuestStartRequested`, `SavePointSet`, `DialogueEffectsRequested`, `DialogueItemsRequested`, `DialogueItemsResolved`,
 `QuestProgressed`, `QuestAbandoned`, `QuestRefused`, `QuestItemsRequested`, `QuestItemsResolved`, `QuestRewardsRequested`, `QuestRewarded`, `QuestMarkersChanged`,
@@ -772,7 +778,7 @@ In `inventory` and `inventory_changed` (`load`).
 In `inventory_changed` `cause`: `picked_up`, `used`, `equipped`, `unequipped`, `dropped`, `weight` (only the weight limit or state changed),
 `card_inserted`, `refined` (any refine attempt: the material is used up whatever the result), `exchanged` (a dialogue's `take_item` / `give_item` actions, T-601),
 `quest` (a quest step's turn-in: its consumed items taken and its item and currency rewards given, one transaction, T-602),
-`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818).
+`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818), `skill_cost` (T-1009: a skill's `currency_cost` was taken when its cast ended; only `currency` changed).
 
 ## Refine failures
 What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the level stays), `down` (one level down, not below 0), `break` (the item is gone, with its cards).

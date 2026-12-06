@@ -38,5 +38,24 @@ namespace Game.Shared.Definitions
     {
         /// <summary>Most units one <c>shop_buy</c> may ask for; more is refused <c>quantity_limit</c>. At least 1.</summary>
         public int MaxBuyQuantity { get; init; } = 99;
+
+        /// <summary>
+        /// The lowest <c>shop_buy_mod</c> that counts, in percent points (T-1009): -99 to 0. The strongest discount a character can have.
+        /// Default 0: without it in <c>balance.yaml</c> no discount counts.
+        /// </summary>
+        public int BuyModMin { get; init; }
+
+        /// <summary>The highest <c>shop_buy_mod</c> that counts, in percent points (T-1009): 0 to <see cref="Shop.ShopRules.MaxModPercent"/>. Default 0.</summary>
+        public int BuyModMax { get; init; }
+
+        /// <summary>The lowest <c>shop_sell_mod</c> that counts, in percent points (T-1009): -99 to 0. Default 0.</summary>
+        public int SellModMin { get; init; }
+
+        /// <summary>
+        /// The highest <c>shop_sell_mod</c> that counts, in percent points (T-1009): 0 to <see cref="Shop.ShopRules.MaxModPercent"/>. The best
+        /// sell bonus a character can have. Default 0. Content is refused at load when, at <see cref="BuyModMin"/> and this, a shop would
+        /// sell an item for less than shops pay for it.
+        /// </summary>
+        public int SellModMax { get; init; }
     }
 }

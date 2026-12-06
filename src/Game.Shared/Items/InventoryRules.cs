@@ -293,14 +293,28 @@ namespace Game.Shared.Items
         }
 
         /// <summary>
-        /// Records a use that passed <see cref="CanUse"/>: the item id goes on cooldown for <c>cooldown_ms</c> from <paramref name="nowMs"/>, and
+        /// Records a use that passed <see cref="CanUse"/>: the item id goes on cooldown for <c>cooldown_ms</c> from <paramref name="nowMs"/>
+        /// (T-1009: as <see cref="ItemCooldown"/> makes it for the user's <paramref name="cooldownMod"/>, the stat <c>item_cooldown_mod</c>), and
         /// one unit is used up when the item is <c>consumed</c> (not when <paramref name="free"/>: a free reset, T-503).
         /// </summary>
-        public void ApplyUse(InventoryState state, InventoryEntry entry, ItemDef item, long nowMs, InventoryDelta delta, bool free = false)
+        public void ApplyUse(InventoryState state, InventoryEntry entry, ItemDef item, long nowMs, InventoryDelta delta, bool free = false, double cooldownMod = 0)
         {
             var consumable = item.Consumable!;
-            if (consumable.CooldownMs > 0) state.CooldownUntilMs[item.Id] = nowMs + consumable.CooldownMs;
+            var cooldownMs = ItemCooldown(consumable.CooldownMs, cooldownMod);
+            if (cooldownMs > 0) state.CooldownUntilMs[item.Id] = nowMs + cooldownMs;
             if (consumable.Consumed && !free) Take(state, entry, 1, delta);
+        }
+
+        /// <summary>
+        /// How long a consumable with <paramref name="cooldownMs"/> is on cooldown for a user whose <c>item_cooldown_mod</c> is
+        /// <paramref name="cooldownMod"/> (T-1009): the item's number × (100 + the stat within <c>inventory.item_cooldown_mod_min</c> ..
+        /// <c>item_cooldown_mod_max</c>) / 100, floored, never below 0. Exactly the item's number at 0.
+        /// </summary>
+        public long ItemCooldown(int cooldownMs, double cooldownMod)
+        {
+            if (cooldownMs <= 0) return 0;
+            if (cooldownMod == 0 || double.IsNaN(cooldownMod)) return cooldownMs;
+            return (long)Math.Floor(cooldownMs * Skills.SkillRules.ModMultiplier(cooldownMod, Math.Min(0, _balance.ItemCooldownModMin), Math.Max(0, _balance.ItemCooldownModMax)) + 1e-9);
         }
 
         // ---- equip -----------------------------------------------------------------------------------------------------------------

@@ -70,7 +70,8 @@ public sealed record ItemRefused(EntityId Player, string Intent, string Reason, 
 
 /// <summary>
 /// <c>ShopOpened</c> (T-603): the <c>shop</c> service of the NPC entity <c>Npc</c> opened shop <c>ShopId</c> for <c>Player</c>; <c>Stock</c> is what it sells with the prices it sells at
-/// <c>Sell</c> what it pays per unit for each item it buys, and <c>MaxQuantity</c> the most one buy may ask for. The owner is sent exactly this as the <c>shop</c> message.
+/// <c>Sell</c> what it pays per unit for each item it buys, and <c>MaxQuantity</c> the most one buy may ask for. The owner is sent exactly this as the <c>shop</c> message. T-1009: the prices are this player's (its <c>shop_buy_mod</c> and
+/// <c>shop_sell_mod</c> within their bounds), and the event is raised again, with the new prices, when they change while the shop is open.
 /// </summary>
 public sealed record ShopOpened(EntityId Player, EntityId Npc, string ShopId, int MaxQuantity, IReadOnlyList<ShopStockRecord> Stock, IReadOnlyList<ShopStockRecord> Sell) : IGameEvent
 {

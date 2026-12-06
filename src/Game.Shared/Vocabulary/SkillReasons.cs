@@ -40,6 +40,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>not_enough_sp</c>: the caster has less SP than the skill costs at that level.</summary>
         public const string NotEnoughSp = "not_enough_sp";
 
+        /// <summary>
+        /// <c>cannot_afford</c> (T-1009): the skill's <c>currency_cost</c> at that level is more than the currency the caster carries (the same word as the
+        /// item, dialogue and guild reasons use for a price the bag cannot pay).
+        /// </summary>
+        public const string CannotAfford = "cannot_afford";
+
         /// <summary><c>on_cooldown</c>: the skill's cooldown is not over.</summary>
         public const string OnCooldown = "on_cooldown";
 
@@ -96,6 +102,7 @@ namespace Game.Shared.Vocabulary
             LevelTooHigh,
             PassiveSkill,
             NotEnoughSp,
+            CannotAfford,
             OnCooldown,
             WrongWeapon,
             UnknownSkill,

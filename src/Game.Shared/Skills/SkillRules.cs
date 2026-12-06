@@ -81,6 +81,26 @@ namespace Game.Shared.Skills
         }
 
         /// <summary>
+        /// What casting a skill costs in currency (T-1009): its <c>currency_cost</c> formula at <paramref name="level"/> with the caster's
+        /// numbers, floored, never below 0 (a formula that is not a number costs nothing). No stat changes it. The one rule combat checks and
+        /// charges by. <paramref name="scratch"/> is overwritten.
+        /// </summary>
+        public static long CurrencyCost(StatSheet caster, Formula cost, int level, FormulaContext scratch)
+        {
+            if (caster == null) throw new ArgumentNullException(nameof(caster));
+            if (cost == null) throw new ArgumentNullException(nameof(cost));
+            scratch.Clear();
+            caster.WriteTo(scratch);
+            scratch[FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel)] = level;
+            var value = cost.Evaluate(scratch);
+            if (double.IsNaN(value) || value < 1) return 0;
+            return (long)Math.Min(Math.Floor(value + 1e-9), MaxCurrencyCost);
+        }
+
+        /// <summary>The most a skill can cost in currency, whatever its formula says: far above any price, far inside <see cref="long"/>.</summary>
+        public const long MaxCurrencyCost = 1_000_000_000_000L;
+
+        /// <summary>
         /// How long a skill is on cooldown for its caster, in ms (T-1006): its <c>cooldown_ms</c> formula at <paramref name="level"/> with the
         /// caster's numbers, times the caster's <c>cooldown_mod</c> within its bounds, floored, never below 0. <paramref name="scratch"/> is overwritten.
         /// </summary>

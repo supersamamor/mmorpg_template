@@ -101,7 +101,11 @@
           "skill_range",
           "threat",
           "cooldown_mod",
-          "sp_cost_mod"
+          "sp_cost_mod",
+          "shop_buy_mod",
+          "shop_sell_mod",
+          "item_power",
+          "item_cooldown_mod"
         ]
       },
       "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result."

@@ -26,13 +26,15 @@ namespace Game.Server.World.Inventory;
 /// <para><b>What it sets on the player entity</b> for other systems to read (hard rule 7, no calls): the equipment modifiers on the stat sheet, each
 /// with its source <c>equip:&lt;entry id&gt;</c>, evaluated with the entry's refine level, and each socketed card's with <c>card:&lt;entry id&gt;:&lt;socket&gt;</c>
 /// (ARCHITECTURE §6.1); <see cref="Entity.Weapon"/> (combat's weapon inputs and range);
-/// <see cref="Entity.Look"/> (what others see, the AOI); <see cref="Entity.Load"/> (combat stops regeneration and attacks). Walks players to ground
+/// <see cref="Entity.Look"/> (what others see, the AOI); <see cref="Entity.Load"/> (combat stops regeneration and attacks); <see cref="Entity.Currency"/> (T-1009: combat's
+/// check of a skill's <c>currency_cost</c>; the cost itself is taken here, on <see cref="Effects.SkillCostRequested"/>). Walks players to ground
 /// items with <see cref="MoveTo"/> / <see cref="StopMove"/> and follows the movement events.</para>
 /// <para><b>Shops (T-603).</b> <see cref="ShopBuy"/> and <see cref="ShopSell"/> work only while the player's <c>shop</c> service is open (<see cref="Entity.OpenService"/>,
 /// <see cref="Entity.OpenShopId"/>) and its NPC is within <c>dialogue.talk_range</c>. A buy is refused unless the item is in the open shop's stock, the quantity is from 1 to
 /// <c>shop.max_buy_quantity</c>, the total (price × quantity, guarded against overflow) is affordable and the bag takes the items; a sell unless the entry is carried (not worn),
 /// its item is not a quest item and has a sell price, and the sale fits the currency. The price is the server's: the shop's own, else the item's <c>buy_price</c>; a sale pays the
-/// item's <c>sell_price</c>. Every check runs before anything changes, and the last one that can fail (the bag's) is the add or remove itself, which changes nothing when it
+/// item's <c>sell_price</c>; each through the player's <c>shop_buy_mod</c> / <c>shop_sell_mod</c> within their bounds (T-1009, <see cref="ShopRules.BuyPrice"/> rounds up,
+/// <see cref="ShopRules.SellPrice"/> down), read when the purchase or sale is priced. Every check runs before anything changes, and the last one that can fail (the bag's) is the add or remove itself, which changes nothing when it
 /// refuses; so the items and the currency move together or not at all, in one <see cref="InventoryChanged"/>. Opening a shop is answered with <see cref="ShopOpened"/> (its priced stock).</para>
 /// <para><b>Time:</b> ground items use the instance's simulated time, like combat's drops; cooldowns use the injected server clock, so they hold
 /// across maps. <b>Randomness:</b> a refine draws one value from the instance's seeded random source.</para>
@@ -42,6 +44,9 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
     private static readonly IReadOnlyCollection<Type> Owned =
         [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer)];
     private static readonly int WeightLimitStat = StatIndex.IndexOf(DerivedStats.WeightLimit);
+    private static readonly int ShopBuyModStat = StatIndex.IndexOf(DerivedStats.ShopBuyMod);
+    private static readonly int ShopSellModStat = StatIndex.IndexOf(DerivedStats.ShopSellMod);
+    private static readonly int ItemCooldownModStat = StatIndex.IndexOf(DerivedStats.ItemCooldownMod);
     private const int PickupGraceTicks = 3;   // a pick-up whose walk never started within this many ticks has no way there
 
     private InventoryContent _content;
@@ -61,6 +66,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
     private List<QuestItemsRequested> _questItems = new();          // a quest step's turn-in, applied next tick (T-602)
     private List<QuestItemsRequested> _questItemsRunning = new();
     private readonly List<Trade.TradeSwapRequested> _swaps = new();   // trades both sides confirmed last tick (T-903)
+    private readonly List<Effects.SkillCostRequested> _skillCosts = new();   // currency costs of skills whose cast ended since the last tick (T-1009)
     private readonly InventoryDelta _otherDelta = new();
     private readonly InventoryDelta _delta = new();
     private readonly FormulaContext _equipContext = new();
@@ -119,6 +125,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
 
         AnnounceShops(context);
         RunSwaps(context);
+        RunSkillCosts(context);
         var intents = context.Intents;
         for (var i = 0; i < intents.Count; i++)
         {
@@ -151,7 +158,11 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         RunDialogueItems(context);
         RunQuestItems(context);
         RunPickups(context);
-        foreach (var holder in _holders.Values) SyncLimit(context, holder, publish: true);
+        foreach (var holder in _holders.Values)
+        {
+            SyncLimit(context, holder, publish: true);
+            SyncShopPrices(context, holder);
+        }
         ExpireDropped(context);
     }
 
@@ -177,6 +188,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<DialogueItemsRequested>(e => _dialogueItems.Add(e));
         events.Subscribe<QuestItemsRequested>(e => _questItems.Add(e));
         events.Subscribe<Trade.TradeSwapRequested>(e => _swaps.Add(e));
+        events.Subscribe<Effects.SkillCostRequested>(e => _skillCosts.Add(e));
         events.Subscribe<ServiceOpened>(e =>
         {
             if (e.ShopId is not null && string.Equals(e.Service, ServiceIds.Shop, StringComparison.Ordinal)) _shopOpenings.Add(e);
@@ -274,7 +286,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         }
         // The effects are combat's: it runs the consumable's effects through the effect runner on its next tick, on ItemUsed (T-501).
         _delta.Clear();
-        _rules.ApplyUse(state, entry!, item!, _clock.NowMilliseconds, _delta, free);
+        _rules.ApplyUse(state, entry!, item!, _clock.NowMilliseconds, _delta, free, holder.Entity.Stats?.Get(ItemCooldownModStat) ?? 0);   // the user's item_cooldown_mod (T-1009)
         context.Publish(new ItemUsed(holder.Entity.Id, item!.Id, item.Consumable!.Consumed && !free));
         Changed(context, holder, InventoryChanges.Used, item.Id);
     }
@@ -613,9 +625,40 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         return moved;
     }
 
+    // ---- skill costs (T-1009) ------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The currency costs of skills whose cast ended last tick (<see cref="Effects.SkillCostRequested"/>, raised by combat where it takes the SP), before any
+    /// intent of this tick: each is taken from the bag in one step or not at all, and answered with <see cref="Effects.SkillCostResolved"/>. Taken: the owner hears of it
+    /// as one <c>skill_cost</c> change. The bag does not hold it (it did when combat checked the mirror on the entity, so something spent it in between): refused
+    /// <c>cannot_afford</c>, nothing changed, and combat does not run the skill. A player who left meanwhile gets no answer, which combat reads as not paid.
+    /// </summary>
+    private void RunSkillCosts(TickContext context)
+    {
+        if (_skillCosts.Count == 0) return;
+        foreach (var request in _skillCosts)
+        {
+            if (!_holders.TryGetValue(request.Player.Value, out var holder)) continue;
+            var state = holder.State;
+            if (request.Amount < 0 || !ShopRules.CanAfford(state.Currency, request.Amount))
+            {
+                context.Publish(new Effects.SkillCostResolved(request.Player, request.SkillId, request.Amount, SkillReasons.CannotAfford));
+                continue;
+            }
+            state.Currency -= request.Amount;
+            _delta.Clear();
+            Changed(context, holder, InventoryChanges.SkillCost, null);
+            context.Publish(new Effects.SkillCostResolved(request.Player, request.SkillId, request.Amount, null));
+        }
+        _skillCosts.Clear();
+    }
+
     // ---- shops (T-603) -------------------------------------------------------------------------------------------------------------------
 
-    /// <summary>Answers each shop service opened since the last tick with its priced stock (a player who closed it or left meanwhile gets nothing).</summary>
+    /// <summary>
+    /// Answers each shop service opened since the last tick with its stock, priced for that player (T-1009: its <c>shop_buy_mod</c> and <c>shop_sell_mod</c>); a player
+    /// who closed it or left meanwhile gets nothing.
+    /// </summary>
     private void AnnounceShops(TickContext context)
     {
         if (_shopOpenings.Count == 0) return;
@@ -623,10 +666,48 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         {
             if (_shops is null || !_shops.TryGet(opened.ShopId!, out var shop)) continue;
             if (!_instance!.TryGetEntity(opened.Player, out var player) || player.OpenShopId != opened.ShopId) continue;
-            context.Publish(new ShopOpened(opened.Player, opened.Npc, shop.Id, _shops.MaxBuyQuantity, shop.Stock, _shops.SellPrices));
+            Announce(context, player, opened.Npc, shop);
         }
         _shopOpenings.Clear();
     }
+
+    /// <summary>The <c>shop</c> answer with the prices this player is charged and paid now, and what it was told remembered (<see cref="SyncShopPrices"/>).</summary>
+    private void Announce(TickContext context, Entity player, EntityId npc, ShopContent.Shop shop)
+    {
+        var (buyMod, sellMod) = (BuyModOf(player), SellModOf(player));
+        if (_holders.TryGetValue(player.Id.Value, out var holder))
+        {
+            holder.ShopAnnounced = true;
+            holder.ShopSheetVersion = player.Stats?.Version ?? -1;
+            holder.ToldBuyMod = buyMod;
+            holder.ToldSellMod = sellMod;
+        }
+        context.Publish(new ShopOpened(player.Id, npc, shop.Id, _shops!.MaxBuyQuantity, _shops.StockFor(shop, buyMod), _shops.SellPricesFor(sellMod)));
+    }
+
+    /// <summary>
+    /// T-1009. While a player's shop is open and its stat sheet changed: when its <c>shop_buy_mod</c> or <c>shop_sell_mod</c> is no longer what the last <c>shop</c>
+    /// answer was priced with (a buff ran out, an item came off), the answer is raised again with the prices it is charged now, so the list a client shows is the
+    /// list the server charges by. Costs one comparison per holder and tick otherwise.
+    /// </summary>
+    private void SyncShopPrices(TickContext context, Holder holder)
+    {
+        var player = holder.Entity;
+        if (player.OpenShopId is not { } shopId)
+        {
+            holder.ShopAnnounced = false;
+            return;
+        }
+        if (!holder.ShopAnnounced || player.Stats is not { } sheet || sheet.Version == holder.ShopSheetVersion) return;
+        holder.ShopSheetVersion = sheet.Version;
+        if (BuyModOf(player) == holder.ToldBuyMod && SellModOf(player) == holder.ToldSellMod) return;
+        if (_shops is null || !_shops.TryGet(shopId, out var shop) || player.OpenServiceNpc is not { } npc) return;
+        Announce(context, player, npc, shop);
+    }
+
+    private static double BuyModOf(Entity player) => player.Stats?.Get(ShopBuyModStat) ?? 0;
+
+    private static double SellModOf(Entity player) => player.Stats?.Get(ShopSellModStat) ?? 0;
 
     /// <summary>
     /// The checks every shop intent starts with: the player is alive, has a shop service open (<c>service_required</c>) and its NPC is still within talking range
@@ -670,6 +751,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         var reason = OpenShop(holder, out var shop);
         if (reason is not null) return reason;
         if (!shop!.Prices.TryGetValue(itemId, out var price)) return ItemReasons.NotInStock;
+        price = ShopRules.BuyPrice(price, BuyModOf(holder.Entity), _shops!.Bounds);   // the buyer's shop_buy_mod (T-1009), rounded up
         if (quantity < 1) return ItemReasons.InvalidQuantity;
         if (quantity > _shops!.MaxBuyQuantity) return ItemReasons.QuantityLimit;
         if (!ShopRules.TryTotal(price, quantity, out total) || !ShopRules.CanAfford(holder.State.Currency, total)) return ItemReasons.CannotAfford;
@@ -685,7 +767,9 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         var gain = 0L;
         if (reason is null) reason = _rules.CanRemove(state, entryId, quantity, out entry);
         if (reason is null && (!_content.TryGetItem(entry!.ItemId, out item) || item.Kind == ItemKind.Quest || item.SellPrice < 1)) reason = ItemReasons.NotSellable;
-        if (reason is null && (!ShopRules.TryTotal(item!.SellPrice, quantity, out gain) || !ShopRules.TryCredit(state.Currency, gain, out _))) reason = ItemReasons.CurrencyFull;
+        // The seller's shop_sell_mod (T-1009), rounded down.
+        if (reason is null && (!ShopRules.TryTotal(ShopRules.SellPrice(item!.SellPrice, SellModOf(holder.Entity), _shops!.Bounds), quantity, out gain)
+            || !ShopRules.TryCredit(state.Currency, gain, out _))) reason = ItemReasons.CurrencyFull;
         if (reason is not null)
         {
             Refuse(context, holder, MessageTypes.ShopSell, reason, entryId: entryId, itemId: entry?.ItemId);
@@ -1068,6 +1152,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         state.Load = load;
         holder.Entity.Load = load;
         holder.Entity.CarriedWeight = state.Weight;
+        holder.Entity.Currency = state.Currency;
         if (!changed) return;
         if (publish && context is not null)
         {
@@ -1088,6 +1173,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         state.Load = _rules.LoadOf(state.Weight, state.WeightLimit);
         holder.Entity.Load = state.Load;
         holder.Entity.CarriedWeight = state.Weight;
+        holder.Entity.Currency = state.Currency;
         holder.ToldLimit = state.WeightLimit;
         state.Revision++;
         context.Publish(new InventoryChanged(holder.Entity.Id, state.Revision, cause, itemId, _delta.Upserted.ToArray(), _delta.Removed.ToArray(),
@@ -1104,6 +1190,10 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         public readonly InventoryState State = state;
         public long SheetVersion = -1;
         public int ToldLimit = -1;   // the weight limit the owner was last told (or will be, in the full message)
+        public bool ShopAnnounced;     // T-1009: the open shop's prices were told, with the two stats below
+        public long ShopSheetVersion = -1;
+        public double ToldBuyMod;
+        public double ToldSellMod;
     }
 
     private sealed class Pending(Holder holder, EntityId target, GridCell goal, long issuedTick)

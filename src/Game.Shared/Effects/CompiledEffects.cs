@@ -554,6 +554,8 @@ namespace Game.Shared.Effects
             CastTimeMs = Formula.Compile(def.CastTimeMs);
             CooldownMs = Formula.Compile(def.CooldownMs);
             SpCost = Formula.Compile(def.SpCost);
+            CurrencyCost = Formula.Compile(def.CurrencyCost);
+            HasCurrencyCost = !CurrencyCost.TryGetConstant(out var constant) || constant >= 1;
             Triggers = CompiledTrigger.CompileList(def.Triggers, def.Id, fromStatus: false);
             Auras = CompiledAura.CompileList(def.Auras, def.Id, fromStatus: false);
         }
@@ -581,6 +583,12 @@ namespace Game.Shared.Effects
 
         /// <summary>SP cost (players, T-502).</summary>
         public Formula SpCost { get; }
+
+        /// <summary>Currency cost (players, T-1009).</summary>
+        public Formula CurrencyCost { get; }
+
+        /// <summary>False when <see cref="CurrencyCost"/> is a constant below 1 (the default "0"): the skill never costs currency, so nothing is evaluated for it.</summary>
+        public bool HasCurrencyCost { get; }
     }
 
     /// <summary>

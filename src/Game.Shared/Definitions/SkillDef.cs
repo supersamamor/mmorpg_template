@@ -35,6 +35,13 @@ namespace Game.Shared.Definitions
         [Formula]
         public string SpCost { get; init; } = "0";
 
+        /// <summary>
+        /// Currency cost, as a formula of <c>level</c> and the caster's numbers (T-1009); "0" (default) for none. Floored, never below 0. Only a
+        /// player pays it, with its SP, when the cast ends: a monster or a summon has no bag and casts the skill for nothing.
+        /// </summary>
+        [Formula]
+        public string CurrencyCost { get; init; } = "0";
+
         /// <summary>Cast time in milliseconds, as a formula (before <c>cast_time_mod</c>).</summary>
         [Formula]
         public string CastTimeMs { get; init; } = "0";

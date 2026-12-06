@@ -103,7 +103,7 @@ public class SampleContentFormulaTests(ITestOutputHelper output)
 
         FormulaSources.Of(skill).Select(s => s.Path).ShouldBe(new[]
         {
-            "sp_cost", "cast_time_ms", "cooldown_ms",
+            "sp_cost", "currency_cost", "cast_time_ms", "cooldown_ms",   // currency_cost: T-1009
             "effects[0].amount",
             "effects[1].effects[1].chance", "effects[1].effects[1].duration_ms",
             "effects[1].effects[2].modifier.value",

@@ -88,6 +88,7 @@ namespace Game.Shared.Effects
         private static readonly int EventSpCostSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.EventSpCost);
         private static readonly int HealPowerStat = StatIndex.IndexOf(DerivedStats.HealPower);
         private static readonly int HealTakenStat = StatIndex.IndexOf(DerivedStats.HealTaken);
+        private static readonly int ItemPowerStat = StatIndex.IndexOf(DerivedStats.ItemPower);
 
         private readonly EffectLibrary _library;
         private readonly IEffectWorld _world;
@@ -97,6 +98,7 @@ namespace Game.Shared.Effects
         private readonly FormulaContext _formula = new FormulaContext(FormulaSymbols.Default);
         private readonly Stack<List<long>> _areaPool = new Stack<List<long>>();
         private readonly Stack<List<ActiveStatus>> _statusPool = new Stack<List<ActiveStatus>>();
+        private double _itemPower = 1;    // the user's item_power while a consumable's effects run (T-1009), else 1
         private double _scale = 1;        // the falloff of the chain whose children run now (T-1008), else 1
         private ActiveStatus? _running;   // the status whose own effect list is running now (its damage does not break it)
         private double _eventAmount;      // event_amount / event_sp_cost while a trigger's effects run (T-1006), else 0
@@ -114,6 +116,27 @@ namespace Game.Shared.Effects
 
         /// <summary>The compiled content it runs.</summary>
         public EffectLibrary Library => _library;
+
+        /// <summary>
+        /// Runs the effects of a consumable <paramref name="user"/> uses on itself, at level 1 (T-1009). As <see cref="Run"/>, and for as long as the list
+        /// runs (the children of its areas, chains and random picks included) every <c>heal</c> and <c>restore_sp</c> amount is multiplied by the
+        /// user's <c>item_power</c>, (100 + the stat) / 100, never below 0: first, before <c>heal_power</c> and <c>heal_taken</c>, and before the
+        /// one flooring. What a status it applies does (<c>on_apply</c>, <c>on_tick</c>) is that status's, not the item's: not scaled.
+        /// </summary>
+        public void RunItem(IReadOnlyList<CompiledEffect> effects, in EffectActor user)
+        {
+            if (!user.IsSet) throw new ArgumentException("The user has no stats.", nameof(user));
+            var outer = _itemPower;
+            _itemPower = user.Stats.GetMultiplier(ItemPowerStat);
+            try
+            {
+                Run(effects, user, user.Id, null, 1);
+            }
+            finally
+            {
+                _itemPower = outer;
+            }
+        }
 
         /// <summary>
         /// Runs <paramref name="effects"/> for <paramref name="caster"/> on <paramref name="target"/> (an entity id, or 0 for none) and/or the ground
@@ -502,12 +525,12 @@ namespace Game.Shared.Effects
                     break;
                 case CompiledAmount amount when amount.Def is HealEffect:
                     Fill(caster, target, level, amount.StacksOf);
-                    _world.Heal(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)
+                    _world.Heal(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula) * _itemPower
                         * caster.Stats.GetMultiplier(HealPowerStat) * target.Stats.GetMultiplier(HealTakenStat)));
                     break;
                 case CompiledAmount amount:
                     Fill(caster, target, level, amount.StacksOf);
-                    _world.RestoreSp(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula)));
+                    _world.RestoreSp(caster.Id, target.Id, Amount(amount.Amount.Evaluate(_formula) * _itemPower));
                     break;
                 case CompiledApplyStatus apply:
                     Apply(apply, caster, target, level, depth);
@@ -666,9 +689,12 @@ namespace Game.Shared.Effects
             var result = _resolver.Resolve(a);
             if (damage.Damage.Amount != null && result.Damage <= 0) return;   // a fixed amount of nothing (T-1006): no hit at all
             var scale = _scale;
+            var itemPower = _itemPower;
             _scale = 1;   // what the hit sets off (on_struck, on_lethal) is not the chain's own damage
+            _itemPower = 1;   // nor the item's own healing (T-1009)
             var lost = _world.Damage(caster, target.Id, result, tick);
             _scale = scale;
+            _itemPower = itemPower;
 
             // Leech (T-1003): a share of the HP the target really lost, to the caster (in a tick: the applier, if the world still has it alive).
             var compiled = damage.Damage;
@@ -740,8 +766,10 @@ namespace Game.Shared.Effects
             var onApply = status.OnApply;
             var outer = _running;
             var scale = _scale;
+            var itemPower = _itemPower;
             _running = active;
             _scale = 1;   // a status applied by a chain runs its own list at full strength
+            _itemPower = 1;   // and one applied by a consumable heals by its own numbers (T-1009)
             for (var i = 0; i < onApply.Count; i++)
             {
                 if (onApply[i] is CompiledModifyStat modify)
@@ -756,6 +784,7 @@ namespace Game.Shared.Effects
             }
             _running = outer;
             _scale = scale;
+            _itemPower = itemPower;
         }
 
         private void Remove(long bearer, RemoveStatusEffect remove)

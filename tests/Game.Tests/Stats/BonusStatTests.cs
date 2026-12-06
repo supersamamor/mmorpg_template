@@ -22,10 +22,11 @@ public class BonusStatTests
     public static TheoryData<string> Bonuses => new(DerivedStats.Bonuses.Ordered);
 
     [Fact]
-    public void The_bonus_stats_are_derived_stats_and_the_last_nine()
+    public void The_bonus_stats_are_derived_stats_and_the_last_thirteen()
     {
-        DerivedStats.Bonuses.Ordered.ShouldBe(["crit_damage", "damage_dealt", "damage_taken", "heal_power", "heal_taken", "skill_range", "threat", "cooldown_mod", "sp_cost_mod"]);   // threat: T-1004; cooldown_mod, sp_cost_mod: T-1006
-        DerivedStats.All.Ordered.TakeLast(9).ShouldBe(DerivedStats.Bonuses.Ordered);
+        DerivedStats.Bonuses.Ordered.ShouldBe(["crit_damage", "damage_dealt", "damage_taken", "heal_power", "heal_taken", "skill_range", "threat", "cooldown_mod", "sp_cost_mod",
+            "shop_buy_mod", "shop_sell_mod", "item_power", "item_cooldown_mod"]);   // threat: T-1004; cooldown_mod, sp_cost_mod: T-1006; the last four: T-1009
+        DerivedStats.All.Ordered.TakeLast(13).ShouldBe(DerivedStats.Bonuses.Ordered);
         foreach (var stat in DerivedStats.Bonuses) StatIndex.IsPrimary(StatIndex.IndexOf(stat)).ShouldBeFalse();
     }
 

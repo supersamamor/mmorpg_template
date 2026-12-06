@@ -135,6 +135,12 @@ public sealed class Entity
     public int CarriedWeight { get; set; }
 
     /// <summary>
+    /// The currency a player carries (T-1009), as of the inventory's last tick. Set by the inventory with <see cref="Load"/>, read by combat for the check
+    /// of a skill's <c>currency_cost</c>; the bag itself stays the inventory's, which alone takes the cost. 0 for everything else.
+    /// </summary>
+    public long Currency { get; set; }
+
+    /// <summary>
     /// The entity's active statuses (T-501), or null before its first one. Changed only by the effect runner's host (combat) on the instance's tick;
     /// movement, the AI and combat read its <c>prevents_*</c> flags through <see cref="CannotMove"/>, <see cref="CannotAttack"/> and
     /// <see cref="CannotUseSkills"/>.

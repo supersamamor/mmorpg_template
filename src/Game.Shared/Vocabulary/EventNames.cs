@@ -168,6 +168,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>SkillRefused</c>: a skill request was dropped (reason: a <c>SkillReasons</c> term).</summary>
         public const string SkillRefused = "SkillRefused";
 
+        /// <summary>
+        /// <c>SkillCostRequested</c> (T-1009): a player's cast ended on a skill with a <c>currency_cost</c>; combat asks the inventory to take
+        /// the currency.
+        /// </summary>
+        public const string SkillCostRequested = "SkillCostRequested";
+
+        /// <summary><c>SkillCostResolved</c> (T-1009): the inventory took a skill's currency cost, or refused to (the bag no longer holds it).</summary>
+        public const string SkillCostResolved = "SkillCostResolved";
+
         /// <summary><c>SkillCastEnded</c>: a cast ended: done, cancelled or interrupted.</summary>
         public const string SkillCastEnded = "SkillCastEnded";
 
@@ -417,6 +426,8 @@ namespace Game.Shared.Vocabulary
             SkillRequested,
             SkillUsed,
             SkillRefused,
+            SkillCostRequested,
+            SkillCostResolved,
             SkillCastEnded,
             SkillCooldownStarted,
             SkillLearnRefused,

@@ -140,12 +140,36 @@ public sealed record SkillCastStarted(EntityId Caster, string SkillId, int Level
 /// <summary>
 /// <c>SkillRequested</c>: <c>Caster</c> finished casting <c>SkillId</c> at <c>Level</c> on <c>Target</c> (null for a self or ground skill) or
 /// <c>Cell</c> (ground). Combat resolves it on its next tick, re-checking everything (like <c>AttackRequested</c>), and runs its effects.
-/// <c>SpCost</c> (T-1006) is the SP the caster paid for it (0 for a monster's skill).
+/// <c>SpCost</c> (T-1006) is the SP the caster paid for it (0 for a monster's skill). <c>CurrencyCost</c> (T-1009) is the currency the inventory was asked
+/// to take for it (<c>SkillCostRequested</c>; 0 for none and for a monster's skill): above 0, combat holds the request one more tick for the inventory's
+/// answer (<c>SkillCostResolved</c>) and runs the effects only when it says the cost was taken.
 /// </summary>
-public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs, int SpCost = 0) : IGameEvent
+public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs, int SpCost = 0, long CurrencyCost = 0) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.SkillRequested;
+}
+
+/// <summary>
+/// <c>SkillCostRequested</c> (T-1009): the cast of <c>SkillId</c> by the player <c>Player</c> ended, and the skill costs <c>Amount</c> currency (its
+/// <c>currency_cost</c>, above 0). Raised by combat where it takes the SP, right before the cast's <c>SkillRequested</c>. Combat only asks: the bag is the
+/// inventory's (hard rule 7), which takes the amount in one step or not at all and answers with <c>SkillCostResolved</c>.
+/// </summary>
+public sealed record SkillCostRequested(EntityId Player, string SkillId, long Amount) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.SkillCostRequested;
+}
+
+/// <summary>
+/// <c>SkillCostResolved</c> (T-1009): the inventory's answer to a <c>SkillCostRequested</c>. <c>Reason</c> null: <c>Amount</c> was taken from the bag (the
+/// owner hears of it as <c>InventoryChanged</c> <c>skill_cost</c>). Otherwise a "Skill reasons" term (<c>cannot_afford</c>: the bag no longer holds it) and
+/// nothing changed; combat then refuses the skill and gives back what the cast took.
+/// </summary>
+public sealed record SkillCostResolved(EntityId Player, string SkillId, long Amount, string? Reason) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.SkillCostResolved;
 }
 
 /// <summary>

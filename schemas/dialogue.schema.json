@@ -520,7 +520,11 @@
                                             "skill_range",
                                             "threat",
                                             "cooldown_mod",
-                                            "sp_cost_mod"
+                                            "sp_cost_mod",
+                                            "shop_buy_mod",
+                                            "shop_sell_mod",
+                                            "item_power",
+                                            "item_cooldown_mod"
                                           ],
                                           "description": "Primary or derived stat id (Stats), e.g. str, atk."
                                         },

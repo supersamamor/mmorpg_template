@@ -27,7 +27,8 @@ namespace Game.Shared.Autopilot
     /// <summary>
     /// What the autopilot makes of one active skill, from its targeting and effects alone (T-604). The rule, in this order:
     /// <list type="number">
-    /// <item><description><b>Never</b>: a passive skill, one without effects, and one with a <c>teleport</c>, <c>summon</c>, <c>reset_stats</c> or <c>reset_skills</c> effect
+    /// <item><description><b>Never</b>: a skill that costs currency (T-1009: a <c>currency_cost</c> that is not the constant 0; the autopilot never spends a
+    /// player's money), a passive skill, one without effects, and one with a <c>teleport</c>, <c>summon</c>, <c>reset_stats</c> or <c>reset_skills</c> effect
     /// anywhere (it would move the character off its plan, or change it for good).</description></item>
     /// <item><description><b>Ground skills</b> only when clearly offensive: aimed at enemies, and every effect is a hostile <c>area</c> with a <c>damage</c> effect in it. They are cast
     /// on the target's cell. Any other ground skill: never.</description></item>
@@ -59,7 +60,7 @@ namespace Game.Shared.Autopilot
         private static AutopilotSkillUse Classify(SkillDef def, out int radius)
         {
             radius = 0;
-            if (def.Passive || def.Effects.Count == 0 || HasUnsafe(def.Effects)) return AutopilotSkillUse.Never;
+            if (def.Passive || def.Effects.Count == 0 || CostsCurrency(def) || HasUnsafe(def.Effects)) return AutopilotSkillUse.Never;
             if (def.Target.Ground)
             {
                 if (def.Target.Friendly) return AutopilotSkillUse.Never;
@@ -76,6 +77,13 @@ namespace Game.Shared.Autopilot
                 radius = Math.Min(radius, area.Radius);
             }
             return AutopilotSkillUse.AroundSelf;
+        }
+
+        /// <summary>True unless <c>currency_cost</c> is a constant below 1; a formula that does not parse counts as a cost (the validator reports it).</summary>
+        private static bool CostsCurrency(SkillDef def)
+        {
+            var parsed = Formulas.Formula.Parse(def.CurrencyCost);
+            return parsed.Formula == null || !parsed.Formula.TryGetConstant(out var cost) || cost >= 1;
         }
 
         private static bool HasUnsafe(IReadOnlyList<EffectDef> effects)

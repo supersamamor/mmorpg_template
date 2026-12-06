@@ -86,6 +86,7 @@ public sealed class BalanceRule : IValidationRule
             Range(context, "quests.max_active", "must be at least 1.");
         if (balance.Shop.MaxBuyQuantity < 1)
             Range(context, "shop.max_buy_quantity", "must be at least 1.");
+        ShopMods(context, balance.Shop);
         StartItems(context, balance.NewCharacter);
         Characters(context, balance.Characters);
         Autopilot(context, balance);
@@ -343,10 +344,33 @@ public sealed class BalanceRule : IValidationRule
             Range(context, "inventory.pickup_range", "must not be negative.");
         if (i.DroppedLifetimeMs <= 0)
             Range(context, "inventory.dropped_lifetime_ms", "must be above 0.");
+        // T-1009: the bounds of item_cooldown_mod, as those of cooldown_mod.
+        if (i.ItemCooldownModMin is < -100 or > 0)
+            Range(context, "inventory.item_cooldown_mod_min", "must be from -100 to 0: at -100 a consumable has no cooldown, and it cannot have less.");
+        if (i.ItemCooldownModMax < 0)
+            Range(context, "inventory.item_cooldown_mod_max", "must not be negative.");
         foreach (var type in i.TwoHandedWeaponTypes)
             if (!WeaponTypes.All.Contains(type))
                 context.ErrorInFile(File, "inventory.two_handed_weapon_types", ValidationCodes.VocabUnknown,
                     $"balance.yaml inventory.two_handed_weapon_types '{type}' is not a weapon type ({string.Join(", ", WeaponTypes.All.Ordered)}).");
+    }
+
+    /// <summary>
+    /// The bounds of <c>shop_buy_mod</c> and <c>shop_sell_mod</c> (T-1009): a lowest value from <see cref="Game.Shared.Shop.ShopRules.MinModPercent"/> to 0 (a price never
+    /// reaches 0) and a highest from 0 to <see cref="Game.Shared.Shop.ShopRules.MaxModPercent"/>. Whether the bounds let anyone buy below a sell price is the shop rule's check.
+    /// </summary>
+    private static void ShopMods(ValidationContext context, ShopBalanceDef s)
+    {
+        const int Low = Game.Shared.Shop.ShopRules.MinModPercent;
+        const int High = Game.Shared.Shop.ShopRules.MaxModPercent;
+        if (s.BuyModMin is < Low or > 0)
+            Range(context, "shop.buy_mod_min", $"must be from {Low} to 0: a discount never makes a price 0.");
+        if (s.BuyModMax is < 0 or > High)
+            Range(context, "shop.buy_mod_max", $"must be from 0 to {High}.");
+        if (s.SellModMin is < Low or > 0)
+            Range(context, "shop.sell_mod_min", $"must be from {Low} to 0.");
+        if (s.SellModMax is < 0 or > High)
+            Range(context, "shop.sell_mod_max", $"must be from 0 to {High}.");
     }
 
     /// <summary>Every start item exists, has a quantity of at least 1, and only equipment is worn.</summary>
