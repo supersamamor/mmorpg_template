@@ -210,6 +210,17 @@ public sealed record SkillInterrupted(EntityId Source, EntityId Target, string S
     public string Name => EventNames.SkillInterrupted;
 }
 
+/// <summary>
+/// <c>TauntRequested</c> (T-1004): a <c>taunt</c> effect by <c>Source</c>, of the players' side, landed on <c>Target</c>, a living monster of the wild side, for
+/// <c>DurationMs</c> of simulated time. Combat only asks: a monster's target is the monster AI's (hard rule 7). The AI rolls the monster's
+/// <c>ai.taunt_resist</c> and, when the taunt lands, answers with <c>AggroGained</c> <c>taunted</c> on its next tick.
+/// </summary>
+public sealed record TauntRequested(EntityId Source, EntityId Target, long DurationMs) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.TauntRequested;
+}
+
 /// <summary><c>SkillCooldownStarted</c> (T-502): <c>SkillId</c> of player <c>Player</c> is on cooldown for <c>Ms</c> milliseconds.</summary>
 public sealed record SkillCooldownStarted(EntityId Player, string SkillId, int Ms) : IGameEvent
 {

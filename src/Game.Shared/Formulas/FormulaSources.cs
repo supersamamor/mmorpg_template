@@ -124,6 +124,9 @@ namespace Game.Shared.Formulas
                         list.Add(new FormulaSource(at + "chance", apply.Chance));
                         list.Add(new FormulaSource(at + "duration_ms", apply.DurationMs));
                         break;
+                    case TauntEffect taunt:
+                        list.Add(new FormulaSource(at + "duration_ms", taunt.DurationMs));
+                        break;
                     case ModifyStatEffect modify:
                         list.Add(new FormulaSource(at + "modifier.value", modify.Modifier.Value));
                         break;

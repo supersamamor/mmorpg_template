@@ -156,6 +156,13 @@ namespace Game.Shared.Effects
         /// </summary>
         void Interrupt(long caster, long target);
 
+        /// <summary>
+        /// A <c>taunt</c> by <paramref name="caster"/> on <paramref name="target"/> for <paramref name="durationMs"/> (at least 1) of simulated
+        /// time (T-1004): a monster of the other side fights the caster for that long, unless it resists; nothing for any other target. A world
+        /// where nobody chooses a target (a duel) does nothing.
+        /// </summary>
+        void Taunt(long caster, long target, long durationMs);
+
         /// <summary>The current HP of <paramref name="id"/> (0 when it is dead or not here): the damage intake asks it to see whether damage would kill (T-1002).</summary>
         int HpOf(long id);
 

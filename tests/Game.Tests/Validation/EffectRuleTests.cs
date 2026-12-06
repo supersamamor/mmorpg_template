@@ -42,6 +42,15 @@ public class EffectRuleTests
         { "t_stacks in a restore_sp without stacks_of", new RestoreSpEffect { Amount = "t_stacks" }, EffectSite.StatusOnTick, false },
         { "stacks_of that no formula reads", new DamageEffect { StacksOf = "status.a" }, EffectSite.EntitySkill, false },
         { "stacks_of on a heal that no formula reads", new HealEffect { Amount = "10", StacksOf = "status.a" }, EffectSite.Item, false },
+        // T-1004
+        { "taunt of oneself by a consumable", new TauntEffect { DurationMs = "3000" }, EffectSite.Item, false },
+        { "taunt of oneself by a service", new TauntEffect { DurationMs = "3000" }, EffectSite.Service, false },
+        { "taunt of oneself by a self skill", new TauntEffect { DurationMs = "3000" }, EffectSite.SelfSkill, false },
+        { "taunt of oneself in on_lethal", new TauntEffect { DurationMs = "3000" }, EffectSite.StatusOnLethal, false },
+        { "taunt aimed at a cell", new TauntEffect { DurationMs = "3000" }, EffectSite.GroundSkill, false },
+        { "taunt without a duration", new TauntEffect(), EffectSite.EntitySkill, false },
+        { "taunt with a duration below 1", new TauntEffect { DurationMs = "0.5" }, EffectSite.EntitySkill, false },
+        { "taunt with a negative constant duration in an area", new TauntEffect { DurationMs = "1000 - 2000" }, EffectSite.SelfSkill, true },
     };
 
     [Theory]
@@ -73,6 +82,38 @@ public class EffectRuleTests
         EffectSupport.Check(effect, EffectSite.EntitySkill, false).ShouldBeNull();
         EffectSupport.Check(effect, EffectSite.StatusOnTick, false).ShouldBeNull();
         EffectSupport.Check(effect, EffectSite.GroundSkill, true).ShouldBeNull();
+    }
+
+    // ---- T-1004: taunt ----
+
+    [Fact]
+    public void Allows_a_taunt_where_it_can_have_an_enemy_monster_as_its_target()
+    {
+        var taunt = new TauntEffect { DurationMs = "2000 + level * 500" };
+        EffectSupport.Check(taunt, EffectSite.EntitySkill, false, skillFriendly: false).ShouldBeNull();
+        EffectSupport.Check(taunt, EffectSite.SelfSkill, true, skillFriendly: false, areaFriendly: false).ShouldBeNull();     // an AoE taunt around the caster
+        EffectSupport.Check(taunt, EffectSite.GroundSkill, true, skillFriendly: false, areaFriendly: false).ShouldBeNull();   // or on the ground
+        EffectSupport.Check(taunt, EffectSite.Item, true, areaFriendly: false).ShouldBeNull();                                // a consumable's hostile area
+        EffectSupport.Check(taunt, EffectSite.StatusOnApply, false).ShouldBeNull();     // the applier taunts the bearer
+        EffectSupport.Check(taunt, EffectSite.StatusOnTick, false).ShouldBeNull();      // again every tick
+        EffectSupport.Check(taunt, EffectSite.StatusOnStruck, false).ShouldBeNull();    // the bearer taunts whoever hit it
+        EffectSupport.Check(taunt, EffectSite.StatusOnLethal, true, areaFriendly: false).ShouldBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "1" }, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "level - 1" }, EffectSite.EntitySkill, false).ShouldBeNull();      // computed: decided when it runs
+        EffectSupport.Check(new TauntEffect { DurationMs = "nonsense +" }, EffectSite.EntitySkill, false).ShouldBeNull();     // the formula rule's error
+    }
+
+    [Fact]
+    public void Refuses_a_taunt_whose_targets_are_the_casters_own_side()
+    {
+        var taunt = new TauntEffect { DurationMs = "3000" };
+        EffectSupport.Check(taunt, EffectSite.EntitySkill, false, skillFriendly: true).ShouldNotBeNull();
+        EffectSupport.Check(taunt, EffectSite.SelfSkill, true, skillFriendly: true, areaFriendly: true).ShouldNotBeNull();
+        EffectSupport.Check(taunt, EffectSite.Item, true, areaFriendly: true).ShouldNotBeNull();              // a consumable's friendly area
+        EffectSupport.Check(taunt, EffectSite.StatusOnTick, true, areaFriendly: true).ShouldNotBeNull();
+        EffectSupport.Check(taunt, EffectSite.EntitySkill, false, skillFriendly: true)!.ShouldContain("own side");
+        EffectSupport.Check(taunt, EffectSite.SelfSkill, false)!.ShouldContain("caster itself");
+        EffectSupport.Check(new TauntEffect(), EffectSite.EntitySkill, false)!.ShouldContain("duration_ms");
     }
 
     // ---- T-1003: interrupt, leech, max_count, stacks_of ----

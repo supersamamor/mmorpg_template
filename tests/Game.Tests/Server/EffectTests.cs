@@ -516,6 +516,8 @@ public class EffectTests
 
         public void Interrupt(long caster, long target) { }
 
+        public void Taunt(long caster, long target, long durationMs) { }
+
         public int HpOf(long id) => 1;
 
         public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus) => false;

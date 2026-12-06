@@ -42,6 +42,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>interrupt</c>: End the target's running cast (T-1003).</summary>
         public const string Interrupt = "interrupt";
 
+        /// <summary><c>taunt</c>: Make the target monster fight the caster for a time (T-1004).</summary>
+        public const string Taunt = "taunt";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -56,6 +59,7 @@ namespace Game.Shared.Vocabulary
             Area,
             ResetStats,
             ResetSkills,
-            Interrupt);
+            Interrupt,
+            Taunt);
     }
 }

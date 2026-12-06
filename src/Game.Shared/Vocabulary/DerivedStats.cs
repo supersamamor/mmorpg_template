@@ -69,6 +69,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>skill_range</c>: cells added to the range of its bearer's skills that have one (<c>target.range</c> above 0). Base 0.</summary>
         public const string SkillRange = "skill_range";
 
+        /// <summary>
+        /// <c>threat</c>: percent more (or, negative, less) of its bearer's damage a monster counts as threat when it chooses between its
+        /// attackers (T-1004). Base 0: no threat, the monster keeps the target it has.
+        /// </summary>
+        public const string Threat = "threat";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -91,13 +97,14 @@ namespace Game.Shared.Vocabulary
             DamageTaken,
             HealPower,
             HealTaken,
-            SkillRange);
+            SkillRange,
+            Threat);
 
         /// <summary>
-        /// The bonus stats (T-1001): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// The bonus stats (T-1001; <c>threat</c> T-1004): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
         /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
         /// </summary>
-        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange);
+        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

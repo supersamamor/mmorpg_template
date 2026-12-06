@@ -9,7 +9,7 @@ namespace Game.Content.Validation.Rules;
 /// A status with <c>on_tick</c> needs a <c>tick_interval_ms</c> above 0, and <c>max_stacks</c> is at least 1. A status's damage-intake fields
 /// (T-1002: <c>absorb</c>, <c>immune</c>, <c>redirect</c>, <c>on_lethal</c>, <c>on_struck</c>) must be able to work
 /// (<see cref="EffectSupport.CheckIntake"/>), and its <c>on_lethal</c> / <c>on_struck</c> may not come back to the status itself through the
-/// <c>on_apply</c> of the statuses they apply.
+/// <c>on_apply</c> of the statuses they apply. A monster's <c>ai.taunt_resist</c> (T-1004) is a chance: from 0 to 1.
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {
@@ -43,6 +43,11 @@ public sealed class EffectRule : IValidationRule
             CheckLoop(context, db, status, "on_lethal", status.OnLethal);
             CheckLoop(context, db, status, "on_struck", status.OnStruck);
         }
+        foreach (var monster in db.Monsters.All)
+            if (!(monster.Ai.TauntResist >= 0 && monster.Ai.TauntResist <= 1))
+                context.Error(monster.Id, "ai.taunt_resist", ValidationCodes.EffectUnsupported,
+                    "taunt_resist is the chance a taunt does nothing to the monster: it must be from 0 to 1, not " +
+                    monster.Ai.TauntResist.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         foreach (var dialogue in db.Dialogue.All)
             foreach (var (key, node) in dialogue.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))
                 for (var c = 0; c < node.Choices.Count; c++)
@@ -87,14 +92,15 @@ public sealed class EffectRule : IValidationRule
     }
 
     private static void Check(ValidationContext context, string owner, string path, IReadOnlyList<EffectDef> effects, EffectSite site, string? statusId,
-        bool? friendly, bool inArea = false)
+        bool? friendly, bool inArea = false, bool? areaFriendly = null)
     {
         for (var i = 0; i < effects.Count; i++)
         {
             var p = $"{path}[{i}]";
-            var problem = EffectSupport.Check(effects[i], site, inArea, statusId, friendly);
+            var problem = EffectSupport.Check(effects[i], site, inArea, statusId, friendly, areaFriendly);
             if (problem is not null) context.Error(owner, p, ValidationCodes.EffectUnsupported, problem);
-            if (effects[i] is AreaEffect area && !inArea) Check(context, owner, p + ".effects", area.Effects, site, statusId, friendly, inArea: true);
+            if (effects[i] is AreaEffect area && !inArea)
+                Check(context, owner, p + ".effects", area.Effects, site, statusId, friendly, inArea: true, areaFriendly: area.Friendly);
         }
     }
 }

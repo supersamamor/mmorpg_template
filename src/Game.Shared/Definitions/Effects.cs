@@ -240,6 +240,25 @@ namespace Game.Shared.Definitions
     }
 
     /// <summary>
+    /// <c>taunt</c> (T-1004): the target, a monster of the wild side, fights the caster for <see cref="DurationMs"/> however it would choose its
+    /// target otherwise, then goes back to its own rule. The monster may resist (<see cref="MonsterAiDef.TauntResist"/>). The latest taunt
+    /// that lands wins. It ends early when the taunter dies, leaves the map instance or stands farther from the monster's home than its
+    /// <c>ai.chase_range</c>; the monster's own leash is unchanged. Nothing happens to a player or a player's summon (v1).
+    /// </summary>
+    public sealed record TauntEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Taunt;
+
+        /// <summary>
+        /// How long the taunt holds, in milliseconds, as a formula (caster and <c>t_</c> target variables, <c>level</c>); floored. Below 1 the
+        /// taunt does nothing; a constant below 1 is a load error.
+        /// </summary>
+        [Formula]
+        public string DurationMs { get; init; } = "0";
+    }
+
+    /// <summary>
     /// <c>reset_stats</c> (T-503): every allocated primary stat goes back to the start value and exactly the points spent come back as unspent stat
     /// points. Only on a consumable (or, later, a service), and only on its user.
     /// </summary>

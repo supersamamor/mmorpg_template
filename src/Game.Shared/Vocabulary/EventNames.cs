@@ -309,6 +309,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>SkillInterrupted</c> (T-1003): an <c>interrupt</c> effect ended an entity's running cast: who did it, to whom, which skill.</summary>
         public const string SkillInterrupted = "SkillInterrupted";
 
+        /// <summary>
+        /// <c>TauntRequested</c> (T-1004): a <c>taunt</c> effect landed on a monster of the wild side; the monster AI, which owns a monster's
+        /// target, makes it fight the source for the duration unless the monster resists.
+        /// </summary>
+        public const string TauntRequested = "TauntRequested";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -411,6 +417,7 @@ namespace Game.Shared.Vocabulary
             DamageRedirected,
             DeathPrevented,
             InterruptRequested,
-            SkillInterrupted);
+            SkillInterrupted,
+            TauntRequested);
     }
 }

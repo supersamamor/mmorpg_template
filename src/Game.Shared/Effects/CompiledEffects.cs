@@ -42,6 +42,7 @@ namespace Game.Shared.Effects
                 case ResetStatsEffect r: return new CompiledPlain(r);
                 case ResetSkillsEffect r: return new CompiledPlain(r);
                 case InterruptEffect i: return new CompiledPlain(i);
+                case TauntEffect t: return new CompiledTaunt(t);
                 case AreaEffect a: return new CompiledArea(a, CompileList(a.Effects));
                 default: throw new ArgumentException("Effect type '" + def.Type + "' has no runner.", nameof(def));
             }
@@ -107,6 +108,15 @@ namespace Game.Shared.Effects
         public Formula Chance { get; }
 
         /// <summary>Duration in milliseconds of simulated time.</summary>
+        public Formula DurationMs { get; }
+    }
+
+    /// <summary><c>taunt</c> (T-1004): the duration formula.</summary>
+    public sealed class CompiledTaunt : CompiledEffect
+    {
+        internal CompiledTaunt(TauntEffect def) : base(def) => DurationMs = Formula.Compile(def.DurationMs);
+
+        /// <summary>How long the taunt holds, in milliseconds of simulated time (caster and <c>t_</c> target variables, <c>level</c>); floored.</summary>
         public Formula DurationMs { get; }
     }
 

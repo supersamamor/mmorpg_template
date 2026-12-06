@@ -94,7 +94,8 @@
           "damage_taken",
           "heal_power",
           "heal_taken",
-          "skill_range"
+          "skill_range",
+          "threat"
         ]
       },
       "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result."
@@ -133,6 +134,10 @@
         "chase_range": {
           "type": "integer",
           "description": "Distance in cells from its home cell (not from its target) beyond which the monster gives up and returns."
+        },
+        "taunt_resist": {
+          "type": "number",
+          "description": "The chance, 0 to 1, that a taunt effect does nothing to this monster (T-1004); each taunt rolls on its own. Default 0: every taunt lands. 1: it cannot be taunted (a boss)."
         },
         "skills": {
           "type": "array",

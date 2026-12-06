@@ -104,9 +104,9 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 ## Derived stats
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
 `aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
-`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`
+`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`
 
-**Bonus stats** (T-1001): the last six. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+**Bonus stats** (T-1001; `threat` T-1004): the last seven. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
 move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
 A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
 
@@ -118,6 +118,7 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 | `heal_power` | percent | HP its bearer's `heal` effects restore is multiplied by (100 + value) / 100, never below 0, before flooring. Consumables it uses too; not regeneration, not `restore_sp` |
 | `heal_taken` | percent | HP a `heal` effect restores on its bearer is multiplied by (100 + value) / 100, never below 0, before flooring |
 | `skill_range` | cells | Added (floored) to `target.range` of its bearer's skills that have a range (above 0, ground skills included); the result is never below 1. A skill on the caster itself (range 0) is unchanged. Not the auto-attack range |
+| `threat` | percent | T-1004. How much of its bearer's damage a monster counts as **threat** when it chooses between its attackers: each hit adds damage × value / 100 to the bearer's entry in that monster's threat table. 0 adds nothing (the monster keeps the target it has, as it always did); 50 on a tank pulls a monster off anyone without threat; a negative value hands the monster to any other attacker. See "Threat and taunt" |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -146,11 +147,12 @@ Sizes: `small`, `medium`, `large`
 | `reset_stats`    | Allocated stats back to the start value, points refunded (T-503) |
 | `reset_skills`   | Learned skills back to 0, points refunded, passives off (T-503) |
 | `interrupt`      | End the target's running cast (T-1003)      |
+| `taunt`          | Make the target monster fight the caster for `duration_ms` (T-1004, "Threat and taunt") |
 
-All thirteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All fourteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
-the caster itself, and neither is `interrupt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
+the caster itself, and neither is `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
@@ -171,6 +173,22 @@ All data, all optional. With them a sleep, an interrupt, "strip 1 buff", a deton
 
 A **drain tether** is a status whose `on_tick` is a `damage` with `leech_hp` / `leech_sp`; a **healing beam** is a status whose `on_tick` is a `heal` (it heals the
 bearer, with the applier as source). Both last their duration: nothing here ends a status when its applier moves, walks out of range or is interrupted.
+
+## Threat and taunt (T-1004)
+All data. With them an aggro tank, a single-target taunt, an AoE taunt and a boss that cannot be taunted are YAML. Only monsters of the wild side have a
+target to choose: nothing here acts on a player or on a player's summon (v1), and `stats --duel` (one player, one monster) does not model it.
+
+| Term | Where | Meaning |
+|------|-------|---------|
+| `taunt` | an effect | `duration_ms` (an expression; floored; below 1 the taunt does nothing, a constant below 1 is a load error). The target, a living monster of the wild side, **fights the caster for that long** whatever its own rule or its threat table says (`AggroGained` `taunted`, on the monster's next tick), then goes back to its own rule. The caster must be on the players' side: a player, or a player's summon. Inside an `area` it is an AoE taunt. It deals no damage and adds no threat. A running cast of the monster is not dropped: it finishes on the entity it was started on |
+| taunt: who wins | | **The latest taunt that lands replaces the one before it**, whoever cast it and however long the earlier one still had: a monster is held by one taunter at a time. A taunt the monster resisted, or one from beyond its leash, replaces nothing |
+| taunt: how it ends | | When `duration_ms` is over, or early when the taunter **dies**, **leaves the map instance**, or **stands farther from the monster's home than its `ai.chase_range`** (a taunt cannot drag a monster past its leash; one cast from out there does nothing). Then the monster goes back to the target it had **before the first taunt** if that one is still alive on the instance (`AggroGained` `taunt_ended`); with nobody to go back to it keeps the taunter as an ordinary target (and gives up as for any target: `target_gone` if the taunter is dead or gone). After that its threat table decides again. The monster's own leash, an unreachable target and the walk home are unchanged and end the taunt; a monster walking home ignores taunts as it ignores hits |
+| `ai.taunt_resist` | a monster | The chance, 0 to 1 (default 0), that a taunt does nothing to this monster; each taunt on each monster rolls on its own (no roll is drawn for 0 or 1). 1 is "cannot be taunted" (a boss). Outside 0 to 1 is a load error. Server only: `ai` never goes to the client bundle |
+| `threat` | a stat | A bonus stat ("Derived stats"), percent, neutral at 0. A monster's own rule is unchanged: it takes the one who attacked it (the latest attacker of the tick it was provoked in) or the one it sighted, and **keeps that target**. Each monster also keeps a **threat table** of up to 8 attackers: every hit adds its damage (the `DamageDealt` amount, never below 0) × the attacker's `threat` / 100, read at the moment of the hit, to that attacker's entry. After a hit the monster turns to the living attacker whose entry is **strictly above its target's** (`AggroGained` `threat`; the highest wins, a tie goes to the one who attacked first; a target that never hit it counts as 0). An idle monster hit by several in one tick takes the one with the most threat instead of the latest. With every `threat` at 0 every entry is 0 and nothing ever changes. An entry is dropped when its attacker dies, and when it is found gone from the instance the next time the monster chooses; the whole table is cleared when the monster gives up (leash, unreachable, target gone) and it records nothing on the way home. In a full table a new attacker takes the place of the lowest entry (never the target's or the taunter's) |
+
+A taunt in force beats the table: threat built up meanwhile counts when the taunt ends. A **tank stance** is a status with
+`modify_stat { stat: threat, op: flat, value: ... }`; an **AoE taunt with a shield** is a self skill whose hostile `area` holds the `taunt`, cast
+together with a skill or status that gives the caster an `absorb` status.
 
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
@@ -371,7 +389,9 @@ entry id given and received, the units, the currency and both permanent characte
 bearer's damage to its applier: source, from, to, status, amount; the applier's own `DamageDealt` follows), `DeathPrevented` (damage would have killed an entity and a status's `on_lethal`
 kept it at 1 HP: entity, source, status, when it is ready again). All three stay on the server's bus: none is sent to a client,
 `InterruptRequested` (T-1003: an `interrupt` effect landed on a monster: source, target; the monster AI, which runs monster casts, answers), `SkillInterrupted` (an `interrupt`
-effect ended a running cast: source, target, skill; raised after that cast's `SkillCastEnded` `interrupted`, by combat for a player and by the monster AI for a monster)
+effect ended a running cast: source, target, skill; raised after that cast's `SkillCastEnded` `interrupted`, by combat for a player and by the monster AI for a monster),
+`TauntRequested` (T-1004: a `taunt` effect of the players' side landed on a living monster of the wild side: source, target, duration in ms; the monster AI, which owns a
+monster's target, rolls the monster's `ai.taunt_resist` and answers with `AggroGained` `taunted`; server bus only)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -400,7 +420,9 @@ same-map warp (a knockback, a teleport) interrupted.
 `idle`, `wander`, `chase`, `attack`, `return` (ARCHITECTURE §6.6)
 
 ## Aggro reasons
-In `AggroGained`: `sighted`, `attacked`
+In `AggroGained`: `sighted`, `attacked`, `taunted` (T-1004: a `taunt` effect of the target landed), `threat` (the target's threat on the monster
+grew above that of the one it was fighting), `taunt_ended` (a taunt ended and the monster went back to the target it had before it). The last three change
+the target of a monster that already had one: no `AggroLost` comes with them, because the monster does not walk home
 In `AggroLost`: `target_gone`, `leash`, `unreachable`
 
 ## Attack reasons

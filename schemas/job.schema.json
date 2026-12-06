@@ -142,7 +142,8 @@
               "damage_taken",
               "heal_power",
               "heal_taken",
-              "skill_range"
+              "skill_range",
+              "threat"
             ],
             "description": "Primary or derived stat id (Stats), e.g. str, atk."
           },

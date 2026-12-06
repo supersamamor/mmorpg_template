@@ -43,16 +43,20 @@ namespace Game.Shared.Effects
     /// runner could not run is a load error, never a runtime refusal. It also refuses a <c>damage</c> option out of range (T-1001), a status
     /// whose damage-intake fields cannot work (<see cref="CheckIntake"/>, T-1002), and the status rules of T-1003 where they cannot work: an
     /// <c>interrupt</c> or a leech aimed at the caster itself, a negative leech, a <c>max_count</c> below 1, and <c>stacks_of</c> without a formula
-    /// that reads <c>stacks</c> / <c>t_stacks</c> (or such a formula without <c>stacks_of</c>).
+    /// that reads <c>stacks</c> / <c>t_stacks</c> (or such a formula without <c>stacks_of</c>). A <c>taunt</c> (T-1004) is refused where it can
+    /// never have a monster of the other side as its target: on the caster itself, in a friendly skill or a friendly <c>area</c>, and with a constant
+    /// <c>duration_ms</c> below 1.
     /// </summary>
     public static class EffectSupport
     {
         /// <summary>
         /// Null when <paramref name="effect"/> can run at <paramref name="site"/> (<paramref name="inArea"/>: inside an <c>area</c>), else why not.
         /// <paramref name="ownerStatusId"/> is the status the list belongs to (status sites); <paramref name="skillFriendly"/> the owning skill's
-        /// <c>target.friendly</c> (skill sites).
+        /// <c>target.friendly</c> (skill sites); <paramref name="areaFriendly"/> the <c>friendly</c> of the <c>area</c> the effect stands in
+        /// (<paramref name="inArea"/> only).
         /// </summary>
-        public static string? Check(EffectDef effect, EffectSite site, bool inArea, string? ownerStatusId = null, bool? skillFriendly = null)
+        public static string? Check(EffectDef effect, EffectSite site, bool inArea, string? ownerStatusId = null, bool? skillFriendly = null,
+            bool? areaFriendly = null)
         {
             var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick || site == EffectSite.StatusOnLethal ||
                 site == EffectSite.StatusOnStruck;
@@ -114,6 +118,13 @@ namespace Game.Shared.Effects
                     break;
                 case InterruptEffect _:
                     if (onSelf) return "interrupt ends its target's cast: the target here is the caster itself";
+                    break;
+                case TauntEffect taunt:
+                    if (onSelf) return "taunt makes its target fight the caster: the target here is the caster itself";
+                    if (inArea ? areaFriendly == true : skillFriendly == true)
+                        return "taunt makes an enemy monster fight the caster: the targets here are the caster's own side";
+                    if (ConstantOutside(taunt.DurationMs, 1, double.MaxValue, out var ms))
+                        return "duration_ms is how long the taunt holds: it must be at least 1, not " + ms.ToString("R", CultureInfo.InvariantCulture);
                     break;
                 default:
                     return "effect type '" + effect.Type + "' has no runner";

@@ -278,6 +278,18 @@ public sealed partial class CombatSystem
             if (combat._chaseById.TryGetValue(target, out var chase) && chase.Cast is { CastMs: > 0, EndsAtMs: >= 0 }) chase.InterruptedBy ??= new EntityId(caster);
         }
 
+        /// <summary>
+        /// T-1004. Only a living monster of the wild side can be taunted, and only by a living entity of the players' side (a player or a player's summon): a
+        /// player, a player's summon and a monster's own side are not affected. A monster's target is the monster AI's, so combat only asks
+        /// (<c>TauntRequested</c>, hard rule 7); the AI rolls the monster's <c>ai.taunt_resist</c>.
+        /// </summary>
+        public void Taunt(long caster, long target, long durationMs)
+        {
+            if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead || t.Entity.Kind != EntityKind.Monster || t.Entity.OnPlayerSide) return;
+            if (!combat._combatants.TryGetValue(caster, out var c) || c.Entity.Dead || !c.Entity.OnPlayerSide) return;
+            Publish(new TauntRequested(c.Entity.Id, t.Entity.Id, durationMs));
+        }
+
         public int HpOf(long id) => combat._combatants.TryGetValue(id, out var c) && !c.Entity.Dead && c.Entity.Vitals is { } vitals ? vitals.Hp : 0;
 
         /// <summary>

@@ -250,7 +250,8 @@
                       "damage_taken",
                       "heal_power",
                       "heal_taken",
-                      "skill_range"
+                      "skill_range",
+                      "threat"
                     ],
                     "description": "Primary or derived stat id (Stats), e.g. str, atk."
                   },
@@ -400,6 +401,19 @@
             },
             "additionalProperties": false,
             "description": "interrupt (T-1003): ends the target's running cast (a cast with a cast time that has started) with the cast result interrupted: nothing is paid and no cooldown starts. Nothing happens to a target that is not casting."
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "taunt"
+              },
+              "duration_ms": {
+                "type": "string",
+                "description": "How long the taunt holds, in milliseconds, as a formula (caster and t_ target variables, level); floored. Below 1 the taunt does nothing; a constant below 1 is a load error."
+              }
+            },
+            "additionalProperties": false,
+            "description": "taunt (T-1004): the target, a monster of the wild side, fights the caster for DurationMs however it would choose its target otherwise, then goes back to its own rule. The monster may resist (TauntResist). The latest taunt that lands wins. It ends early when the taunter dies, leaves the map instance or stands farther from the monster's home than its ai.chase_range; the monster's own leash is unchanged. Nothing happens to a player or a player's summon (v1)."
           }
         ],
         "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."

@@ -40,16 +40,32 @@ public readonly record struct MonsterAiView(string State, EntityId? Target, Grid
 /// <see cref="SkillRequested"/> for combat to resolve; the cooldown (<c>cooldown_ms</c>) starts then. A cast of 0 ms requests at once. Losing the
 /// target or a <c>prevents_skills</c> status drops the cast, and so does an <c>interrupt</c> effect (T-1003: combat raises <c>InterruptRequested</c>, the AI
 /// answers with <c>SkillCastEnded</c> <c>interrupted</c> and <c>SkillInterrupted</c>).</para>
+/// <para><b>Threat and taunt</b> (T-1004), monsters of the wild side only. A monster keeps the target it has: that rule is unchanged. Each one keeps a
+/// small threat table (<see cref="ThreatSlots"/> attackers): a hit adds its damage × the attacker's <c>threat</c> stat / 100 to that attacker's
+/// entry, so a hit by an attacker with <c>threat</c> 0 adds nothing. After a hit the monster turns to the living attacker whose entry is strictly
+/// above its target's (<c>AggroGained</c> <c>threat</c>); with every <c>threat</c> at 0 every entry is 0 and nothing ever changes. A <c>taunt</c>
+/// effect arrives as <c>TauntRequested</c>: unless the monster resists (<c>ai.taunt_resist</c>, one roll per taunt, drawn only for a chance strictly
+/// between 0 and 1) it fights the taunter from its next tick (<c>AggroGained</c> <c>taunted</c>) until the time is up, whatever the table says. The
+/// latest taunt that lands replaces the one before. The taunt ends early when the taunter dies, leaves the instance or stands farther from the
+/// monster's home than <c>ai.chase_range</c>; then the monster goes back to the target it had before the first taunt if that one is still alive here
+/// (<c>AggroGained</c> <c>taunt_ended</c>), else it keeps the taunter as an ordinary target, and the table decides again. The monster's own leash, an
+/// unreachable target and the return home are as before and clear the taunt and the table. A returning monster ignores taunts as it ignores hits.
+/// A running cast is not dropped by a change of target: it finishes on the entity it was started on.</para>
 /// <para><b>Statuses:</b> a monster held by <c>prevents_move</c> sends no moves (it keeps its state and retries later), one held by
 /// <c>prevents_attack</c> requests no attacks, and one held by <c>prevents_skills</c> casts nothing.</para>
-/// <para>Allocation after warm-up: only the intents and events it raises, and the per-monster state when a monster spawns.</para>
+/// <para>Allocation after warm-up: only the intents and events it raises, and the per-monster state when a monster spawns (the threat table is part of
+/// it: two fixed arrays, never grown).</para>
 /// </remarks>
 public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
 {
     private static readonly IReadOnlyCollection<Type> Owned = [];
     private static readonly int AspdStat = StatIndex.IndexOf(DerivedStats.Aspd);
     private static readonly int CastTimeModStat = StatIndex.IndexOf(DerivedStats.CastTimeMod);
+    private static readonly int ThreatStat = StatIndex.IndexOf(DerivedStats.Threat);
     private static readonly int LevelSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel);
+
+    /// <summary>How many attackers a monster's threat table holds (T-1004). When it is full a new attacker takes the place of the lowest entry.</summary>
+    public const int ThreatSlots = 8;
 
     private MonsterCatalog _catalog;
     private AiBalanceDef _ai;
@@ -133,6 +149,12 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         return false;
     }
 
+    /// <summary>Who holds the monster by a taunt now (T-1004), or null: for tests, admin and logs.</summary>
+    public EntityId? TaunterOf(EntityId id) => _byId.TryGetValue(id.Value, out var brain) && brain.TauntHeld ? brain.Taunter : null;
+
+    /// <summary>The threat <paramref name="attacker"/> has on monster <paramref name="id"/> (T-1004); 0 when it has none or is not in the table.</summary>
+    public double ThreatOf(EntityId id, EntityId attacker) => _byId.TryGetValue(id.Value, out var brain) ? brain.ThreatOf(attacker.Value) : 0;
+
     /// <inheritdoc />
     public void Tick(TickContext context)
     {
@@ -175,20 +197,105 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
 
         if (brain.State is AiStates.Idle or AiStates.Wander)
         {
-            if (provoker is { } source && Alive(context, source, out _))
+            if (TauntWaiting(context, brain))
             {
-                Engage(context, brain, source, AggroReasons.Attacked);
+                // Choose (below) takes the taunter as the target.
+            }
+            else if (provoker is { } source && Alive(context, source, out _))
+            {
+                // The latest attacker, as ever, unless another attacker of this tick has more threat on it (T-1004).
+                Engage(context, brain, Strongest(context, brain, source) ?? source, AggroReasons.Attacked);
+                brain.ThreatDirty = false;
             }
             else
             {
+                brain.ForgetThreat();   // hits it did not answer (the attacker died first) count for nothing later
                 if (!_players!.IsAwake(brain.Entity.Cell)) return false;
                 if (!Scan(context, brain)) Stroll(context, brain);
                 if (brain.State is AiStates.Idle or AiStates.Wander) return true;
             }
         }
 
+        Choose(context, brain);
         Pursue(context, brain);
         return true;
+    }
+
+    // ---- threat and taunt (T-1004) ---------------------------------------------------------------------------------------------------
+    //
+    // The rule (class remarks): the target is kept; a taunt overrides it for a time; after a hit the attacker with strictly more threat than the
+    // target takes its place. With no taunt and every threat at 0 none of this changes anything.
+
+    /// <summary>True when a taunt landed since the last think and can take hold of an idle monster; a taunt that cannot is dropped.</summary>
+    private bool TauntWaiting(TickContext context, Brain brain)
+    {
+        if (!brain.TauntNew || brain.Taunter is not { } taunter) return false;
+        if (TauntHolds(context, brain, taunter)) return true;
+        brain.ForgetTaunt();
+        return false;
+    }
+
+    /// <summary>The taunter is alive on this instance, the time is not up, and it stands within the monster's leash of the monster's home.</summary>
+    private bool TauntHolds(TickContext context, Brain brain, EntityId taunter) =>
+        _nowMs < brain.TauntEndsMs && Alive(context, taunter, out var by) &&
+        GridDistance.Chebyshev(by.Cell, brain.Home) <= brain.Def.Ai.ChaseRange;
+
+    /// <summary>Before the monster pursues: a new taunt takes hold, a taunt in force keeps the target, one that ended gives it back; then the threat table.</summary>
+    private void Choose(TickContext context, Brain brain)
+    {
+        if (brain.Taunter is { } taunter)
+        {
+            var holds = TauntHolds(context, brain, taunter);
+            if (brain.TauntNew)
+            {
+                brain.TauntNew = false;
+                if (holds)
+                {
+                    if (!brain.TauntHeld)
+                    {
+                        // A second taunt over a first keeps what the first remembered: the target from before any taunt.
+                        brain.TauntHeld = true;
+                        brain.TauntPrior = brain.Target == taunter ? null : brain.Target;
+                    }
+                    if (brain.Target != taunter) Engage(context, brain, taunter, AggroReasons.Taunted);
+                }
+            }
+            if (holds && brain.TauntHeld) return;
+
+            var back = brain.TauntHeld ? brain.TauntPrior : null;
+            brain.ForgetTaunt();
+            if (back is { } prior && prior != brain.Target && Alive(context, prior, out _)) Engage(context, brain, prior, AggroReasons.TauntEnded);
+            brain.ThreatDirty = true;
+        }
+
+        if (!brain.ThreatDirty) return;
+        brain.ThreatDirty = false;
+        // A target that is gone is the pursuit's to give up, as before: the table never keeps a monster from going home.
+        if (brain.Target is { } current && Alive(context, current, out _) && Strongest(context, brain, current) is { } stronger)
+            Engage(context, brain, stronger, AggroReasons.Threat);
+    }
+
+    /// <summary>
+    /// The living attacker here whose threat is strictly above that of <paramref name="current"/> and the highest (ties: the one that attacked
+    /// first), or null. Attackers that are gone from the instance are dropped from the table on the way.
+    /// </summary>
+    private static EntityId? Strongest(TickContext context, Brain brain, EntityId current)
+    {
+        EntityId? best = null;
+        var bestScore = brain.ThreatOf(current.Value);
+        for (var i = 0; i < brain.ThreatCount; i++)
+        {
+            var id = new EntityId(brain.ThreatIds[i]);
+            if (id == current || !(brain.ThreatScores[i] > bestScore)) continue;
+            if (!Alive(context, id, out _))
+            {
+                brain.RemoveThreatAt(i--);
+                continue;
+            }
+            best = id;
+            bestScore = brain.ThreatScores[i];
+        }
+        return best;
     }
 
     /// <summary>An aggressive monster's look around, every <c>think_interval_ms</c>. True when it found a target.</summary>
@@ -464,6 +571,8 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         if (brain.Target is { } target) context.Publish(new AggroLost(brain.Entity.Id, target, reason));
         brain.Target = null;
         brain.Unreachable = false;
+        brain.ForgetTaunt();
+        brain.ForgetThreat();
         EndCast(context, brain, CastResults.Interrupted);
         brain.State = AiStates.Return;
         brain.ReturnDeadlineMs = _nowMs + _ai.ReturnTimeoutMs;
@@ -511,6 +620,33 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<MovementStopped>(e => Walking(e.Entity, false));
         events.Subscribe<MoveRejected>(OnMoveRejected);
         events.Subscribe<InterruptRequested>(OnInterrupt);
+        events.Subscribe<TauntRequested>(OnTaunt);
+        events.Subscribe<EntityDied>(OnDied);
+    }
+
+    /// <summary>
+    /// A <c>taunt</c> effect landed on a monster (T-1004). The resist roll is made here, one per taunt, from the instance's random source and only for a
+    /// chance strictly between 0 and 1. A taunt that lands replaces the one before it and takes hold on the monster's next tick. A player's summon, a
+    /// monster on its way home and a taunter standing beyond the monster's leash are ignored without a roll.
+    /// </summary>
+    private void OnTaunt(TauntRequested e)
+    {
+        if (e.DurationMs < 1 || e.Source == e.Target || !_byId.TryGetValue(e.Target.Value, out var brain)) return;
+        if (brain.Entity.Dead || brain.Entity.SummonedByPlayer || brain.State == AiStates.Return) return;
+        // From beyond the leash a taunt cannot hold: it is dropped here, so it does not replace one that does.
+        if (!_instance!.TryGetEntity(e.Source, out var by) || by.Dead || GridDistance.Chebyshev(by.Cell, brain.Home) > brain.Def.Ai.ChaseRange) return;
+        var resist = brain.Def.Ai.TauntResist;
+        if (resist >= 1 || (resist > 0 && _instance!.Random.NextDouble() < resist)) return;
+        brain.Taunter = e.Source;
+        brain.TauntEndsMs = _nowMs + e.DurationMs;
+        brain.TauntNew = true;
+    }
+
+    /// <summary>The dead are forgotten by every threat table (T-1004): a player who respawns starts at nothing.</summary>
+    private void OnDied(EntityDied e)
+    {
+        foreach (var brain in _brains)
+            if (brain.ThreatCount > 0) brain.RemoveThreat(e.Entity.Value);
     }
 
     /// <summary>
@@ -553,10 +689,29 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
     private void OnDamage(DamageDealt e)
     {
         if (e.Source == e.Target) return;
-        if (_byId.TryGetValue(e.Target.Value, out var brain)) brain.Provoker = e.Source;
+        if (_byId.TryGetValue(e.Target.Value, out var brain))
+        {
+            brain.Provoker = e.Source;
+            NoteThreat(brain, e);
+        }
         // Whoever hits a player is also set on by that player's summons.
         foreach (var ally in _allies)
             if (ally.Entity.Owner == e.Target && ally.Provoker is null && ally.Target is null) ally.Provoker = e.Source;
+    }
+
+    /// <summary>
+    /// T-1004: the hit goes into the monster's threat table as damage × the attacker's <c>threat</c> / 100 (nothing for <c>threat</c> 0, less than nothing
+    /// for a negative one); a hit that took no HP still makes its source a known attacker. Not for a player's summon, a dead or returning monster, or a
+    /// source that is not alive on this instance.
+    /// </summary>
+    private void NoteThreat(Brain brain, DamageDealt e)
+    {
+        var entity = brain.Entity;
+        if (entity.SummonedByPlayer || entity.Dead || brain.State == AiStates.Return) return;
+        if (!_instance!.TryGetEntity(e.Source, out var source) || source.Dead) return;
+        var threat = source.Stats?.Get(ThreatStat) ?? 0;
+        brain.AddThreat(e.Source.Value, Math.Max(0, e.Amount) * threat / StatSheet.PercentScale);
+        brain.ThreatDirty = true;
     }
 
     private void Walking(EntityId id, bool walking)
@@ -600,6 +755,86 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         public long ReturnDeadlineMs;
         public readonly long[] SkillReadyMs = new long[def.Ai.Skills.Count];   // per ai.skills entry: when its cooldown is over
         public CastState? Casting;             // the skill being cast, if any
+
+        // ---- taunt (T-1004) ----
+        public EntityId? Taunter;         // who taunted it: waiting for the next think (TauntNew) or in force (TauntHeld)
+        public long TauntEndsMs;
+        public bool TauntNew;             // landed since the last think
+        public bool TauntHeld;            // in force: Target is the taunter
+        public EntityId? TauntPrior;      // the target it had before the first taunt, to go back to
+
+        // ---- threat table (T-1004): fixed arrays, in the order the attackers first hit ----
+        public readonly long[] ThreatIds = entity.SummonedByPlayer ? [] : new long[ThreatSlots];
+        public readonly double[] ThreatScores = entity.SummonedByPlayer ? [] : new double[ThreatSlots];
+        public int ThreatCount;
+        public bool ThreatDirty;          // the table changed since the monster last chose
+
+        public void ForgetTaunt()
+        {
+            Taunter = null;
+            TauntPrior = null;
+            TauntNew = false;
+            TauntHeld = false;
+        }
+
+        public void ForgetThreat()
+        {
+            ThreatCount = 0;
+            ThreatDirty = false;
+        }
+
+        public double ThreatOf(long id)
+        {
+            for (var i = 0; i < ThreatCount; i++)
+                if (ThreatIds[i] == id) return ThreatScores[i];
+            return 0;
+        }
+
+        /// <summary>Adds to the attacker's entry, or gives it one; in a full table the new attacker takes the place of the lowest entry that is neither the target nor the taunter.</summary>
+        public void AddThreat(long id, double amount)
+        {
+            if (ThreatIds.Length == 0 || double.IsNaN(amount)) return;
+            for (var i = 0; i < ThreatCount; i++)
+            {
+                if (ThreatIds[i] != id) continue;
+                ThreatScores[i] += amount;
+                return;
+            }
+            if (ThreatCount == ThreatIds.Length)
+            {
+                var lowest = -1;
+                for (var i = 0; i < ThreatCount; i++)
+                {
+                    if (ThreatIds[i] == Target?.Value || ThreatIds[i] == Taunter?.Value) continue;
+                    if (lowest < 0 || ThreatScores[i] < ThreatScores[lowest]) lowest = i;
+                }
+                if (lowest < 0) return;
+                RemoveThreatAt(lowest);
+            }
+            ThreatIds[ThreatCount] = id;
+            ThreatScores[ThreatCount] = amount;
+            ThreatCount++;
+        }
+
+        public void RemoveThreat(long id)
+        {
+            for (var i = 0; i < ThreatCount; i++)
+            {
+                if (ThreatIds[i] != id) continue;
+                RemoveThreatAt(i);
+                return;
+            }
+        }
+
+        public void RemoveThreatAt(int index)
+        {
+            ThreatCount--;
+            for (var i = index; i < ThreatCount; i++)
+            {
+                ThreatIds[i] = ThreatIds[i + 1];
+                ThreatScores[i] = ThreatScores[i + 1];
+            }
+        }
 
         /// <summary>
         /// A move intent sent this tick or the last one has not been answered yet: it is drained on the next tick and its movement event

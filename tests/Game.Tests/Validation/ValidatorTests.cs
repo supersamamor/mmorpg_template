@@ -825,6 +825,77 @@ public class ValidatorTests : IDisposable
         ShouldBe(Single(Validate(), ValidationCodes.RefMissing), "statuses/iron_skin.yaml", "on_struck[0].status_id");
     }
 
+    // ---- threat and taunt (T-1004): the taunt effect, ai.taunt_resist, the threat stat ---------------------------------
+
+    private const string SlimeChase = "  chase_range: 8\n";
+    private const string ShockwaveKnockback = "      - type: knockback\n        cells: 2\n";
+
+    [Fact]
+    public void A_taunt_a_taunt_resist_and_a_threat_modifier_validate()
+    {
+        Edit("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: taunt\n    duration_ms: 2000 + level * 500\n");
+        Edit("skills/shockwave.yaml", ShockwaveKnockback, ShockwaveKnockback + "      - type: taunt\n        duration_ms: \"4000\"\n");   // an AoE taunt
+        Edit("monsters/gel_slime.yaml", SlimeChase, SlimeChase + "  taunt_resist: 0.5\n");
+        Edit("statuses/iron_skin.yaml", "    modifier: { stat: def, op: percent, value: \"30\" }\n",
+            "    modifier: { stat: def, op: percent, value: \"30\" }\n  - type: modify_stat\n    modifier: { stat: threat, op: flat, value: 50 + level * 10 }\n");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("\"1.5\"")]
+    [InlineData("-0.1")]
+    public void A_taunt_resist_outside_0_to_1_is_an_error_with_file_and_path(string value)
+    {
+        Edit("monsters/gel_slime.yaml", SlimeChase, SlimeChase + "  taunt_resist: " + value + "\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "monsters/gel_slime.yaml", "ai.taunt_resist");
+        issue.Message.ShouldContain("from 0 to 1");
+    }
+
+    [Theory]
+    [InlineData("skills/second_wind.yaml", "    amount: 20 + level * 15 + int\n", "    amount: 20 + level * 15 + int\n  - type: taunt\n    duration_ms: \"3000\"\n", "effects[1]", "caster itself")]   // a self skill
+    [InlineData("skills/cleanse.yaml", CleanseTags, CleanseTags + "  - type: taunt\n    duration_ms: \"3000\"\n", "effects[1]", "own side")]                                                     // a friendly skill
+    [InlineData("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: taunt\n", "effects[1]", "duration_ms")]                                                                   // no duration
+    [InlineData("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: taunt\n    duration_ms: \"0\"\n", "effects[1]", "at least 1")]
+    public void A_taunt_that_can_never_work_is_an_error_with_file_and_path(string file, string from, string to, string path, string says)
+    {
+        Edit(file, from, to);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, file, path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void An_unknown_variable_in_a_taunts_duration_is_a_formula_error()
+    {
+        Edit("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: taunt\n    duration_ms: 1000 * charisma\n");
+
+        var issue = Validate().Issues.First(i => i.Code == FormulaErrorCodes.UnknownVariable);
+
+        issue.File.ShouldBe("skills/twin_strike.yaml");
+        issue.Path.ShouldBe("effects[1].duration_ms");
+        issue.Message.ShouldContain("charisma");
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", "    hits: 2\n", "    hits: 2\n  - type: taunt\n    duration: \"3000\"\n", "effects[1].duration")]
+    [InlineData("monsters/gel_slime.yaml", SlimeChase, SlimeChase + "  taunt_resistance: 0.5\n", "ai.taunt_resistance")]
+    public void A_misspelt_T1004_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
     // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
 
     private const string CleanseTags = "    tags: [poison]\n";

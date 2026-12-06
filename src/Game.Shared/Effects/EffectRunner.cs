@@ -43,6 +43,8 @@ namespace Game.Shared.Effects
     /// <c>damage</c> with <c>leech_hp</c> / <c>leech_sp</c> restores that share of the HP the target lost to the caster. <c>interrupt</c> is handed
     /// to the world. A status with <c>breaks_on_damage</c> ends (<c>broken</c>) when its bearer loses HP (<see cref="BreakOnDamage"/>), except
     /// to the status's own effects: the runner knows which status's list it is running.</para>
+    /// <para><b>Taunt</b> (T-1004). <c>taunt</c> evaluates its <c>duration_ms</c> and is handed to the world: who chooses a monster's target is not
+    /// the runner's business.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -354,6 +356,9 @@ namespace Game.Shared.Effects
                 case CompiledPlain plain when plain.Def is InterruptEffect:
                     _world.Interrupt(caster.Id, target.Id);
                     break;
+                case CompiledTaunt taunt:
+                    Taunt(taunt, caster, target, level);
+                    break;
                 // modify_stat outside a status's on_apply is refused at load (EffectSupport); nothing to do here.
             }
         }
@@ -409,6 +414,16 @@ namespace Game.Shared.Effects
             var sp = compiled.LeechSp == null ? 0 : Amount(lost * compiled.LeechSp.Evaluate(_formula));
             if (hp > 0) _world.Heal(caster.Id, caster.Id, hp);
             if (sp > 0) _world.RestoreSp(caster.Id, caster.Id, sp);
+        }
+
+        /// <summary><c>taunt</c> (T-1004): the duration is decided here; whom it may hold, and whether it resists, is the world's.</summary>
+        private void Taunt(CompiledTaunt taunt, in EffectActor caster, in EffectActor target, int level)
+        {
+            if (caster.Id == target.Id) return;
+            Fill(caster, target, level);
+            var duration = Math.Floor(taunt.DurationMs.Evaluate(_formula) + FloorTolerance);
+            if (!(duration >= 1)) return;
+            _world.Taunt(caster.Id, target.Id, (long)Math.Min(duration, long.MaxValue / 4));
         }
 
         /// <summary>The stacks <paramref name="id"/> has of <paramref name="statusId"/> now; 0 without a status id, the entity or the status.</summary>

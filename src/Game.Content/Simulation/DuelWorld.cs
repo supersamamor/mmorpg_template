@@ -121,6 +121,11 @@ internal sealed class DuelWorld : IEffectWorld
     {
     }
 
+    /// <summary>A duel has one monster and one player: there is no target to choose, so a <c>taunt</c> does nothing in a simulated fight (T-1004).</summary>
+    public void Taunt(long caster, long target, long durationMs)
+    {
+    }
+
     public int HpOf(long id) => id is PlayerId or MonsterId ? _hp[id] : 0;
 
     public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus)

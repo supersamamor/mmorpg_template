@@ -393,8 +393,8 @@ offered). How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
 Modifier sources: base allocation, job bonus, equipment, cards, refine, statuses.
 Each modifier carries its source so it can be removed cleanly (unequip, buff expiry).
 Derived stats (ATK, MATK, DEF, HIT, FLEE, CRIT, ASPD, MaxHP, MaxSP, move speed) come from formulas.
-**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; units in VOCABULARY "Derived stats")
-are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all six (percent points, or cells), so they
+**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; units in VOCABULARY "Derived stats")
+are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all seven (percent points, or cells), so they
 change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
 "no bonus", and a fork that wants a base writes a `derived` formula for the stat. `StatSheet.GetMultiplier` turns a percent stat into
 (100 + value) / 100, never below 0.
@@ -493,6 +493,10 @@ New *kind* of behavior = new effect type + tests.
     restores nothing. No leech from one's own HP (caster and target the same).
   - *Tethers and beams* are statuses with `on_tick` (`heal` and `restore_sp` there aim at the bearer, with the applier as source). They last their
     duration: a channel that breaks when its caster moves is not built.
+- **Taunt** (T-1004; terms in VOCABULARY "Threat and taunt"). The runner evaluates `duration_ms` (caster and `t_` target variables, `level`; floored, below 1
+  nothing happens) and hands the taunt to the world (`IEffectWorld.Taunt`). Combat lets it through only for a living monster of the wild side taunted by a
+  living entity of the players' side, and then only asks (`TauntRequested`, hard rule 7): a monster's target is the monster AI's (§6.6), which also rolls
+  the monster's `ai.taunt_resist`. A player, a player's summon and the caster's own side are not affected; the duel (`stats --duel`) ignores it.
 - **Load errors, not runtime refusals.** `EffectSupport` (validation code `effect.unsupported`) refuses an effect the runner cannot run where it stands
   (VOCABULARY "Effect types"); a status applying itself is refused, and nesting of statuses' `on_apply` stops at `EffectRunner.MaxDepth`.
   A constant `ignore_def` outside 0..1 is refused the same way (T-1001); a misspelt option is the loader's unknown-key error and an unknown variable the
@@ -502,12 +506,14 @@ New *kind* of behavior = new effect type + tests.
   itself from them, directly or through other statuses' `on_apply`.
   The status rules too (T-1003): `interrupt` or a leech where the target is the caster itself, a constant leech below 0, a `max_count` below 1,
   `stacks_of` naming a missing status (a missing reference) or read by no formula, `stacks` / `t_stacks` without `stacks_of`, and `breaks_on_damage` beside `immune`.
+  And taunts (T-1004): a `taunt` where the target is the caster itself, in a friendly skill or a friendly `area`, or with a constant `duration_ms` below 1;
+  a monster's `ai.taunt_resist` outside 0 to 1.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
   `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
-  `InterruptRequested` → `SkillInterrupted` (T-1003); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -709,6 +715,25 @@ Two systems in `Game.Server/World/Monsters`, after movement in the tick (`Server
   return ──home──► idle   (ignores players and hits; after return_timeout it is put on its home cell)
   ```
   A monster back on its home cell raises `MonsterReturned`; combat then resets its damage shares and, if `ai.heal_on_return` (default true), heals it to full.
+- **Threat and taunt** (T-1004; terms and the full rule in VOCABULARY "Threat and taunt"). Monsters of the wild side only. The rule above is unchanged: a
+  monster takes its target (the latest attacker of the tick it was provoked in, or the player it sighted) and **keeps it**. Two things can now change a
+  target a monster already has, and neither sends it home (no `AggroLost`):
+  - *Threat.* Each monster has a threat table: two fixed arrays of `MonsterAiSystem.ThreatSlots` (8) attackers, part of its per-monster state, never grown.
+    The AI's `DamageDealt` handler adds damage × the attacker's `threat` stat / 100 to the attacker's entry, so with `threat` 0 (every sample job and
+    monster) every entry stays 0. Only in a tick after the table changed does the monster compare: it turns to the living attacker whose entry is strictly
+    above its target's (`AggroGained` `threat`). Zero everywhere means no entry is ever above another, so **without threat and taunts the behaviour is
+    exactly the old one**; an idle monster hit by several in one tick takes the highest entry instead of the latest attacker, which again is the latest
+    attacker when all are 0. `EntityDied` drops the dead from every table; giving up (leash, unreachable, target gone) clears it.
+  - *Taunt.* `TauntRequested` (from combat, §6.3) is handled when the tick's events are delivered: a returning monster, a player's summon and a taunter
+    standing beyond the monster's leash are ignored; otherwise `ai.taunt_resist` is rolled from the instance's random source (only for a chance strictly
+    between 0 and 1, so content without resist draws nothing) and the taunt is noted, replacing any earlier one. On the monster's next tick it takes hold
+    (`AggroGained` `taunted`, unless the taunter already was the target) and from then on the monster's choice is skipped while the taunter lives on the
+    instance, the time is not up and the taunter stands within `ai.chase_range` of the monster's home. When it ends the monster goes back to the target it
+    had before the first taunt if that one is alive here (`AggroGained` `taunt_ended`), else it keeps the taunter as an ordinary target, and the table is
+    compared again. The pursuit that follows is the old one: target gone, the monster's own leash and "no path" still send it home and clear taunt and table.
+  - *Cost.* A monster that is not taunted and whose table did not change reads two fields per tick; a taunted one does one entity lookup per tick; neither
+    allocates (tested: 0 bytes in the AI's tick with full tables rewritten every tick).
+  - *Auto-battle and the quest autopilot* (§6.4.2, §6.4.3) do not read a monster's target and choose skills by their target shape, not by effect type: they are unchanged.
 - **Skills** (T-501). When an attack is due, the AI first looks at the monster's `ai.skills` in order and casts the first one that is off cooldown, whose target
   is within the skill's `target.range` (a self skill always is; a ground skill aims at the target's cell) and whose `chance` roll wins; the cast takes that
   attack's place. A cast stands the monster still for `cast_time_ms` × its `cast_time_mod` (`SkillCastStarted`), then raises `SkillRequested`, which combat

@@ -37,7 +37,8 @@
           "damage_taken",
           "heal_power",
           "heal_taken",
-          "skill_range"
+          "skill_range",
+          "threat"
         ]
       },
       "description": "Formula per derived stat id (DerivedStats), e.g. max_hp."

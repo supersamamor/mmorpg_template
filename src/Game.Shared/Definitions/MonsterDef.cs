@@ -86,6 +86,12 @@ namespace Game.Shared.Definitions
         /// <summary>Distance in cells from its <b>home</b> cell (not from its target) beyond which the monster gives up and returns.</summary>
         public int ChaseRange { get; init; }
 
+        /// <summary>
+        /// The chance, 0 to 1, that a <c>taunt</c> effect does nothing to this monster (T-1004); each taunt rolls on its own. Default 0: every
+        /// taunt lands. 1: it cannot be taunted (a boss).
+        /// </summary>
+        public double TauntResist { get; init; }
+
         /// <summary>Skills the monster may use.</summary>
         public IReadOnlyList<MonsterSkillDef> Skills { get; init; } = Empty.List<MonsterSkillDef>();
     }
