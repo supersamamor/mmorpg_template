@@ -20,7 +20,10 @@ namespace Game.Shared.Stats
     /// <item>Primary stats: Base is the <see cref="StatBlock"/> value. The result is floored to an integer at the end
     /// (after the override), with a 1e-9 tolerance so 12.999999999 from binary fractions floors to 13.</item>
     /// <item>Derived stats, in <see cref="DerivedStatFormulas.Order"/>: Base is the stat's formula evaluated with the final
-    /// primary stats, <c>base_level</c>, <c>job_level</c> and already-final derived stats (0 if there is no formula).
+    /// primary stats, <c>base_level</c>, <c>job_level</c> and already-final derived stats (0 if there is no formula),
+    /// or the stat's <b>listed</b> value when the block has one (<see cref="StatBlock.SetListed(int, double)"/>: a monster's
+    /// <c>def</c>): the formula is then skipped, flat and percent modifiers count on top of the listed value like on any
+    /// base, and with neither present the result is the listed value itself, bit for bit.
     /// The result is <b>not</b> rounded: several derived stats are fractional by definition (<c>aspd</c>, <c>move_speed</c>,
     /// <c>crit</c>, <c>cast_time_mod</c>, regen). Formulas floor where they mean integers; callers that need an integer
     /// after percent modifiers (an HP pool from <c>max_hp</c>) use <see cref="GetInt(int)"/>.</item>
@@ -174,8 +177,17 @@ namespace Game.Shared.Stats
             for (var k = 0; k < order.Count; k++)
             {
                 var i = order[k];
-                var formula = _formulas.FormulaOf(i);
-                var value = Combine(i, formula == null ? 0 : formula.Evaluate(_context));
+                double value;
+                if (Base.TryGetListed(i, out var listed))
+                {
+                    // No flat and no percent: the listed number itself, not listed × 100 / 100, which can differ in the last bit.
+                    value = _hasOverride[i] || _flat[i] != 0 || _percent[i] != 0 ? Combine(i, listed) : listed;
+                }
+                else
+                {
+                    var formula = _formulas.FormulaOf(i);
+                    value = Combine(i, formula == null ? 0 : formula.Evaluate(_context));
+                }
                 _values[i] = value;
                 _context[CasterSlots[i]] = value;
             }

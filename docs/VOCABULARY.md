@@ -130,6 +130,13 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 ## Modifier ops
 `flat`, `percent`, `override`
 
+A stat's value is (base + Σ`flat`) × (100 + Σ`percent`) / 100; an `override` replaces that final value, flat and percent included (the latest one added wins).
+
+**Listed stat** (T-1030): a derived stat whose base is given outright in place of its formula. A monster's `stats` lists them (`max_hp`, `atk`, `def`, `mdef`,
+`move_speed` in the sample content; any derived stat may be). A listed value is a **base**, not an `override`: the stat's formula is skipped, and `flat` and
+`percent` modifiers (a status's DEF shred, a slow, an attack cut) count on top of it; with none, the stat is the listed number exactly. Not a modifier op and not a
+content field of its own: content cannot list a stat from a status or an item (`StatBlock.SetListed`, ARCHITECTURE §6.1).
+
 ## Elements
 `neutral`, `fire`, `water`, `earth`, `wind`, `holy`, `shadow`, `poison`, `ghost`, `undead`
 (multipliers in `content/elements.yaml`)

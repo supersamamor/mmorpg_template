@@ -184,7 +184,10 @@ public sealed class BalanceSimulator
         return Player(jobId, baseLevel, jobLevel ?? JobLevelFor(jobId, baseLevel), stats, left, weapon, refine, gear, skills);
     }
 
-    /// <summary>A monster: primary stats as base values, listed derived stats as overrides (see <see cref="MonsterDef.Stats"/>).</summary>
+    /// <summary>
+    /// A monster: primary stats as base values, listed derived stats as listed bases (<see cref="StatBlock.SetListed(int, double)"/>;
+    /// see <see cref="MonsterDef.Stats"/>): the formula of a listed stat is skipped, and a status's flat and percent modifiers count on top of it.
+    /// </summary>
     public StatSheet Monster(MonsterDef def)
     {
         var sheet = new StatSheet(_formulas);
@@ -192,7 +195,7 @@ public sealed class BalanceSimulator
         foreach (var pair in def.Stats)
         {
             if (PrimaryStats.All.Contains(pair.Key)) sheet.Base[pair.Key] = (int)pair.Value;
-            else sheet.Modifiers.Add("monster", pair.Key, ModifierOp.Override, pair.Value);
+            else sheet.Base.SetListed(pair.Key, pair.Value);
         }
         return sheet;
     }

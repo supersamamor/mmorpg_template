@@ -35,7 +35,7 @@ public sealed class MonsterCatalog
 
     /// <summary>
     /// The content's monsters, with sheets from the stats pipeline (<see cref="BalanceSimulator.Monster"/>: primary stats as base values,
-    /// listed derived stats as overrides, level as base level), the same sheets the balance tools use.
+    /// listed derived stats as listed bases that modifiers count on top of, level as base level), the same sheets the balance tools use.
     /// </summary>
     public static MonsterCatalog From(ContentDatabase content)
     {

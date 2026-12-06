@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.audit_trail
 name: Audit Trail
-description: Audit a spot on the floor. Enemies caught in it take more damage from all.
+description: Audit a spot on the floor. Enemies caught in it lose part of their DEF and MDEF.
 max_level: 5
 target: { range: 6, ground: true, friendly: false }
 sp_cost: 16 + level * 3

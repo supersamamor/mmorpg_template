@@ -662,7 +662,7 @@ public class OfficeJobsSupportTests
     }
 
     [Fact]
-    public void Audit_Trail_makes_the_enemies_in_its_area_take_more_damage()
+    public void Audit_Trail_shreds_the_def_and_mdef_of_the_enemies_in_its_area()
     {
         var rig = Rig();
         var accountant = Player(rig, 4, 4, Accountant, ("skill.audit_trail", 5));
@@ -677,7 +677,10 @@ public class OfficeJobsSupportTests
 
         foreach (var monster in new[] { inside, edge })
         {
-            Stat(rig, monster, DerivedStats.DamageTaken).ShouldBe(13);   // 3 + level * 2 percent: the shred, as damage taken
+            // 10 + level * 8 percent off both, on the dummy's listed DEF 50 and MDEF 40 (T-1030: modifiers count on a monster's listed stats).
+            Stat(rig, monster, DerivedStats.Def).ShouldBe(25);
+            Stat(rig, monster, DerivedStats.Mdef).ShouldBe(20);
+            Stat(rig, monster, DerivedStats.DamageTaken).ShouldBe(0);
             var audited = Status(rig, monster, "status.audited")!;
             (audited.EndsAtMs - audited.StartedAtMs).ShouldBe(10000);
         }
@@ -685,12 +688,20 @@ public class OfficeJobsSupportTests
         Has(rig, ally, "status.audited").ShouldBeFalse("a hostile area spares the caster's side");
         rig.Of<DamageDealt>().ShouldBeEmpty("the audit itself hurts nobody");
 
-        // Whoever hits an audited enemy deals more: the same bolt on the one inside and on the one outside.
+        Stat(rig, outside, DerivedStats.Def).ShouldBe(50);
+        Stat(rig, outside, DerivedStats.Mdef).ShouldBe(40);
+
+        // Whoever hits an audited enemy deals more: the same bolt of 1000 on the one outside and on the one inside (magic_damage: matk * 100 / (100 + t_mdef * 3)).
         rig.Instance.Events.Publish(new SkillRequested(ally, Bolt, 1, outside, null, rig.Now));
         rig.Instance.Events.Publish(new SkillRequested(ally, Bolt, 1, inside, null, rig.Now));
         rig.Ticks(3);
-        var plain = rig.Of<DamageDealt>().Single(d => d.Target == outside).Amount;
-        rig.Of<DamageDealt>().Single(d => d.Target == inside).Amount.ShouldBe(Floor(plain * 1.13));
+        rig.Of<DamageDealt>().Single(d => d.Target == outside).Amount.ShouldBe(454);   // 100000 / 220
+        rig.Of<DamageDealt>().Single(d => d.Target == inside).Amount.ShouldBe(625);    // 100000 / 160
+
+        // It comes off with the status.
+        rig.TickUntil(() => !Has(rig, inside, "status.audited"), 120, "the audit ran out");
+        Stat(rig, inside, DerivedStats.Def).ShouldBe(50);
+        Stat(rig, inside, DerivedStats.Mdef).ShouldBe(40);
     }
 
     [Fact]

@@ -136,7 +136,7 @@ shortened; the id keeps the brief's words. "Biogesic" in the brief is a real bra
 | `skill.bedside_manner` | Bedside Manner | | Nurse, passive: a shield on the nurse when it uses a skill |
 | `skill.budget_cap` | Budget Cap | | Accountant: a shield on the allies around |
 | `skill.cost_reallocation` | Cost Realloc | Cost Reallocation | Accountant: SP to an ally, and more MATK |
-| `skill.audit_trail` | Audit Trail | | Accountant: enemies in an area take more damage |
+| `skill.audit_trail` | Audit Trail | | Accountant: enemies in an area lose part of their DEF and MDEF (an armour shred; T-1030) |
 | `skill.zero_variance` | Zero Variance | | Accountant, passive: the party's skills sometimes cost no SP |
 | `skill.critical_path` | Critical Path | | Manager: cooldowns and cast times 25% shorter |
 | `skill.scope_creep` | Scope Creep | | Manager: more ATK and speed, less DEF |
@@ -151,7 +151,7 @@ shortened; the id keeps the brief's words. "Biogesic" in the brief is a real bra
 | `status.bedside_calm` | Calm Presence | | The shield of Bedside Manner |
 | `status.budget_cap` | Budget Cap | | The shield of Budget Cap |
 | `status.extra_budget` | Extra Budget | | The MATK of Cost Realloc |
-| `status.audited` | Audited | | Takes more damage |
+| `status.audited` | Audited | | DEF and MDEF reduced by 10 + 8 per level percent |
 | `status.zero_variance` | Zero Variance | | Held by the passive's aura |
 | `status.critical_path` | Critical Path | | Shorter cooldowns and cast times |
 | `status.scope_creep` | Scope Creep | | The berserk |

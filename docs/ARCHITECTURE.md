@@ -407,6 +407,12 @@ offered). How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
 Modifier sources: base allocation, job bonus, equipment, cards, refine, statuses.
 Each modifier carries its source so it can be removed cleanly (unequip, buff expiry).
 Derived stats (ATK, MATK, DEF, HIT, FLEE, CRIT, ASPD, MaxHP, MaxSP, move speed) come from formulas.
+An `override` modifier replaces the final value (flat and percent included; the latest added wins).
+**Listed stats** (T-1030): a sheet's base may give a derived stat outright (`StatBlock.SetListed`), which is how a monster's `stats` are applied: the listed
+value stands in for the formula as the stat's **base**, so flat and percent modifiers count on top of it (a DEF or MDEF shred, a slow, an attack cut on a
+monster), where an `override` would ignore them. With no flat and no percent on the stat the result is the listed number itself, bit for bit, so a monster
+nobody debuffed has exactly the numbers of its file. An `override` modifier still wins over a listed value (a root's `move_speed` 0). Until T-1030 a monster's
+listed stats were `override` modifiers, and no flat or percent modifier moved them.
 **Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; T-1006: `cooldown_mod` and `sp_cost_mod`, read where a player's cast is paid, §6.5; T-1009: `shop_buy_mod` and `shop_sell_mod`, read where a shop prices a purchase or a sale, and `item_power` and `item_cooldown_mod`, read where a consumable is used, §6.8; units in VOCABULARY "Derived stats")
 are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all thirteen (percent points, or cells), so they
 change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
@@ -857,7 +863,7 @@ Two systems in `Game.Server/World/Monsters`, after movement in the tick (`Server
 
 - **Spawner.** On an instance's first tick every `spawns` entry of the grid gets `count` monsters on random walkable cells of its
   area (the instance's seeded random). A monster is a `Monster` entity with `DefinitionId` = its monster id and a stat sheet from the
-  stats pipeline (primary stats as base, listed derived stats as overrides); its spawn cell is its **home** (`EntitySpawned`). Each entry
+  stats pipeline (primary stats as base, listed derived stats as **listed** bases that a status's flat and percent modifiers count on, §6.1; T-1030); its spawn cell is its **home** (`EntitySpawned`). Each entry
   has `count` slots, so it never holds more. On `EntityDied` (combat) the slot is freed and refilled
   `respawn_seconds` of simulated time after the tick of the death, anywhere in the area. Respawn timers always run. The dead monster stays
   in the world as a corpse (`Dead`, not targetable) for `death.corpse_ms` so clients can play its death animation, then the spawner

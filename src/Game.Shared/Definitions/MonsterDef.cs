@@ -41,7 +41,8 @@ namespace Game.Shared.Definitions
 
         /// <summary>
         /// Stat values by stat id (<see cref="Vocabulary.Stats"/>). Primary stats feed the formulas; a derived stat
-        /// listed here (e.g. <c>max_hp</c>, <c>move_speed</c>) replaces the formula result.
+        /// listed here (e.g. <c>max_hp</c>, <c>move_speed</c>) replaces the formula result as the stat's base (a listed stat):
+        /// flat and percent modifiers from statuses still count on top of it.
         /// </summary>
         public IReadOnlyDictionary<string, double> Stats { get; init; } = Empty.Dictionary<string, double>();
 

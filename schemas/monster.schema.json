@@ -108,7 +108,7 @@
           "item_cooldown_mod"
         ]
       },
-      "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result."
+      "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result as the stat's base (a listed stat): flat and percent modifiers from statuses still count on top of it."
     },
     "attack_range": {
       "type": "integer",
