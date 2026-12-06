@@ -236,6 +236,14 @@ namespace Game.Shared.Effects
         /// <summary>A <c>reset_skills</c> on <paramref name="target"/> (always the item's user): reset its learned skills and refund the points.</summary>
         void ResetSkills(long caster, long target);
 
+        /// <summary>
+        /// A <c>zone</c> effect of <paramref name="caster"/> ran (T-1008): leave <paramref name="zone"/> on the ground around
+        /// <paramref name="center"/> at skill level <paramref name="level"/>, to stay <paramref name="durationMs"/> (at least 1) once armed.
+        /// The world keeps it, decides when it acts and calls <see cref="EffectRunner.RunZone"/> / <see cref="EffectRunner.RunZoneArea"/> then.
+        /// A world without ground (a duel) does nothing.
+        /// </summary>
+        void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs);
+
         /// <summary>An <c>area</c> ran its children on <paramref name="targets"/> entities.</summary>
         void AreaApplied(long caster, GridCell center, int radius, int targets);
     }

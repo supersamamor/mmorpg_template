@@ -141,7 +141,7 @@ public sealed class CombatRig
         Func<ITickSystem, ITickSystem>? wrap = null, bool aoi = false, IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null,
         int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default, Game.Shared.Effects.EffectLibrary? effects = null,
         MapGrid[]? moreMaps = null, Game.Server.World.Party.PartyRoster? parties = null, bool triggers = false,
-        Game.Content.Registry.ContentDatabase? content = null, bool auras = false)
+        Game.Content.Registry.ContentDatabase? content = null, bool auras = false, bool zones = false)
     {
         _mapId = grid.MapId;
         Catalog = effects is null ? TestMonsters.Catalog(monsters.ToArray()) : new MonsterCatalog(monsters.ToArray(), TestMonsters.Catalog().CreateStats, effects);
@@ -157,6 +157,8 @@ public sealed class CombatRig
         if (triggers) pipeline.Add(() => new Game.Server.World.Triggers.TriggerSystem(Content.Effects, Content.Balance.Triggers, Progressions));
         // T-1007: the aura system, where the server has it (after the trigger system).
         if (auras) pipeline.Add(() => new Game.Server.World.Auras.AuraSystem(Content.Effects, Content.Balance.Auras, Progressions, parties));
+        // T-1008: the ground zone system, where the server has it (after the aura system).
+        if (zones) pipeline.Add(() => wrap(new Game.Server.World.GroundZones.GroundZoneSystem(Content.Effects, Content.Balance.Zones)));
         if (parties is not null) pipeline.Add(() => new Game.Server.World.Party.PartySystem(parties, Content.Balance.Party, 1));   // T-902
         if (aoi) pipeline.Add(() => new AoiSystem(bucketSize, viewRadius, maxVisible, capHysteresis, reservations));
         World = new GameWorld([grid, .. moreMaps ?? []], pipeline, seed, new ManualClock(), Log);
@@ -175,6 +177,8 @@ public sealed class CombatRig
     public Game.Server.World.Triggers.TriggerSystem Triggers => Unwrapped.OfType<Game.Server.World.Triggers.TriggerSystem>().Single();
 
     public Game.Server.World.Auras.AuraSystem Auras => Unwrapped.OfType<Game.Server.World.Auras.AuraSystem>().Single();
+
+    public Game.Server.World.GroundZones.GroundZoneSystem Zones => Unwrapped.OfType<Game.Server.World.GroundZones.GroundZoneSystem>().Single();
 
     public MonsterSpawnerSystem Spawner => Unwrapped.OfType<MonsterSpawnerSystem>().Single();
 

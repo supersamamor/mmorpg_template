@@ -86,6 +86,12 @@ namespace Game.Shared.Combat
         /// <summary>The formula variable <c>event_sp_cost</c> (T-1006): the SP the triggering skill cost; 0 otherwise.</summary>
         public double EventSpCost { get; set; }
 
+        /// <summary>
+        /// A multiplier on this hit's damage from where its effect stands (T-1008): the falloff of a <c>chain</c> at its current jump. 1 by
+        /// default (nothing changes, and nothing is recorded); never below 0. A fixed <c>amount</c> is scaled too.
+        /// </summary>
+        public double Scale { get; set; } = 1;
+
         /// <summary>True when the magic damage formula applies.</summary>
         public bool IsMagic => Effect != null && Effect.Magic;
 

@@ -531,6 +531,146 @@
                 },
                 "additionalProperties": false,
                 "description": "reduce_cooldown (T-1006): shortens the skill cooldowns the target has running: of SkillId, or of every skill without it. First by Percent of the time left, then by Ms; never below 0, and a skill that is ready stays ready (nothing is banked). Players only: a monster's skill timers are the monster AI's, so a monster target is not affected."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "zone"
+                  },
+                  "radius": {
+                    "type": "integer",
+                    "description": "Radius in cells (Chebyshev) around the zone's cell. 0 is that cell only. At most zones.max_radius."
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "enemies",
+                      "allies"
+                    ],
+                    "description": "Whom it acts on: a GroundZoneSides term, relative to the caster's side. Default enemies."
+                  },
+                  "arm_delay_ms": {
+                    "type": "integer",
+                    "description": "Milliseconds of simulated time after it is placed during which it does nothing. Default 0: armed at once."
+                  },
+                  "duration_ms": {
+                    "type": "string",
+                    "description": "How long it stays once armed, in milliseconds, as a formula (the caster's variables and level); floored, at most zones.max_duration_ms. Below 1 no zone is placed; a constant below 1 or above the cap is a load error."
+                  },
+                  "tick_interval_ms": {
+                    "type": "integer",
+                    "description": "Milliseconds between two runs of OnTick, the first one interval after arming. Above 0 with OnTick, else 0."
+                  },
+                  "max_triggers": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The zone ends (spent) when OnEnter has fired this many times, once per entity each time. At least 1 when given; null (default): no limit. Needs OnEnter."
+                  },
+                  "hidden": {
+                    "type": "boolean",
+                    "description": "True for a zone the side it acts on must not see (a trap): it is never told to a client of that side (hard rule 11). Default false."
+                  },
+                  "only_moving": {
+                    "type": "boolean",
+                    "description": "True: OnEnter and OnTick only take an entity that has a walk under way. With OnlyCasting too: one that is walking or casting. Default false."
+                  },
+                  "only_casting": {
+                    "type": "boolean",
+                    "description": "True: OnEnter and OnTick only take an entity that has a cast with a cast time running. Default false."
+                  },
+                  "on_enter": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/consumable/properties/effects/items"
+                    },
+                    "description": "Run on an entity of Side when it enters the armed zone, or is inside when it arms: once per stay (leaving and coming back fires again). With OnlyMoving / OnlyCasting: the first time during a stay that it walks or casts."
+                  },
+                  "on_tick": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/consumable/properties/effects/items"
+                    },
+                    "description": "Run on every entity of Side inside the armed zone each TickIntervalMs."
+                  },
+                  "on_expire": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/consumable/properties/effects/items"
+                    },
+                    "description": "Run once, when the zone's time is up, on every entity of Side inside it, as an area of its radius would (by distance from its cell, then entity id). Not when it ends any other way. A zone with only this list is a delayed blast."
+                  },
+                  "vfx_asset_key": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^vfx\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+                    "description": "What shows the zone (vfx.*), for whoever may see it. Optional."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "zone (T-1008, ARCHITECTURE §6.3 \"Ground zones\"): leaves a ground zone on the map, a square of Radius cells around the skill's cell (a ground skill), its target's cell (a skill aimed at an entity) or its caster's (a skill on itself). The zone does nothing for ArmDelayMs, then is armed for DurationMs: it runs OnEnter on each entity of its Side that enters it (or is inside when it arms; once per stay), OnTick on each one inside every TickIntervalMs, and OnExpire on everybody inside when its time is up. All of them run through the effect runner with the zone's caster as caster, at the skill's level, as status effects (damage always lands and is status damage, credited to the caster). Only directly in a skill's effects. A ground zone is not a map zone (a safe zone), and the simulation has no projectiles for it to block."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "chain"
+                  },
+                  "jumps": {
+                    "type": "integer",
+                    "description": "How many times it jumps after the first target, at most. At least 1."
+                  },
+                  "range": {
+                    "type": "integer",
+                    "description": "How far a jump reaches from the entity hit last, in cells (Chebyshev). At least 1."
+                  },
+                  "falloff": {
+                    "type": "string",
+                    "description": "What each jump multiplies the chain's damage by, as a formula (caster variables, the entity jumped to as t_ variables, level): the first target takes the full damage, the second that times the falloff, the third times the falloff again. Default \"1\" (no falloff). Below 0 counts as 0; a constant below 0 is a load error. Only damage is scaled, a fixed amount included."
+                  },
+                  "effects": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/consumable/properties/effects/items"
+                    },
+                    "description": "Run on each entity the chain reaches, all of them on one entity before the jump to the next."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "chain (T-1008): runs Effects on the target, then jumps up to Jumps times: each time to the nearest living entity of the first target's side within Range cells of the entity hit last that this chain has not hit yet (ties: the lowest entity id), in line of sight of it, never a player standing in a safe zone for a hostile chain. It ends early when there is nobody to jump to. Each jump multiplies the damage of the effects by Falloff."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "random"
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weight": {
+                          "type": "integer",
+                          "description": "A whole number from 1 to 1000000. Default 1."
+                        },
+                        "effects": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/properties/consumable/properties/effects/items"
+                          },
+                          "description": "Run when this choice is picked. May be empty: a choice where nothing happens."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "One choice of a RandomEffect: it is picked with the probability its Weight has in the sum of all weights."
+                    },
+                    "description": "What it picks from: at least two."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "random (T-1008): picks exactly one of Choices by weight, with the instance's random source (one draw), and runs its effects where the random stands: on the same target, with the same caster and level."
               }
             ],
             "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."

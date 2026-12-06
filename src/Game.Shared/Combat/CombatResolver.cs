@@ -111,7 +111,7 @@ namespace Game.Shared.Combat
             if (effect != null && effect.Amount != null)
             {
                 // A fixed amount (T-1006): no roll, no damage formula, no element table, no multipliers. 0 or less is no damage at all.
-                var amount = effect.Amount.Evaluate(f);
+                var amount = effect.Amount.Evaluate(f) * ScaleOf(context);
                 var exact = double.IsNaN(amount) || amount <= 0 ? 0 : (int)Math.Min(Math.Floor(amount + FloorTolerance), Math.Max(0, balance.MaxDamage));
                 record?.Add(BreakdownSteps.Final, exact);
                 return new AttackResult(true, false, context.Element, 1, exact, record);
@@ -194,6 +194,13 @@ namespace Game.Shared.Combat
                 raw *= taken;
             }
 
+            var scale = ScaleOf(context);
+            if (scale != 1)
+            {
+                record?.Add(BreakdownSteps.ChainFalloff, scale);
+                raw *= scale;
+            }
+
             var critMultiplier = 1.0;
             if (crit)
             {
@@ -208,6 +215,13 @@ namespace Game.Shared.Combat
             var damage = FinalDamage(raw, elementMultiplier, balance.MinDamage, balance.MaxDamage);
             record?.Add(BreakdownSteps.Final, damage);
             return new AttackResult(true, crit, element, elementMultiplier, damage, record);
+        }
+
+        /// <summary>The context's <see cref="AttackContext.Scale"/> as a multiplier that cannot turn damage into healing: not a number or below 0 is 0.</summary>
+        private static double ScaleOf(AttackContext context)
+        {
+            var scale = context.Scale;
+            return scale == 1 ? 1 : double.IsNaN(scale) || scale < 0 ? 0 : scale;
         }
 
         private static int FinalDamage(double raw, double elementMultiplier, int minDamage, int maxDamage)

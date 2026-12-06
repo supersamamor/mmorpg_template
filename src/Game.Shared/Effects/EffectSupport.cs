@@ -45,6 +45,12 @@ namespace Game.Shared.Effects
 
         /// <summary>A trigger with <c>target: party</c> (T-1006): its owner is the caster; the targets are the owner and its party members.</summary>
         TriggerParty,
+
+        /// <summary>A list of a ground zone with <c>side: enemies</c> (T-1008): the zone's caster is the caster, an entity of the other side the target.</summary>
+        ZoneEnemies,
+
+        /// <summary>A list of a ground zone with <c>side: allies</c> (T-1008): the zone's caster is the caster; the targets are its own side, itself included.</summary>
+        ZoneAllies,
     }
 
     /// <summary>
@@ -59,7 +65,12 @@ namespace Game.Shared.Effects
     /// beside a destination). Triggers (T-1006, <see cref="CheckTrigger"/>): a trigger's own fields, and in its effects no <c>teleport</c>,
     /// <c>summon</c>, <c>modify_stat</c> or reset; a <c>reduce_cooldown</c> that takes nothing off or a constant amount out of range; a
     /// <c>damage</c> with <c>amount</c> beside an option the amount switches off. Auras (T-1007, <see cref="CheckAura"/> and
-    /// <see cref="CheckHeld"/>): an aura's own fields, and a status that cannot be held without a timer.
+    /// <see cref="CheckHeld"/>): an aura's own fields, and a status that cannot be held without a timer. Ground zones, chains and random picks
+    /// (T-1008): a <c>zone</c> anywhere but directly in a skill's effects, on the wrong side for its skill or with fields that cannot work
+    /// (and over the caps of <c>balance.yaml</c> <c>zones</c>: <see cref="CheckZoneCaps"/>); a <c>chain</c> inside an <c>area</c>, a
+    /// <c>chain</c> or a zone list that already runs on several entities, without an entity to start from, or with <c>jumps</c> / <c>range</c>
+    /// below 1 or a constant <c>falloff</c> below 0; a <c>random</c> inside a <c>random</c>, with fewer than two choices, a weight out of
+    /// range or nothing in any choice; and <c>modify_stat</c> or a reset inside any of them.
     /// </summary>
     public static class EffectSupport
     {
@@ -69,30 +80,59 @@ namespace Game.Shared.Effects
         /// <c>target.friendly</c> (skill sites); <paramref name="areaFriendly"/> the <c>friendly</c> of the <c>area</c> the effect stands in
         /// (<paramref name="inArea"/> only).
         /// </summary>
+        /// <remarks>
+        /// T-1008. <paramref name="inArea"/> also stands for the children of a <c>chain</c> and for a ground zone's <c>on_tick</c> and
+        /// <c>on_expire</c>: every list that runs on several entities. <paramref name="parent"/> is the effect type the effect stands directly
+        /// in (<c>area</c>, <c>chain</c>, <c>random</c>, or <c>zone</c> for a zone's three lists); null when it stands directly in the
+        /// list of its site. The children of a <c>random</c> are checked where the <c>random</c> stands. For a zone's lists
+        /// <paramref name="skillFriendly"/> and <paramref name="areaFriendly"/> are "the zone's side is <c>allies</c>".
+        /// </remarks>
         public static string? Check(EffectDef effect, EffectSite site, bool inArea, string? ownerStatusId = null, bool? skillFriendly = null,
-            bool? areaFriendly = null)
+            bool? areaFriendly = null, string? parent = null)
         {
+            var zoneList = site == EffectSite.ZoneEnemies || site == EffectSite.ZoneAllies;
             var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick || site == EffectSite.StatusOnLethal ||
                 site == EffectSite.StatusOnStruck;
             // Outside an area these sites aim at the caster itself: a consumable's user, a self skill's caster, the bearer of an on_lethal.
             var trigger = site == EffectSite.TriggerSelf || site == EffectSite.TriggerOther || site == EffectSite.TriggerParty;
             // A party trigger's targets are the owner and its own side: for what must aim at somebody else, they count as the caster itself.
             var onSelf = !inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill ||
-                site == EffectSite.StatusOnLethal || site == EffectSite.TriggerSelf || site == EffectSite.TriggerParty);
+                site == EffectSite.StatusOnLethal || site == EffectSite.TriggerSelf || site == EffectSite.TriggerParty || site == EffectSite.ZoneAllies);
             switch (effect)
             {
                 case ModifyStatEffect _:
-                    return site == EffectSite.StatusOnApply && !inArea
+                    return site == EffectSite.StatusOnApply && !inArea && parent == null
                         ? null
                         : "modify_stat lasts as long as a status: it is allowed only directly in a status's on_apply";
                 case AreaEffect area:
-                    if (inArea) return "an area inside an area is not supported";
+                    if (inArea)
+                        return parent == null || parent == EffectTypes.Area
+                            ? "an area inside an area is not supported"
+                            : "an area is not supported here: it stands in a chain, or in a zone's on_tick or on_expire, which already run on several entities";
                     if (skillFriendly.HasValue && area.Friendly != skillFriendly.Value)
-                        return "the area's friendly (" + Bool(area.Friendly) + ") must match the skill's target.friendly (" + Bool(skillFriendly.Value) + ")";
+                        return zoneList
+                            ? "the area's friendly (" + Bool(area.Friendly) + ") must match the zone's side (" + Side(skillFriendly.Value) + ")"
+                            : "the area's friendly (" + Bool(area.Friendly) + ") must match the skill's target.friendly (" + Bool(skillFriendly.Value) + ")";
                     if (area.Radius < 0) return "radius must not be negative";
                     return null;
+                case ZoneEffect zone:
+                    return Zone(zone, site, inArea, skillFriendly, parent);
+                case ChainEffect chain:
+                    if (inArea)
+                        return "a chain is not supported here: it stands in an area, in another chain, or in a zone's on_tick or on_expire, which already run on several entities";
+                    if (site == EffectSite.GroundSkill)
+                        return "a chain starts from an entity, but a ground skill's own effects aim at a cell: aim the skill at an entity";
+                    if (chain.Jumps < 1) return "jumps is how many times the chain jumps after its first target: it must be at least 1";
+                    if (chain.Range < 1) return "range is how many cells a jump reaches: it must be at least 1";
+                    if (ConstantOutside(chain.Falloff, 0, double.MaxValue, out var falloff))
+                        return "falloff is what each jump multiplies the chain's damage by: it must not be below 0, not " +
+                            falloff.ToString("R", CultureInfo.InvariantCulture);
+                    if (chain.Effects.Count == 0) return "a chain needs at least one effect";
+                    return null;
+                case RandomEffect random:
+                    return Random(random, parent);
                 case TeleportEffect teleport:
-                    if (status || trigger || inArea) return "teleport moves its caster: it is allowed only directly in a skill or a consumable";
+                    if (status || trigger || zoneList || inArea) return "teleport moves its caster: it is allowed only directly in a skill or a consumable";
                     if (!string.IsNullOrEmpty(teleport.Mode)) return Blink(teleport, site);
                     if (teleport.Cells != 0) return "cells is how far a teleport with mode: away goes: it has no meaning without that mode";
                     if (teleport.ToSavePoint) return null;
@@ -100,13 +140,13 @@ namespace Game.Shared.Effects
                     if (!string.IsNullOrEmpty(teleport.MapId) && !teleport.X.HasValue) return "a teleport to another map needs x and y";
                     return null;
                 case SummonEffect summon:
-                    if (status || trigger || inArea) return "summon is allowed only directly in a skill or a consumable";
+                    if (status || trigger || zoneList || inArea) return "summon is allowed only directly in a skill or a consumable";
                     if (summon.Count < 1) return "count must be at least 1";
                     if (summon.DurationMs.HasValue && summon.DurationMs.Value <= 0) return "duration_ms must be above 0 when given";
                     return null;
                 case ResetStatsEffect _:
                 case ResetSkillsEffect _:
-                    return (site == EffectSite.Item || site == EffectSite.Service) && !inArea
+                    return (site == EffectSite.Item || site == EffectSite.Service) && !inArea && parent == null
                         ? null
                         : effect.Type + " changes its user's points for good: it is allowed only directly in a consumable (or a service), never in a skill, a status or an area";
                 case KnockbackEffect knockback:
@@ -306,6 +346,84 @@ namespace Game.Shared.Effects
         }
 
         private static string Bool(bool value) => value ? "true" : "false";
+
+        private static string Side(bool allies) => allies ? GroundZoneSides.Allies : GroundZoneSides.Enemies;
+
+        /// <summary>The most a choice of a <c>random</c> may weigh (T-1008): the sum of a list's weights then stays far below what one draw covers.</summary>
+        public const int MaxRandomWeight = 1000000;
+
+        /// <summary>
+        /// Why a <c>zone</c> cannot work (T-1008): anywhere but directly in a skill's effects; on the other side than its skill aims at; a
+        /// field out of range; a field without the list it belongs to; no list at all. An unknown <c>side</c> is the vocabulary rule's error
+        /// and the caps of <c>balance.yaml</c> are <see cref="CheckZoneCaps"/>.
+        /// </summary>
+        private static string? Zone(ZoneEffect zone, EffectSite site, bool inArea, bool? skillFriendly, string? parent)
+        {
+            var inSkill = site == EffectSite.EntitySkill || site == EffectSite.SelfSkill || site == EffectSite.GroundSkill;
+            if (!inSkill || inArea || parent != null)
+                return "zone leaves an area on the ground when a skill resolves: it is allowed only directly in a skill's effects";
+            if (GroundZoneSides.All.Contains(zone.Side) && skillFriendly.HasValue && (zone.Side == GroundZoneSides.Allies) != skillFriendly.Value)
+                return "the zone's side (" + zone.Side + ") must match the skill's target.friendly (" + Bool(skillFriendly.Value) + "): " +
+                    GroundZoneSides.Allies + " with true, " + GroundZoneSides.Enemies + " with false";
+            if (zone.Radius < 0) return "radius must not be negative";
+            if (zone.ArmDelayMs < 0) return "arm_delay_ms must not be negative";
+            if (ConstantOutside(zone.DurationMs, 1, double.MaxValue, out var duration))
+                return "duration_ms is how long the zone stays once armed: it must be at least 1, not " + duration.ToString("R", CultureInfo.InvariantCulture);
+            if (zone.OnEnter.Count == 0 && zone.OnTick.Count == 0 && zone.OnExpire.Count == 0)
+                return "a zone needs on_enter, on_tick or on_expire: it does nothing as it is";
+            if (zone.OnTick.Count > 0 && zone.TickIntervalMs <= 0) return "on_tick needs a tick_interval_ms above 0";
+            if (zone.OnTick.Count == 0 && zone.TickIntervalMs != 0) return "tick_interval_ms has no meaning without on_tick";
+            if (zone.MaxTriggers.HasValue)
+            {
+                if (zone.MaxTriggers.Value < 1) return "max_triggers must be at least 1 when given";
+                if (zone.OnEnter.Count == 0) return "max_triggers counts how often on_enter fires: it has no meaning without on_enter";
+            }
+            if ((zone.OnlyMoving || zone.OnlyCasting) && zone.OnEnter.Count == 0 && zone.OnTick.Count == 0)
+                return (zone.OnlyMoving ? "only_moving" : "only_casting") + " picks whom on_enter and on_tick take: it has no meaning with on_expire alone";
+            return null;
+        }
+
+        /// <summary>
+        /// Why a <c>zone</c> is over the limits of <c>balance.yaml</c> <c>zones</c> (T-1008), or null: a <c>radius</c> above
+        /// <c>max_radius</c>, an <c>arm_delay_ms</c> or a constant <c>duration_ms</c> above <c>max_duration_ms</c>. A computed duration is
+        /// clamped when the zone is placed.
+        /// </summary>
+        public static string? CheckZoneCaps(ZoneEffect zone, ZoneBalanceDef caps)
+        {
+            if (zone == null) throw new ArgumentNullException(nameof(zone));
+            if (caps == null) throw new ArgumentNullException(nameof(caps));
+            if (zone.Radius > caps.MaxRadius)
+                return "radius " + zone.Radius.ToString(CultureInfo.InvariantCulture) + " is above zones.max_radius (" +
+                    caps.MaxRadius.ToString(CultureInfo.InvariantCulture) + ") of balance.yaml";
+            if (zone.ArmDelayMs > caps.MaxDurationMs)
+                return "arm_delay_ms " + zone.ArmDelayMs.ToString(CultureInfo.InvariantCulture) + " is above zones.max_duration_ms (" +
+                    caps.MaxDurationMs.ToString(CultureInfo.InvariantCulture) + ") of balance.yaml";
+            if (ConstantOutside(zone.DurationMs, double.MinValue, caps.MaxDurationMs, out var duration) && !double.IsNaN(duration))
+                return "duration_ms " + duration.ToString("R", CultureInfo.InvariantCulture) + " is above zones.max_duration_ms (" +
+                    caps.MaxDurationMs.ToString(CultureInfo.InvariantCulture) + ") of balance.yaml";
+            return null;
+        }
+
+        /// <summary>
+        /// Why a <c>random</c> cannot work (T-1008): inside another <c>random</c>, fewer than two choices, a weight outside 1 to
+        /// <see cref="MaxRandomWeight"/>, or no effect in any choice. Its children are checked where it stands.
+        /// </summary>
+        private static string? Random(RandomEffect random, string? parent)
+        {
+            if (parent == EffectTypes.Random) return "a random inside a random is not supported: give the outer one more choices";
+            if (random.Choices.Count < 2) return "a random picks one of its choices: it needs at least two";
+            var any = false;
+            for (var i = 0; i < random.Choices.Count; i++)
+            {
+                var choice = random.Choices[i];
+                if (choice == null) return "choices[" + i.ToString(CultureInfo.InvariantCulture) + "] is empty: a choice is a map with weight and effects";
+                if (choice.Weight < 1 || choice.Weight > MaxRandomWeight)
+                    return "choices[" + i.ToString(CultureInfo.InvariantCulture) + "].weight must be a whole number from 1 to " +
+                        MaxRandomWeight.ToString(CultureInfo.InvariantCulture) + ", not " + choice.Weight.ToString(CultureInfo.InvariantCulture);
+                any |= choice.Effects.Count > 0;
+            }
+            return any ? null : "a random needs an effect in at least one choice: it does nothing as it is";
+        }
 
         /// <summary>
         /// Why a <c>damage</c> with <c>amount</c> cannot work (T-1006): the amount replaces the damage formula, so an option that shapes that

@@ -51,6 +51,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>reduce_cooldown</c>: Shorten the target's running skill cooldowns (T-1006).</summary>
         public const string ReduceCooldown = "reduce_cooldown";
 
+        /// <summary><c>zone</c>: Leave a timed area on the ground that acts on those who enter, stand in it or are there when it ends (T-1008).</summary>
+        public const string Zone = "zone";
+
+        /// <summary><c>chain</c>: Run child effects on the target, then jump to the nearest entities not yet hit (T-1008).</summary>
+        public const string Chain = "chain";
+
+        /// <summary><c>random</c>: Run the child effects of one choice, picked by weight (T-1008).</summary>
+        public const string Random = "random";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -68,6 +77,9 @@ namespace Game.Shared.Vocabulary
             Interrupt,
             Taunt,
             Pull,
-            ReduceCooldown);
+            ReduceCooldown,
+            Zone,
+            Chain,
+            Random);
     }
 }

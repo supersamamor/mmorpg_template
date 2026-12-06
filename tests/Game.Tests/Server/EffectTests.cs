@@ -519,6 +519,7 @@ public class EffectTests
         public void Taunt(long caster, long target, long durationMs) { }
 
         public void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent) { }
+        public void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs) { }
 
         public int HpOf(long id) => 1;
 

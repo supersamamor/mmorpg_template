@@ -194,6 +194,11 @@ internal sealed class DuelWorld : IEffectWorld
     {
     }
 
+    /// <summary>A duel has no ground and nobody walks: a <c>zone</c> places nothing in a simulated fight (T-1008).</summary>
+    public void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs)
+    {
+    }
+
     public void AreaApplied(long caster, GridCell center, int radius, int targets)
     {
     }

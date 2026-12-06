@@ -453,6 +453,16 @@ public sealed partial class CombatSystem
             if (combat._combatants.TryGetValue(target, out var t) && !t.Entity.Dead) combat.ResetSkillsOf(combat._context!, t.Entity);
         }
 
+        /// <summary>
+        /// T-1008. Where zones lie and when they act is the ground zone system's, so combat only asks (<c>ZoneRequested</c>, hard rule 7). A cell
+        /// outside the map gets no zone.
+        /// </summary>
+        public void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs)
+        {
+            if (!combat._instance!.Grid.InBounds(center.X, center.Y)) return;
+            Publish(new GroundZones.ZoneRequested(new EntityId(caster.Id), zone, center, level, durationMs));
+        }
+
         public void AreaApplied(long caster, GridCell center, int radius, int targets) =>
             Publish(new AreaApplied(new EntityId(caster), center, radius, targets));
 

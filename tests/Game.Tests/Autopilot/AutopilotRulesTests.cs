@@ -104,6 +104,21 @@ public class AutopilotRulesTests
     }
 
     [Fact]
+    public void The_new_effect_types_of_T1008_are_cast_only_where_it_is_safe()
+    {
+        static SkillDef Aimed(params EffectDef[] effects) => new() { Id = "skill.x", Target = new SkillTargetDef { Range = 5 }, Effects = effects };
+        var chain = new ChainEffect { Jumps = 3, Range = 2, Effects = [new DamageEffect()] };
+        var flask = new RandomEffect { Choices = [new RandomChoiceDef { Effects = [new DamageEffect()] }, new RandomChoiceDef()] };
+        var gamble = new RandomEffect { Choices = [new RandomChoiceDef { Effects = [new DamageEffect()] }, new RandomChoiceDef { Effects = [new TeleportEffect { ToSavePoint = true }] }] };
+        var trap = new ZoneEffect { Radius = 1, DurationMs = "1000", OnEnter = [new DamageEffect()] };
+
+        new AutopilotSkill(Aimed(chain)).Use.ShouldBe(AutopilotSkillUse.OnTarget);    // chain lightning is a skill on a monster like any
+        new AutopilotSkill(Aimed(flask)).Use.ShouldBe(AutopilotSkillUse.OnTarget);
+        new AutopilotSkill(Aimed(gamble)).Use.ShouldBe(AutopilotSkillUse.Never);      // one of its choices would take the player away
+        new AutopilotSkill(Aimed(trap) with { Target = new SkillTargetDef { Range = 5, Ground = true } }).Use.ShouldBe(AutopilotSkillUse.Never);   // not a hostile area that damages
+    }
+
+    [Fact]
     public void A_skill_around_the_user_reaches_as_far_as_its_smallest_area()
     {
         var skill = new AutopilotSkill(new SkillDef

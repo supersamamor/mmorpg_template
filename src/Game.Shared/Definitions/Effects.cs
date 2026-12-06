@@ -338,4 +338,130 @@ namespace Game.Shared.Definitions
         /// <inheritdoc />
         public override string Type => EffectTypes.ResetSkills;
     }
+
+    /// <summary>
+    /// <c>zone</c> (T-1008, ARCHITECTURE §6.3 "Ground zones"): leaves a <em>ground zone</em> on the map, a square of <see cref="Radius"/> cells
+    /// around the skill's cell (a ground skill), its target's cell (a skill aimed at an entity) or its caster's (a skill on itself). The zone
+    /// does nothing for <see cref="ArmDelayMs"/>, then is <em>armed</em> for <see cref="DurationMs"/>: it runs <see cref="OnEnter"/> on each
+    /// entity of its <see cref="Side"/> that enters it (or is inside when it arms; once per stay), <see cref="OnTick"/> on each one inside every
+    /// <see cref="TickIntervalMs"/>, and <see cref="OnExpire"/> on everybody inside when its time is up. All of them run through the effect runner
+    /// with the zone's caster as caster, at the skill's level, as status effects (damage always lands and is <c>status</c> damage, credited to
+    /// the caster). Only directly in a skill's <c>effects</c>. A ground zone is not a map zone (a safe zone), and the simulation has no
+    /// projectiles for it to block.
+    /// </summary>
+    public sealed record ZoneEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Zone;
+
+        /// <summary>Radius in cells (Chebyshev) around the zone's cell. 0 is that cell only. At most <c>zones.max_radius</c>.</summary>
+        public int Radius { get; init; }
+
+        /// <summary>Whom it acts on: a <see cref="GroundZoneSides"/> term, relative to the caster's side. Default <c>enemies</c>.</summary>
+        public string Side { get; init; } = GroundZoneSides.Enemies;
+
+        /// <summary>Milliseconds of simulated time after it is placed during which it does nothing. Default 0: armed at once.</summary>
+        public int ArmDelayMs { get; init; }
+
+        /// <summary>
+        /// How long it stays once armed, in milliseconds, as a formula (the caster's variables and <c>level</c>); floored, at most
+        /// <c>zones.max_duration_ms</c>. Below 1 no zone is placed; a constant below 1 or above the cap is a load error.
+        /// </summary>
+        [Formula]
+        public string DurationMs { get; init; } = "0";
+
+        /// <summary>Milliseconds between two runs of <see cref="OnTick"/>, the first one interval after arming. Above 0 with <see cref="OnTick"/>, else 0.</summary>
+        public int TickIntervalMs { get; init; }
+
+        /// <summary>
+        /// The zone ends (<c>spent</c>) when <see cref="OnEnter"/> has fired this many times, once per entity each time. At least 1 when given;
+        /// null (default): no limit. Needs <see cref="OnEnter"/>.
+        /// </summary>
+        public int? MaxTriggers { get; init; }
+
+        /// <summary>
+        /// True for a zone the side it acts on must not see (a trap): it is never told to a client of that side (hard rule 11). Default false.
+        /// </summary>
+        public bool Hidden { get; init; }
+
+        /// <summary>
+        /// True: <see cref="OnEnter"/> and <see cref="OnTick"/> only take an entity that has a walk under way. With <see cref="OnlyCasting"/>
+        /// too: one that is walking or casting. Default false.
+        /// </summary>
+        public bool OnlyMoving { get; init; }
+
+        /// <summary>True: <see cref="OnEnter"/> and <see cref="OnTick"/> only take an entity that has a cast with a cast time running. Default false.</summary>
+        public bool OnlyCasting { get; init; }
+
+        /// <summary>
+        /// Run on an entity of <see cref="Side"/> when it enters the armed zone, or is inside when it arms: once per stay (leaving and coming
+        /// back fires again). With <see cref="OnlyMoving"/> / <see cref="OnlyCasting"/>: the first time during a stay that it walks or casts.
+        /// </summary>
+        public IReadOnlyList<EffectDef> OnEnter { get; init; } = Empty.List<EffectDef>();
+
+        /// <summary>Run on every entity of <see cref="Side"/> inside the armed zone each <see cref="TickIntervalMs"/>.</summary>
+        public IReadOnlyList<EffectDef> OnTick { get; init; } = Empty.List<EffectDef>();
+
+        /// <summary>
+        /// Run once, when the zone's time is up, on every entity of <see cref="Side"/> inside it, as an <c>area</c> of its radius would (by
+        /// distance from its cell, then entity id). Not when it ends any other way. A zone with only this list is a delayed blast.
+        /// </summary>
+        public IReadOnlyList<EffectDef> OnExpire { get; init; } = Empty.List<EffectDef>();
+
+        /// <summary>What shows the zone (<c>vfx.*</c>), for whoever may see it. Optional.</summary>
+        public string? VfxAssetKey { get; init; }
+    }
+
+    /// <summary>
+    /// <c>chain</c> (T-1008): runs <see cref="Effects"/> on the target, then <em>jumps</em> up to <see cref="Jumps"/> times: each time to the
+    /// nearest living entity of the first target's side within <see cref="Range"/> cells of the entity hit last that this chain has not hit
+    /// yet (ties: the lowest entity id), in line of sight of it, never a player standing in a safe zone for a hostile chain. It ends early
+    /// when there is nobody to jump to. Each jump multiplies the damage of the effects by <see cref="Falloff"/>.
+    /// </summary>
+    public sealed record ChainEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Chain;
+
+        /// <summary>How many times it jumps after the first target, at most. At least 1.</summary>
+        public int Jumps { get; init; } = 1;
+
+        /// <summary>How far a jump reaches from the entity hit last, in cells (Chebyshev). At least 1.</summary>
+        public int Range { get; init; }
+
+        /// <summary>
+        /// What each jump multiplies the chain's damage by, as a formula (caster variables, the entity jumped to as <c>t_</c> variables,
+        /// <c>level</c>): the first target takes the full damage, the second that times the falloff, the third times the falloff again. Default
+        /// <c>"1"</c> (no falloff). Below 0 counts as 0; a constant below 0 is a load error. Only <c>damage</c> is scaled, a fixed
+        /// <c>amount</c> included.
+        /// </summary>
+        [Formula]
+        public string Falloff { get; init; } = "1";
+
+        /// <summary>Run on each entity the chain reaches, all of them on one entity before the jump to the next.</summary>
+        public IReadOnlyList<EffectDef> Effects { get; init; } = Empty.List<EffectDef>();
+    }
+
+    /// <summary>
+    /// <c>random</c> (T-1008): picks exactly one of <see cref="Choices"/> by weight, with the instance's random source (one draw), and runs
+    /// its effects where the <c>random</c> stands: on the same target, with the same caster and level.
+    /// </summary>
+    public sealed record RandomEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Random;
+
+        /// <summary>What it picks from: at least two.</summary>
+        public IReadOnlyList<RandomChoiceDef> Choices { get; init; } = Empty.List<RandomChoiceDef>();
+    }
+
+    /// <summary>One choice of a <see cref="RandomEffect"/>: it is picked with the probability its <see cref="Weight"/> has in the sum of all weights.</summary>
+    public sealed record RandomChoiceDef
+    {
+        /// <summary>A whole number from 1 to 1000000. Default 1.</summary>
+        public int Weight { get; init; } = 1;
+
+        /// <summary>Run when this choice is picked. May be empty: a choice where nothing happens.</summary>
+        public IReadOnlyList<EffectDef> Effects { get; init; } = Empty.List<EffectDef>();
+    }
 }

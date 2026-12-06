@@ -152,11 +152,14 @@ Sizes: `small`, `medium`, `large`
 | `taunt`          | Make the target monster fight the caster for `duration_ms` (T-1004, "Threat and taunt") |
 | `pull`           | Pull target up to N cells toward the caster (T-1005, "Forced movement") |
 | `reduce_cooldown` | Shorten the target's running skill cooldowns: `skill_id` (one skill; absent: every skill), `percent`, `ms` (T-1006, "Triggers") |
+| `zone`           | Leave a timed area on the ground that acts on who enters it, stands in it or is there when it ends (T-1008, "Ground zones, chains and random picks") |
+| `chain`          | Run child effects on the target, then jump to the nearest entities not yet hit: `jumps`, `range`, `falloff` (T-1008) |
+| `random`         | Run the child effects of one of its `choices`, picked by `weight` (T-1008) |
 
-All sixteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All nineteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
-the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a `reduce_cooldown` takes something off (`ms` or `percent` above 0; a constant `ms` below 0 or `percent` outside 0 to 100 is refused); a `damage` with `amount` takes no option the amount switches off; in a trigger's effects (T-1006) no `teleport`, `summon`, `modify_stat` or reset, and with `target: self` or `party` nothing that must aim at somebody else; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
+the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a `reduce_cooldown` takes something off (`ms` or `percent` above 0; a constant `ms` below 0 or `percent` outside 0 to 100 is refused); a `damage` with `amount` takes no option the amount switches off; in a trigger's effects (T-1006) no `teleport`, `summon`, `modify_stat` or reset, and with `target: self` or `party` nothing that must aim at somebody else; a status never applies itself; a `zone` only directly in a skill's `effects`, a `chain` never in an `area`, a `chain` or a ground skill's own list, a `random` never in a `random` (T-1008: the whole list under "Ground zones, chains and random picks"); `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status, an `area` or a `random`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
@@ -375,6 +378,118 @@ allowed: a held status ticks. `balance.yaml` `auras`: `refresh_ticks`, `max_per_
   attacker ("the target has status X") that formulas do not have. A `damage` with a fixed `amount` ignores `damage_taken`, like every multiplier.
 - *A chance for the party's skills to cost nothing*: a `party` aura whose status carries the `skill_used` trigger that restores `event_sp_cost` ("Triggers").
 
+## Ground zones, chains and random picks (T-1008)
+Three effect types that shape **where** and **on whom** other effects run. All data: a hidden trap, a burning barrier, a supply crate, a delayed blast, a slow field,
+chain lightning and a flask with a random content are YAML.
+
+### `zone`: a ground zone
+A **ground zone** is a timed square a skill leaves on the map. It is **not** a map zone ("Map object types": `safe`, `pvp`) and not an entity: it lives in the map
+instance's ground zone system. `zone` stands **only directly in a skill's `effects`**; the zone lies around the skill's cell (a ground skill), its target's cell when
+the skill resolves (a skill aimed at an entity) or its caster's cell (a skill on itself).
+
+| Field | Meaning |
+|-------|---------|
+| `radius` | Cells (Chebyshev) around the zone's cell; 0 is that cell only. At most `zones.max_radius` |
+| `side` | A "Ground zone sides" term, relative to the caster's side. Default `enemies`. It must agree with the skill's `target.friendly` (`allies` with `true`), as an `area`'s `friendly` must |
+| `arm_delay_ms` | Milliseconds it lies there doing nothing. Default 0. At most `zones.max_duration_ms` |
+| `duration_ms` | How long it stays **once armed**: an expression of the caster's variables and `level` (no target, no situation variables). Floored; below 1 nothing is placed; a constant below 1 or above `zones.max_duration_ms` is a load error, a computed value is clamped |
+| `tick_interval_ms` | Milliseconds between two `on_tick` runs; required with `on_tick`, refused without |
+| `max_triggers` | The zone ends (`spent`) when `on_enter` has fired this many times (one entity each time). At least 1; absent: no limit. Needs `on_enter` |
+| `hidden` | `true`: the side it acts on must never be told of it (below) |
+| `only_moving`, `only_casting` | `true`: `on_enter` and `on_tick` take an entity only **while it has a walk under way** / **while a cast with a cast time is running** (both: either). Not for `on_expire` |
+| `on_enter` | Effects run on an entity of `side` when it enters the armed zone, or is inside when it arms. **Once per stay**: leaving and coming back fires again. With a filter: the first time during a stay that it walks or casts |
+| `on_tick` | Effects run on every entity of `side` inside, each `tick_interval_ms`: the first one interval after arming, the last at the end of its time; at most once per server tick |
+| `on_expire` | Effects run **once, when its time is up**, on everybody of `side` inside then, as an `area` of its radius would (by distance from its cell, then entity id). Not when it ends any other way |
+| `vfx_asset_key` | What shows it (`vfx.*`), optional |
+
+- **Who is inside**: a living player or monster of the side (a player's summon is on the players' side) within `radius` of the zone's cell **and in line of sight of
+  that cell**; for `side: enemies` **never a player standing in a safe zone**. The rules of an `area`.
+- **Who runs the lists**: the one effect runner, with the **zone's caster as caster** and the skill's level, as status effects: damage always lands, has the result
+  `status`, triggers no `on_struck`, and is credited to the caster for kill credit and EXP as a status tick is (so it fires the caster's `status_tick` and `kill`
+  triggers). A `knockback` in a list pushes away from the zone's cell and a `pull` draws toward it. `on_enter` may hold an `area` (around the entity that stepped in:
+  a mine) or a `chain` (from it); `on_tick` and `on_expire` already run on everybody inside and may not. No `teleport`, `summon`, `modify_stat`, reset or `zone` in any
+  of them; in an `allies` zone's `on_enter` nothing that must aim at somebody else (`knockback`, `pull`, `interrupt`, `taunt`, a leech).
+- **The caster.** A zone lives as long as its caster is **on the map instance, dead or alive**: a caster that died still gets the credit, and its numbers are read
+  each time the zone acts. When the caster leaves the instance (a warp to another map, a logout, a monster's corpse despawning) the zone ends (`caster_gone`); a warp
+  within the map keeps it. Zones are the instance's: they end with it, are not saved, and a content hot reload drops them.
+- **Caps** (`balance.yaml` `zones`): a caster has at most `max_per_caster` zones on an instance and an instance at most `max_per_instance`; placing one more ends the
+  oldest (the caster's own first, then the instance's), with the reason `replaced`. `max_radius` and `max_duration_ms` bound a single zone.
+- **When.** A zone is placed on the tick after its skill resolved, and what it decides runs on the tick after that: a trap goes off two ticks after the step into it.
+- **Order** (no random number is drawn): zones in the order they were placed; `on_enter` and `on_tick` targets by entity id; `on_expire` targets by distance from the
+  zone's cell, then entity id.
+- **Hidden zones and the client.** Ground zones are **server only today**: they are not entities, the AOI does not know them and no message carries them, so no
+  client is told of any zone, hidden or not. `ZonePlaced` carries what a later wire change needs, and the rule that change must keep: `ZonePlaced.MayBeShownTo`
+  says a hidden zone may be shown only to the side it does **not** act on (a player's trap to players; a monster's trap to no player). The zone's lists, numbers and
+  `max_triggers` are never for a client, and none of it is in the client bundle.
+- **Not built: projectiles.** Ranged hits are instant in this simulation, so there is nothing for a wall to block. A "firewall" is a burning barrier: a zone with `on_tick` damage.
+- `stats --duel` has no ground: a `zone` places nothing there.
+
+### Ground zone sides
+`enemies`, `allies`
+
+`enemies`: the other side than the caster's. `allies`: the caster's own side, **the caster included** (not only its party: a crate serves any player).
+
+### Ground zone phases
+`enter`, `tick`, `expire`
+
+Which list a `ZoneTriggered` event runs: `on_enter`, `on_tick`, `on_expire`.
+
+### Ground zone end reasons
+`expired`, `spent`, `replaced`, `caster_gone`
+
+In `ZoneEnded`: `expired` (its time is up; `on_expire` was asked for first), `spent` (`on_enter` fired `max_triggers` times), `replaced` (a cap), `caster_gone` (its
+caster left the map instance).
+
+### `chain`
+`{ jumps, range, falloff, effects }`. Runs `effects` on the target, then **jumps** up to `jumps` times. Each jump goes to the **nearest living entity of the first
+target's side** (relative to the caster: a chain started on an enemy stays on enemies, one started on an ally on allies, the caster included) within `range` cells
+(Chebyshev) **of the entity hit last** that this chain has **not reached yet**; ties go to the lowest entity id. A jump needs line of sight from the entity hit last
+(the rule of an `area` around it), and a hostile chain never jumps to a player standing in a safe zone. When nobody is in reach the chain ends. A link that dies of
+the chain still passes it on. So `jumps: 6` hits up to seven entities, each once.
+
+- **`falloff`** (an expression, default `"1"`; caster variables, the entity jumped to as `t_` variables, `level`): each jump multiplies the chain's **damage** by it:
+  the first target takes the full damage, the second that times the falloff, the third times the falloff again. It is one more multiplier of the damage formula (it
+  still ends between `combat.min_damage` and `combat.max_damage`) and scales a fixed `amount` too (floored). A value below 0 counts as 0; a constant below 0 is a load
+  error; above 1 the chain grows. Only `damage` directly among the chain's effects is scaled: not `heal`, not the lists of a status it applies, not what the hit sets
+  off (`on_struck`).
+- A `knockback` among its effects pushes the first target away from the caster, and each later one away from the link before it.
+- **Where it may stand**: wherever its target is an entity (a skill aimed at an entity or on its caster, a consumable, a status list, a trigger, a zone's `on_enter`,
+  a `random` there). **Not** in an `area`, in another `chain`, in a zone's `on_tick` / `on_expire`, or directly in a ground skill (it starts from an entity).
+  `jumps` and `range` are at least 1, and it needs at least one effect. Its own effects are entity effects (no `area`, `chain`, `zone`, `teleport`, `summon`).
+- It draws no random number. `stats --duel` has one opponent: a chain hits it once.
+
+### `random`
+`{ choices: [ { weight, effects } ] }`. Picks **exactly one** choice with the map instance's random source (one draw, whatever the number of choices) and runs its
+`effects` where the `random` stands: same caster, same target, same level. A choice is picked with the probability `weight` / sum of the weights. `weight` is a whole
+number from 1 to 1000000 (default 1). A choice may have no effects ("nothing happens"). The same seed gives the same picks.
+
+- **Where it may stand**: anywhere; its effects are checked as if they stood in its place (in a ground skill they still need an `area`; in a status's `on_tick` no
+  `teleport`). Inside an `area` or a `chain` it picks **once per entity**; an `area` or a `chain` inside it is picked once and then runs whole.
+- **Not allowed**: a `random` inside a `random`; `zone`, `modify_stat` and the resets inside one (what lasts or is for good does not hang on a draw); fewer than two
+  choices; a weight out of range; no effect in any choice.
+- The autopilot never casts a skill that holds a `teleport` or a `summon`, inside a `random` too.
+
+**Load errors** (`effect.unsupported` unless noted): everything named above under "where it may stand" and "not allowed"; an unknown `side` (`vocab.unknown`); a
+`radius` or `arm_delay_ms` below 0, or above the `zones` caps; `duration_ms` a constant below 1 or above the cap; a zone with none of the three lists;
+`tick_interval_ms` without `on_tick` or `on_tick` without it; `max_triggers` below 1 or without `on_enter`; `only_moving` / `only_casting` on a zone with `on_expire`
+alone; a `side` that disagrees with the skill's `target.friendly`; an `area` in a zone's list on the other side than the zone; a status, monster or asset key that
+does not exist anywhere inside them (`ref.missing`, `asset.missing`); a formula that reads a variable it may not (`formula.unknown_variable`: the trigger variables
+anywhere here, any target or situation variable in a zone's `duration_ms`); a misspelt field (the loader's unknown key); `balance.yaml` `zones`: a count or
+`max_duration_ms` below 1, a negative `max_radius` (`balance.range`).
+
+**Examples** (the mechanics of the skills the engine was extended for; each is a test fixture, `TriggerFixture` in `ZoneFixture.cs`):
+- *A hidden trap that roots and slows the first enemy to step in*: `{ type: zone, radius: 1, hidden: true, arm_delay_ms: 500, duration_ms: "20000", max_triggers: 1,
+  on_enter: [apply_status root, apply_status slow] }`.
+- *A burning barrier*: `{ type: zone, radius: 1, duration_ms: "2000", tick_interval_ms: 500, on_tick: [{ type: damage, amount: 3 + level }] }`.
+- *A supply crate with three helpings*: `{ type: zone, side: allies, radius: 1, duration_ms: "30000", max_triggers: 3, on_enter: [heal, restore_sp, apply_status buff] }`
+  in a skill with `target.friendly: true`.
+- *A delayed blast*: a zone with **only `on_expire`**: `{ type: zone, radius: 2, duration_ms: "3000", on_expire: [{ type: damage, amount: 40 * level }] }`. For three
+  seconds it is the warning on the ground, then it hits whoever is still inside. (`arm_delay_ms` is for a zone that should lie dormant first and then act for a time.)
+- *A slow field*: `on_enter` and `on_tick` both apply a slow that lasts a little longer than the interval, so it holds inside and drops soon after leaving.
+- *A trap for whoever moves or casts*: `{ type: zone, radius: 2, duration_ms: "15000", only_moving: true, only_casting: true, max_triggers: 3, on_enter: [apply_status stun] }`.
+- *Chain lightning*: `{ type: chain, jumps: 6, range: 3, falloff: "0.8", effects: [{ type: damage, magic: true, element: wind }] }`.
+- *A random debuff flask*: `{ type: random, choices: [{ weight: 5, effects: [...] }, { weight: 3, effects: [...] }, { weight: 2, effects: [...] }] }`.
+
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
 bearer's HP, for auto-attacks, skill `damage` and status ticks alike, for players and monsters. **Order: `immune`, then `redirect`, then `absorb`, then
@@ -586,7 +701,12 @@ lies between fires no trigger). All three stay on the server's bus. For triggers
 skill cost in SP (server bus only),
 `AuraCovered` (T-1007: the aura system decided that an aura's bearer covers an entity: bearer, target, status, level; combat holds the status on its next tick, or takes it
 over from another bearer or level), `AuraUncovered` (no aura covers the entity with that status any more: target, status; combat ends it with `StatusRemoved` `aura_ended`).
-Both stay on the server's bus
+Both stay on the server's bus,
+`ZoneRequested` (T-1008: a `zone` effect ran: caster, the zone, its cell, level, duration; the ground zone system places it on its next tick), `ZonePlaced` (a ground
+zone lies there: zone id, caster and its side, cell, radius, side, hidden, when it arms and ends, vfx key), `ZoneArmed` (its `arm_delay_ms` is over), `ZoneTriggered`
+(it acts: zone id, a "Ground zone phases" term, the entity for `enter` and `tick`; combat runs that list on its next tick), `ZoneEnded` (zone id and a "Ground zone end
+reasons" term). All five stay on the server's bus: nothing sends a ground zone to a client, and `ZonePlaced.MayBeShownTo` is the rule for whoever does. None of them
+is the map's `ZoneEntered`, which is about a map zone
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -662,7 +782,8 @@ In `ItemRefined` and the owner's `refine_result` (`result`): `success` (one leve
 
 ## Hit results
 In `DamageDealt` (and the wire's `hits`): `hit`, `crit`, `miss`, `status` (damage from a status's `on_tick`, e.g. poison: not an attack, so it always lands, never
-crits and shows no swing; its source is the status's applier; the damage of an `on_struck` list too, its source the status's bearer),
+crits and shows no swing; its source is the status's applier; the damage of an `on_struck` list too, its source the status's bearer; and the damage of a
+ground zone's lists, T-1008, its source the zone's caster),
 `immune` (T-1002: the hit landed on a target with an `immune` status; amount 0), `absorbed` (the hit landed and the target's statuses took all of its damage, by an
 `absorb` pool or a full `redirect`; amount 0), `redirected` (the share of a hit on someone else that a `redirect` status sent to this target: not an attack on it, so
 no swing; its source is the original attacker).
@@ -700,6 +821,8 @@ else (`sp_cost`, `cast_time_ms`, `cooldown_ms`, modifier values of jobs, items, 
 `on_tick` sees its applier's `hp_percent`, `carried_weight` and cell as they were when the status was applied, and its bearer's as they are now.
 There is no `if`: a threshold is `clamp(ceil(20 - t_hp_percent), 0, 1)` (1 below 20%, else 0), so "double below 20% HP" is the multiplier
 `1 + clamp(ceil(20 - t_hp_percent), 0, 1)`.
+A `chain`'s `falloff` (T-1008) is filled like an effect formula, with the entity it jumps to as the target. A `zone`'s `duration_ms` is evaluated when the zone is
+placed, with its caster and `level` only: a target or situation variable there is a load error.
 Trigger (T-1006): `event_amount` (the damage of the event that fired the trigger: the HP the hit took; 0 for an event without damage) and `event_sp_cost` (the SP the
 skill of a `skill_used` event cost; 0 otherwise). Valid in a trigger's `chance` and in the formulas of its effects only ("Triggers"); anywhere else, the lists of a
 status that trigger applies included, they are a load error.

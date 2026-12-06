@@ -60,6 +60,12 @@ namespace Game.Shared.Effects
     /// here like any status (its <c>on_apply</c>, its modifiers, the world's <c>StatusApplied</c>) but without a timer, with the aura's bearer as
     /// its applier, and ended here (<c>aura_ended</c>) when the world's aura system lets go. Who is covered is not decided here. While it is
     /// held a <c>remove_status</c> does not take it and a timed <c>apply_status</c> of the same status does nothing.</para>
+    /// <para><b>Ground zones, chains and random picks</b> (T-1008). <c>zone</c> evaluates its <c>duration_ms</c> and is handed to the world
+    /// (<see cref="IEffectWorld.PlaceZone"/>); its lists run later through <see cref="RunZone"/> (one entity) and <see cref="RunZoneArea"/>
+    /// (everybody inside), as status effects with the zone's caster as caster. <c>chain</c> runs its children on the target, then on the nearest
+    /// entity of that target's side the chain has not reached (the world's area around the entity hit last: distance, then entity id, line of
+    /// sight, the safe-zone rule), up to <c>jumps</c> times; the product of the <c>falloff</c> of each jump scales the damage
+    /// (<see cref="AttackContext.Scale"/>). <c>random</c> draws one number below the sum of the weights and runs that choice's children in place.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -91,6 +97,7 @@ namespace Game.Shared.Effects
         private readonly FormulaContext _formula = new FormulaContext(FormulaSymbols.Default);
         private readonly Stack<List<long>> _areaPool = new Stack<List<long>>();
         private readonly Stack<List<ActiveStatus>> _statusPool = new Stack<List<ActiveStatus>>();
+        private double _scale = 1;        // the falloff of the chain whose children run now (T-1008), else 1
         private ActiveStatus? _running;   // the status whose own effect list is running now (its damage does not break it)
         private double _eventAmount;      // event_amount / event_sp_cost while a trigger's effects run (T-1006), else 0
         private double _eventSpCost;
@@ -427,12 +434,56 @@ namespace Game.Shared.Effects
             return true;
         }
 
+        /// <summary>
+        /// Runs one effect list of a ground zone (T-1008: its <c>on_enter</c> or <c>on_tick</c>) for the zone's <paramref name="caster"/> on
+        /// the entity <paramref name="target"/>, at the skill level the zone was placed with. They run as status effects: damage always lands,
+        /// is <c>status</c> damage and triggers no <c>on_struck</c>. <paramref name="center"/> is the zone's cell: a knockback pushes away
+        /// from it and a pull draws toward it. Whether and on whom the zone acts is not decided here (the world's ground zone system).
+        /// </summary>
+        public void RunZone(IReadOnlyList<CompiledEffect> effects, in EffectActor caster, long target, GridCell center, int level)
+        {
+            if (effects == null) throw new ArgumentNullException(nameof(effects));
+            if (!caster.IsSet) throw new ArgumentException("The caster has no stats.", nameof(caster));
+            for (var i = 0; i < effects.Count; i++) RunOne(effects[i], caster, target, null, center, level, true, 1);
+        }
+
+        /// <summary>
+        /// Runs <paramref name="effects"/> (a ground zone's <c>on_expire</c>, T-1008) on every entity of the zone's side inside it, as an
+        /// <c>area</c> of its radius around <paramref name="center"/> would: the world's area (by distance, then entity id; line of sight
+        /// from the center; never a player in a safe zone for a hostile zone), all effects on one entity before the next, as
+        /// <see cref="RunZone"/> runs them. No <c>AreaApplied</c> is raised: the zone's own events say it. Returns how many entities it ran on.
+        /// </summary>
+        public int RunZoneArea(CompiledZone zone, IReadOnlyList<CompiledEffect> effects, in EffectActor caster, GridCell center, int level)
+        {
+            if (zone == null) throw new ArgumentNullException(nameof(zone));
+            if (effects == null) throw new ArgumentNullException(nameof(effects));
+            if (!caster.IsSet) throw new ArgumentException("The caster has no stats.", nameof(caster));
+            var targets = _areaPool.Count > 0 ? _areaPool.Pop() : new List<long>();
+            _world.CollectArea(caster, center, zone.Radius, zone.Friendly, targets);
+            var count = targets.Count;
+            for (var i = 0; i < targets.Count; i++)
+                for (var e = 0; e < effects.Count; e++)
+                    RunOne(effects[e], caster, targets[i], null, center, level, true, 1);
+            targets.Clear();
+            _areaPool.Push(targets);
+            return count;
+        }
+
         private void RunOne(CompiledEffect effect, in EffectActor caster, long targetId, GridCell? cell, GridCell origin, int level, bool tick, int depth)
         {
             switch (effect)
             {
                 case CompiledArea area:
                     RunArea(area, caster, targetId, cell, level, tick, depth);
+                    return;
+                case CompiledRandom random:
+                    RunRandom(random, caster, targetId, cell, origin, level, tick, depth);
+                    return;
+                case CompiledChain chain:
+                    RunChain(chain, caster, targetId, origin, level, tick, depth);
+                    return;
+                case CompiledZone zone:
+                    PlaceZone(zone, caster, targetId, cell, level);
                     return;
                 case CompiledPlain plain when plain.Def is TeleportEffect teleport:
                     if (string.IsNullOrEmpty(teleport.Mode)) _world.Teleport(caster.Id, teleport);
@@ -509,6 +560,86 @@ namespace Game.Shared.Effects
             _areaPool.Push(targets);
         }
 
+        /// <summary>
+        /// <c>random</c> (T-1008): one draw below the sum of the weights picks the choice (the first whose running sum is above the draw);
+        /// its children run where the <c>random</c> stands. Always exactly one draw.
+        /// </summary>
+        private void RunRandom(CompiledRandom random, in EffectActor caster, long targetId, GridCell? cell, GridCell origin, int level, bool tick, int depth)
+        {
+            if (random.TotalWeight <= 0) return;   // validated content has weights of at least 1
+            var roll = _random.Next(random.TotalWeight);
+            var weights = random.Weights;
+            var pick = 0;
+            for (; pick < weights.Count - 1; pick++)
+            {
+                if (roll < weights[pick]) break;
+                roll -= weights[pick];
+            }
+            var children = random.Choices[pick];
+            for (var c = 0; c < children.Count; c++) RunOne(children[c], caster, targetId, cell, origin, level, tick, depth);
+        }
+
+        /// <summary>
+        /// <c>chain</c> (T-1008). The first link is the target, which must be alive; the chain's side is that target's side relative to the
+        /// caster. Each jump asks the world for the area of <c>range</c> cells around the entity hit last (by distance from it, then entity
+        /// id; in line of sight of it; never a player in a safe zone for a hostile chain) and takes the first entity this chain has not
+        /// reached. A knockback or a pull among the children goes by the caster's cell for the first link and by the cell of the link before
+        /// for the others. Draws no random number of its own.
+        /// </summary>
+        private void RunChain(CompiledChain chain, in EffectActor caster, long targetId, GridCell origin, int level, bool tick, int depth)
+        {
+            if (!TryTarget(targetId, out var link)) return;
+            var friendly = link.Player == caster.Player;
+            var reached = _areaPool.Count > 0 ? _areaPool.Pop() : new List<long>();
+            var near = _areaPool.Count > 0 ? _areaPool.Pop() : new List<long>();
+            var outer = _scale;
+            var scale = 1.0;
+            var children = chain.Children;
+            var from = origin;
+            try
+            {
+                for (var jump = 0; ; jump++)
+                {
+                    var at = link.Cell;   // before its children run: a dead or moved link still passes the chain on from where it stood
+                    reached.Add(link.Id);
+                    _scale = scale;
+                    for (var c = 0; c < children.Count; c++) RunOne(children[c], caster, link.Id, null, from, level, tick, depth);
+                    if (jump >= chain.Jumps) break;
+                    _world.CollectArea(caster, at, chain.Range, friendly, near);
+                    var next = 0L;
+                    for (var i = 0; i < near.Count && next == 0; i++)
+                        if (!reached.Contains(near[i])) next = near[i];
+                    if (next == 0 || !TryTarget(next, out link)) break;
+                    from = at;
+                    if (chain.NoFalloff) continue;
+                    Fill(caster, link, level);
+                    var falloff = chain.Falloff.Evaluate(_formula);
+                    scale *= double.IsNaN(falloff) || falloff < 0 ? 0 : falloff;
+                }
+            }
+            finally
+            {
+                _scale = outer;
+                reached.Clear();
+                near.Clear();
+                _areaPool.Push(reached);
+                _areaPool.Push(near);
+            }
+        }
+
+        /// <summary>
+        /// <c>zone</c> (T-1008): around the ground cell, else the target's cell, else the caster's, as an <c>area</c> takes its center. The
+        /// duration is decided here (the caster's variables and <c>level</c>; below 1 nothing is placed); everything else is the world's.
+        /// </summary>
+        private void PlaceZone(CompiledZone zone, in EffectActor caster, long targetId, GridCell? cell, int level)
+        {
+            var center = cell ?? (_world.TryGetActor(targetId, out var t) ? t.Cell : caster.Cell);
+            Fill(caster, default, level);
+            var duration = Math.Floor(zone.DurationMs.Evaluate(_formula) + FloorTolerance);
+            if (!(duration >= 1)) return;
+            _world.PlaceZone(caster, zone, center, level, (long)Math.Min(duration, long.MaxValue / 4));
+        }
+
         private void Damage(in EffectActor caster, in EffectActor target, CompiledDamage damage, int level, bool tick)
         {
             var a = _attack;
@@ -531,9 +662,13 @@ namespace Game.Shared.Effects
             a.DefenderStacks = StacksOn(target.Id, damage.StacksOf);
             a.EventAmount = _eventAmount;
             a.EventSpCost = _eventSpCost;
+            a.Scale = _scale;
             var result = _resolver.Resolve(a);
             if (damage.Damage.Amount != null && result.Damage <= 0) return;   // a fixed amount of nothing (T-1006): no hit at all
+            var scale = _scale;
+            _scale = 1;   // what the hit sets off (on_struck, on_lethal) is not the chain's own damage
             var lost = _world.Damage(caster, target.Id, result, tick);
+            _scale = scale;
 
             // Leech (T-1003): a share of the HP the target really lost, to the caster (in a tick: the applier, if the world still has it alive).
             var compiled = damage.Damage;
@@ -604,7 +739,9 @@ namespace Game.Shared.Effects
             if (change == StatusChange.Refreshed) return;
             var onApply = status.OnApply;
             var outer = _running;
+            var scale = _scale;
             _running = active;
+            _scale = 1;   // a status applied by a chain runs its own list at full strength
             for (var i = 0; i < onApply.Count; i++)
             {
                 if (onApply[i] is CompiledModifyStat modify)
@@ -618,6 +755,7 @@ namespace Game.Shared.Effects
                 }
             }
             _running = outer;
+            _scale = scale;
         }
 
         private void Remove(long bearer, RemoveStatusEffect remove)

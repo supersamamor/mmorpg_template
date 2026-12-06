@@ -84,6 +84,12 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   the tick after a bearer died, left, learned or lost an aura) it reads the entities as combat left them, works out who is covered in a fixed order (bearer id, the
   bearer's auras in order, targets by distance then id) and raises only the differences, `AuraCovered` and `AuraUncovered`, sorted by target id and status id; combat
   hears them at the end of that tick and holds or ends the statuses in the next one, after the triggers and before the consumables. It draws no random number.
+- **Ground zones in the tick** (T-1008, §6.3 "Ground zones"). The ground zone system (`zones`) runs after `auras` in phase 2, so after `combat`. A skill that resolves
+  in tick N raises `ZoneRequested`; the system hears it at the end of N and places the zone in N+1 (`ZonePlaced`; past a cap the oldest zone ends first). In every tick
+  with zones it steps each one in the order they were placed: arm it if its delay is over, `on_enter` for whoever is inside and has not fired this stay (entity id
+  order), `on_tick` when the interval is due, then the end of its time. Each decision is a `ZoneTriggered`; combat hears it at the end of that tick and runs the list in
+  the next one, after the aura statuses and before the consumables. So a zone acts two ticks after what set it off, at one fixed point of a tick, and draws no random
+  number. An instance with no zone and no request costs two comparisons.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -579,6 +585,47 @@ New *kind* of behavior = new effect type + tests.
     `refresh_ticks` 5 that is a fifth of one `area` per enemies aura per tick.
   - *Limits (v1).* A monster's `party` aura covers itself only. `damage_taken` held on an enemy raises damage from everyone, not only the bearer's party
     (VOCABULARY "Auras"). The duel (`stats --duel`) runs no auras. No status is saved, a held one included: it is there again one refresh after its entity is back.
+- **Ground zones** (T-1008; fields, sides, phases, end reasons and the load errors in VOCABULARY "Ground zones, chains and random picks"). The effect `zone` leaves a
+  timed square on the map that runs effect lists on who enters it (`on_enter`), stands in it (`on_tick`) or is there when its time is up (`on_expire`). It stands only
+  directly in a skill's `effects`.
+  - *Who decides, who applies.* The runner evaluates `duration_ms` and hands the compiled zone to the world (`IEffectWorld.PlaceZone`); combat, the runner's host,
+    only asks for it (`ZoneRequested`). `GroundZoneSystem` (`Game.Server/World/GroundZones`, after the aura system in the pipeline) keeps the zones of its map instance
+    and decides everything about time and place: arming, who is inside, who entered, ticks, caps, the end. It runs no effect: each decision is a `ZoneTriggered`, and
+    combat runs that list on its next tick (`CombatSystem.ResolveZones` → `EffectRunner.RunZone` for one entity, `RunZoneArea` for `on_expire`), so zone damage takes
+    the one HP, death and EXP-share path (hard rule 7: neither calls the other). Combat re-checks what a tick may have changed: the caster still on the instance, the
+    target alive, on the zone's side and not a player of the other side in a safe zone. It does not re-check that the target is still inside.
+  - *As status effects.* A zone's lists run like a status's ticks: damage always lands, is `status` damage with the zone's caster as source and killer, and triggers no
+    `on_struck`. The caster's numbers are read when the list runs, not when the zone was placed.
+  - *The caster: on the instance, dead or alive.* A zone needs its caster on the map instance to run (combat reads its sheet there, on the instance's own thread). A
+    dead caster is still on the instance, so its zones go on and credit it. A caster that leaves (another map, a logout, a despawned corpse) ends its zones
+    (`caster_gone`). The alternative, a copy of the caster's numbers kept with the zone as a status keeps its applier's, would read the live stat sheet of a player
+    who is by then on another instance's thread; ending the zone avoids that and matches what players expect of a trap whose owner left.
+  - *Who is inside* follows `area`: a living player or monster of the zone's side within the radius, in line of sight of the zone's cell, never a player in a safe
+    zone for a zone that acts on enemies. `on_enter` keeps, per zone, the sorted ids that fired during their current stay: an id that is no longer inside is dropped, so
+    coming back fires again. `only_moving` / `only_casting` ask the system who walks and who casts; it learns that from `MovementStarted` / `MovementStopped` and
+    `SkillCastStarted` / `SkillCastEnded` (a tick late, like every event), and keeps nothing when no zone of the content asks (`EffectLibrary.HasZoneFilters`).
+  - *Not an entity, and not on the wire.* A ground zone is state of the zone system, not an `Entity`: the AOI builds an observer's view from entities only, the view
+    writer maps a closed set of entity kinds, and the gateway forwards a fixed list of events, none of them a zone's. So **no client is told of any ground zone today**,
+    which is also how a `hidden` zone is kept from the side it acts on (hard rule 11; a test holds an observer's view to the entities it knows, and another fails when
+    `Net/**`, the AOI or the protocol mention a zone). Showing zones is a later, narrow change in the restricted `Net/**`: the gateway subscribes to `ZonePlaced`,
+    `ZoneArmed` and `ZoneEnded` and posts a zone message to the sessions whose observer is in view of the zone's cell **and for which `ZonePlaced.MayBeShownTo` is
+    true** (a hidden zone only to the side it does not act on), remembering which zones it showed for the two follow-up events; the bundle would then carry the skill's
+    zone radius for the targeting ring. `ZoneTriggered` carries compiled effects and is never for a client.
+  - *Cost.* A zone with `on_enter` walks the instance's entities once per tick, one with only `on_tick` once per interval, one with only `on_expire` never (combat
+    collects its area when it runs). `zones.max_per_instance` (64) bounds that. Nothing is allocated while zones lie there (pooled zones, reused lists; a test holds
+    it at 0 bytes with three zones and seventy entities); what a zone does allocates its events. With no zone and no request a tick is two comparisons.
+  - *Limits (v1).* No projectiles: ranged hits are instant, so a zone blocks nothing. A zone does not move with its caster or target. `stats --duel` has no ground and
+    places none. Zones are not saved and a hot reload drops them.
+- **`chain`** (T-1008). `EffectRunner.RunChain` runs the children on the target, then asks the world for the area of `range` cells around the entity hit last
+  (`IEffectWorld.CollectArea`: distance, then entity id; line of sight from that cell; the safe-zone rule) and takes the first entity it has not reached, up to `jumps`
+  times. The side is the first target's, relative to the caster. `falloff` is evaluated per jump with the entity jumped to as target, and the running product goes into
+  the resolver as `AttackContext.Scale`: one more multiplier before the crit multiplier and the `min_damage` / `max_damage` clamp (breakdown step `chain_falloff`,
+  recorded only when it is not 1, so every existing golden value is untouched), and a factor on a fixed `amount`. A multiplier, not a formula variable such as
+  `chain_index`: content writes one number and every damage child follows, and no formula can forget to read it. The scale is reset around what a hit sets off
+  (`on_struck`, `on_lethal`) and around the `on_apply` of a status the chain applies. A chain allocates nothing (two pooled lists) and draws no random number.
+- **`random`** (T-1008). `EffectRunner.RunRandom` draws once from the instance's random source (`IRandom.Next` of the sum of the weights) and runs that choice's
+  children in place, with the caster, target, cell and level the `random` had. One draw per run whatever the choices are, so the sequence of a seed does not depend
+  on what the choices hold.
 - **`reduce_cooldown`** (T-1006). The runner evaluates `percent` (clamped to 0..100) and `ms` (floored, never below 0) and hands them to the world
   (`IEffectWorld.ReduceCooldown`); combat shortens the target's running `SkillCooldowns` (`Reduce`: the percent of the time left first, then the milliseconds, never
   below 0) and raises `SkillCooldownStarted` with the time now left for each one that changed, which the gateway already sends as `cooldown` (no `Net/**` change; a
@@ -608,12 +655,18 @@ New *kind* of behavior = new effect type + tests.
   And auras (T-1007, `EffectSupport.CheckAura` / `CheckHeld` and the `effect` rule; the full list in VOCABULARY "Auras"): an unknown `side` (`vocab.unknown`), a
   `radius` below 1, a missing or unknown `status_id`, `only_debuffed` on `side: party`, auras on a skill that is not passive, and a status that cannot be held without a
   timer (it carries auras itself, or has `absorb`, `breaks_on_damage` or `max_stacks` above 1); `balance.yaml` `auras` numbers below 1.
+  And ground zones, chains and random picks (T-1008, `EffectSupport.Check` / `CheckZoneCaps` and the `effect` rule, which walks the lists inside them; the full list in
+  VOCABULARY "Ground zones, chains and random picks"): a `zone` anywhere but directly in a skill's `effects`, on the other side than its skill's `target.friendly`,
+  with an unknown `side` (`vocab.unknown`), a field out of range or over the `zones` caps, a field without the list it belongs to, or no list; a `chain` in an `area`,
+  a `chain`, a zone's `on_tick` / `on_expire` or directly in a ground skill, with `jumps` or `range` below 1, a constant `falloff` below 0 or no effect; a `random` in a
+  `random`, with fewer than two choices, a weight outside 1 to 1000000 or no effect at all; `modify_stat`, a reset or a `zone` inside any of them; `balance.yaml`
+  `zones` numbers out of range.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
   `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
-  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005), `TriggerFired` → `TriggerRunStarted` … `TriggerRunEnded` (T-1006), `AuraCovered` / `AuraUncovered` → `StatusApplied` / `StatusRemoved` `aura_ended` (T-1007); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005), `TriggerFired` → `TriggerRunStarted` … `TriggerRunEnded` (T-1006), `AuraCovered` / `AuraUncovered` → `StatusApplied` / `StatusRemoved` `aura_ended` (T-1007), `ZoneRequested` → `ZonePlaced` → `ZoneArmed` → `ZoneTriggered` … → `ZoneEnded` (T-1008); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -879,7 +932,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
 - **Per tick:** intents (`AttackTarget`, `StopAttack`, `Respawn`) → vitals clamp and regeneration → status ticks → the monster `AttackRequested` events raised last tick,
   in order, each re-checked (both alive on this map, a player target not in a `safe` zone, Chebyshev distance within the request's range,
   and for a ranged attack (range above 1) line of sight between the two cells, and an attacker free of `prevents_attack`; otherwise `AttackRefused` with a reason) →
-  skill requests → triggers fired last tick (T-1006, §6.3) → aura statuses to hold or end (T-1007, §6.3) → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
+  skill requests → triggers fired last tick (T-1006, §6.3) → aura statuses to hold or end (T-1007, §6.3) → ground zone lists to run (T-1008, §6.3) → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
 - **Player skills** (T-502). `UseSkill` is an intent combat owns (with `LearnSkill` and `ChangeJob`). It is checked on arrival, in this order: caster alive, skill known,
   learned (`not_learned`), not passive, level up to the learned level (`level_too_high`), not held by `prevents_skills`, weapon type in `weapon_types` (`unarmed` without a
   weapon: `wrong_weapon`), off cooldown, SP for the cost at that level (`not_enough_sp`), a hostile skill not from a safe zone, then the aim: a ground skill needs an

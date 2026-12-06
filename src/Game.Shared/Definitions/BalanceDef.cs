@@ -87,6 +87,29 @@ namespace Game.Shared.Definitions
 
         /// <summary>Auras (T-1007, ARCHITECTURE §6.3): how often coverage is refreshed and the two caps.</summary>
         public AuraBalanceDef Auras { get; init; } = new AuraBalanceDef();
+
+        /// <summary>Ground zones (T-1008, ARCHITECTURE §6.3): how many may lie on a map and how big and long-lived one may be.</summary>
+        public ZoneBalanceDef Zones { get; init; } = new ZoneBalanceDef();
+    }
+
+    /// <summary>
+    /// Ground zones (T-1008): the <c>zones</c> section of <c>balance.yaml</c>, the limits of what the effect <c>zone</c> leaves on a map. The
+    /// two counts are a safety net at run time (past one, the oldest zone ends); the radius and the duration are checked at load and clamped
+    /// when a formula goes over.
+    /// </summary>
+    public sealed record ZoneBalanceDef
+    {
+        /// <summary>Most ground zones one caster has lying on a map instance; placing one more ends its oldest (<c>replaced</c>). At least 1.</summary>
+        public int MaxPerCaster { get; init; } = 3;
+
+        /// <summary>Most ground zones on one map instance; placing one more ends the instance's oldest (<c>replaced</c>). At least 1.</summary>
+        public int MaxPerInstance { get; init; } = 64;
+
+        /// <summary>The largest <c>radius</c> a <c>zone</c> effect may have, in cells. 0 or more.</summary>
+        public int MaxRadius { get; init; } = 6;
+
+        /// <summary>The longest a ground zone stays once armed, and the longest <c>arm_delay_ms</c>, in milliseconds. At least 1.</summary>
+        public int MaxDurationMs { get; init; } = 60000;
     }
 
     /// <summary>

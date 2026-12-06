@@ -12,7 +12,7 @@ namespace Game.Tests.Server;
 /// use, and the probe skills the engine tests need. Nothing here is game content: it lives
 /// in a temp folder for the test run. The wanderer's skill tree gets every fixture skill, so they can be learned for real.
 /// </summary>
-public static class TriggerFixture
+public static partial class TriggerFixture
 {
     public const string Overflow = "status.t_overflow";
     public const string BlueScreen = "status.t_blue_screen";
@@ -620,6 +620,7 @@ public static class TriggerFixture
     static TriggerFixture()
     {
         foreach (var (file, yaml) in AuraFiles) Files.Add(file, yaml);
+        foreach (var (file, yaml) in ZoneFiles) Files.Add(file, yaml);   // T-1008 (ZoneFixture.cs)
     }
 
     private static readonly Lazy<(ContentDatabase Db, ValidationReport Report, EffectLibrary Effects)> Loaded = new(Load);

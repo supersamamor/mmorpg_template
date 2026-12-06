@@ -1308,6 +1308,204 @@ public class ValidatorTests : IDisposable
         json.ShouldNotContain("refresh_ticks");
     }
 
+    // ---- ground zones, chains and random picks (T-1008) -----------------------------------------------------------------
+
+    private const string Strike = "effects:\n  - type: damage\n    multiplier: 0.9 + level * 0.1\n    hits: 2\n";                                              // twin_strike: aimed at an enemy
+    private const string Font = "effects:\n  - type: area\n    radius: 2\n    friendly: true\n    effects:\n      - type: restore_sp\n        amount: 10 + level * 5\n";   // mana_font: a friendly ground skill
+    private const string Hit = "      - type: damage\n";
+    private const string Trap = "  - type: zone\n    radius: 1\n    hidden: true\n    arm_delay_ms: 500\n    duration_ms: \"20000\"\n    max_triggers: 1\n    on_enter:\n" +
+        "      - type: apply_status\n        status_id: status.stun\n        duration_ms: \"2000\"\n";
+    private const string Crate = "  - type: zone\n    side: allies\n    radius: 2\n    duration_ms: 10000 + level * 1000\n    tick_interval_ms: 1000\n    vfx_asset_key: vfx.skill.buff\n" +
+        "    on_tick:\n      - type: heal\n        amount: \"5\"\n    on_expire:\n      - type: restore_sp\n        amount: \"10\"\n";
+    private const string Lightning = "  - type: chain\n    jumps: 6\n    range: 3\n    falloff: \"0.8\"\n    effects:\n" + Hit;
+    private const string Flasks = "  - type: random\n    choices:\n      - weight: 3\n        effects:\n          - type: apply_status\n            status_id: status.poison\n" +
+        "            duration_ms: \"5000\"\n      - weight: 1\n        effects:\n          - type: apply_status\n            status_id: status.stun\n            duration_ms: \"1000\"\n";
+
+    [Fact]
+    public void A_zone_a_chain_and_a_random_validate_and_load_as_written()
+    {
+        Edit("skills/twin_strike.yaml", Strike, "effects:\n" + Trap + Lightning + Flasks);
+        Edit("skills/mana_font.yaml", Font, "effects:\n" + Crate);
+
+        var report = Validate();
+
+        report.Errors.ShouldBeEmpty(string.Join("\n", report.Issues));
+        var db = ContentLoader.Load(_temp).Database!;
+        var effects = db.Skills.Get("skill.twin_strike").Effects;
+        var trap = effects[0].ShouldBeOfType<Game.Shared.Definitions.ZoneEffect>();
+        (trap.Radius, trap.Side, trap.Hidden, trap.ArmDelayMs, trap.DurationMs, trap.MaxTriggers, trap.OnEnter.Count).ShouldBe((1, "enemies", true, 500, "20000", 1, 1));
+        var chain = effects[1].ShouldBeOfType<Game.Shared.Definitions.ChainEffect>();
+        (chain.Jumps, chain.Range, chain.Falloff, chain.Effects.Count).ShouldBe((6, 3, "0.8", 1));
+        var random = effects[2].ShouldBeOfType<Game.Shared.Definitions.RandomEffect>();
+        random.Choices.Select(c => (c.Weight, c.Effects.Count)).ShouldBe([(3, 1), (1, 1)]);
+        var crate = db.Skills.Get("skill.mana_font").Effects.Single().ShouldBeOfType<Game.Shared.Definitions.ZoneEffect>();
+        (crate.Side, crate.TickIntervalMs, crate.VfxAssetKey, crate.OnTick.Count, crate.OnExpire.Count).ShouldBe(("allies", 1000, "vfx.skill.buff", 1, 1));
+    }
+
+    [Fact]
+    public void An_unknown_zone_side_is_a_vocabulary_error_with_file_and_path()
+    {
+        Edit("skills/twin_strike.yaml", Strike, "effects:\n" + Trap.Replace("    radius: 1\n", "    radius: 1\n    side: party\n"));
+
+        var report = Validate();
+
+        var issue = Single(report, ValidationCodes.VocabUnknown);
+        ShouldBe(issue, "skills/twin_strike.yaml", "effects[0].side");
+        issue.Message.ShouldContain("enemies, allies");
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);   // reported once
+    }
+
+    [Theory]
+    // a zone's own fields and where it stands
+    [InlineData("skills/twin_strike.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_enter:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "must match the skill's target.friendly (false)")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 7\n    duration_ms: \"1000\"\n    on_enter:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "radius 7 is above zones.max_radius (6)")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"60001\"\n    on_enter:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "duration_ms 60001 is above zones.max_duration_ms (60000)")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    arm_delay_ms: 70000\n    duration_ms: \"1000\"\n    on_enter:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "arm_delay_ms 70000 is above zones.max_duration_ms")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_tick:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "on_tick needs a tick_interval_ms above 0")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n", "effects[0]", "needs on_enter, on_tick or on_expire")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    max_triggers: 0\n    duration_ms: \"1000\"\n    on_enter:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "max_triggers must be at least 1")]
+    [InlineData("skills/mana_font.yaml", "  - type: area\n    radius: 2\n    friendly: true\n    effects:\n      - type: zone\n        side: allies\n        duration_ms: \"1000\"\n        on_enter:\n          - type: heal\n            amount: \"1\"\n", "effects[0].effects[0]", "only directly in a skill's effects")]
+    // what a zone's lists may hold
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_enter:\n      - type: teleport\n        to_save_point: true\n", "effects[0].on_enter[0]", "only directly in a skill or a consumable")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_enter:\n      - type: area\n        radius: 1\n        effects:\n          - type: damage\n", "effects[0].on_enter[0]", "must match the zone's side (allies)")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    tick_interval_ms: 500\n    on_tick:\n      - type: area\n        radius: 1\n        friendly: true\n        effects:\n          - type: heal\n            amount: \"1\"\n", "effects[0].on_tick[0]", "already run on several entities")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_expire:\n      - type: chain\n        jumps: 2\n        range: 2\n        effects:\n          - type: heal\n            amount: \"1\"\n", "effects[0].on_expire[0]", "already run on several entities")]
+    [InlineData("skills/mana_font.yaml", "  - type: zone\n    side: allies\n    radius: 1\n    duration_ms: \"1000\"\n    on_enter:\n      - type: zone\n        side: allies\n        duration_ms: \"1000\"\n        on_enter:\n          - type: heal\n            amount: \"1\"\n", "effects[0].on_enter[0]", "only directly in a skill's effects")]
+    // a chain
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 0\n    range: 3\n    effects:\n      - type: damage\n", "effects[0]", "jumps is how many times the chain jumps")]
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 2\n    effects:\n      - type: damage\n", "effects[0]", "range is how many cells a jump reaches")]
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 2\n    range: 3\n    falloff: \"-1\"\n    effects:\n      - type: damage\n", "effects[0]", "falloff")]
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 2\n    range: 3\n", "effects[0]", "a chain needs at least one effect")]
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 2\n    range: 3\n    effects:\n      - type: chain\n        jumps: 1\n        range: 1\n        effects:\n          - type: damage\n", "effects[0].effects[0]", "already run on several entities")]
+    [InlineData("skills/twin_strike.yaml", "  - type: chain\n    jumps: 2\n    range: 3\n    effects:\n      - type: area\n        radius: 1\n        effects:\n          - type: damage\n", "effects[0].effects[0]", "already run on several entities")]
+    [InlineData("skills/mana_font.yaml", "  - type: chain\n    jumps: 2\n    range: 3\n    effects:\n      - type: heal\n        amount: \"1\"\n", "effects[0]", "aim the skill at an entity")]
+    [InlineData("skills/mana_font.yaml", "  - type: area\n    radius: 2\n    friendly: true\n    effects:\n      - type: chain\n        jumps: 2\n        range: 3\n        effects:\n          - type: heal\n            amount: \"1\"\n", "effects[0].effects[0]", "already run on several entities")]
+    // a random
+    [InlineData("skills/twin_strike.yaml", "  - type: random\n    choices:\n      - effects:\n          - type: damage\n", "effects[0]", "at least two")]
+    [InlineData("skills/twin_strike.yaml", "  - type: random\n    choices:\n      - weight: 0\n        effects:\n          - type: damage\n      - weight: 1\n", "effects[0]", "choices[0].weight must be a whole number from 1 to 1000000, not 0")]
+    [InlineData("skills/twin_strike.yaml", "  - type: random\n    choices:\n      - weight: 1\n      - weight: 2\n", "effects[0]", "an effect in at least one choice")]
+    [InlineData("skills/twin_strike.yaml", "  - type: random\n    choices:\n      - weight: 1\n      - effects:\n          - type: random\n            choices:\n              - effects:\n                  - type: damage\n              - weight: 2\n", "effects[0].choices[1].effects[0]", "a random inside a random")]
+    [InlineData("skills/mana_font.yaml", "  - type: random\n    choices:\n      - weight: 1\n      - effects:\n          - type: restore_sp\n            amount: \"5\"\n", "effects[0].choices[1].effects[0]", "put it inside an area")]
+    public void A_zone_a_chain_or_a_random_that_can_never_work_is_an_error_with_file_and_path(string file, string effects, string path, string says)
+    {
+        Edit(file, file.EndsWith("mana_font.yaml", StringComparison.Ordinal) ? Font : Strike, "effects:\n" + effects);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, file, path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void A_zone_in_a_status_is_an_error()
+    {
+        Edit("statuses/stun.yaml", StunIcon, StunIcon + "tick_interval_ms: 500\non_tick:\n  - type: zone\n    duration_ms: \"1000\"\n    on_enter:\n      - type: damage\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "statuses/stun.yaml", "on_tick[0]");
+        issue.Message.ShouldContain("only directly in a skill's effects");
+    }
+
+    [Theory]
+    [InlineData(Trap, "status.stun", "effects[0].on_enter[0].status_id")]
+    [InlineData(Flasks, "status.poison", "effects[0].choices[0].effects[0].status_id")]
+    [InlineData("  - type: chain\n    jumps: 2\n    range: 3\n    effects:\n      - type: apply_status\n        status_id: status.stun\n        duration_ms: \"1000\"\n", "status.stun", "effects[0].effects[0].status_id")]
+    public void A_missing_id_inside_a_zone_a_chain_or_a_random_is_a_reference_error(string effects, string status, string path)
+    {
+        Edit("skills/twin_strike.yaml", Strike, "effects:\n" + effects.Replace(status, "status.nope"));
+
+        var report = Validate();
+
+        ShouldBe(Single(report, ValidationCodes.RefMissing), "skills/twin_strike.yaml", path);
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);
+    }
+
+    [Theory]
+    [InlineData("  - type: chain\n    jumps: 2\n    range: 3\n    falloff: 1 - luck * 0.1\n    effects:\n      - type: damage\n", "effects[0].falloff", "luck")]
+    [InlineData("  - type: chain\n    jumps: 2\n    range: 3\n    effects:\n      - type: damage\n        multiplier: 1 + event_amount\n", "effects[0].effects[0].multiplier", "event_amount")]
+    [InlineData("  - type: zone\n    duration_ms: 1000 + hp_percent\n    on_expire:\n      - type: damage\n", "effects[0].duration_ms", "hp_percent")]   // placed without a target or a fight
+    [InlineData("  - type: zone\n    duration_ms: \"1000\"\n    on_expire:\n      - type: damage\n        amount: 5 * nonsense\n", "effects[0].on_expire[0].amount", "nonsense")]
+    [InlineData("  - type: zone\n    duration_ms: \"1000\"\n    tick_interval_ms: 500\n    on_tick:\n      - type: damage\n        multiplier: event_amount\n", "effects[0].on_tick[0].multiplier", "event_amount")]
+    [InlineData("  - type: random\n    choices:\n      - weight: 1\n      - effects:\n          - type: damage\n            ignore_def: 0.1 * nope\n", "effects[0].choices[1].effects[0].ignore_def", "nope")]
+    public void A_formula_inside_a_zone_a_chain_or_a_random_is_checked_like_any_effect_formula(string effects, string path, string variable)
+    {
+        Edit("skills/twin_strike.yaml", Strike, "effects:\n" + effects);
+
+        var issue = Validate().Issues.First(i => i.Code == FormulaErrorCodes.UnknownVariable);
+
+        issue.File.ShouldBe("skills/twin_strike.yaml");
+        issue.Path.ShouldBe(path);
+        issue.Message.ShouldContain(variable);
+    }
+
+    [Fact]
+    public void A_zones_vfx_key_must_be_in_the_theme()
+    {
+        Edit("skills/mana_font.yaml", Font, "effects:\n" + Crate.Replace("vfx.skill.buff", "vfx.zone.nope"));
+
+        ShouldBe(Single(Validate(), ValidationCodes.AssetMissing), "skills/mana_font.yaml", "effects[0].vfx_asset_key");
+    }
+
+    [Fact]
+    public void A_trigger_that_feeds_itself_through_a_random_pick_is_still_an_error()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - on: status_tick\n    target: other\n    effects:\n      - type: random\n        choices:\n" +
+            "          - weight: 1\n          - effects:\n              - type: apply_status\n                status_id: status.poison\n                duration_ms: \"5000\"\n");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/tough_body.yaml", "triggers[0].effects[0].choices[1].effects[0].status_id");
+        issue.Message.ShouldContain("a trigger may not fire itself");
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", Strike, "effects:\n  - type: zone\n    duration_ms: \"1000\"\n    on_leave:\n      - type: damage\n", "effects[0].on_leave")]
+    [InlineData("skills/twin_strike.yaml", Strike, "effects:\n  - type: chain\n    jump: 3\n", "effects[0].jump")]
+    [InlineData("skills/twin_strike.yaml", Strike, "effects:\n  - type: random\n    choices:\n      - chance: 0.5\n", "effects[0].choices[0].chance")]
+    [InlineData("balance.yaml", "max_per_caster: 3\n", "max_per_caster: 3\n  max_zones: 9\n", "zones.max_zones")]
+    public void A_misspelt_zone_chain_or_random_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
+    [Theory]
+    [InlineData("max_per_caster: 3", "max_per_caster: 0", "zones.max_per_caster")]
+    [InlineData("max_per_instance: 64", "max_per_instance: 0", "zones.max_per_instance")]
+    [InlineData("max_radius: 6", "max_radius: -1", "zones.max_radius")]
+    [InlineData("max_duration_ms: 60000", "max_duration_ms: 0", "zones.max_duration_ms")]
+    public void The_zone_caps_are_range_checked(string from, string to, string path)
+    {
+        Edit("balance.yaml", from, to);
+
+        ShouldBe(Single(Validate(), ValidationCodes.BalanceRange), "balance.yaml", path);
+    }
+
+    [Fact]
+    public void Zones_chains_and_random_picks_are_server_only_the_client_bundle_is_the_same_with_and_without_them()
+    {
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        Edit("skills/twin_strike.yaml", Strike, Strike + Trap + Lightning + Flasks);   // added to what the skill does: the bundle tells of a skill's first area only
+        Edit("skills/mana_font.yaml", Font, Font + Crate);
+        Edit("balance.yaml", "max_per_caster: 3", "max_per_caster: 5");
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+        ContentValidator.Validate(load.Database!, _temp, RealAssetKeys(), ContentValidator.DefaultRules).Errors.ShouldBeEmpty();
+
+        var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database!);
+
+        after.Hash.ShouldBe(before.Hash);
+        var json = System.Text.Encoding.UTF8.GetString(after.FileBytes);
+        foreach (var secret in new[] { "on_enter", "on_tick", "on_expire", "max_triggers", "arm_delay", "falloff", "jumps", "max_per_caster" })
+            json.ShouldNotContain(secret);
+    }
+
     // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
 
     private const string CleanseTags = "    tags: [poison]\n";

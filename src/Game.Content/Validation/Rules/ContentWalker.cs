@@ -15,7 +15,7 @@ internal readonly record struct AssetRef(string Owner, string Path, string? Key,
 /// <summary>A stat modifier used inside a definition.</summary>
 internal readonly record struct ModifierRef(string Owner, string Path, ModifierDef Modifier);
 
-/// <summary>An effect found inside a definition (nested area effects are flattened).</summary>
+/// <summary>An effect found inside a definition (the effects nested in an area, a chain, a random or a zone are flattened).</summary>
 internal readonly record struct EffectRef(string Owner, string Path, EffectDef Effect);
 
 /// <summary>
@@ -76,14 +76,40 @@ internal static class ContentWalker
             for (var i = 0; i < status.Auras.Count; i++) yield return (status.Id, $"auras[{i}]", status.Auras[i]);
     }
 
+    /// <summary>
+    /// The effect lists an effect carries, with their paths: an <c>area</c>'s and a <c>chain</c>'s <c>effects</c>, each choice of a <c>random</c>,
+    /// and a <c>zone</c>'s <c>on_enter</c>, <c>on_tick</c> and <c>on_expire</c> (T-1008). Empty for every other effect.
+    /// </summary>
+    public static IEnumerable<(string Path, IReadOnlyList<EffectDef> Effects)> Children(string path, EffectDef effect)
+    {
+        switch (effect)
+        {
+            case AreaEffect area:
+                yield return (path + ".effects", area.Effects);
+                break;
+            case ChainEffect chain:
+                yield return (path + ".effects", chain.Effects);
+                break;
+            case RandomEffect random:
+                for (var c = 0; c < random.Choices.Count; c++)
+                    if (random.Choices[c] is { } choice) yield return ($"{path}.choices[{c}].effects", choice.Effects);
+                break;
+            case ZoneEffect zone:
+                yield return (path + ".on_enter", zone.OnEnter);
+                yield return (path + ".on_tick", zone.OnTick);
+                yield return (path + ".on_expire", zone.OnExpire);
+                break;
+        }
+    }
+
     private static IEnumerable<EffectRef> Flatten(string owner, string path, IReadOnlyList<EffectDef> effects)
     {
         for (var i = 0; i < effects.Count; i++)
         {
             var p = $"{path}[{i}]";
             yield return new EffectRef(owner, p, effects[i]);
-            if (effects[i] is AreaEffect area)
-                foreach (var nested in Flatten(owner, p + ".effects", area.Effects)) yield return nested;
+            foreach (var (at, children) in Children(p, effects[i]))
+                foreach (var nested in Flatten(owner, at, children)) yield return nested;
         }
     }
 
@@ -266,6 +292,8 @@ internal static class ContentWalker
             yield return new(m.Id, "sounds.hit", m.Sounds?.Hit, false);
             yield return new(m.Id, "sounds.die", m.Sounds?.Die, false);
         }
+        foreach (var e in Effects(db))   // T-1008: what shows a ground zone
+            if (e.Effect is ZoneEffect zone) yield return new(e.Owner, e.Path + ".vfx_asset_key", zone.VfxAssetKey, false);
         foreach (var s in db.Statuses.All)
         {
             yield return new(s.Id, "icon_asset_key", s.IconAssetKey, false);

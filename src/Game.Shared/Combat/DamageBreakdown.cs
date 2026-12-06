@@ -35,6 +35,9 @@ namespace Game.Shared.Combat
         /// <summary>The defender's <c>damage_taken</c> as a multiplier (T-1001); recorded only when it is not 1.</summary>
         public const string DamageTaken = "damage_taken";
 
+        /// <summary>The falloff of a <c>chain</c> at this jump (<see cref="AttackContext.Scale"/>, T-1008); recorded only when it is not 1.</summary>
+        public const string ChainFalloff = "chain_falloff";
+
         /// <summary>The critical multiplier (1 when not critical), the attacker's <c>crit_damage</c> included.</summary>
         public const string Crit = "crit_multiplier";
 

@@ -302,3 +302,13 @@ auras:
   max_per_bearer: 4
   # One aura covers at most 32 entities, the nearest first: a full party is five, and a pack of monsters around a tank stays below it. Past it the farthest are left out.
   max_targets: 32
+zones:
+  # T-1008: ground zones, the timed areas the effect `zone` leaves on a map (a trap, a burning barrier, a supply crate, a delayed blast). Three per caster: a fourth
+  # ends that caster's oldest, so a trapper keeps a small field and cannot carpet a map.
+  max_per_caster: 3
+  # 64 on one map instance, whoever placed them: a zone that acts on entering looks at the instance's entities every tick, so this bounds that work. Past it the oldest goes.
+  max_per_instance: 64
+  # No zone is wider than 13 cells (radius 6), about what a phone screen shows around a character.
+  max_radius: 6
+  # A zone stays at most a minute once armed, and waits at most a minute to arm. A constant over it is a load error; a formula over it is clamped.
+  max_duration_ms: 60000

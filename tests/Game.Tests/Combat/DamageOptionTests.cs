@@ -438,4 +438,37 @@ public class DamageOptionTests
         Effect(new DamageEffect()).Amount.ShouldBeNull();
         Effect(new DamageEffect { Amount = "7" }).Amount!.Evaluate(new Game.Shared.Formulas.FormulaContext()).ShouldBe(7);
     }
+
+    // ---- a chain's falloff (T-1008): AttackContext.Scale ----
+
+    [Theory]
+    [InlineData(1, 70, false)]      // the golden value: a scale of 1 changes nothing and records nothing
+    [InlineData(0.5, 35, true)]
+    [InlineData(0.8, 56, true)]
+    [InlineData(2, 140, true)]
+    public void Scale_multiplies_the_damage_of_a_hit_and_is_recorded_only_when_it_is_not_one(double scale, int damage, bool recorded)
+    {
+        var ctx = WardenOnSlime();
+        ctx.Scale = scale;
+
+        NoCrit().Resolve(ctx).Damage.ShouldBe(damage);
+
+        ctx.Breakdown!.TryGet(BreakdownSteps.ChainFalloff, out var step).ShouldBe(recorded);
+        if (recorded) step.ShouldBe(scale);
+    }
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(0.8, 80)]
+    [InlineData(0.512, 51)]         // floored
+    [InlineData(0, 0)]
+    [InlineData(-3, 0)]             // never below nothing: a scale cannot turn damage into healing
+    [InlineData(double.NaN, 0)]
+    public void Scale_multiplies_a_fixed_amount_too(double scale, int damage)
+    {
+        var ctx = WardenOnSlime(Effect(new DamageEffect { Amount = "100" }));
+        ctx.Scale = scale;
+
+        NoCrit().Resolve(ctx).Damage.ShouldBe(damage);
+    }
 }

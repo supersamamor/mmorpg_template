@@ -34,7 +34,10 @@ namespace Game.Shared.Definitions
             (EffectTypes.Interrupt, typeof(InterruptEffect)),
             (EffectTypes.Taunt, typeof(TauntEffect)),
             (EffectTypes.Pull, typeof(PullEffect)),
-            (EffectTypes.ReduceCooldown, typeof(ReduceCooldownEffect)));
+            (EffectTypes.ReduceCooldown, typeof(ReduceCooldownEffect)),
+            (EffectTypes.Zone, typeof(ZoneEffect)),
+            (EffectTypes.Chain, typeof(ChainEffect)),
+            (EffectTypes.Random, typeof(RandomEffect)));
 
         /// <summary><see cref="QuestObjectiveDef"/> subtypes by <see cref="QuestObjectiveTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> QuestObjectives = Table(

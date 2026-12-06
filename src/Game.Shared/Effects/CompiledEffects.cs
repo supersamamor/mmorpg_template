@@ -46,6 +46,9 @@ namespace Game.Shared.Effects
                 case TauntEffect t: return new CompiledTaunt(t);
                 case ReduceCooldownEffect r: return new CompiledReduceCooldown(r);
                 case AreaEffect a: return new CompiledArea(a, CompileList(a.Effects));
+                case ZoneEffect z: return new CompiledZone(z);
+                case ChainEffect c: return new CompiledChain(c);
+                case RandomEffect r: return new CompiledRandom(r);
                 default: throw new ArgumentException("Effect type '" + def.Type + "' has no runner.", nameof(def));
             }
         }
@@ -359,6 +362,127 @@ namespace Game.Shared.Effects
         public IReadOnlyList<CompiledEffect> Children { get; }
     }
 
+    /// <summary>Whom a ground zone acts on (T-1008): the <see cref="Vocabulary.GroundZoneSides"/> terms, in their order.</summary>
+    public enum ZoneSide
+    {
+        /// <summary><c>enemies</c>.</summary>
+        Enemies,
+
+        /// <summary><c>allies</c>.</summary>
+        Allies,
+    }
+
+    /// <summary>
+    /// <c>zone</c> (T-1008): its side as an enum, its duration formula and its three effect lists compiled. The runner only evaluates the
+    /// duration and hands the zone to the world (<see cref="IEffectWorld.PlaceZone"/>); the lists run later, when the world's ground zone
+    /// system says so (<see cref="EffectRunner.RunZone"/>, <see cref="EffectRunner.RunZoneArea"/>).
+    /// </summary>
+    public sealed class CompiledZone : CompiledEffect
+    {
+        internal CompiledZone(ZoneEffect def) : base(def)
+        {
+            Zone = def;
+            Side = ZoneSide.Enemies;
+            var known = false;
+            for (var i = 0; i < Vocabulary.GroundZoneSides.All.Ordered.Count; i++)
+            {
+                if (!string.Equals(Vocabulary.GroundZoneSides.All.Ordered[i], def.Side, StringComparison.Ordinal)) continue;
+                Side = (ZoneSide)i;
+                known = true;
+            }
+            if (!known) throw new ArgumentException("'" + def.Side + "' is not a ground zone side.", nameof(def));   // validated content has none (the vocabulary rule)
+            Radius = Math.Max(0, def.Radius);
+            DurationMs = Formula.Compile(def.DurationMs);
+            OnEnter = CompileList(def.OnEnter);
+            OnTick = CompileList(def.OnTick);
+            OnExpire = CompileList(def.OnExpire);
+        }
+
+        /// <summary>The content record.</summary>
+        public ZoneEffect Zone { get; }
+
+        /// <summary>Whom it acts on, relative to its caster's side.</summary>
+        public ZoneSide Side { get; }
+
+        /// <summary>True when it acts on its caster's own side (<c>allies</c>): the <c>friendly</c> of the area it collects.</summary>
+        public bool Friendly => Side == ZoneSide.Allies;
+
+        /// <summary>Chebyshev radius in cells.</summary>
+        public int Radius { get; }
+
+        /// <summary>How long it stays once armed, in ms (caster variables, <c>level</c>); floored.</summary>
+        public Formula DurationMs { get; }
+
+        /// <summary>Run on an entity that enters the armed zone.</summary>
+        public IReadOnlyList<CompiledEffect> OnEnter { get; }
+
+        /// <summary>Run on each entity inside at an interval.</summary>
+        public IReadOnlyList<CompiledEffect> OnTick { get; }
+
+        /// <summary>Run on everybody inside when the zone's time is up.</summary>
+        public IReadOnlyList<CompiledEffect> OnExpire { get; }
+
+        /// <summary>True when <c>on_enter</c> and <c>on_tick</c> only take entities that walk or cast (<c>only_moving</c>, <c>only_casting</c>).</summary>
+        public bool Filtered => Zone.OnlyMoving || Zone.OnlyCasting;
+    }
+
+    /// <summary><c>chain</c> (T-1008): the falloff formula and the children compiled.</summary>
+    public sealed class CompiledChain : CompiledEffect
+    {
+        internal CompiledChain(ChainEffect def) : base(def)
+        {
+            Jumps = Math.Max(0, def.Jumps);
+            Range = Math.Max(0, def.Range);
+            Falloff = Formula.Compile(def.Falloff);
+            NoFalloff = Falloff.Variables.Count == 0 && Falloff.Evaluate(new FormulaContext(FormulaSymbols.Default)) == 1;
+            Children = CompileList(def.Effects);
+        }
+
+        /// <summary>Jumps after the first target, at most.</summary>
+        public int Jumps { get; }
+
+        /// <summary>How far a jump reaches, in cells (Chebyshev).</summary>
+        public int Range { get; }
+
+        /// <summary>What each jump multiplies the damage by.</summary>
+        public Formula Falloff { get; }
+
+        /// <summary>True when <see cref="Falloff"/> is the constant 1: nothing to evaluate.</summary>
+        public bool NoFalloff { get; }
+
+        /// <summary>Run on each entity the chain reaches.</summary>
+        public IReadOnlyList<CompiledEffect> Children { get; }
+    }
+
+    /// <summary><c>random</c> (T-1008): each choice's weight and children compiled.</summary>
+    public sealed class CompiledRandom : CompiledEffect
+    {
+        internal CompiledRandom(RandomEffect def) : base(def)
+        {
+            var weights = new int[def.Choices.Count];
+            var choices = new IReadOnlyList<CompiledEffect>[def.Choices.Count];
+            long total = 0;
+            for (var i = 0; i < weights.Length; i++)
+            {
+                weights[i] = Math.Max(0, def.Choices[i].Weight);
+                total += weights[i];
+                choices[i] = CompileList(def.Choices[i].Effects);
+            }
+            Weights = weights;
+            Choices = choices;
+            TotalWeight = (int)Math.Min(int.MaxValue, total);
+        }
+
+        /// <summary>Each choice's weight, in list order.</summary>
+        public IReadOnlyList<int> Weights { get; }
+
+        /// <summary>Each choice's effects, in list order.</summary>
+        public IReadOnlyList<IReadOnlyList<CompiledEffect>> Choices { get; }
+
+        /// <summary>The sum of the weights: what one draw is taken from.</summary>
+        public int TotalWeight { get; }
+    }
+
     /// <summary>An effect with no formula (<c>remove_status</c>, <c>knockback</c>, <c>pull</c>, <c>teleport</c>, <c>summon</c>, <c>interrupt</c>, the resets): the record is enough.</summary>
     public sealed class CompiledPlain : CompiledEffect
     {
@@ -478,7 +602,13 @@ namespace Game.Shared.Effects
             if (skills == null) throw new ArgumentNullException(nameof(skills));
             if (items == null) throw new ArgumentNullException(nameof(items));
             if (statuses == null) throw new ArgumentNullException(nameof(statuses));
-            foreach (var skill in skills) _skills[skill.Id] = new CompiledSkill(skill);
+            foreach (var skill in skills)
+            {
+                var compiled = new CompiledSkill(skill);
+                _skills[skill.Id] = compiled;
+                for (var i = 0; i < compiled.Effects.Count; i++)   // a zone stands only directly in a skill's effects (EffectSupport)
+                    HasZoneFilters |= compiled.Effects[i] is CompiledZone zone && zone.Filtered;
+            }
             foreach (var item in items)
                 if (item.Consumable != null) _items[item.Id] = CompiledEffect.CompileList(item.Consumable.Effects);
             foreach (var status in statuses)
@@ -490,6 +620,12 @@ namespace Game.Shared.Effects
             if (dialogues != null) foreach (var dialogue in dialogues) CompileDialogue(dialogue);
             if (quests != null) foreach (var quest in quests) CompileQuest(quest);
         }
+
+        /// <summary>
+        /// Some skill places a ground zone with <c>only_moving</c> or <c>only_casting</c> (T-1008): when false, nobody has to keep track of who
+        /// walks and who casts for the zones.
+        /// </summary>
+        public bool HasZoneFilters { get; }
 
         /// <summary>Some status carries an aura (T-1007): when false, nobody has to look at statuses for auras at all.</summary>
         public bool HasStatusAuras { get; }

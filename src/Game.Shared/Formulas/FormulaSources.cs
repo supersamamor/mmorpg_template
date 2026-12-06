@@ -155,6 +155,21 @@ namespace Game.Shared.Formulas
                     case AreaEffect area:
                         AddEffects(list, at + "effects", area.Effects, symbols);
                         break;
+                    case ChainEffect chain:   // T-1008
+                        list.Add(new FormulaSource(at + "falloff", chain.Falloff, symbols));
+                        AddEffects(list, at + "effects", chain.Effects, symbols);
+                        break;
+                    case RandomEffect random:
+                        for (var c = 0; c < random.Choices.Count; c++)
+                            if (random.Choices[c] != null) AddEffects(list, at + "choices[" + c + "].effects", random.Choices[c].Effects, symbols);
+                        break;
+                    case ZoneEffect zone:
+                        // Evaluated when the zone is placed, with its caster and the skill level only: no target, no situation.
+                        list.Add(new FormulaSource(at + "duration_ms", zone.DurationMs, FormulaSymbols.Standing));
+                        AddEffects(list, at + "on_enter", zone.OnEnter, symbols);
+                        AddEffects(list, at + "on_tick", zone.OnTick, symbols);
+                        AddEffects(list, at + "on_expire", zone.OnExpire, symbols);
+                        break;
                 }
             }
         }

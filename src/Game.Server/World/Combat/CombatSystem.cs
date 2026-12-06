@@ -25,7 +25,7 @@ namespace Game.Server.World.Combat;
 /// <remarks>
 /// <para><b>Per tick</b>, in this order: the intents (in arrival order); vitals clamped to changed stat sheets and naturally regenerated; the monster attack requests
 /// buffered from the last tick's events (in raise order; a ranged one also needs line of sight); the skills requested last tick, then the triggers fired
-/// last tick, then the aura statuses the aura system asked to hold or end (T-1007), then the consumables used; player auto-attacks (in entity id order); ground item expiry. A killing hit
+/// last tick, then the aura statuses the aura system asked to hold or end (T-1007), then the ground zone lists the zone system asked for (T-1008), then the consumables used; player auto-attacks (in entity id order); ground item expiry. A killing hit
 /// handles the death at once (<see cref="Entity.Dead"/>, <see cref="EntityDied"/>, EXP, drops), so later attacks in the same tick already
 /// see the target dead. All randomness is the instance's <see cref="TickContext.Random"/>, through the resolver and the drop rolls.</para>
 /// <para><b>Talks to other systems only through intents and events</b> (hard rule 7): walks players with <see cref="MoveTo"/> /
@@ -44,6 +44,8 @@ namespace Game.Server.World.Combat;
 /// after the skills, through the same runner. It also applies the stats <c>cooldown_mod</c> and <c>sp_cost_mod</c> where a player's cast is paid.</para>
 /// <para><b>Auras</b> (T-1007): the aura system decides who is covered (<c>AuraCovered</c>, <c>AuraUncovered</c>); combat holds and ends the statuses on its next
 /// tick, after the triggers, through the same runner, so they are statuses like any other.</para>
+/// <para><b>Ground zones</b> (T-1008): a <c>zone</c> effect asks the ground zone system for a zone (<c>ZoneRequested</c>); that system decides when it acts
+/// (<c>ZoneTriggered</c>) and combat runs the list on its next tick, after the auras, through the same runner, with the zone's caster as caster.</para>
 /// <para><b>Allocation</b> after warm-up: none per resolved hit (one reused <see cref="AttackContext"/>, pooled damage logs); only the events
 /// it raises, the chase <see cref="MoveTo"/> intents, and on a kill the progression results and the ground item entities.</para>
 /// </remarks>
@@ -126,6 +128,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         _progression = new ProgressionRules(content.Balance, content.Progression);
         var startJob = content.Balance.NewCharacter.StartJobId;
         _newCharacter = () => _progression.NewCharacter(startJob);
+        _zoneRuns.Clear();   // T-1008: the zones of the old content are gone with it (the ground zone system dropped them)
         if (_instance is null) return;   // not set up yet: the first tick builds them from the new content
         _resolver = new CombatResolver(_content.Rules, _instance.Random);
         _host = new EffectHost(this);
@@ -193,6 +196,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         ResolveSkills(context);
         ResolveTriggers(context);
         ResolveAuras();
+        ResolveZones();
         UseItems();
         RunChases(context);
         ExpireItems(context);
@@ -276,6 +280,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         events.Subscribe<Triggers.TriggerFired>(e => _triggersFired.Add(e));
         events.Subscribe<Auras.AuraCovered>(e => _auraChanges.Add(new AuraChange(e.Bearer.Value, e.Target.Value, e.StatusId, e.Level)));
         events.Subscribe<Auras.AuraUncovered>(e => _auraChanges.Add(new AuraChange(0, e.Target.Value, e.StatusId, 0)));
+        events.Subscribe<GroundZones.ZoneTriggered>(e => _zoneRuns.Add(e));
 
         // Entities that were there before combat first ran (tests, a system added late) join now.
         foreach (var entity in instance.Entities) Track(entity);

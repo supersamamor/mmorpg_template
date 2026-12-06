@@ -247,6 +247,7 @@ public static class ServerPipeline
             .Add(() => new CombatSystem(combat, progressions, savePoints, parties))
             .Add(() => new Game.Server.World.Triggers.TriggerSystem(combat.Effects, balance.Triggers, progressions))   // T-1006: after combat, whose events it hears
             .Add(() => new Game.Server.World.Auras.AuraSystem(combat.Effects, balance.Auras, progressions, parties))    // T-1007: after combat, which holds the statuses it asks for
+            .Add(() => new Game.Server.World.GroundZones.GroundZoneSystem(combat.Effects, balance.Zones))               // T-1008: after combat, which asks for zones and runs what they do
             .Add(() => new InventorySystem(items, inventories, clock, progressions, shops))
             .Add(() => new Game.Server.World.Trade.TradeSystem(balance.Trade, items.Rules, inventories))
             .Add(() => new QuestSystem(quests, progressions, inventories))

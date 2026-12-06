@@ -339,6 +339,27 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>AuraUncovered</c> (T-1007): no aura covers the entity with that status any more; combat ends it (<c>aura_ended</c>) on its next tick.</summary>
         public const string AuraUncovered = "AuraUncovered";
 
+        /// <summary>
+        /// <c>ZoneRequested</c> (T-1008): a <c>zone</c> effect ran: combat asks the ground zone system to place the zone. Not the map's
+        /// <c>ZoneEntered</c>, which is about a map zone (a safe zone).
+        /// </summary>
+        public const string ZoneRequested = "ZoneRequested";
+
+        /// <summary><c>ZonePlaced</c> (T-1008): the ground zone system placed a ground zone (it may have ended an older one for a cap).</summary>
+        public const string ZonePlaced = "ZonePlaced";
+
+        /// <summary><c>ZoneArmed</c> (T-1008): a ground zone's <c>arm_delay_ms</c> is over: it acts from now on.</summary>
+        public const string ZoneArmed = "ZoneArmed";
+
+        /// <summary>
+        /// <c>ZoneTriggered</c> (T-1008): the ground zone system decided that a ground zone acts (a "Ground zone phases" term: on an entity that
+        /// entered, on one inside at a tick, or at its end); combat runs the effects on its next tick.
+        /// </summary>
+        public const string ZoneTriggered = "ZoneTriggered";
+
+        /// <summary><c>ZoneEnded</c> (T-1008): a ground zone is gone, for a "Ground zone end reasons" term.</summary>
+        public const string ZoneEnded = "ZoneEnded";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -448,6 +469,11 @@ namespace Game.Shared.Vocabulary
             TriggerRunStarted,
             TriggerRunEnded,
             AuraCovered,
-            AuraUncovered);
+            AuraUncovered,
+            ZoneRequested,
+            ZonePlaced,
+            ZoneArmed,
+            ZoneTriggered,
+            ZoneEnded);
     }
 }

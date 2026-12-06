@@ -419,4 +419,145 @@ public class EffectRuleTests
         EffectSupport.CheckHeld(plain with { BreaksOnDamage = true })!.ShouldContain("breaks_on_damage");
         EffectSupport.CheckHeld(plain with { MaxStacks = 2 })!.ShouldContain("never stacks");
     }
+
+    // ---- T-1008: zone, chain, random ----
+
+    private static ZoneEffect Zone(string side = "enemies") =>
+        new() { Radius = 1, Side = side, DurationMs = "5000", OnEnter = [new DamageEffect { Amount = "5" }] };
+
+    private static ChainEffect Chain() => new() { Jumps = 3, Range = 2, Effects = [new DamageEffect()] };
+
+    private static RandomEffect Random(params EffectDef[] second) =>
+        new() { Choices = [new RandomChoiceDef { Weight = 2, Effects = [new DamageEffect()] }, new RandomChoiceDef { Effects = second }] };
+
+    [Fact]
+    public void A_zone_stands_directly_in_a_skill_of_any_target_kind_on_the_side_the_skill_aims_at()
+    {
+        EffectSupport.Check(Zone(), EffectSite.GroundSkill, false, skillFriendly: false).ShouldBeNull();
+        EffectSupport.Check(Zone(), EffectSite.EntitySkill, false, skillFriendly: false).ShouldBeNull();
+        EffectSupport.Check(Zone("allies"), EffectSite.SelfSkill, false, skillFriendly: true).ShouldBeNull();
+        EffectSupport.Check(Zone("nobody"), EffectSite.GroundSkill, false, skillFriendly: false).ShouldBeNull();   // the vocabulary rule's error, reported once
+
+        EffectSupport.Check(Zone("allies"), EffectSite.GroundSkill, false, skillFriendly: false)!.ShouldContain("must match the skill's target.friendly");
+        EffectSupport.Check(Zone(), EffectSite.SelfSkill, false, skillFriendly: true)!.ShouldContain("must match the skill's target.friendly");
+        foreach (var site in new[] { EffectSite.Item, EffectSite.Service, EffectSite.StatusOnApply, EffectSite.StatusOnTick, EffectSite.StatusOnLethal, EffectSite.StatusOnStruck,
+                     EffectSite.TriggerSelf, EffectSite.TriggerOther, EffectSite.TriggerParty, EffectSite.ZoneEnemies, EffectSite.ZoneAllies })
+            EffectSupport.Check(Zone(), site, false)!.ShouldContain("only directly in a skill's effects", Case.Sensitive, site.ToString());
+        EffectSupport.Check(Zone(), EffectSite.GroundSkill, true, parent: EffectTypes.Area)!.ShouldContain("only directly in a skill's effects");
+        EffectSupport.Check(Zone(), EffectSite.EntitySkill, false, parent: EffectTypes.Random)!.ShouldContain("only directly in a skill's effects");
+    }
+
+    public static TheoryData<string, ZoneEffect, string> BadZones => new()
+    {
+        { "a negative radius", Zone() with { Radius = -1 }, "radius must not be negative" },
+        { "a negative arm delay", Zone() with { ArmDelayMs = -1 }, "arm_delay_ms must not be negative" },
+        { "no duration", Zone() with { DurationMs = "0" }, "duration_ms is how long the zone stays" },
+        { "a negative constant duration", Zone() with { DurationMs = "500 - 1000" }, "at least 1" },
+        { "no list at all", Zone() with { OnEnter = [] }, "needs on_enter, on_tick or on_expire" },
+        { "on_tick without an interval", Zone() with { OnTick = [new DamageEffect()] }, "on_tick needs a tick_interval_ms above 0" },
+        { "an interval without on_tick", Zone() with { TickIntervalMs = 500 }, "tick_interval_ms has no meaning without on_tick" },
+        { "max_triggers of 0", Zone() with { MaxTriggers = 0 }, "max_triggers must be at least 1" },
+        { "max_triggers without on_enter", Zone() with { OnEnter = [], OnExpire = [new DamageEffect()], MaxTriggers = 2 }, "no meaning without on_enter" },
+        { "only_moving with on_expire alone", Zone() with { OnEnter = [], OnExpire = [new DamageEffect()], OnlyMoving = true }, "only_moving picks whom on_enter and on_tick take" },
+        { "only_casting with on_expire alone", Zone() with { OnEnter = [], OnExpire = [new DamageEffect()], OnlyCasting = true }, "only_casting picks whom" },
+    };
+
+    [Theory]
+    [MemberData(nameof(BadZones))]
+    public void A_zone_whose_fields_cannot_work_is_refused(string what, ZoneEffect zone, string says) =>
+        EffectSupport.Check(zone, EffectSite.GroundSkill, false, skillFriendly: false)!.ShouldContain(says, Case.Sensitive, what);
+
+    [Fact]
+    public void A_zone_is_held_to_the_caps_of_the_balance()
+    {
+        var caps = new ZoneBalanceDef { MaxRadius = 3, MaxDurationMs = 10000 };
+
+        EffectSupport.CheckZoneCaps(Zone() with { Radius = 3, ArmDelayMs = 10000, DurationMs = "10000" }, caps).ShouldBeNull();
+        EffectSupport.CheckZoneCaps(Zone() with { DurationMs = "level * 100000" }, caps).ShouldBeNull();   // computed: clamped when the zone is placed
+        EffectSupport.CheckZoneCaps(Zone() with { DurationMs = "nonsense +" }, caps).ShouldBeNull();       // the formula rule's error
+        EffectSupport.CheckZoneCaps(Zone() with { Radius = 4 }, caps)!.ShouldContain("above zones.max_radius (3)");
+        EffectSupport.CheckZoneCaps(Zone() with { ArmDelayMs = 10001 }, caps)!.ShouldContain("arm_delay_ms 10001 is above zones.max_duration_ms (10000)");
+        EffectSupport.CheckZoneCaps(Zone() with { DurationMs = "10 * 1001" }, caps)!.ShouldContain("duration_ms 10010 is above zones.max_duration_ms (10000)");
+    }
+
+    [Fact]
+    public void A_zones_lists_take_entity_effects_and_refuse_what_only_a_skill_or_a_status_may_hold()
+    {
+        foreach (var site in new[] { EffectSite.ZoneEnemies, EffectSite.ZoneAllies })
+        {
+            EffectSupport.Check(new HealEffect { Amount = "5" }, site, false, parent: EffectTypes.Zone).ShouldBeNull();
+            EffectSupport.Check(new ApplyStatusEffect { StatusId = "status.a", DurationMs = "1000" }, site, true, parent: EffectTypes.Zone).ShouldBeNull();
+            EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, site, false, parent: EffectTypes.Zone)!.ShouldContain("only directly in a skill or a consumable");
+            EffectSupport.Check(new SummonEffect { MonsterId = "monster.x" }, site, false, parent: EffectTypes.Zone)!.ShouldContain("only directly in a skill or a consumable");
+            EffectSupport.Check(new ModifyStatEffect(), site, false, parent: EffectTypes.Zone).ShouldNotBeNull();
+            EffectSupport.Check(new ResetStatsEffect(), site, false, parent: EffectTypes.Zone).ShouldNotBeNull();
+        }
+        // on_enter runs on one entity: an area around it (a mine) and a chain from it are fine, on the zone's side.
+        EffectSupport.Check(new AreaEffect { Radius = 2 }, EffectSite.ZoneEnemies, false, skillFriendly: false, parent: EffectTypes.Zone).ShouldBeNull();
+        EffectSupport.Check(Chain(), EffectSite.ZoneEnemies, false, skillFriendly: false, parent: EffectTypes.Zone).ShouldBeNull();
+        EffectSupport.Check(new AreaEffect { Radius = 2 }, EffectSite.ZoneAllies, false, skillFriendly: true, parent: EffectTypes.Zone)!.ShouldContain("must match the zone's side (allies)");
+        // on_tick and on_expire already run on everybody inside.
+        EffectSupport.Check(new AreaEffect { Radius = 2 }, EffectSite.ZoneEnemies, true, skillFriendly: false, parent: EffectTypes.Zone)!.ShouldContain("already run on several entities");
+        EffectSupport.Check(Chain(), EffectSite.ZoneEnemies, true, skillFriendly: false, parent: EffectTypes.Zone)!.ShouldContain("already run on several entities");
+        // In a zone for the caster's own side the target of on_enter may be the caster itself; an enemy cannot be taunted from an allies zone.
+        EffectSupport.Check(new KnockbackEffect(), EffectSite.ZoneAllies, false, parent: EffectTypes.Zone)!.ShouldContain("the caster itself");
+        EffectSupport.Check(new KnockbackEffect(), EffectSite.ZoneEnemies, false, parent: EffectTypes.Zone).ShouldBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "3000" }, EffectSite.ZoneAllies, true, skillFriendly: true, areaFriendly: true, parent: EffectTypes.Zone).ShouldNotBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "3000" }, EffectSite.ZoneEnemies, true, skillFriendly: false, areaFriendly: false, parent: EffectTypes.Zone).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_chain_starts_from_an_entity_and_stands_in_no_list_that_already_runs_on_several()
+    {
+        foreach (var site in new[] { EffectSite.EntitySkill, EffectSite.SelfSkill, EffectSite.Item, EffectSite.StatusOnTick, EffectSite.StatusOnStruck, EffectSite.TriggerOther })
+            EffectSupport.Check(Chain(), site, false).ShouldBeNull(site.ToString());
+        EffectSupport.Check(Chain(), EffectSite.EntitySkill, false, parent: EffectTypes.Random).ShouldBeNull();
+
+        EffectSupport.Check(Chain(), EffectSite.GroundSkill, false)!.ShouldContain("a ground skill's own effects aim at a cell");
+        EffectSupport.Check(Chain(), EffectSite.GroundSkill, true, parent: EffectTypes.Area)!.ShouldContain("already run on several entities");
+        EffectSupport.Check(Chain(), EffectSite.EntitySkill, true, parent: EffectTypes.Chain)!.ShouldContain("already run on several entities");
+        EffectSupport.Check(Chain(), EffectSite.EntitySkill, true, parent: EffectTypes.Random)!.ShouldContain("already run on several entities");   // a random in an area
+        EffectSupport.Check(Chain() with { Jumps = 0 }, EffectSite.EntitySkill, false)!.ShouldContain("jumps");
+        EffectSupport.Check(Chain() with { Range = 0 }, EffectSite.EntitySkill, false)!.ShouldContain("range");
+        EffectSupport.Check(Chain() with { Falloff = "-0.5" }, EffectSite.EntitySkill, false)!.ShouldContain("falloff");
+        EffectSupport.Check(Chain() with { Falloff = "0.2 - 1" }, EffectSite.EntitySkill, false)!.ShouldContain("falloff");
+        EffectSupport.Check(Chain() with { Falloff = "0" }, EffectSite.EntitySkill, false).ShouldBeNull();              // only the first target is hurt: allowed
+        EffectSupport.Check(Chain() with { Falloff = "1.5" }, EffectSite.EntitySkill, false).ShouldBeNull();            // a chain that grows
+        EffectSupport.Check(Chain() with { Falloff = "1 - level * 0.1" }, EffectSite.EntitySkill, false).ShouldBeNull(); // computed: below 0 counts as 0
+        EffectSupport.Check(Chain() with { Effects = [] }, EffectSite.EntitySkill, false)!.ShouldContain("at least one effect");
+        // Its children are entity effects, checked as an area's are.
+        EffectSupport.Check(new AreaEffect(), EffectSite.EntitySkill, true, parent: EffectTypes.Chain)!.ShouldContain("already run on several entities");
+        EffectSupport.Check(new AreaEffect(), EffectSite.EntitySkill, true, parent: EffectTypes.Area)!.ShouldBe("an area inside an area is not supported");
+        EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, EffectSite.EntitySkill, true, parent: EffectTypes.Chain).ShouldNotBeNull();
+        EffectSupport.Check(new DamageEffect(), EffectSite.EntitySkill, true, parent: EffectTypes.Chain).ShouldBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "3000" }, EffectSite.EntitySkill, true, skillFriendly: true, areaFriendly: true, parent: EffectTypes.Chain).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void A_random_needs_two_choices_weights_in_range_and_something_to_run_and_stands_in_no_random()
+    {
+        foreach (var site in new[] { EffectSite.EntitySkill, EffectSite.SelfSkill, EffectSite.GroundSkill, EffectSite.Item, EffectSite.Service, EffectSite.StatusOnApply,
+                     EffectSite.StatusOnTick, EffectSite.TriggerSelf, EffectSite.ZoneEnemies })
+            EffectSupport.Check(Random(), site, false).ShouldBeNull(site.ToString());   // its children are checked where it stands
+        EffectSupport.Check(Random(), EffectSite.GroundSkill, true, parent: EffectTypes.Area).ShouldBeNull();
+        EffectSupport.Check(Random(), EffectSite.EntitySkill, true, parent: EffectTypes.Chain).ShouldBeNull();
+
+        EffectSupport.Check(Random(), EffectSite.EntitySkill, false, parent: EffectTypes.Random)!.ShouldContain("a random inside a random");
+        EffectSupport.Check(new RandomEffect(), EffectSite.EntitySkill, false)!.ShouldContain("at least two");
+        EffectSupport.Check(new RandomEffect { Choices = [new RandomChoiceDef { Effects = [new DamageEffect()] }] }, EffectSite.EntitySkill, false)!.ShouldContain("at least two");
+        EffectSupport.Check(new RandomEffect { Choices = [new RandomChoiceDef(), new RandomChoiceDef()] }, EffectSite.EntitySkill, false)!.ShouldContain("in at least one choice");
+        foreach (var weight in new[] { 0, -1, EffectSupport.MaxRandomWeight + 1 })
+            EffectSupport.Check(Random() with { Choices = [new RandomChoiceDef { Weight = weight, Effects = [new DamageEffect()] }, new RandomChoiceDef()] }, EffectSite.EntitySkill, false)!
+                .ShouldContain("choices[0].weight must be a whole number from 1 to 1000000");
+        EffectSupport.Check(Random() with { Choices = [new RandomChoiceDef { Weight = EffectSupport.MaxRandomWeight, Effects = [new DamageEffect()] }, new RandomChoiceDef()] },
+            EffectSite.EntitySkill, false).ShouldBeNull();
+        // What lasts or is for good may not hang on a draw.
+        EffectSupport.Check(new ModifyStatEffect(), EffectSite.StatusOnApply, false, parent: EffectTypes.Random)!.ShouldContain("only directly in a status's on_apply");
+        EffectSupport.Check(new ResetSkillsEffect(), EffectSite.Item, false, parent: EffectTypes.Random).ShouldNotBeNull();
+        // A child stands where the random stands: an entity effect of a ground skill still needs an area, and a teleport is a skill's own.
+        EffectSupport.Check(new DamageEffect(), EffectSite.GroundSkill, false, parent: EffectTypes.Random)!.ShouldContain("put it inside an area");
+        EffectSupport.Check(new AreaEffect(), EffectSite.GroundSkill, false, skillFriendly: false, parent: EffectTypes.Random).ShouldBeNull();
+        EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, EffectSite.SelfSkill, false, parent: EffectTypes.Random).ShouldBeNull();
+        EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, EffectSite.StatusOnTick, false, parent: EffectTypes.Random).ShouldNotBeNull();
+    }
 }

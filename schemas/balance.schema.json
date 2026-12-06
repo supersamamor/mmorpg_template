@@ -787,6 +787,29 @@
       },
       "additionalProperties": false,
       "description": "Auras (T-1007, ARCHITECTURE §6.3): how often coverage is refreshed and the two caps."
+    },
+    "zones": {
+      "type": "object",
+      "properties": {
+        "max_per_caster": {
+          "type": "integer",
+          "description": "Most ground zones one caster has lying on a map instance; placing one more ends its oldest (replaced). At least 1."
+        },
+        "max_per_instance": {
+          "type": "integer",
+          "description": "Most ground zones on one map instance; placing one more ends the instance's oldest (replaced). At least 1."
+        },
+        "max_radius": {
+          "type": "integer",
+          "description": "The largest radius a zone effect may have, in cells. 0 or more."
+        },
+        "max_duration_ms": {
+          "type": "integer",
+          "description": "The longest a ground zone stays once armed, and the longest arm_delay_ms, in milliseconds. At least 1."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Ground zones (T-1008, ARCHITECTURE §6.3): how many may lie on a map and how big and long-lived one may be."
     }
   },
   "additionalProperties": false,

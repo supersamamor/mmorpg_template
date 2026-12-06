@@ -97,6 +97,20 @@ public sealed class BalanceRule : IValidationRule
         Triggers(context, balance.Triggers);
         Skills(context, balance.Skills);
         Auras(context, balance.Auras);
+        Zones(context, balance.Zones);
+    }
+
+    /// <summary>Ground zones (T-1008): each count leaves room for at least one zone, a radius is not negative, and a zone may last at least 1 ms.</summary>
+    private static void Zones(ValidationContext context, ZoneBalanceDef z)
+    {
+        if (z.MaxPerCaster < 1)
+            Range(context, "zones.max_per_caster", "must be at least 1.");
+        if (z.MaxPerInstance < 1)
+            Range(context, "zones.max_per_instance", "must be at least 1.");
+        if (z.MaxRadius < 0)
+            Range(context, "zones.max_radius", "must not be negative.");
+        if (z.MaxDurationMs < 1)
+            Range(context, "zones.max_duration_ms", "must be at least 1.");
     }
 
     /// <summary>Auras (T-1007): the refresh interval is at least one tick, and each cap leaves room for at least one.</summary>

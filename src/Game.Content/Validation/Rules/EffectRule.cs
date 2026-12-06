@@ -1,5 +1,6 @@
 using Game.Shared.Definitions;
 using Game.Shared.Effects;
+using Game.Shared.Vocabulary;
 
 namespace Game.Content.Validation.Rules;
 
@@ -16,6 +17,9 @@ namespace Game.Content.Validation.Rules;
 /// Auras (T-1007, <see cref="CheckAuras"/>): only a passive skill has them; each one's fields (<see cref="EffectSupport.CheckAura"/>); and the
 /// status it holds must be one that can be held without a timer (<see cref="EffectSupport.CheckHeld"/>: no auras of its own, no <c>absorb</c>,
 /// no <c>breaks_on_damage</c>, no stacks).
+/// Ground zones, chains and random picks (T-1008): the lists inside them are walked too, each at its own site (the children of a <c>chain</c> as
+/// an area's; a <c>random</c>'s where it stands; a <c>zone</c>'s lists with the zone's caster as caster), and a zone is held to the caps of
+/// <c>balance.yaml</c> <c>zones</c> (<see cref="EffectSupport.CheckZoneCaps"/>).
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {
@@ -136,7 +140,8 @@ public sealed class EffectRule : IValidationRule
         return null;
     }
 
-    private static bool Damages(EffectDef effect) => effect is DamageEffect || (effect is AreaEffect area && area.Effects.Any(Damages));
+    private static bool Damages(EffectDef effect) =>
+        effect is DamageEffect || ContentWalker.Children(string.Empty, effect).Any(list => list.Effects.Any(Damages));
 
     /// <summary>
     /// A reaction list (<c>on_lethal</c>, <c>on_struck</c>) that applies a status whose <c>on_apply</c> leads back to the owner, within the
@@ -155,9 +160,9 @@ public sealed class EffectRule : IValidationRule
     private static IEnumerable<(string Path, ApplyStatusEffect Apply)> Applies(string path, EffectDef effect)
     {
         if (effect is ApplyStatusEffect apply) yield return (path, apply);
-        if (effect is not AreaEffect area) yield break;
-        for (var i = 0; i < area.Effects.Count; i++)
-            foreach (var nested in Applies($"{path}.effects[{i}]", area.Effects[i])) yield return nested;
+        foreach (var (at, children) in ContentWalker.Children(path, effect))   // an area, and since T-1008 a chain, a random and a zone
+            for (var i = 0; i < children.Count; i++)
+                foreach (var nested in Applies($"{at}[{i}]", children[i])) yield return nested;
     }
 
     /// <summary>The status whose <c>on_apply</c> applies <paramref name="target"/>, reached from <paramref name="from"/>; null when none does within the nesting limit.</summary>
@@ -174,15 +179,39 @@ public sealed class EffectRule : IValidationRule
     }
 
     private static void Check(ValidationContext context, string owner, string path, IReadOnlyList<EffectDef> effects, EffectSite site, string? statusId,
-        bool? friendly, bool inArea = false, bool? areaFriendly = null)
+        bool? friendly, bool inArea = false, bool? areaFriendly = null, string? parent = null)
     {
         for (var i = 0; i < effects.Count; i++)
         {
             var p = $"{path}[{i}]";
-            var problem = EffectSupport.Check(effects[i], site, inArea, statusId, friendly, areaFriendly);
+            var problem = EffectSupport.Check(effects[i], site, inArea, statusId, friendly, areaFriendly, parent);
             if (problem is not null) context.Error(owner, p, ValidationCodes.EffectUnsupported, problem);
-            if (effects[i] is AreaEffect area && !inArea)
-                Check(context, owner, p + ".effects", area.Effects, site, statusId, friendly, inArea: true, areaFriendly: area.Friendly);
+            switch (effects[i])
+            {
+                case AreaEffect area when !inArea:
+                    Check(context, owner, p + ".effects", area.Effects, site, statusId, friendly, inArea: true, areaFriendly: area.Friendly, parent: EffectTypes.Area);
+                    break;
+                // T-1008. A chain's children run on several entities, as an area's do; its side is its first target's, which a skill's target.friendly says.
+                case ChainEffect chain when !inArea:
+                    Check(context, owner, p + ".effects", chain.Effects, site, statusId, friendly, inArea: true, areaFriendly: friendly, parent: EffectTypes.Chain);
+                    break;
+                // A random's children stand where it stands (a random inside one is refused, and not walked).
+                case RandomEffect random when parent != EffectTypes.Random:
+                    for (var c = 0; c < random.Choices.Count; c++)
+                        if (random.Choices[c] is { } choice)
+                            Check(context, owner, $"{p}.choices[{c}].effects", choice.Effects, site, statusId, friendly, inArea, areaFriendly, EffectTypes.Random);
+                    break;
+                // A zone's lists run later with its caster as caster: on one entity (on_enter), or on everybody inside (on_tick, on_expire).
+                case ZoneEffect zone when problem is null:
+                    if (EffectSupport.CheckZoneCaps(zone, context.Database.Balance.Zones) is { } over)
+                        context.Error(owner, p, ValidationCodes.EffectUnsupported, over);
+                    var allies = zone.Side == GroundZoneSides.Allies;
+                    var zoneSite = allies ? EffectSite.ZoneAllies : EffectSite.ZoneEnemies;
+                    Check(context, owner, p + ".on_enter", zone.OnEnter, zoneSite, null, allies, inArea: false, areaFriendly: allies, parent: EffectTypes.Zone);
+                    Check(context, owner, p + ".on_tick", zone.OnTick, zoneSite, null, allies, inArea: true, areaFriendly: allies, parent: EffectTypes.Zone);
+                    Check(context, owner, p + ".on_expire", zone.OnExpire, zoneSite, null, allies, inArea: true, areaFriendly: allies, parent: EffectTypes.Zone);
+                    break;
+            }
         }
     }
 }

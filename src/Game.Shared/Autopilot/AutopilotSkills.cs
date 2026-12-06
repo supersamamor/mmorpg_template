@@ -84,6 +84,9 @@ namespace Game.Shared.Autopilot
             {
                 if (effect is TeleportEffect || effect is SummonEffect || effect is ResetStatsEffect || effect is ResetSkillsEffect) return true;
                 if (effect is AreaEffect area && HasUnsafe(area.Effects)) return true;
+                if (effect is RandomEffect random)   // T-1008: a choice may hold what the autopilot never casts
+                    foreach (var choice in random.Choices)
+                        if (choice != null && HasUnsafe(choice.Effects)) return true;
             }
             return false;
         }
