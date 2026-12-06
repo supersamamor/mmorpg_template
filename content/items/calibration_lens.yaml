@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.calibration_lens
+name: Calibration Lens
+description: A lens that shows how far off everything is. Quality Assurance checks it before every shot.
+kind: equip
+weight: 5
+buy_price: 400
+sell_price: 120
+icon_asset_key: icon.item.calibration_lens
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.quality_assurance]
+  card_slots: 0
+  modifiers:
+    - { stat: hit, op: flat, value: "5" }

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.bulk_order_barrage
+name: Bulk Order
+description: Rain staplers, bond paper and folding chairs on a spot. Enemies hit are slowed.
+max_level: 5
+target: { range: 7, ground: true, friendly: false }
+sp_cost: 18 + level * 3
+cast_time_ms: "800"
+cooldown_ms: "8000"
+weapon_types: [bow]
+effects:
+  - type: area
+    radius: 2
+    effects:
+      - type: damage
+        multiplier: 0.9 + level * 0.25
+      - type: apply_status
+        status_id: status.bulk_buried
+        duration_ms: "4000"
+animation_id: cast
+icon_asset_key: icon.skill.bulk_order_barrage
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

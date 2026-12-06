@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rolling_cabinet
+name: Rolling File Cabinet
+description: Three drawers on four wheels, one of them squeaky. Heavy, and it lets you carry even more.
+kind: equip
+weight: 150
+buy_price: 450
+sell_price: 135
+icon_asset_key: icon.item.rolling_cabinet
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.accounts_payable]
+  card_slots: 0
+  modifiers:
+    - { stat: weight_limit, op: flat, value: "400" }

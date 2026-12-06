@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.canvass_and_bid
+name: "Canvass & Bid"
+description: Throw a sample from the lowest bidder. It burns, cuts, sticks or dents.
+max_level: 5
+target: { range: 7, ground: false, friendly: false }
+sp_cost: 14 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "6000"
+weapon_types: [bow]
+effects:
+  - type: damage
+    multiplier: 0.7 + level * 0.12
+  # Exactly one of the four, each as likely as the others (T-1008).
+  - type: random
+    choices:
+      - weight: 1
+        effects:
+          - { type: apply_status, status_id: status.scalded, duration_ms: "6000" }
+      - weight: 1
+        effects:
+          - { type: apply_status, status_id: status.paper_cut, duration_ms: "6000" }
+      - weight: 1
+        effects:
+          - { type: apply_status, status_id: status.sticky_floor, duration_ms: "5000" }
+      - weight: 1
+        effects:
+          - { type: apply_status, status_id: status.dented, duration_ms: "8000" }
+animation_id: cast
+icon_asset_key: icon.skill.canvass_and_bid
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

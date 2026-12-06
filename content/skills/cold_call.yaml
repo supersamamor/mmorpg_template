@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.cold_call
+name: Cold Call
+description: Show up behind an enemy unannounced and land a strike that always crits.
+max_level: 5
+target: { range: 5, ground: false, friendly: false }
+sp_cost: 12 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "8000"
+weapon_types: [dagger]
+# The blink is a same-map warp applied at the end of the tick (T-1005): the strike resolves from the cell the caster stood on, then the caster stands behind the target.
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: 1.1 + level * 0.15
+    always_crit: true
+animation_id: attack
+icon_asset_key: icon.skill.cold_call
+vfx_asset_key: vfx.skill.slash
+sfx_asset_key: sfx.skill.slash

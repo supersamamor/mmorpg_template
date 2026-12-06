@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.ring_light_daggers
+name: Ring-Light Daggers
+description: A pair of blades with ring lights on the grips. Every strike is content, perfectly lit.
+kind: equip
+weight: 40
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.ring_light_daggers
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+equip:
+  slots: [weapon]
+  weapon_type: dagger
+  weapon_atk: 30
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.sales_marketing]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: aspd, op: percent, value: "8" }
+    - { stat: agi, op: flat, value: "1" }
+  visual_asset_key: model.equip.ring_light_daggers

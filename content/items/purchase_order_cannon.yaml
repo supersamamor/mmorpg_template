@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.purchase_order_cannon
+name: Purchase-Order Cannon
+description: Launches whatever was approved, in triplicate. Loaded from the supply crate on your back.
+kind: equip
+weight: 80
+buy_price: 750
+sell_price: 225
+icon_asset_key: icon.item.purchase_order_cannon
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: bow
+  weapon_atk: 28
+  # Throws from a distance; held in both hands (balance.yaml two_handed_weapon_types), so no shield with it. It needs no ammunition.
+  attack_range: 4
+  min_base_level: 10
+  job_ids: [job.procurement]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: dex, op: flat, value: "1" }
+    - { stat: int, op: flat, value: "1" }
+  visual_asset_key: model.equip.purchase_order_cannon

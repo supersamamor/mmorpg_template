@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.payables_regularization
+name: Payables Regularization
+description: Earn a regular post in accounts payable.
+giver_npc_id: npc.trainer
+repeatable: false
+prerequisites:
+  min_base_level: 5
+  job_ids: [job.wanderer]
+steps:
+  - description: Reach base level 10.
+    objectives:
+      - { type: level, base_level: 10 }
+  - description: Check the team's tab with Kuya Ben at Suki Corner.
+    objectives:
+      - { type: talk, npc_id: npc.merchant }
+  - description: Report to TL Carmela.
+    objectives:
+      - { type: talk, npc_id: npc.trainer }
+rewards:
+  - { type: exp, base: 300, job: 150 }
+  - { type: item, item_id: item.rubber_stamp_hammer }
+  - { type: unlock_job, job_id: job.accounts_payable }

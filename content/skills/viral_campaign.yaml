@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.viral_campaign
+name: Viral Campaign
+description: Flood the feed. Enemies near you lose HIT and you gain FLEE for a while.
+max_level: 5
+# A self skill with a hostile area (T-1004's shape): the blind reaches the enemies around the caster, the evasion lands on the caster itself.
+target: { range: 0, ground: false, friendly: false }
+sp_cost: 18 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "25000"
+effects:
+  - type: area
+    radius: 3
+    effects:
+      - type: apply_status
+        status_id: status.ad_fatigue
+        duration_ms: "6000"
+  - type: apply_status
+    status_id: status.trending
+    duration_ms: "6000"
+animation_id: cast
+icon_asset_key: icon.skill.viral_campaign
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.buff

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.defect_flagged
+name: Defect Flagged
+description: Its weak point is marked. Those fighting near it crit more often.
+debuff: true
+tags: [mark]
+max_stacks: 1
+# The mark's whole effect is this aura (T-1007): borne by the flagged enemy, it holds the crit bonus on the players within 8 cells of it for as long as the mark
+# lasts, at the level the mark was applied with. Any player near it is covered, not only the marksman's party (an aura borne by a monster has no party to read).
+auras:
+  - side: enemies
+    radius: 8
+    status_id: status.defect_spotted
+icon_asset_key: icon.status.defect_flagged
+vfx_asset_key: vfx.status.stun

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.paper_cut
+name: Paper Cut
+description: Small, deep and annoying. Bleeds every second, through any DEF.
+debuff: true
+tags: [bleed]
+max_stacks: 1
+tick_interval_ms: 1000
+on_tick:
+  - type: damage
+    multiplier: 0.08 + level * 0.02
+    ignore_def: "1"
+icon_asset_key: icon.status.paper_cut
+vfx_asset_key: vfx.status.poison

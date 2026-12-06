@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.tax_exemption
+name: Tax Exempt
+description: Shops charge you less and pay you more. Your party near you gains ATK.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# Both shop stats count only within balance.yaml shop.buy_mod_min .. sell_mod_max (T-1009); level 5 is a fifth off and a fifth more.
+passive_modifiers:
+  - stat: shop_buy_mod
+    op: flat
+    value: -4 * level
+  - stat: shop_sell_mod
+    op: flat
+    value: 4 * level
+auras:
+  - side: party
+    radius: 6
+    status_id: status.tax_savings
+icon_asset_key: icon.skill.tax_exemption

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.defect_spotted
+name: Defect in Sight
+description: A flagged weak point is near. Raises CRIT.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# CRIT is a percent chance: 4 a level is the brief's +20% at level 5 (before the target's LUK and the balance cap).
+on_apply:
+  - type: modify_stat
+    modifier: { stat: crit, op: flat, value: level * 4 }
+icon_asset_key: icon.status.defect_spotted
+vfx_asset_key: vfx.status.swift

@@ -6,6 +6,7 @@ start: greet
 # oath is offered once the trial is done and completes when the character has the job (at once if it already has).
 # The three regularization quests (T-1011) are given here too, under "other_teams", until the clinic, finance and the PMO have people of their own on a map:
 # each is offered to a starting-job character of base level 5 or more, and reporting back (a talk) completes it and unlocks its job.
+# The four of T-1012 (sales, QA, payables, procurement) follow the same rule, one step further in under "more_teams", so no list of choices gets long.
 nodes:
   greet:
     speaker_npc_id: npc.trainer
@@ -107,6 +108,76 @@ nodes:
           - type: quest_state
             quest_id: quest.manager_regularization
             state: active
+      - text: Any other teams?
+        next: more_teams
+        conditions:
+          - type: base_level
+            min: 5
+      - text: Not today.
+        next: null
+  more_teams:
+    text: "Four more packets came in: sales, QA, payables and procurement. Same deal: level five to apply, level ten to finish. Which one?"
+    choices:
+      - text: Sales. I can sell anything.
+        next: sales_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.sales_regularization
+      - text: About the sales packet...
+        next: sales_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: active
+      - text: QA. I spot every mistake.
+        next: qa_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.qa_regularization
+      - text: About the QA packet...
+        next: qa_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: active
+      - text: Payables. I love a good receipt.
+        next: payables_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.payables_regularization
+      - text: About the payables packet...
+        next: payables_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: active
+      - text: Procurement. I know a supplier.
+        next: procurement_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.procurement_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.procurement_regularization
+      - text: About the procurement packet...
+        next: procurement_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.procurement_regularization
+            state: active
       - text: Not today.
         next: null
   nurse_brief:
@@ -117,4 +188,16 @@ nodes:
     next: null
   manager_brief:
     text: Reach level ten, do a site walk to the plaza fountain, and clear four desk plants off the path. Then report to me.
+    next: null
+  sales_brief:
+    text: Reach level ten and mop up five coffee spills before the client demo. Then report to me and sales takes you.
+    next: null
+  qa_brief:
+    text: Reach level ten and fail three jammed printers at inspection, the hard way. Then report to me and QA takes you.
+    next: null
+  payables_brief:
+    text: Reach level ten and check the team's tab with Kuya Ben at Suki Corner. Then report to me and payables takes you.
+    next: null
+  procurement_brief:
+    text: Reach level ten and bring me three 3-in-1 coffees for the pantry. Suki Corner sells them. Then procurement takes you.
     next: null

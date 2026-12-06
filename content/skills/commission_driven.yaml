@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.commission_driven
+name: Quota Driven
+description: Paid on results. A crit shortens your cooldowns and a kill restores SP.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+triggers:
+  - on: crit
+    target: self
+    effects:
+      - type: reduce_cooldown
+        ms: 300 * level
+  - on: kill
+    target: self
+    effects:
+      - type: restore_sp
+        amount: 4 + level * 2
+icon_asset_key: icon.skill.commission_driven

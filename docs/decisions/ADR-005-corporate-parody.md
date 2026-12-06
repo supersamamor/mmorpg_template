@@ -169,6 +169,61 @@ shortened; the id keeps the brief's words. "Biogesic" in the brief is a real bra
 
 The three quests are given by `npc.trainer` (TL Carmela) for now: a new NPC needs a marker in the map's authoring scene and a map export (docs/MAP_AUTHORING.md).
 
+### The game's own ids (T-1012: Sales and Marketing, Quality Assurance, Accounts Payable, Procurement)
+
+The four damage jobs, by the same rules. Seven of the brief's skill names are shortened to the skill-name limit (point 6); the id keeps the brief's words.
+"BIR" in the brief is a real government agency (point 4): the passive is "Tax Exempt". Accounts Payable has three skills: the brief's fourth, Asset Appraisal
+(refining and repairing other players' gear), is not content yet, because it needs the player refine service; its vending stall is a later task too.
+
+| Id | Name on this branch | Brief name, if different | What it is |
+|----|---------------------|--------------------------|------------|
+| `job.sales_marketing` | Sales and Marketing | | The burst duelist; child of `job.wanderer` |
+| `job.quality_assurance` | Quality Assurance | QA (Quality Assurance) | The marksman; child of `job.wanderer` |
+| `job.accounts_payable` | Accounts Payable | | The bruiser who knows every price; child of `job.wanderer` |
+| `job.procurement` | Procurement | | The thrower with the supplies; child of `job.wanderer` |
+| `skill.cold_call` | Cold Call | | Sales: a blink behind the target and a strike that always crits |
+| `skill.overpromise` | Big Promise | Overpromise | Sales: 10 seconds of ATK and attack speed, then 3 seconds of slowdown |
+| `skill.viral_campaign` | Viral Campaign | | Sales: enemies around lose HIT, the caster gains FLEE |
+| `skill.commission_driven` | Quota Driven | Commission Driven | Sales, passive: a crit shortens cooldowns, a kill restores SP |
+| `skill.zero_tolerance_shot` | Zero Tolerance | Zero-Tolerance Shot | QA: a long aimed shot that ignores most DEF |
+| `skill.defect_spotter` | Defect Spotter | | QA: a flag on an enemy; players near it crit more often |
+| `skill.auto_fail_compliance` | Auto-Fail | Auto-Fail Compliance | QA: triple damage below 20% HP |
+| `skill.eagle_eyed_calibration` | Eagle Eye | Eagle-Eyed Calibration | QA, passive: skill range and crit damage |
+| `skill.filing_cabinet_ram` | Cabinet Ram | Filing Cabinet Ram | Accounts Payable: an area hit that pushes back and may stun, stronger with the weight carried |
+| `skill.petty_cash_liquidation` | Petty Cash | Petty Cash Liquidation | Accounts Payable: a blow that costs pesos and ignores most DEF |
+| `skill.tax_exemption` | Tax Exempt | BIR Tax Exemption | Accounts Payable, passive: cheaper shops, better sell prices, ATK for the party near |
+| `skill.bulk_order_barrage` | Bulk Order | Bulk Order Barrage | Procurement: area damage on a spot, and a slow |
+| `skill.canvass_and_bid` | Canvass & Bid | | Procurement: a hit and one of four debuffs by chance |
+| `skill.emergency_restock` | Rush Restock | Emergency Restock | Procurement: a crate on the ground that serves three allies HP, SP and a buff |
+| `skill.wholesale_master` | Wholesale Pro | Wholesale Master | Procurement, passive: consumables restore more and cool down sooner |
+| `status.overpromise` | Overpromised | | The boost of Big Promise |
+| `status.underdeliver` | Underdelivered | | The slowdown after it (tag `slow`) |
+| `status.ad_fatigue` | Ad Fatigue | | HIT reduced (tag `blind`) |
+| `status.trending` | Trending | | FLEE raised |
+| `status.defect_flagged` | Defect Flagged | | The flag on the enemy; it carries the aura that holds the next one |
+| `status.defect_spotted` | Defect in Sight | | CRIT raised, on the players near a flagged enemy |
+| `status.tax_savings` | Tax Savings | | ATK raised, held by Tax Exempt's aura |
+| `status.bulk_buried` | Buried in Boxes | | Movement slowed (tag `slow`) |
+| `status.restocked` | Restocked | | ATK and MATK raised, from the crate |
+| `status.scalded` | Scalded | | Canvass & Bid: fire damage every second (tag `burn`) |
+| `status.paper_cut` | Paper Cut | | Canvass & Bid: damage every second through any DEF (tag `bleed`) |
+| `status.sticky_floor` | Sticky Floor | | Canvass & Bid: movement slowed (tag `slow`) |
+| `status.dented` | Dented | | Canvass & Bid: DEF reduced (tag `shred`) |
+| `item.ring_light_daggers` (`dagger`) | Ring-Light Daggers | Dual Ring-Light Daggers | The weapon of Sales (one weapon slot: the pair is one item) |
+| `item.megaphone` (accessory) | Megaphone | | The accessory of Sales |
+| `item.laser_crossbow` (`bow`) | Laser-Pointer Crossbow | | QA's weapon: range 5, two-handed, no ammunition |
+| `item.calibration_lens` (accessory) | Calibration Lens | | QA's accessory |
+| `item.rubber_stamp_hammer` (`mace`) | Rubber Stamp Hammer | Rubber Stamp War-Hammer | Accounts Payable's weapon |
+| `item.rolling_cabinet` (accessory) | Rolling File Cabinet | Rolling Filing Cabinet | Accounts Payable's accessory: heavy, and it raises the weight limit |
+| `item.purchase_order_cannon` (`bow`) | Purchase-Order Cannon | | Procurement's weapon: range 4, two-handed, no ammunition |
+| `item.crate_backpack` (accessory) | Supply Crate Backpack | | Procurement's accessory: raises the weight limit |
+| `quest.sales_regularization` | Sales Regularization | | Unlocks `job.sales_marketing` |
+| `quest.qa_regularization` | QA Regularization | | Unlocks `job.quality_assurance` |
+| `quest.payables_regularization` | Payables Regularization | | Unlocks `job.accounts_payable` |
+| `quest.procurement_regularization` | Supply Regularization | | Unlocks `job.procurement` |
+
+These four quests are given by `npc.trainer` too, one step further into the same dialogue ("Any other teams?"), so no list of choices gets long.
+
 ## Declined
 
 | Asked or suggested | Declined because |

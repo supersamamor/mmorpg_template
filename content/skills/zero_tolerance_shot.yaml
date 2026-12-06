@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.zero_tolerance_shot
+name: Zero Tolerance
+description: A long aimed shot that ignores most DEF. +4% damage per cell of distance.
+max_level: 5
+target: { range: 9, ground: false, friendly: false }
+sp_cost: 16 + level * 3
+cast_time_ms: "1200"
+cooldown_ms: "8000"
+weapon_types: [bow]
+effects:
+  # The last factor is the marksman's distance bonus: 4% a cell, counted up to 10 cells.
+  - type: damage
+    multiplier: (1.3 + level * 0.25) * (100 + 4 * min(distance, 10)) / 100
+    ignore_def: 0.3 + level * 0.1
+animation_id: attack
+icon_asset_key: icon.skill.zero_tolerance_shot
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

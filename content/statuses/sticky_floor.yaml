@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.sticky_floor
+name: Sticky Floor
+description: Stepped in spilled glue. Moves slower.
+debuff: true
+tags: [slow]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: -(15 + level * 5) }
+icon_asset_key: icon.status.sticky_floor
+vfx_asset_key: vfx.status.poison

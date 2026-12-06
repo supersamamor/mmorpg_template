@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.wholesale_master
+name: Wholesale Pro
+description: Knows the good stock. Snacks and drinks restore more and are ready sooner.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# Level 5 is the brief's +50% and -50% (T-1009); the cooldown stat counts only within balance.yaml inventory.item_cooldown_mod_min .. max.
+passive_modifiers:
+  - stat: item_power
+    op: flat
+    value: level * 10
+  - stat: item_cooldown_mod
+    op: flat
+    value: -10 * level
+icon_asset_key: icon.skill.wholesale_master

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schemas/job.schema.json
+id: job.accounts_payable
+name: Accounts Payable
+description: Stamps, files and flattens. Carries the whole cabinet and knows every price.
+parent_job_id: job.wanderer
+requirements:
+  min_base_level: 10
+  min_job_level: 8
+  quest_ids: [quest.payables_regularization]
+  requires_unlock: true
+job_exp_table_id: exp.job
+# Three skills for now: the brief's fourth, Asset Appraisal (refining other players' gear), waits for the player refine service.
+skills:
+  - skill_id: skill.filing_cabinet_ram
+    max_level: 5
+  - skill_id: skill.petty_cash_liquidation
+    max_level: 5
+    requires:
+      - skill_id: skill.filing_cabinet_ram
+        level: 3
+  - skill_id: skill.tax_exemption
+    max_level: 5
+stat_bonuses:
+  - stat: weight_limit
+    op: percent
+    value: job_level * 0.5
+  - stat: str
+    op: flat
+    value: floor(job_level / 10)
+weapon_types: [unarmed, dagger, mace]
+# Placeholder: the fallback body is the front-liner's until the game has its own art (ADR-005); the job's own look is the cloth colour below.
+model_asset_key: model.char.warden
+icon_asset_key: icon.job.accounts_payable
+# The look of the job on a character's own body (ARCHITECTURE 7.5.1): the body's cloth takes this colour. A fork can add worn pieces here ("pieces").
+look:
+  cloth_color: "#5b6770"

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.underdeliver
+name: Underdelivered
+description: The bill for a big promise. Slower once the promise runs out.
+debuff: true
+tags: [slow]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: "-25" }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: "-25" }
+icon_asset_key: icon.status.underdeliver
+vfx_asset_key: vfx.status.poison

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.restocked
+name: Restocked
+description: Fresh supplies in hand. Raises ATK and MATK.
+debuff: false
+tags: [buff]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: atk, op: percent, value: 4 + level * 2 }
+  - type: modify_stat
+    modifier: { stat: matk, op: percent, value: 4 + level * 2 }
+icon_asset_key: icon.status.restocked
+vfx_asset_key: vfx.status.swift

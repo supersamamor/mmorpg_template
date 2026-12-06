@@ -149,6 +149,30 @@
   "icon.item.steel_clipboard": {
     "file": "icons/item/steel_clipboard.png"
   },
+  "icon.item.ring_light_daggers": {
+    "file": "icons/item/ring_light_daggers.png"
+  },
+  "icon.item.megaphone": {
+    "file": "icons/item/megaphone.png"
+  },
+  "icon.item.laser_crossbow": {
+    "file": "icons/item/laser_crossbow.png"
+  },
+  "icon.item.calibration_lens": {
+    "file": "icons/item/calibration_lens.png"
+  },
+  "icon.item.rubber_stamp_hammer": {
+    "file": "icons/item/rubber_stamp_hammer.png"
+  },
+  "icon.item.rolling_cabinet": {
+    "file": "icons/item/rolling_cabinet.png"
+  },
+  "icon.item.purchase_order_cannon": {
+    "file": "icons/item/purchase_order_cannon.png"
+  },
+  "icon.item.crate_backpack": {
+    "file": "icons/item/crate_backpack.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -166,6 +190,18 @@
   },
   "icon.job.project_manager": {
     "file": "icons/job/project_manager.png"
+  },
+  "icon.job.sales_marketing": {
+    "file": "icons/job/sales_marketing.png"
+  },
+  "icon.job.quality_assurance": {
+    "file": "icons/job/quality_assurance.png"
+  },
+  "icon.job.accounts_payable": {
+    "file": "icons/job/accounts_payable.png"
+  },
+  "icon.job.procurement": {
+    "file": "icons/job/procurement.png"
   },
   "icon.outfit.harvest_garland": {
     "file": "icons/outfit/harvest_garland.png"
@@ -251,6 +287,51 @@
   "icon.skill.zero_variance": {
     "file": "icons/skill/zero_variance.png"
   },
+  "icon.skill.cold_call": {
+    "file": "icons/skill/cold_call.png"
+  },
+  "icon.skill.overpromise": {
+    "file": "icons/skill/overpromise.png"
+  },
+  "icon.skill.viral_campaign": {
+    "file": "icons/skill/viral_campaign.png"
+  },
+  "icon.skill.commission_driven": {
+    "file": "icons/skill/commission_driven.png"
+  },
+  "icon.skill.zero_tolerance_shot": {
+    "file": "icons/skill/zero_tolerance_shot.png"
+  },
+  "icon.skill.defect_spotter": {
+    "file": "icons/skill/defect_spotter.png"
+  },
+  "icon.skill.auto_fail_compliance": {
+    "file": "icons/skill/auto_fail_compliance.png"
+  },
+  "icon.skill.eagle_eyed_calibration": {
+    "file": "icons/skill/eagle_eyed_calibration.png"
+  },
+  "icon.skill.filing_cabinet_ram": {
+    "file": "icons/skill/filing_cabinet_ram.png"
+  },
+  "icon.skill.petty_cash_liquidation": {
+    "file": "icons/skill/petty_cash_liquidation.png"
+  },
+  "icon.skill.tax_exemption": {
+    "file": "icons/skill/tax_exemption.png"
+  },
+  "icon.skill.bulk_order_barrage": {
+    "file": "icons/skill/bulk_order_barrage.png"
+  },
+  "icon.skill.canvass_and_bid": {
+    "file": "icons/skill/canvass_and_bid.png"
+  },
+  "icon.skill.emergency_restock": {
+    "file": "icons/skill/emergency_restock.png"
+  },
+  "icon.skill.wholesale_master": {
+    "file": "icons/skill/wholesale_master.png"
+  },
   "icon.status.iron_skin": {
     "file": "icons/status/iron_skin.png"
   },
@@ -304,6 +385,45 @@
   },
   "icon.status.zero_variance": {
     "file": "icons/status/zero_variance.png"
+  },
+  "icon.status.overpromise": {
+    "file": "icons/status/overpromise.png"
+  },
+  "icon.status.underdeliver": {
+    "file": "icons/status/underdeliver.png"
+  },
+  "icon.status.ad_fatigue": {
+    "file": "icons/status/ad_fatigue.png"
+  },
+  "icon.status.trending": {
+    "file": "icons/status/trending.png"
+  },
+  "icon.status.defect_flagged": {
+    "file": "icons/status/defect_flagged.png"
+  },
+  "icon.status.defect_spotted": {
+    "file": "icons/status/defect_spotted.png"
+  },
+  "icon.status.tax_savings": {
+    "file": "icons/status/tax_savings.png"
+  },
+  "icon.status.bulk_buried": {
+    "file": "icons/status/bulk_buried.png"
+  },
+  "icon.status.restocked": {
+    "file": "icons/status/restocked.png"
+  },
+  "icon.status.scalded": {
+    "file": "icons/status/scalded.png"
+  },
+  "icon.status.paper_cut": {
+    "file": "icons/status/paper_cut.png"
+  },
+  "icon.status.sticky_floor": {
+    "file": "icons/status/sticky_floor.png"
+  },
+  "icon.status.dented": {
+    "file": "icons/status/dented.png"
   },
   "icon.emblem.oak": {
     "file": "icons/emblem/oak.png"
@@ -455,6 +575,22 @@
   },
   "model.equip.steel_clipboard": {
     "file": "models/equip/steel_clipboard.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.ring_light_daggers": {
+    "file": "models/equip/ring_light_daggers.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.laser_crossbow": {
+    "file": "models/equip/laser_crossbow.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.rubber_stamp_hammer": {
+    "file": "models/equip/rubber_stamp_hammer.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.purchase_order_cannon": {
+    "file": "models/equip/purchase_order_cannon.glb",
     "attach": "hand_r"
   },
   "model.monster.dewhare": {

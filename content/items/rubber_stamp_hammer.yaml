@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rubber_stamp_hammer
+name: Rubber Stamp Hammer
+description: A war hammer with PAID on one face and VOID on the other. Both leave a mark.
+kind: equip
+weight: 100
+buy_price: 750
+sell_price: 225
+icon_asset_key: icon.item.rubber_stamp_hammer
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+equip:
+  slots: [weapon]
+  weapon_type: mace
+  weapon_atk: 36
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.accounts_payable]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: str, op: flat, value: "1" }
+  visual_asset_key: model.equip.rubber_stamp_hammer

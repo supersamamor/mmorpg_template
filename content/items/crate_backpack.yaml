@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.crate_backpack
+name: Supply Crate Backpack
+description: A delivery crate with shoulder straps. Procurement keeps the whole stockroom within reach.
+kind: equip
+weight: 30
+buy_price: 400
+sell_price: 120
+icon_asset_key: icon.item.crate_backpack
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.procurement]
+  card_slots: 0
+  modifiers:
+    - { stat: weight_limit, op: flat, value: "300" }

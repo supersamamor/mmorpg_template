@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.eagle_eyed_calibration
+name: Eagle Eye
+description: Calibrated sight. Your skills reach farther and your crits hit harder.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The "crit damage by distance" half is written in the QA shots' own multipliers (a stat cannot depend on the distance); this passive is the range and the flat crit damage.
+passive_modifiers:
+  - stat: skill_range
+    op: flat
+    value: ceil(level / 2)
+  - stat: crit_damage
+    op: flat
+    value: level * 4
+icon_asset_key: icon.skill.eagle_eyed_calibration

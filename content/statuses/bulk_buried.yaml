@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.bulk_buried
+name: Buried in Boxes
+description: Under a pile of office supplies. Moves slower.
+debuff: true
+tags: [slow]
+max_stacks: 1
+# A percent cut of the movement speed, which counts on a monster's listed value too (T-1030).
+on_apply:
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: -(20 + level * 4) }
+icon_asset_key: icon.status.bulk_buried
+vfx_asset_key: vfx.status.poison

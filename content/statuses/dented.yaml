@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.dented
+name: Dented
+description: Took a sample to the casing. DEF is reduced.
+debuff: true
+tags: [shred]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: def, op: percent, value: -(10 + level * 4) }
+icon_asset_key: icon.status.dented
+vfx_asset_key: vfx.status.poison

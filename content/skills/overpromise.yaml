@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.overpromise
+name: Big Promise
+description: Promise the moon. More ATK and attack speed for 10 s, then 3 s of slowdown.
+max_level: 5
+target: { range: 0, ground: false, friendly: true }
+sp_cost: 20 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "40000"
+# A status has no "when it ends" list, so the slowdown is a second status that outlasts the boost by 3 seconds; while both last, the boost makes up for it exactly.
+effects:
+  - type: apply_status
+    status_id: status.underdeliver
+    duration_ms: "13000"
+  - type: apply_status
+    status_id: status.overpromise
+    duration_ms: "10000"
+animation_id: cast
+icon_asset_key: icon.skill.overpromise
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

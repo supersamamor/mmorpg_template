@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.overpromise
+name: Overpromised
+description: Selling the dream. More ATK and attack speed.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# +25% attack and attack speed at skill level 5. The 25 on top of each speed is what status.underdeliver takes off for as long as both last, so the slowdown
+# is felt only once this has run out.
+on_apply:
+  - type: modify_stat
+    modifier: { stat: atk, op: percent, value: 10 + level * 3 }
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: 35 + level * 3 }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: "25" }
+icon_asset_key: icon.status.overpromise
+vfx_asset_key: vfx.status.swift

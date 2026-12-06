@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.auto_fail_compliance
+name: Auto-Fail
+description: A shot that deals triple damage below 20% HP. +4% damage per cell of distance.
+max_level: 5
+target: { range: 7, ground: false, friendly: false }
+sp_cost: 14 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "10000"
+weapon_types: [bow]
+effects:
+  # The middle factor is the execute: 3 below 20% HP, else 1 (formulas have no "if"). The last is the marksman's distance bonus.
+  - type: damage
+    multiplier: (0.8 + level * 0.1) * (1 + 2 * clamp(ceil(20 - t_hp_percent), 0, 1)) * (100 + 4 * min(distance, 10)) / 100
+animation_id: attack
+icon_asset_key: icon.skill.auto_fail_compliance
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

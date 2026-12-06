@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.trending
+name: Trending
+description: Everyone is looking, nobody can catch up. Raises FLEE.
+debuff: false
+tags: [buff]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: flee, op: flat, value: 5 + level * 3 }
+icon_asset_key: icon.status.trending
+vfx_asset_key: vfx.status.swift

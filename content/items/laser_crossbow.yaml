@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.laser_crossbow
+name: Laser-Pointer Crossbow
+description: A crossbow with a presentation laser taped on top. The red dot is the last warning.
+kind: equip
+weight: 70
+buy_price: 750
+sell_price: 225
+icon_asset_key: icon.item.laser_crossbow
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: bow
+  weapon_atk: 30
+  # Shoots from a distance; held in both hands (balance.yaml two_handed_weapon_types), so no shield with it. It needs no ammunition.
+  attack_range: 5
+  min_base_level: 10
+  job_ids: [job.quality_assurance]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: dex, op: flat, value: "2" }
+  visual_asset_key: model.equip.laser_crossbow

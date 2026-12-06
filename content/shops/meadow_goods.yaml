@@ -23,3 +23,12 @@ stock:
   - item_id: item.giant_calculator
   - item_id: item.blueprint_tube
   - item_id: item.dual_stopwatches
+  # The damage jobs' gear (T-1012): each job's weapon is also its regularization quest's reward.
+  - item_id: item.ring_light_daggers
+  - item_id: item.megaphone
+  - item_id: item.laser_crossbow
+  - item_id: item.calibration_lens
+  - item_id: item.rubber_stamp_hammer
+  - item_id: item.rolling_cabinet
+  - item_id: item.purchase_order_cannon
+  - item_id: item.crate_backpack

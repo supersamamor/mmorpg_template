@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.emergency_restock
+name: Rush Restock
+description: Drop a supply crate. The first 3 allies to reach it regain HP and SP and hit harder.
+max_level: 5
+target: { range: 5, ground: true, friendly: true }
+sp_cost: 30 + level * 3
+cast_time_ms: "1000"
+cooldown_ms: "45000"
+# A ground zone for the caster's own side (T-1008): three helpings, then the crate is spent; it waits 20 seconds at most.
+effects:
+  - type: zone
+    side: allies
+    radius: 1
+    duration_ms: "20000"
+    max_triggers: 3
+    vfx_asset_key: vfx.skill.buff
+    on_enter:
+      - type: heal
+        amount: 30 + level * 15
+      - type: restore_sp
+        amount: 10 + level * 5
+      - type: apply_status
+        status_id: status.restocked
+        duration_ms: "15000"
+animation_id: cast
+icon_asset_key: icon.skill.emergency_restock
+vfx_asset_key: vfx.skill.summon
+sfx_asset_key: sfx.skill.summon

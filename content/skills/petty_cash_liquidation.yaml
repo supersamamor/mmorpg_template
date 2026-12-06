@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.petty_cash_liquidation
+name: Petty Cash
+description: Empty the petty cash box into one blow. Costs pesos and ignores most DEF.
+max_level: 5
+target: { range: 2, ground: false, friendly: false }
+sp_cost: 10 + level * 2
+# Pesos, taken with the SP when the blow lands (T-1009). The autopilot never casts a skill that costs currency.
+currency_cost: 10 + level * 4
+cast_time_ms: "0"
+cooldown_ms: "10000"
+weapon_types: [mace]
+effects:
+  - type: damage
+    multiplier: 0.9 + level * 0.25
+    ignore_def: "0.8"
+animation_id: attack
+icon_asset_key: icon.skill.petty_cash_liquidation
+vfx_asset_key: vfx.skill.slash
+sfx_asset_key: sfx.skill.slam
