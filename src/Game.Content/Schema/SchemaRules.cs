@@ -33,6 +33,8 @@ internal static class SchemaRules
     public static VocabularySet? EnumOf(Type declaringType, string name) =>
         declaringType == typeof(OutfitPieceDef) && name == nameof(OutfitPieceDef.Slot) ? OutfitSlots.All
         : declaringType == typeof(TeleportEffect) && name == nameof(TeleportEffect.Mode) ? TeleportModes.All   // "mode" alone says too little to be a rule by name (T-1005)
+        : declaringType == typeof(TriggerDef) && name == nameof(TriggerDef.On) ? TriggerEvents.All             // likewise "on" and "target" (T-1006)
+        : declaringType == typeof(TriggerDef) && name == nameof(TriggerDef.Target) ? TriggerTargets.All
         : Enums.GetValueOrDefault(name);
 
     /// <summary>(declaring type, property) → vocabulary per dictionary nesting level, for the keys.</summary>

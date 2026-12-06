@@ -726,6 +726,48 @@
       },
       "additionalProperties": false,
       "description": "The world list (ADR-004, T-819, ARCHITECTURE §10.2 \"Worlds\")."
+    },
+    "triggers": {
+      "type": "object",
+      "properties": {
+        "max_per_owner_per_tick": {
+          "type": "integer",
+          "description": "Most triggers one owner fires in one tick. At least 1."
+        },
+        "max_per_instance_per_tick": {
+          "type": "integer",
+          "description": "Most triggers one map instance fires in one tick, all owners together. At least 1."
+        },
+        "party_range": {
+          "type": "integer",
+          "description": "A trigger with target: party reaches the owner's party members who are alive, on its map instance and at most this many cells (Chebyshev) from the owner. 0 or more."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Triggers (T-1006, ARCHITECTURE §6.3): how many may fire per tick and how far a party target reaches."
+    },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "cooldown_mod_min": {
+          "type": "integer",
+          "description": "The lowest cooldown_mod that counts, in percent points: -100 (a cooldown of 0) to 0."
+        },
+        "cooldown_mod_max": {
+          "type": "integer",
+          "description": "The highest cooldown_mod that counts, in percent points: 0 or more."
+        },
+        "sp_cost_mod_min": {
+          "type": "integer",
+          "description": "The lowest sp_cost_mod that counts, in percent points: -100 (free) to 0."
+        },
+        "sp_cost_mod_max": {
+          "type": "integer",
+          "description": "The highest sp_cost_mod that counts, in percent points: 0 or more."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Player skills (T-1006, ARCHITECTURE §6.5): the bounds of cooldown_mod and sp_cost_mod."
     }
   },
   "additionalProperties": false,

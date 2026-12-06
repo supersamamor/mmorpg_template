@@ -22,10 +22,10 @@ public class BonusStatTests
     public static TheoryData<string> Bonuses => new(DerivedStats.Bonuses.Ordered);
 
     [Fact]
-    public void The_bonus_stats_are_derived_stats_and_the_last_seven()
+    public void The_bonus_stats_are_derived_stats_and_the_last_nine()
     {
-        DerivedStats.Bonuses.Ordered.ShouldBe(["crit_damage", "damage_dealt", "damage_taken", "heal_power", "heal_taken", "skill_range", "threat"]);   // threat: T-1004
-        DerivedStats.All.Ordered.TakeLast(7).ShouldBe(DerivedStats.Bonuses.Ordered);
+        DerivedStats.Bonuses.Ordered.ShouldBe(["crit_damage", "damage_dealt", "damage_taken", "heal_power", "heal_taken", "skill_range", "threat", "cooldown_mod", "sp_cost_mod"]);   // threat: T-1004; cooldown_mod, sp_cost_mod: T-1006
+        DerivedStats.All.Ordered.TakeLast(9).ShouldBe(DerivedStats.Bonuses.Ordered);
         foreach (var stat in DerivedStats.Bonuses) StatIndex.IsPrimary(StatIndex.IndexOf(stat)).ShouldBeFalse();
     }
 
@@ -163,7 +163,15 @@ public class BonusStatTests
             FormulaSymbols.Default.TryGetSlot(name, out _).ShouldBeTrue(name);
             FormulaSymbols.Standing.TryGetSlot(name, out _).ShouldBeFalse(name);
         }
-        FormulaVariables.All.Count.ShouldBe(FormulaVariables.Standing.Count + FormulaVariables.Situation.Count);
+        FormulaVariables.Fighting.Count.ShouldBe(FormulaVariables.Standing.Count + FormulaVariables.Situation.Count);
+        // T-1006: the whitelist also holds the two trigger variables, which only a trigger's chance and effects may read.
+        FormulaVariables.All.Count.ShouldBe(FormulaVariables.Fighting.Count + FormulaVariables.TriggerEvent.Count);
+        foreach (var name in FormulaVariables.TriggerEvent)
+        {
+            FormulaSymbols.Default.TryGetSlot(name, out _).ShouldBeTrue(name);
+            FormulaSymbols.Fighting.TryGetSlot(name, out _).ShouldBeFalse(name);
+            FormulaSymbols.Standing.TryGetSlot(name, out _).ShouldBeFalse(name);
+        }
         FormulaVariables.All.Contains("t_distance").ShouldBeFalse();
         FormulaVariables.All.Contains("t_carried_weight").ShouldBeFalse();
     }
@@ -175,5 +183,94 @@ public class BonusStatTests
 
         Should.Throw<ArgumentException>(() => DerivedStatFormulas.Compile(set)).Message.ShouldContain("hp_percent");
         FormulaSources.Of(set).Single(s => s.Path == "derived.atk").Symbols.ShouldBe(FormulaSymbols.Standing);
+    }
+
+    // ---- cooldown_mod and sp_cost_mod (T-1006) ----
+
+    private static readonly SkillBalanceDef Bounds = new() { CooldownModMin = -80, CooldownModMax = 400, SpCostModMin = -60, SpCostModMax = 200 };
+
+    [Theory]
+    [InlineData(0, 30, 6000)]            // neutral: the formulas' own numbers
+    [InlineData(-25, 22, 4500)]          // floor(22.5)
+    [InlineData(-50, 15, 3000)]
+    [InlineData(10, 33, 6600)]
+    [InlineData(-60, 12, 2400)]
+    [InlineData(-70, 12, 1800)]          // the cost stops at its bound (-60), the cooldown goes on to its own (-80)
+    [InlineData(-100, 12, 1200)]
+    [InlineData(-1000, 12, 1200)]        // never negative, however far the stat goes
+    [InlineData(200, 90, 18000)]
+    [InlineData(300, 90, 24000)]
+    [InlineData(9999, 90, 30000)]
+    public void The_cost_and_the_cooldown_of_a_skill_follow_the_casters_stats_within_their_bounds(double mod, int cost, long cooldown)
+    {
+        var sheet = Sheet();
+        sheet.Modifiers.Add("status:status.x", DerivedStats.SpCostMod, ModifierOp.Flat, mod);
+        sheet.Modifiers.Add("status:status.x", DerivedStats.CooldownMod, ModifierOp.Flat, mod);
+        var scratch = new FormulaContext();
+
+        SkillRules.SpCost(sheet, Formula.Compile("10 * level"), 3, scratch, Bounds).ShouldBe(cost);
+        SkillRules.Cooldown(sheet, Formula.Compile("8000 - level * 500"), 4, scratch, Bounds).ShouldBe(cooldown);
+
+        sheet.Modifiers.RemoveBySource("status:status.x");
+        SkillRules.SpCost(sheet, Formula.Compile("10 * level"), 3, scratch, Bounds).ShouldBe(30);
+        SkillRules.Cooldown(sheet, Formula.Compile("8000 - level * 500"), 4, scratch, Bounds).ShouldBe(6000);
+    }
+
+    [Fact]
+    public void The_two_skill_stats_change_nothing_else_and_a_formula_below_0_stays_0()
+    {
+        var sheet = Sheet();
+        sheet.Modifiers.Add("test", DerivedStats.SpCostMod, ModifierOp.Flat, 50);
+        sheet.Modifiers.Add("test", DerivedStats.CooldownMod, ModifierOp.Flat, 50);
+        var scratch = new FormulaContext();
+
+        SkillRules.SpCost(sheet, Formula.Compile("level - 9"), 1, scratch, Bounds).ShouldBe(0);
+        SkillRules.Cooldown(sheet, Formula.Compile("level - 9"), 1, scratch, Bounds).ShouldBe(0);
+        SkillRules.SpCost(sheet, Formula.Compile("7"), 1, scratch).ShouldBe(10);          // without bounds: the widest valid ones; floor(10.5)
+        SkillRules.ModMultiplier(0, -80, 400).ShouldBe(1);
+        SkillRules.ModMultiplier(double.NaN, -80, 400).ShouldBe(1);
+        SkillRules.ModMultiplier(-500, -100, 0).ShouldBe(0);
+        foreach (var other in DerivedStats.Bonuses.Except([DerivedStats.SpCostMod, DerivedStats.CooldownMod])) sheet.Get(other).ShouldBe(0, other);
+    }
+
+    [Theory]
+    [InlineData(1, true, 0)]
+    [InlineData(1.5, true, 0)]
+    [InlineData(0, false, 0)]
+    [InlineData(-0.2, false, 0)]
+    [InlineData(double.NaN, false, 0)]
+    [InlineData(0.5, true, 1)]      // the roll 0.25 is below it
+    [InlineData(0.2, false, 1)]     // and not below this
+    public void A_trigger_rolls_only_for_a_chance_strictly_between_0_and_1(double chance, bool fires, int rolls)
+    {
+        var random = new ScriptedRandom(0.25);
+
+        Game.Shared.Effects.TriggerRules.Fires(chance, random).ShouldBe(fires);
+
+        random.Remaining.ShouldBe(1 - rolls);
+    }
+
+    [Fact]
+    public void A_triggers_chance_sees_the_owner_the_other_party_the_stacks_and_the_event()
+    {
+        var def = new TriggerDef
+        {
+            On = "hit", StacksOf = "status.a", Effects = [new HealEffect { Amount = "1" }],
+            Chance = "level + str * 10 + t_str * 100 + hp_percent / 2 + t_hp_percent + stacks * 1000 + t_stacks * 10000 + event_amount * 100000 + event_sp_cost * 1000000",
+        };
+        var status = new StatusDef { Id = "status.b", Triggers = [def] };
+        var trigger = new Game.Shared.Effects.CompiledStatus(status).Triggers.Single();
+        var owner = Sheet();
+        owner.Base[PrimaryStats.Str] = 3;
+        var other = Sheet();
+        other.Base[PrimaryStats.Str] = 4;
+        var scratch = new FormulaContext(FormulaSymbols.Default);
+
+        Game.Shared.Effects.TriggerRules.Chance(trigger, scratch, owner, other, level: 2, ownerHpPercent: 50, otherHpPercent: 40, stacks: 1, otherStacks: 2, eventAmount: 3, eventSpCost: 4)
+            .ShouldBe(2 + 30 + 400 + 25 + 40 + 1000 + 20000 + 300000 + 4000000);
+        Game.Shared.Effects.TriggerRules.Chance(trigger, scratch, owner, null, 2, 50, 40, 1, 2, 3, 4).ShouldBe(2 + 30 + 25 + 1000 + 20000 + 300000 + 4000000);   // nobody there: no t_ numbers
+        (trigger.On, trigger.Target, trigger.FromStatus, trigger.SourceId, trigger.Index, trigger.Always).ShouldBe(
+            (Game.Shared.Effects.TriggerOn.Hit, Game.Shared.Effects.TriggerTarget.Self, true, "status.b", 0, false));
+        new Game.Shared.Effects.CompiledStatus(status with { Triggers = [def with { Chance = "1" }] }).Triggers.Single().Always.ShouldBeTrue();
     }
 }

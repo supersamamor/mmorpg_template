@@ -99,7 +99,9 @@
           "heal_power",
           "heal_taken",
           "skill_range",
-          "threat"
+          "threat",
+          "cooldown_mod",
+          "sp_cost_mod"
         ]
       },
       "description": "Stat values by stat id (Stats). Primary stats feed the formulas; a derived stat listed here (e.g. max_hp, move_speed) replaces the formula result."

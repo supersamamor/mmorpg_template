@@ -71,6 +71,16 @@ namespace Game.Shared.Definitions
         /// <c>stacks</c> (0 when absent). Null (default): both are 0.
         /// </summary>
         public string? StacksOf { get; init; }
+
+        /// <summary>
+        /// A fixed amount (T-1006), as a formula: the hit then deals exactly this many HP (floored, never above <c>combat.max_damage</c>; 0 or
+        /// less does nothing at all) instead of going through the damage formula. It always lands, never crits and draws no roll; no defence,
+        /// element table, <c>damage_dealt</c>, <c>damage_taken</c> or <c>combat.min_damage</c> applies. The target's statuses still act on it
+        /// (the damage intake). Null (default): the damage formula. The other damage options may not stand beside it; <see cref="LeechHp"/>,
+        /// <see cref="LeechSp"/> and <see cref="StacksOf"/> may. In a trigger, <c>amount: "event_amount * 0.15"</c> echoes 15% of the hit.
+        /// </summary>
+        [Formula]
+        public string? Amount { get; init; }
     }
 
     /// <summary><c>heal</c>: restore HP.</summary>
@@ -285,6 +295,28 @@ namespace Game.Shared.Definitions
         /// </summary>
         [Formula]
         public string DurationMs { get; init; } = "0";
+    }
+
+    /// <summary>
+    /// <c>reduce_cooldown</c> (T-1006): shortens the skill cooldowns the target has running: of <see cref="SkillId"/>, or of every skill
+    /// without it. First by <see cref="Percent"/> of the time left, then by <see cref="Ms"/>; never below 0, and a skill that is ready stays
+    /// ready (nothing is banked). Players only: a monster's skill timers are the monster AI's, so a monster target is not affected.
+    /// </summary>
+    public sealed record ReduceCooldownEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.ReduceCooldown;
+
+        /// <summary>The one skill (<c>skill.*</c>) whose cooldown is shortened; null (default) for every skill of the target.</summary>
+        public string? SkillId { get; init; }
+
+        /// <summary>Milliseconds taken off, as a formula (caster and <c>t_</c> target variables, <c>level</c>); floored, below 0 counts as 0. Default <c>"0"</c>.</summary>
+        [Formula]
+        public string Ms { get; init; } = "0";
+
+        /// <summary>Percent of the time left taken off, 0 to 100, as a formula (clamped; a constant outside it is a load error). Default <c>"0"</c>.</summary>
+        [Formula]
+        public string Percent { get; init; } = "0";
     }
 
     /// <summary>

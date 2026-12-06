@@ -110,9 +110,9 @@ public static class TestCombat
         Grid(Enumerable.Repeat(new string('.', width), height).ToArray(), spawns, safe);
 
     public static CombatContent Content(MonsterCatalog catalog, BalanceDef balance, IEnumerable<DropTableDef>? drops = null,
-        IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null)
+        IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null, Game.Content.Registry.ContentDatabase? content = null)
     {
-        var sample = TestGrids.SampleContent;
+        var sample = content ?? TestGrids.SampleContent;   // T-1006: a test's own content set (its jobs, skills and formulas) in place of the sample's
         var tables = sample.Drops.All.ToDictionary(d => d.Id, StringComparer.Ordinal);
         foreach (var d in drops ?? []) tables[d.Id] = d;
         return new CombatContent(CombatRules.Compile(sample.Formulas, sample.Elements, balance.Combat), catalog, balance, tables,
@@ -140,11 +140,12 @@ public sealed class CombatRig
         bool ai = false, ulong seed = 1, AiBalanceDef? aiBalance = null, int bucketSize = 4, int viewRadius = 1,
         Func<ITickSystem, ITickSystem>? wrap = null, bool aoi = false, IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null,
         int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default, Game.Shared.Effects.EffectLibrary? effects = null,
-        MapGrid[]? moreMaps = null, Game.Server.World.Party.PartyRoster? parties = null)
+        MapGrid[]? moreMaps = null, Game.Server.World.Party.PartyRoster? parties = null, bool triggers = false,
+        Game.Content.Registry.ContentDatabase? content = null)
     {
         _mapId = grid.MapId;
         Catalog = effects is null ? TestMonsters.Catalog(monsters.ToArray()) : new MonsterCatalog(monsters.ToArray(), TestMonsters.Catalog().CreateStats, effects);
-        Content = TestCombat.Content(Catalog, balance ?? TestCombat.Balance(), drops, respawns);
+        Content = TestCombat.Content(Catalog, balance ?? TestCombat.Balance(), drops, respawns, content);
         wrap ??= s => s;
         var timings = aiBalance ?? TestMonsters.Ai;
         var pipeline = new SystemPipeline()
@@ -152,6 +153,8 @@ public sealed class CombatRig
             .Add(() => wrap(new MonsterSpawnerSystem(Catalog, Content.Balance.Death.CorpseMs)));
         if (ai) pipeline.Add(() => wrap(new MonsterAiSystem(Catalog, timings, bucketSize, viewRadius)));
         pipeline.Add(() => wrap(new CombatSystem(Content, Progressions, null, parties)));
+        // T-1006: the trigger system, where the server has it (right after combat).
+        if (triggers) pipeline.Add(() => new Game.Server.World.Triggers.TriggerSystem(Content.Effects, Content.Balance.Triggers, Progressions));
         if (parties is not null) pipeline.Add(() => new Game.Server.World.Party.PartySystem(parties, Content.Balance.Party, 1));   // T-902
         if (aoi) pipeline.Add(() => new AoiSystem(bucketSize, viewRadius, maxVisible, capHysteresis, reservations));
         World = new GameWorld([grid, .. moreMaps ?? []], pipeline, seed, new ManualClock(), Log);
@@ -166,6 +169,8 @@ public sealed class CombatRig
     private IEnumerable<ITickSystem> Unwrapped => Instance.Systems.Select(s => s is IWrappedSystem w ? w.Inner : s);
 
     public CombatSystem Combat => Unwrapped.OfType<CombatSystem>().Single();
+
+    public Game.Server.World.Triggers.TriggerSystem Triggers => Unwrapped.OfType<Game.Server.World.Triggers.TriggerSystem>().Single();
 
     public MonsterSpawnerSystem Spawner => Unwrapped.OfType<MonsterSpawnerSystem>().Single();
 

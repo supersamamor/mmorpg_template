@@ -78,6 +78,50 @@ namespace Game.Shared.Definitions
 
         /// <summary>The world list (ADR-004, T-819, ARCHITECTURE §10.2 "Worlds").</summary>
         public WorldsBalanceDef Worlds { get; init; } = new WorldsBalanceDef();
+
+        /// <summary>Triggers (T-1006, ARCHITECTURE §6.3): how many may fire per tick and how far a <c>party</c> target reaches.</summary>
+        public TriggerBalanceDef Triggers { get; init; } = new TriggerBalanceDef();
+
+        /// <summary>Player skills (T-1006, ARCHITECTURE §6.5): the bounds of <c>cooldown_mod</c> and <c>sp_cost_mod</c>.</summary>
+        public SkillBalanceDef Skills { get; init; } = new SkillBalanceDef();
+    }
+
+    /// <summary>
+    /// Triggers (T-1006): the <c>triggers</c> section of <c>balance.yaml</c>. The caps are a safety net, not a rule a player meets: a trigger past
+    /// a cap is dropped for that tick (never queued), in the fixed order the trigger system fires in.
+    /// </summary>
+    public sealed record TriggerBalanceDef
+    {
+        /// <summary>Most triggers one owner fires in one tick. At least 1.</summary>
+        public int MaxPerOwnerPerTick { get; init; } = 8;
+
+        /// <summary>Most triggers one map instance fires in one tick, all owners together. At least 1.</summary>
+        public int MaxPerInstancePerTick { get; init; } = 256;
+
+        /// <summary>
+        /// A trigger with <c>target: party</c> reaches the owner's party members who are alive, on its map instance and at most this many cells
+        /// (Chebyshev) from the owner. 0 or more.
+        /// </summary>
+        public int PartyRange { get; init; } = 12;
+    }
+
+    /// <summary>
+    /// Player skills (T-1006): the <c>skills</c> section of <c>balance.yaml</c>. The stats <c>cooldown_mod</c> and <c>sp_cost_mod</c> are percent
+    /// points on a skill's cooldown and SP cost; they count only within these bounds, so neither can go below 0 or grow without end.
+    /// </summary>
+    public sealed record SkillBalanceDef
+    {
+        /// <summary>The lowest <c>cooldown_mod</c> that counts, in percent points: -100 (a cooldown of 0) to 0.</summary>
+        public int CooldownModMin { get; init; } = -100;
+
+        /// <summary>The highest <c>cooldown_mod</c> that counts, in percent points: 0 or more.</summary>
+        public int CooldownModMax { get; init; } = 1000;
+
+        /// <summary>The lowest <c>sp_cost_mod</c> that counts, in percent points: -100 (free) to 0.</summary>
+        public int SpCostModMin { get; init; } = -100;
+
+        /// <summary>The highest <c>sp_cost_mod</c> that counts, in percent points: 0 or more.</summary>
+        public int SpCostModMax { get; init; } = 1000;
     }
 
     /// <summary>

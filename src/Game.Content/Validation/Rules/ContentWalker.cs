@@ -28,7 +28,10 @@ internal static class ContentWalker
     public static IEnumerable<EffectRef> Effects(ContentDatabase db)
     {
         foreach (var skill in db.Skills.All)
+        {
             foreach (var e in Flatten(skill.Id, "effects", skill.Effects)) yield return e;
+            foreach (var e in TriggerEffects(skill.Id, skill.Triggers)) yield return e;
+        }
         foreach (var item in db.Items.All)
             if (item.Consumable is { } c)
                 foreach (var e in Flatten(item.Id, "consumable.effects", c.Effects)) yield return e;
@@ -38,6 +41,7 @@ internal static class ContentWalker
             foreach (var e in Flatten(status.Id, "on_tick", status.OnTick)) yield return e;
             foreach (var e in Flatten(status.Id, "on_lethal", status.OnLethal)) yield return e;
             foreach (var e in Flatten(status.Id, "on_struck", status.OnStruck)) yield return e;
+            foreach (var e in TriggerEffects(status.Id, status.Triggers)) yield return e;
         }
         foreach (var d in db.Dialogue.All)
             foreach (var (key, node) in d.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))
@@ -45,6 +49,22 @@ internal static class ContentWalker
                     for (var a = 0; a < node.Choices[c].Actions.Count; a++)
                         if (node.Choices[c].Actions[a] is RunEffectsAction run)
                             foreach (var e in Flatten(d.Id, $"nodes.{key}.choices[{c}].actions[{a}].effects", run.Effects)) yield return e;
+    }
+
+    /// <summary>The effects of every trigger of a passive skill or a status (T-1006), at <c>triggers[i].effects[j]</c>.</summary>
+    private static IEnumerable<EffectRef> TriggerEffects(string owner, IReadOnlyList<TriggerDef> triggers)
+    {
+        for (var i = 0; i < triggers.Count; i++)
+            foreach (var e in Flatten(owner, $"triggers[{i}].effects", triggers[i].Effects)) yield return e;
+    }
+
+    /// <summary>Every trigger of a passive skill or a status (T-1006) with its owner and its path.</summary>
+    public static IEnumerable<(string Owner, string Path, TriggerDef Trigger)> Triggers(ContentDatabase db)
+    {
+        foreach (var skill in db.Skills.All)
+            for (var i = 0; i < skill.Triggers.Count; i++) yield return (skill.Id, $"triggers[{i}]", skill.Triggers[i]);
+        foreach (var status in db.Statuses.All)
+            for (var i = 0; i < status.Triggers.Count; i++) yield return (status.Id, $"triggers[{i}]", status.Triggers[i]);
     }
 
     private static IEnumerable<EffectRef> Flatten(string owner, string path, IReadOnlyList<EffectDef> effects)
@@ -109,8 +129,12 @@ internal static class ContentWalker
                 case DamageEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
                 case HealEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
                 case RestoreSpEffect { StacksOf: { Length: > 0 } of }: yield return new(e.Owner, e.Path + ".stacks_of", of, RefKind.Status); break;
+                case ReduceCooldownEffect { SkillId: { Length: > 0 } skillId }: yield return new(e.Owner, e.Path + ".skill_id", skillId, RefKind.Skill); break;
             }
         }
+
+        foreach (var (owner, path, trigger) in Triggers(db))
+            if (!string.IsNullOrEmpty(trigger.StacksOf)) yield return new(owner, path + ".stacks_of", trigger.StacksOf!, RefKind.Status);
 
         foreach (var item in db.Items.All)
             if (item.Equip is { } eq)

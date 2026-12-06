@@ -166,6 +166,14 @@ namespace Game.Shared.Effects
         /// </summary>
         void Taunt(long caster, long target, long durationMs);
 
+        /// <summary>
+        /// A <c>reduce_cooldown</c> by <paramref name="caster"/> on <paramref name="target"/> (T-1006): shorten the running cooldown of
+        /// <paramref name="skillId"/> (null: of every skill of the target) by <paramref name="percent"/> (0–100) of the time left, then by
+        /// <paramref name="ms"/>, never below 0, and raise <c>SkillCooldownStarted</c> with the time now left for each cooldown that changed.
+        /// Nothing for a target without skill cooldowns here (a monster, a duel).
+        /// </summary>
+        void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent);
+
         /// <summary>The current HP of <paramref name="id"/> (0 when it is dead or not here): the damage intake asks it to see whether damage would kill (T-1002).</summary>
         int HpOf(long id);
 

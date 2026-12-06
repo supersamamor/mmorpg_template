@@ -48,6 +48,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>pull</c>: Pull target N cells toward the caster (T-1005).</summary>
         public const string Pull = "pull";
 
+        /// <summary><c>reduce_cooldown</c>: Shorten the target's running skill cooldowns (T-1006).</summary>
+        public const string ReduceCooldown = "reduce_cooldown";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -64,6 +67,7 @@ namespace Game.Shared.Vocabulary
             ResetSkills,
             Interrupt,
             Taunt,
-            Pull);
+            Pull,
+            ReduceCooldown);
     }
 }

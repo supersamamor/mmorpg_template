@@ -10,8 +10,9 @@ namespace Game.Shared.Combat
     /// </summary>
     public sealed class CompiledDamageEffect
     {
-        private CompiledDamageEffect(DamageEffect source, Formula multiplier, Formula ignoreDef, Formula? leechHp, Formula? leechSp)
+        private CompiledDamageEffect(DamageEffect source, Formula multiplier, Formula ignoreDef, Formula? leechHp, Formula? leechSp, Formula? amount)
         {
+            Amount = amount;
             Source = source;
             Multiplier = multiplier;
             IgnoreDef = ignoreDef;
@@ -40,6 +41,9 @@ namespace Game.Shared.Combat
         /// <summary>Share of the HP the hit took that goes to the caster's SP (T-1003); null when the effect leeches none.</summary>
         public Formula? LeechSp { get; }
 
+        /// <summary>The fixed amount the hit deals instead of the damage formula (T-1006); null for a hit that goes through the formula.</summary>
+        public Formula? Amount { get; }
+
         /// <summary>True when a landed hit is always critical.</summary>
         public bool AlwaysCrit => Source.AlwaysCrit;
 
@@ -52,7 +56,7 @@ namespace Game.Shared.Combat
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             return new CompiledDamageEffect(effect, Formula.Compile(effect.Multiplier), Formula.Compile(effect.IgnoreDef), Leech(effect.LeechHp),
-                Leech(effect.LeechSp));
+                Leech(effect.LeechSp), effect.Amount == null ? null : Formula.Compile(effect.Amount));
         }
 
         /// <summary>The leech formula, or null for one that can never give anything (no variables and a value of 0 or less): most effects.</summary>

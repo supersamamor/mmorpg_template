@@ -318,6 +318,18 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>Pulled</c> (T-1005): a <c>pull</c> effect drew an entity toward its source (a same-map warp follows in phase 3).</summary>
         public const string Pulled = "Pulled";
 
+        /// <summary>
+        /// <c>TriggerFired</c> (T-1006): the trigger system decided that a trigger of an entity fires (its event came, its chance and cooldown
+        /// let it, the caps had room); combat runs its effects on its next tick.
+        /// </summary>
+        public const string TriggerFired = "TriggerFired";
+
+        /// <summary><c>TriggerRunStarted</c> (T-1006): combat starts running a fired trigger's effects; every event up to <c>TriggerRunEnded</c> is their doing and fires no trigger.</summary>
+        public const string TriggerRunStarted = "TriggerRunStarted";
+
+        /// <summary><c>TriggerRunEnded</c> (T-1006): the effects of the trigger named by the last <c>TriggerRunStarted</c> have run.</summary>
+        public const string TriggerRunEnded = "TriggerRunEnded";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -422,6 +434,9 @@ namespace Game.Shared.Vocabulary
             InterruptRequested,
             SkillInterrupted,
             TauntRequested,
-            Pulled);
+            Pulled,
+            TriggerFired,
+            TriggerRunStarted,
+            TriggerRunEnded);
     }
 }

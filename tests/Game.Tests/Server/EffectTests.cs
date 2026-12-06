@@ -518,6 +518,8 @@ public class EffectTests
 
         public void Taunt(long caster, long target, long durationMs) { }
 
+        public void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent) { }
+
         public int HpOf(long id) => 1;
 
         public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus) => false;

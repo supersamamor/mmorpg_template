@@ -4,6 +4,7 @@ using Game.Shared.Combat;
 using Game.Shared.Definitions;
 using Game.Shared.Formulas;
 using Game.Shared.Random;
+using Game.Shared.Skills;
 using Game.Shared.Stats;
 using Game.Shared.Vocabulary;
 using Game.Shared.World;
@@ -51,6 +52,10 @@ namespace Game.Shared.Effects
     /// target going round it from there), <c>away</c> a number of cells straight away from the target. The runner decides the cell; the world
     /// moves (a warp) and may refuse a knockback or a pull (an <c>immovable</c> monster, a player in a safe zone). A move that would change
     /// nothing is not handed over, and the rest of the list runs either way.</para>
+    /// <para><b>Triggers</b> (T-1006, <see cref="RunTrigger"/>). A fired trigger's effects run with its owner as caster, as status effects (they
+    /// always land, their damage is <c>status</c> damage), and their formulas see <c>event_amount</c> and <c>event_sp_cost</c>. Whether a trigger
+    /// fires is not decided here (<see cref="TriggerRules"/>, the world's trigger system). <c>reduce_cooldown</c> evaluates its amounts and is
+    /// handed to the world. A <c>damage</c> with <c>amount</c> deals exactly that (the resolver), and one of 0 or less does not land at all.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -69,6 +74,8 @@ namespace Game.Shared.Effects
         private static readonly int CarriedWeightSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.CarriedWeight);
         private static readonly int StacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Stacks);
         private static readonly int TargetStacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetStacks);
+        private static readonly int EventAmountSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.EventAmount);
+        private static readonly int EventSpCostSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.EventSpCost);
         private static readonly int HealPowerStat = StatIndex.IndexOf(DerivedStats.HealPower);
         private static readonly int HealTakenStat = StatIndex.IndexOf(DerivedStats.HealTaken);
 
@@ -81,6 +88,8 @@ namespace Game.Shared.Effects
         private readonly Stack<List<long>> _areaPool = new Stack<List<long>>();
         private readonly Stack<List<ActiveStatus>> _statusPool = new Stack<List<ActiveStatus>>();
         private ActiveStatus? _running;   // the status whose own effect list is running now (its damage does not break it)
+        private double _eventAmount;      // event_amount / event_sp_cost while a trigger's effects run (T-1006), else 0
+        private double _eventSpCost;
 
         /// <summary>A runner over <paramref name="world"/>, drawing from <paramref name="random"/>.</summary>
         public EffectRunner(CombatRules rules, EffectLibrary library, IEffectWorld world, IRandom random)
@@ -314,6 +323,41 @@ namespace Game.Shared.Effects
             _statusPool.Push(list);
         }
 
+        /// <summary>
+        /// Runs the effects of a fired <paramref name="trigger"/> (T-1006) for its <paramref name="owner"/>, the caster, on
+        /// <paramref name="target"/> (an entity id: the owner itself, the event's other party or a party member), at <paramref name="level"/>
+        /// (the learned level of the passive skill, or the level its status was applied with). They run as status effects: damage always lands,
+        /// is <c>status</c> damage and triggers no <c>on_struck</c>. Their formulas see <paramref name="eventAmount"/> as <c>event_amount</c>
+        /// and <paramref name="eventSpCost"/> as <c>event_sp_cost</c>. A status's trigger counts as that status's own list, so its damage does
+        /// not break it. Stops when the owner is dead or gone.
+        /// </summary>
+        public void RunTrigger(CompiledTrigger trigger, in EffectActor owner, long target, int level, double eventAmount, double eventSpCost)
+        {
+            if (trigger == null) throw new ArgumentNullException(nameof(trigger));
+            if (!owner.IsSet) throw new ArgumentException("The owner has no stats.", nameof(owner));
+            var outerAmount = _eventAmount;
+            var outerCost = _eventSpCost;
+            var outer = _running;
+            _eventAmount = eventAmount;
+            _eventSpCost = eventSpCost;
+            if (trigger.FromStatus) _running = _world.StatusesOf(owner.Id, false)?.Find(trigger.SourceId) ?? outer;
+            try
+            {
+                var effects = trigger.Effects;
+                for (var i = 0; i < effects.Count; i++)
+                {
+                    if (!TryTarget(owner.Id, out var self)) break;
+                    RunOne(effects[i], self, target, null, self.Cell, level, true, 1);
+                }
+            }
+            finally
+            {
+                _eventAmount = outerAmount;
+                _eventSpCost = outerCost;
+                _running = outer;
+            }
+        }
+
         private void RunOne(CompiledEffect effect, in EffectActor caster, long targetId, GridCell? cell, GridCell origin, int level, bool tick, int depth)
         {
             switch (effect)
@@ -369,6 +413,9 @@ namespace Game.Shared.Effects
                 case CompiledTaunt taunt:
                     Taunt(taunt, caster, target, level);
                     break;
+                case CompiledReduceCooldown reduce:
+                    ReduceCooldown(reduce, caster, target, level);
+                    break;
                 // modify_stat outside a status's on_apply is refused at load (EffectSupport); nothing to do here.
             }
         }
@@ -413,7 +460,10 @@ namespace Game.Shared.Effects
             a.CarriedWeight = caster.CarriedWeight;
             a.AttackerStacks = StacksOn(caster.Id, damage.StacksOf);
             a.DefenderStacks = StacksOn(target.Id, damage.StacksOf);
+            a.EventAmount = _eventAmount;
+            a.EventSpCost = _eventSpCost;
             var result = _resolver.Resolve(a);
+            if (damage.Damage.Amount != null && result.Damage <= 0) return;   // a fixed amount of nothing (T-1006): no hit at all
             var lost = _world.Damage(caster, target.Id, result, tick);
 
             // Leech (T-1003): a share of the HP the target really lost, to the caster (in a tick: the applier, if the world still has it alive).
@@ -434,6 +484,18 @@ namespace Game.Shared.Effects
             var duration = Math.Floor(taunt.DurationMs.Evaluate(_formula) + FloorTolerance);
             if (!(duration >= 1)) return;
             _world.Taunt(caster.Id, target.Id, (long)Math.Min(duration, long.MaxValue / 4));
+        }
+
+        /// <summary><c>reduce_cooldown</c> (T-1006): the amounts are decided here; whose cooldowns there are to shorten is the world's.</summary>
+        private void ReduceCooldown(CompiledReduceCooldown reduce, in EffectActor caster, in EffectActor target, int level)
+        {
+            Fill(caster, target, level);
+            var ms = Math.Floor(reduce.Ms.Evaluate(_formula) + FloorTolerance);
+            if (double.IsNaN(ms) || ms < 0) ms = 0;
+            var percent = reduce.Percent.Evaluate(_formula);
+            percent = double.IsNaN(percent) ? 0 : Math.Min(SkillCooldowns.WholePercent, Math.Max(0, percent));
+            if (ms <= 0 && percent <= 0) return;
+            _world.ReduceCooldown(caster.Id, target.Id, reduce.SkillId, (long)Math.Min(ms, long.MaxValue / 4), percent);
         }
 
         /// <summary>The stacks <paramref name="id"/> has of <paramref name="statusId"/> now; 0 without a status id, the entity or the status.</summary>
@@ -591,6 +653,8 @@ namespace Game.Shared.Effects
             f[LevelSlot] = level;
             f[HpPercentSlot] = caster.HpPercent;
             f[CarriedWeightSlot] = caster.CarriedWeight;
+            f[EventAmountSlot] = _eventAmount;
+            f[EventSpCostSlot] = _eventSpCost;
             if (stacksOf != null)
             {
                 f[StacksSlot] = StacksOn(caster.Id, stacksOf);

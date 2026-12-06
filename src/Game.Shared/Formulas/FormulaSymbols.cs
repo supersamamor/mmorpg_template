@@ -23,6 +23,12 @@ namespace Game.Shared.Formulas
         /// </summary>
         public static readonly FormulaSymbols Standing = new FormulaSymbols(FormulaVariables.Standing);
 
+        /// <summary>
+        /// <see cref="FormulaVariables.Fighting"/>: the whitelist without the trigger variables (T-1006), for checking the formulas of a fight that
+        /// no trigger runs (an effect list of a skill, an item or a status, the combat formulas). For validation only: its slots are not <see cref="Default"/>'s.
+        /// </summary>
+        public static readonly FormulaSymbols Fighting = new FormulaSymbols(FormulaVariables.Fighting);
+
         /// <summary>Only <c>base_level</c>: formulas awarded per base level.</summary>
         public static readonly FormulaSymbols BaseLevelOnly = new FormulaSymbols(new VocabularySet(FormulaVariables.BaseLevel));
 

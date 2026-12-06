@@ -80,6 +80,12 @@ namespace Game.Shared.Combat
         /// <summary>Formula variable <c>t_stacks</c> (T-1003): the defender's stacks of the status the effect names with <c>stacks_of</c>. 0 by default.</summary>
         public int DefenderStacks { get; set; }
 
+        /// <summary>The formula variable <c>event_amount</c> (T-1006): the damage of the event that fired the trigger whose effect this is; 0 otherwise.</summary>
+        public double EventAmount { get; set; }
+
+        /// <summary>The formula variable <c>event_sp_cost</c> (T-1006): the SP the triggering skill cost; 0 otherwise.</summary>
+        public double EventSpCost { get; set; }
+
         /// <summary>True when the magic damage formula applies.</summary>
         public bool IsMagic => Effect != null && Effect.Magic;
 

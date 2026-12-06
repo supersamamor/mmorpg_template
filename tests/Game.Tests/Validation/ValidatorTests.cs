@@ -982,6 +982,202 @@ public class ValidatorTests : IDisposable
         System.Text.Encoding.UTF8.GetString(after.FileBytes).ShouldNotContain("immovable");
     }
 
+    // ---- triggers (T-1006): triggers, reduce_cooldown, damage amount, event variables, the two stats ---------------
+
+    private const string ToughIcon = "icon_asset_key: icon.skill.tough_body\n";   // the last line of a passive skill
+    private const string SkinIcon = "icon_asset_key: icon.status.iron_skin\n";    // and of a status
+    private const string Heal = "    effects:\n      - type: heal\n        amount: \"5\"\n";
+
+    [Fact]
+    public void Triggers_reduce_cooldown_a_fixed_damage_and_the_event_variables_validate()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon +
+            "triggers:\n" +
+            "  - on: damaged\n    target: self\n    cooldown_ms: 500\n    stacks_of: status.iron_skin\n    chance: clamp(1 - stacks, 0, 1)\n" +
+            "    effects:\n      - type: apply_status\n        status_id: status.iron_skin\n        duration_ms: \"5000\"\n" +
+            "  - on: hit\n    target: other\n    effects:\n      - type: damage\n        amount: event_amount * 0.15\n" +
+            "  - on: skill_used\n    target: party\n    chance: \"0.1\"\n    effects:\n      - type: restore_sp\n        amount: event_sp_cost\n      - type: reduce_cooldown\n        percent: 5 * level\n" +
+            "  - on: kill\n    target: other\n    effects:\n      - type: area\n        radius: 2\n        effects:\n          - type: damage\n            magic: true\n" +
+            "  - on: boss_phase\n    target: party\n    effects:\n      - type: heal\n        amount: t_max_hp * 0.08\n");
+        Edit("statuses/iron_skin.yaml", SkinIcon, SkinIcon +
+            "triggers:\n  - on: crit\n    effects:\n      - type: reduce_cooldown\n        skill_id: skill.twin_strike\n        ms: \"1000\"\n" +
+            "  - on: hit\n    effects:\n      - type: apply_status\n        status_id: status.iron_skin\n        duration_ms: \"5000\"\n");   // it refreshes itself on a new hit: no loop
+        Edit("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: reduce_cooldown\n    ms: 200 * level\n  - type: damage\n    amount: 10 + level\n    leech_hp: \"0.5\"\n");
+
+        var report = Validate();
+
+        report.Errors.ShouldBeEmpty(string.Join("\n", report.Issues));
+        var skill = ContentLoader.Load(_temp).Database!.Skills.Get("skill.tough_body");
+        skill.Triggers.Count.ShouldBe(5);
+        skill.Triggers[0].ShouldBe(skill.Triggers[0] with { On = "damaged", Target = "self", CooldownMs = 500, StacksOf = "status.iron_skin", Chance = "clamp(1 - stacks, 0, 1)" });
+        skill.Triggers[4].Chance.ShouldBe("1");   // the defaults: always, no cooldown, on the owner
+        skill.Triggers[4].CooldownMs.ShouldBe(0);
+        new Game.Shared.Definitions.TriggerDef().Target.ShouldBe("self");
+    }
+
+    [Theory]
+    [InlineData("on: sneezed\n", "triggers[0].on", "hit, crit, kill, skill_used, status_tick, damaged, interrupted_other, weakness_hit, boss_phase")]
+    [InlineData("on: hit\n    target: enemy\n", "triggers[0].target", "self, other, party")]
+    public void An_unknown_trigger_event_or_target_is_a_vocabulary_error_with_file_and_path(string fields, string path, string known)
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - " + fields + Heal);
+
+        var report = Validate();
+
+        var issue = Single(report, ValidationCodes.VocabUnknown);
+        ShouldBe(issue, "skills/tough_body.yaml", path);
+        issue.Message.ShouldContain(known);
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);   // reported once
+    }
+
+    [Theory]
+    // the trigger's own fields
+    [InlineData("on: hit\n    chance: \"1.5\"\n", null, "triggers[0].chance", "from 0 to 1")]
+    [InlineData("on: hit\n    chance: \"0\"\n", null, "triggers[0].chance", "never fires")]
+    [InlineData("on: hit\n    cooldown_ms: -1\n", null, "triggers[0].cooldown_ms", "must not be negative")]
+    [InlineData("on: hit\n", "    effects: []\n", "triggers[0].effects", "at least one effect")]
+    [InlineData("on: hit\n    chance: clamp(stacks, 0, 1)\n", null, "triggers[0].chance", "stacks_of")]
+    [InlineData("on: hit\n    stacks_of: status.poison\n", null, "triggers[0].stacks_of", "reads neither")]
+    [InlineData("on: kill\n    target: other\n", null, "triggers[0].effects[0]", "is dead")]
+    // effects that may not stand in a trigger
+    [InlineData("on: hit\n", "    effects:\n      - type: teleport\n", "triggers[0].effects[0]", "only directly in a skill")]
+    [InlineData("on: hit\n", "    effects:\n      - type: summon\n        monster_id: monster.gel_slime\n", "triggers[0].effects[0]", "only directly in a skill")]
+    [InlineData("on: hit\n", "    effects:\n      - type: modify_stat\n        modifier: { stat: def, op: flat, value: \"1\" }\n", "triggers[0].effects[0]", "only directly in a status's on_apply")]
+    [InlineData("on: hit\n", "    effects:\n      - type: reset_skills\n", "triggers[0].effects[0]", "only directly in a consumable")]
+    [InlineData("on: hit\n", "    effects:\n      - type: knockback\n        cells: 2\n", "triggers[0].effects[0]", "caster itself")]                    // target self
+    [InlineData("on: hit\n    target: party\n", "    effects:\n      - type: pull\n        cells: 2\n", "triggers[0].effects[0]", "caster itself")]   // the owner's own side
+    [InlineData("on: hit\n    target: other\n", "    effects:\n      - type: area\n        effects:\n          - type: teleport\n", "triggers[0].effects[0].effects[0]", "only directly in a skill")]
+    // a trigger that would fire itself
+    [InlineData("on: status_tick\n    target: other\n", "    effects:\n      - type: apply_status\n        status_id: status.poison\n        duration_ms: \"5000\"\n", "triggers[0].effects[0].status_id", "may not fire itself")]
+    [InlineData("on: damaged\n", "    effects:\n      - type: apply_status\n        status_id: status.poison\n        duration_ms: \"5000\"\n", "triggers[0].effects[0].status_id", "may not fire itself")]
+    [InlineData("on: damaged\n    target: party\n", "    effects:\n      - type: area\n        friendly: true\n        effects:\n          - type: apply_status\n            status_id: status.poison\n            duration_ms: \"5000\"\n", "triggers[0].effects[0].effects[0].status_id", "may not fire itself")]
+    // reduce_cooldown and a fixed amount
+    [InlineData("on: hit\n", "    effects:\n      - type: reduce_cooldown\n", "triggers[0].effects[0]", "needs ms or percent")]
+    [InlineData("on: hit\n", "    effects:\n      - type: reduce_cooldown\n        percent: \"150\"\n", "triggers[0].effects[0]", "from 0 to 100")]
+    [InlineData("on: hit\n", "    effects:\n      - type: reduce_cooldown\n        ms: \"-500\"\n", "triggers[0].effects[0]", "must not be below 0")]
+    [InlineData("on: hit\n    target: other\n", "    effects:\n      - type: damage\n        amount: \"0\"\n", "triggers[0].effects[0]", "at least 1")]
+    [InlineData("on: hit\n    target: other\n", "    effects:\n      - type: damage\n        amount: \"5\"\n        true_damage: true\n", "triggers[0].effects[0]", "true_damage has no meaning beside amount")]
+    [InlineData("on: hit\n    target: other\n", "    effects:\n      - type: damage\n        amount: \"5\"\n        multiplier: \"2\"\n", "triggers[0].effects[0]", "multiplier has no meaning beside amount")]
+    public void A_trigger_that_can_never_work_is_an_error_with_file_and_path(string fields, string? effects, string path, string says)
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - " + fields + (effects ?? Heal));
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/tough_body.yaml", path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void A_damaged_trigger_may_put_a_ticking_status_on_the_attacker_and_a_statuss_trigger_is_checked_like_a_skills()
+    {
+        // The damage of that status is the attacker's problem: it does not come back to the owner.
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - on: damaged\n    target: other\n" +
+            "    effects:\n      - type: apply_status\n        status_id: status.poison\n        duration_ms: \"5000\"\n");
+        Validate().Errors.ShouldBeEmpty();
+
+        Edit("statuses/iron_skin.yaml", SkinIcon, SkinIcon + "triggers:\n  - on: status_tick\n" +
+            "    effects:\n      - type: apply_status\n        status_id: status.poison\n        duration_ms: \"5000\"\n");
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+        ShouldBe(issue, "statuses/iron_skin.yaml", "triggers[0].effects[0].status_id");
+        issue.Message.ShouldContain("status.poison deals damage in its on_tick");
+    }
+
+    [Fact]
+    public void Triggers_on_a_skill_that_is_not_passive_are_an_error()
+    {
+        Edit("skills/twin_strike.yaml", "animation_id: attack\n", "animation_id: attack\ntriggers:\n  - on: hit\n" + Heal);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "skills/twin_strike.yaml", "triggers");
+        issue.Message.ShouldContain("not passive");
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", "    multiplier: 0.9 + level * 0.1\n", "    multiplier: 0.9 + event_amount * 0.1\n", "effects[0].multiplier", "event_amount")]   // a skill's own effects
+    [InlineData("skills/twin_strike.yaml", "sp_cost: 8 + level\n", "sp_cost: 8 + event_sp_cost\n", "sp_cost", "event_sp_cost")]
+    [InlineData("statuses/poison.yaml", "    multiplier: \"0.15\"\n", "    multiplier: event_amount * 0.15\n", "on_tick[0].multiplier", "event_amount")]              // a status's own list
+    [InlineData("statuses/iron_skin.yaml", "value: \"30\"", "value: 30 + event_amount", "on_apply[0].modifier.value", "event_amount")]              // also when a trigger applies that status
+    [InlineData("formulas.yaml", "(100 + t_def * 3)", "(100 + event_amount * 3)", "physical_damage", "event_amount")]
+    public void The_event_variables_are_refused_outside_a_trigger(string file, string from, string to, string path, string variable)
+    {
+        Edit(file, from, to);
+
+        var issue = Validate().Issues.First(i => i.Code == FormulaErrorCodes.UnknownVariable);
+
+        issue.File.ShouldBe(file);
+        issue.Path.ShouldBe(path);
+        issue.Message.ShouldContain(variable);
+    }
+
+    [Fact]
+    public void An_unknown_variable_in_a_triggers_chance_is_a_formula_error_and_missing_ids_are_reference_errors()
+    {
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - on: hit\n    chance: luck * 0.01\n    stacks_of: status.nope\n" +
+            "    effects:\n      - type: reduce_cooldown\n        skill_id: skill.nope\n        ms: \"100\"\n");
+
+        var report = Validate();
+
+        var formula = report.Issues.Single(i => i.Code == FormulaErrorCodes.UnknownVariable);
+        formula.Path.ShouldBe("triggers[0].chance");
+        formula.Message.ShouldContain("luck");
+        report.Issues.Where(i => i.Code == ValidationCodes.RefMissing).Select(i => i.Path).OrderBy(p => p, StringComparer.Ordinal)
+            .ShouldBe(["triggers[0].effects[0].skill_id", "triggers[0].stacks_of"]);
+    }
+
+    [Theory]
+    [InlineData("skills/tough_body.yaml", ToughIcon, ToughIcon + "trigger:\n  - on: hit\n", "trigger")]
+    [InlineData("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - when: hit\n", "triggers[0].when")]
+    [InlineData("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - on: hit\n    cooldown: 500\n", "triggers[0].cooldown")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: reduce_cooldown\n    skill: skill.twin_strike\n", "effects[1].skill")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "    fixed: \"5\"\n", "effects[0].fixed")]
+    [InlineData("balance.yaml", "party_range: 12\n", "party_range: 12\n  max_per_tick: 3\n", "triggers.max_per_tick")]
+    public void A_misspelt_T1006_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
+    [Theory]
+    [InlineData("max_per_owner_per_tick: 8", "max_per_owner_per_tick: 0", "triggers.max_per_owner_per_tick")]
+    [InlineData("max_per_instance_per_tick: 256", "max_per_instance_per_tick: 0", "triggers.max_per_instance_per_tick")]
+    [InlineData("max_per_instance_per_tick: 256", "max_per_instance_per_tick: 7", "triggers.max_per_instance_per_tick")]   // below one owner's cap
+    [InlineData("party_range: 12", "party_range: -1", "triggers.party_range")]
+    [InlineData("cooldown_mod_min: -80", "cooldown_mod_min: -101", "skills.cooldown_mod_min")]   // a cooldown below 0
+    [InlineData("cooldown_mod_min: -80", "cooldown_mod_min: 5", "skills.cooldown_mod_min")]
+    [InlineData("cooldown_mod_max: 400", "cooldown_mod_max: -1", "skills.cooldown_mod_max")]
+    [InlineData("sp_cost_mod_min: -80", "sp_cost_mod_min: -150", "skills.sp_cost_mod_min")]      // a cost below 0
+    [InlineData("sp_cost_mod_max: 400", "sp_cost_mod_max: -20", "skills.sp_cost_mod_max")]
+    public void The_trigger_caps_and_the_skill_stat_bounds_are_range_checked(string from, string to, string path)
+    {
+        Edit("balance.yaml", from, to);
+
+        ShouldBe(Single(Validate(), ValidationCodes.BalanceRange), "balance.yaml", path);
+    }
+
+    [Fact]
+    public void Triggers_are_server_only_the_client_bundle_is_the_same_with_and_without_them()
+    {
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + "triggers:\n  - on: damaged\n    chance: \"0.3\"\n" + Heal);
+        Edit("statuses/iron_skin.yaml", SkinIcon, SkinIcon + "triggers:\n  - on: hit\n    target: other\n    effects:\n      - type: damage\n        amount: event_amount * 0.15\n");
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+
+        var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database!);
+
+        after.Hash.ShouldBe(before.Hash);
+        var json = System.Text.Encoding.UTF8.GetString(after.FileBytes);
+        json.ShouldNotContain("triggers");
+        json.ShouldNotContain("event_amount");
+    }
+
     // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
 
     private const string CleanseTags = "    tags: [poison]\n";

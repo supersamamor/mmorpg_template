@@ -52,6 +52,7 @@ public sealed class AutopilotContent
     {
         ArgumentNullException.ThrowIfNull(balance);
         Balance = balance.Autopilot;
+        SkillBounds = balance.Skills;
         Check(Balance.MaxQuests >= 1, "max_quests must be at least 1.");
         Check(Balance.MaxSkills >= 0, "max_skills must not be negative.");
         Check(Balance.NoProgressMs > 0, "no_progress_ms must be above 0.");
@@ -108,6 +109,9 @@ public sealed class AutopilotContent
 
     /// <summary>The <c>autopilot</c> section of <c>balance.yaml</c>.</summary>
     public AutopilotBalanceDef Balance { get; }
+
+    /// <summary>The <c>skills</c> section of <c>balance.yaml</c> (T-1006): the bounds of <c>sp_cost_mod</c>, so the autopilot looks ahead with the cost combat charges.</summary>
+    public SkillBalanceDef SkillBounds { get; }
 
     /// <summary>The <c>auto_battle</c> section of <c>balance.yaml</c> (T-811).</summary>
     public AutoBattleBalanceDef Battle { get; }

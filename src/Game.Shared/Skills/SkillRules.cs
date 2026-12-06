@@ -17,6 +17,9 @@ namespace Game.Shared.Skills
         public const int MinAimedRange = 1;
 
         private static readonly int SkillRangeStat = StatIndex.IndexOf(DerivedStats.SkillRange);
+        private static readonly int CooldownModStat = StatIndex.IndexOf(DerivedStats.CooldownMod);
+        private static readonly int SpCostModStat = StatIndex.IndexOf(DerivedStats.SpCostMod);
+        private static readonly SkillBalanceDef DefaultBounds = new SkillBalanceDef();
 
         /// <summary>The "Skill reasons" term of a refused skill point spend.</summary>
         public static string ReasonFor(SpendError error)
@@ -64,13 +67,45 @@ namespace Game.Shared.Skills
         /// What casting a skill costs in SP: its <c>sp_cost</c> formula at <paramref name="level"/> with the caster's numbers, floored, never below 0. The one rule combat charges by
         /// and the autopilot (T-604) looks ahead with. <paramref name="scratch"/> is overwritten.
         /// </summary>
-        public static int SpCost(StatSheet caster, Formula cost, int level, FormulaContext scratch)
+        public static int SpCost(StatSheet caster, Formula cost, int level, FormulaContext scratch, SkillBalanceDef? bounds = null)
         {
             if (caster == null) throw new ArgumentNullException(nameof(caster));
             scratch.Clear();
             caster.WriteTo(scratch);
             scratch[FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel)] = level;
-            return (int)Math.Max(0, Math.Min(Math.Floor(cost.Evaluate(scratch) + 1e-9), int.MaxValue));
+            var value = cost.Evaluate(scratch);
+            // sp_cost_mod (T-1006): at 0, the stat nobody modified, the cost is the formula's own number, untouched.
+            var mod = caster.Get(SpCostModStat);
+            if (mod != 0) value *= ModMultiplier(mod, bounds?.SpCostModMin ?? DefaultBounds.SpCostModMin, bounds?.SpCostModMax ?? DefaultBounds.SpCostModMax);
+            return (int)Math.Max(0, Math.Min(Math.Floor(value + 1e-9), int.MaxValue));
+        }
+
+        /// <summary>
+        /// How long a skill is on cooldown for its caster, in ms (T-1006): its <c>cooldown_ms</c> formula at <paramref name="level"/> with the
+        /// caster's numbers, times the caster's <c>cooldown_mod</c> within its bounds, floored, never below 0. <paramref name="scratch"/> is overwritten.
+        /// </summary>
+        public static long Cooldown(StatSheet caster, Formula cooldown, int level, FormulaContext scratch, SkillBalanceDef? bounds = null)
+        {
+            if (caster == null) throw new ArgumentNullException(nameof(caster));
+            scratch.Clear();
+            caster.WriteTo(scratch);
+            scratch[FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel)] = level;
+            var value = Math.Max(0, cooldown.Evaluate(scratch));
+            var mod = caster.Get(CooldownModStat);
+            if (mod != 0) value *= ModMultiplier(mod, bounds?.CooldownModMin ?? DefaultBounds.CooldownModMin, bounds?.CooldownModMax ?? DefaultBounds.CooldownModMax);
+            if (double.IsNaN(value) || value <= 0) return 0;
+            return (long)Math.Min(Math.Floor(value + 1e-9), long.MaxValue / 4);
+        }
+
+        /// <summary>
+        /// A percent stat on a cost or a cooldown as a multiplier (T-1006): (100 + the stat within <paramref name="min"/> ..
+        /// <paramref name="max"/>) / 100, never below 0. Exactly 1 at 0.
+        /// </summary>
+        public static double ModMultiplier(double stat, int min, int max)
+        {
+            if (double.IsNaN(stat)) return 1;
+            var bounded = Math.Min(Math.Max(stat, min), Math.Max(min, max));
+            return Math.Max(0, (StatSheet.PercentScale + bounded) / StatSheet.PercentScale);
         }
 
         /// <summary>
@@ -158,6 +193,37 @@ namespace Game.Shared.Skills
         {
             if (durationMs <= 0) _ready.Remove(skillId);
             else _ready[skillId] = NowMs + durationMs;
+        }
+
+        /// <summary>100: the whole of a cooldown, in percent.</summary>
+        public const double WholePercent = 100;
+
+        /// <summary>
+        /// Shortens the running cooldown of <paramref name="skillId"/> (T-1006, <c>reduce_cooldown</c>): first by <paramref name="percent"/>
+        /// (0–100) of the time left, floored, then by <paramref name="ms"/>; never below 0. Returns the time now left, or -1 when the skill had
+        /// no cooldown running or nothing changed (a ready skill banks nothing).
+        /// </summary>
+        public long Reduce(string skillId, long ms, double percent)
+        {
+            var left = LeftMs(skillId);
+            if (left <= 0) return -1;
+            var share = double.IsNaN(percent) ? 0 : Math.Min(WholePercent, Math.Max(0, percent));
+            var next = (long)Math.Floor(left * (WholePercent - share) / WholePercent + 1e-9) - Math.Max(0, ms);
+            if (next < 0) next = 0;
+            if (next >= left) return -1;
+            if (next == 0) _ready.Remove(skillId);
+            else _ready[skillId] = _suspended ? next : NowMs + next;
+            return next;
+        }
+
+        /// <summary>The skills with a cooldown still running, in id order, into <paramref name="into"/> (cleared first).</summary>
+        public void RunningIds(List<string> into)
+        {
+            if (into == null) throw new ArgumentNullException(nameof(into));
+            into.Clear();
+            foreach (var pair in _ready)
+                if (LeftMs(pair.Key) > 0) into.Add(pair.Key);
+            into.Sort(StringComparer.Ordinal);
         }
 
         /// <summary>Leaving a map: the cooldowns become times left.</summary>

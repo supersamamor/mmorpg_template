@@ -388,4 +388,54 @@ public class DamageOptionTests
         all.TrueDamage.ShouldBeTrue();
         all.IgnoreDef.Evaluate(new Game.Shared.Formulas.FormulaContext()).ShouldBe(0.3);
     }
+
+    // ---- a fixed amount and the trigger variables (T-1006) ----
+
+    [Theory]
+    [InlineData("25", 0, 25)]
+    [InlineData("10 + level * 5", 0, 15)]
+    [InlineData("event_amount * 0.15", 200, 30)]       // "15% of the hit echoes"
+    [InlineData("event_amount * 0.15", 199, 29)]       // floored
+    [InlineData("event_sp_cost", 0, 12)]
+    [InlineData("0", 0, 0)]
+    [InlineData("level - 5", 0, 0)]                    // below 0: nothing
+    [InlineData("5000000", 0, 999999)]                 // never above combat.max_damage
+    public void A_fixed_amount_is_dealt_as_it_is_without_a_roll_the_damage_formula_or_any_multiplier(string amount, double eventAmount, int expected)
+    {
+        var random = new ScriptedRandom();   // exhausted: any roll would throw
+        // Against heavy armour, an element the target is immune to in the formula's path, and bonus stats on both sides: none of it applies.
+        var ctx = OnArmour(900, 900, Effect(new DamageEffect { Amount = amount }));
+        ctx.Attacker.Modifiers.Add("test", DerivedStats.DamageDealt, ModifierOp.Flat, 50);
+        ctx.Defender.Modifiers.Add("test", DerivedStats.DamageTaken, ModifierOp.Flat, -90);
+        ctx.EventAmount = eventAmount;
+        ctx.EventSpCost = 12;
+
+        var result = new CombatResolver(Rules(), random).Resolve(ctx);
+
+        result.Hit.ShouldBeTrue();
+        result.Crit.ShouldBeFalse();
+        result.Multiplier.ShouldBe(1);
+        result.Damage.ShouldBe(expected);
+        Step(ctx, BreakdownSteps.Final).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void The_formulas_of_a_hit_see_the_trigger_variables_and_they_are_0_outside_a_trigger()
+    {
+        var effect = Effect(new DamageEffect { Multiplier = "1 + event_amount / 100 + event_sp_cost / 10" });
+        var plain = WardenOnSlime(effect);
+        var triggered = WardenOnSlime(effect);
+        triggered.EventAmount = 100;
+        triggered.EventSpCost = 10;
+
+        NoCrit().Resolve(plain).Damage.ShouldBe(70);          // the golden hit, untouched
+        NoCrit().Resolve(triggered).Damage.ShouldBe(210);     // 70 × (1 + 1 + 1)
+    }
+
+    [Fact]
+    public void A_compiled_damage_effect_carries_its_amount()
+    {
+        Effect(new DamageEffect()).Amount.ShouldBeNull();
+        Effect(new DamageEffect { Amount = "7" }).Amount!.Evaluate(new Game.Shared.Formulas.FormulaContext()).ShouldBe(7);
+    }
 }

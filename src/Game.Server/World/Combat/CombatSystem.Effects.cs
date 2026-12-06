@@ -47,7 +47,7 @@ public sealed partial class CombatSystem
             var target = self ? caster!.Entity.Id : request.Target;
             _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
             SkillsUsed++;
-            context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell));
+            context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost));
         }
         _skillResolving.Clear();
     }
@@ -288,6 +288,32 @@ public sealed partial class CombatSystem
             if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead || t.Entity.Kind != EntityKind.Monster || t.Entity.OnPlayerSide) return;
             if (!combat._combatants.TryGetValue(caster, out var c) || c.Entity.Dead || !c.Entity.OnPlayerSide) return;
             Publish(new TauntRequested(c.Entity.Id, t.Entity.Id, durationMs));
+        }
+
+        /// <summary>
+        /// T-1006. A player's cooldowns are on the entity (<see cref="Entity.Cooldowns"/>); each one that got shorter is told to its owner with the
+        /// event a cast's cooldown uses (<c>SkillCooldownStarted</c>, the wire's <c>cooldown</c>), carrying the time now left. A monster's skill
+        /// timers are the monster AI's: a monster target is not affected.
+        /// </summary>
+        public void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent)
+        {
+            if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead || t.Entity.Cooldowns is not { } cooldowns) return;
+            if (skillId is not null)
+            {
+                Shortened(t.Entity, skillId, cooldowns.Reduce(skillId, ms, percent));
+                return;
+            }
+            var ids = combat._cooldownIds;
+            cooldowns.RunningIds(ids);
+            for (var i = 0; i < ids.Count; i++) Shortened(t.Entity, ids[i], cooldowns.Reduce(ids[i], ms, percent));
+            ids.Clear();
+        }
+
+        /// <summary>A client ignores a cooldown of 0, so one cut to nothing is told as the shortest there is.</summary>
+        private void Shortened(Entity player, string skillId, long leftMs)
+        {
+            if (leftMs < 0) return;   // it had none running, or nothing changed
+            Publish(new SkillCooldownStarted(player.Id, skillId, (int)Math.Clamp(leftMs, 1, int.MaxValue)));
         }
 
         public int HpOf(long id) => combat._combatants.TryGetValue(id, out var c) && !c.Entity.Dead && c.Entity.Vitals is { } vitals ? vitals.Hp : 0;

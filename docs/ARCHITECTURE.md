@@ -76,6 +76,10 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
      handlers wait for the next tick.
   5. **Outbound:** systems that implement `IOutboundPhase` (the AOI) see the tick's final state and send each observer
      what changed near it. Events published here wait for the next tick.
+- **Triggers in the tick** (T-1006, §6.3 "Triggers"). The trigger system (`triggers`) runs right after `combat` in phase 2. It only reads what phase 4 delivered: an
+  event raised in tick N is heard at the end of tick N; in tick N+1 the system sorts the triggers that listened (owner id, source, list order), applies caps, internal
+  cooldowns and chances and raises `TriggerFired`; combat hears those at the end of N+1 and runs the effects in tick N+2, after the skills and before the consumables.
+  So a trigger's effects always run at one fixed point of a tick, two ticks after their event, in a deterministic order.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -393,8 +397,8 @@ offered). How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
 Modifier sources: base allocation, job bonus, equipment, cards, refine, statuses.
 Each modifier carries its source so it can be removed cleanly (unequip, buff expiry).
 Derived stats (ATK, MATK, DEF, HIT, FLEE, CRIT, ASPD, MaxHP, MaxSP, move speed) come from formulas.
-**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; units in VOCABULARY "Derived stats")
-are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all seven (percent points, or cells), so they
+**Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; T-1006: `cooldown_mod` and `sp_cost_mod`, read where a player's cast is paid, §6.5; units in VOCABULARY "Derived stats")
+are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all nine (percent points, or cells), so they
 change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
 "no bonus", and a fork that wants a base writes a `derived` formula for the stat. `StatSheet.GetMultiplier` turns a percent stat into
 (100 + value) / 100, never below 0.
@@ -406,6 +410,9 @@ library. Variables are whitelisted (stats, levels, skill level, target stats). C
 resolves. The effect runner and the resolver fill them (`EffectActor.HpPercent` / `CarriedWeight`, `AttackContext`), so they are valid in effect formulas
 and the combat formulas only; a formula evaluated outside a fight (a cost, a timing, a modifier, a derived stat) is checked against
 `FormulaSymbols.Standing` and refuses them at load.
+**Trigger variables** (T-1006: `event_amount`, `event_sp_cost`) are what the event that fired a trigger carried. The runner fills them while it runs a trigger's
+effects (`EffectRunner.RunTrigger`; through `AttackContext` for the resolver) and `TriggerRules.Chance` for the trigger's `chance`; everywhere else they are 0, and
+every other formula is checked against `FormulaSymbols.Fighting` (the whitelist without them), so reading one outside a trigger is a load error.
 
 ### 6.3 Effects
 Skills, consumables, cards and statuses are lists of **effects**. Effect types are the
@@ -511,6 +518,39 @@ New *kind* of behavior = new effect type + tests.
   nothing happens) and hands the taunt to the world (`IEffectWorld.Taunt`). Combat lets it through only for a living monster of the wild side taunted by a
   living entity of the players' side, and then only asks (`TauntRequested`, hard rule 7): a monster's target is the monster AI's (§6.6), which also rolls
   the monster's `ai.taunt_resist`. A player, a player's summon and the caster's own side are not affected; the duel (`stats --duel`) ignores it.
+- **Triggers** (T-1006; terms, the event table and the load errors in VOCABULARY "Triggers"). "When X happens to its owner, run effects": `triggers` on a passive skill
+  (`SkillDef`, active while learned, at the learned level) and on a status (`StatusDef`, active while it lasts, the bearer as owner, at the level it was applied with).
+  - *Fed from the bus, not from combat.* `TriggerSystem` (`Game.Server/World/Triggers`, after combat in the pipeline) subscribes to `DamageDealt` (`hit`, `crit`,
+    `weakness_hit`, `status_tick` for the source, `damaged` for the target; only when HP was lost), `EntityDied` (`kill`), `SkillUsed` (`skill_used`) and
+    `SkillInterrupted` (`interrupted_other`). Combat never calls it (hard rule 7). `boss_phase` is reserved: `TriggerSystem.BossPhaseChanged` is the subscription
+    point for a later task's event, and nothing raises it yet. Two fields were added to events for it, server bus only: `DamageDealt.Weakness` (an attack that took
+    HP with an element multiplier above 1) and `SkillRequested` / `SkillUsed.SpCost`.
+  - *Who has triggers.* A player's learned ones are a compiled list on `Entity.Triggers`, **null when it has none**; the system rebuilds it when the player arrives
+    (a hot reload included), learns a skill (`SkillLearned`) or resets its skills (`SkillsReset`), from the shared progression store. A status's are on its
+    `CompiledStatus`, with a flag on the `StatusSet` (`HasTriggers`). So an event between entities without triggers costs two entity lookups and two null checks and
+    allocates nothing; a trigger that listens is noted as a struct in a reused list.
+  - *The decision* (the system's tick, §3): the noted triggers sorted by owner id, a passive skill's before a status's, source id, list order, event order; then, in
+    that order, the owner alive on the instance, the caps (`balance.yaml` `triggers.max_per_owner_per_tick`, `max_per_instance_per_tick`: over them a trigger is dropped
+    for the tick and counted, with no roll), the internal cooldown (`cooldown_ms`, per owner and trigger on the instance's tick clock, kept by the system and dropped
+    when the owner leaves the instance: not persisted), and the `chance` (`TriggerRules`: evaluated with the owner, the other party as `t_`, `level`, the stacks of
+    `stacks_of` and the event's numbers; a roll from the instance's random source only strictly between 0 and 1, as `apply_status`). What passes is raised as `TriggerFired`.
+  - *The effects* are combat's to run, like a dialogue's: on its next tick, between the skills and the consumables, `CombatSystem.ResolveTriggers` runs each fired
+    trigger through the one runner (`EffectRunner.RunTrigger`) with the owner as caster, once per target: `self`; `other` (the event's other party if it is still on the
+    map; never a player of the other side in a safe zone); `party` (the owner, then its party's members from the `PartyRoster`, the seam kill sharing reads, in party
+    order: alive, on this instance, within `triggers.party_range` of the owner). They run as status effects, like `on_struck`: damage always lands and is `status` damage.
+  - *Depth 1.* Combat brackets each run with `TriggerRunStarted` / `TriggerRunEnded`; the bus delivers in raise order, so the trigger system ignores every event between
+    them. Effects run by a trigger therefore never fire a trigger (nobody's), whatever they raise. What a trigger leaves behind still counts later (a status it applied
+    ticks as any status), which is why validation refuses a trigger that would feed itself through such a status.
+  - *Cost of the delay.* Two ticks between the event and the effects (§3). Conditions are read at the decision: two casts one tick apart see each other's stacks, two
+    events of the same tick do not.
+- **`reduce_cooldown`** (T-1006). The runner evaluates `percent` (clamped to 0..100) and `ms` (floored, never below 0) and hands them to the world
+  (`IEffectWorld.ReduceCooldown`); combat shortens the target's running `SkillCooldowns` (`Reduce`: the percent of the time left first, then the milliseconds, never
+  below 0) and raises `SkillCooldownStarted` with the time now left for each one that changed, which the gateway already sends as `cooldown` (no `Net/**` change; a
+  cooldown cut to nothing goes out as 1 ms because the client ignores 0). A monster's skill timers are the monster AI's own: a monster target is not affected. The
+  duel ignores it.
+- **A fixed `amount`** on `damage` (T-1006) is resolved in `CombatResolver` before any roll: exactly that many HP (floored, capped at `combat.max_damage`), no damage
+  formula, element table, multiplier or crit. The runner does not land an amount of 0 or less at all. It is what "echo 15% of the hit" is made of
+  (`amount: event_amount * 0.15` in a trigger).
 - **Load errors, not runtime refusals.** `EffectSupport` (validation code `effect.unsupported`) refuses an effect the runner cannot run where it stands
   (VOCABULARY "Effect types"); a status applying itself is refused, and nesting of statuses' `on_apply` stops at `EffectRunner.MaxDepth`.
   A constant `ignore_def` outside 0..1 is refused the same way (T-1001); a misspelt option is the loader's unknown-key error and an unknown variable the
@@ -525,12 +565,16 @@ New *kind* of behavior = new effect type + tests.
   And forced moves (T-1005): a `pull` of the caster itself or of less than 1 cell; a `teleport` whose `mode` is unknown (`vocab.unknown`), stands beside
   a destination (`to_save_point`, `map_id`, `x`, `y`), is `behind_target` anywhere but directly in a skill aimed at an entity or with `cells`, or is
   `away` without `cells` of at least 1; `cells` on a teleport without `mode: away`.
+  And triggers (T-1006, `EffectSupport.CheckTrigger` and the `effect` rule; the full list in VOCABULARY "Triggers"): an unknown `on` or `target` (`vocab.unknown`), a
+  bad `chance`, `cooldown_ms` or `stacks_of`, no effects, triggers on a skill that is not passive, an effect that may not stand in a trigger, an event variable
+  outside one, and a trigger that would fire itself through a status it applies; a `reduce_cooldown` that takes nothing off or a constant amount out of range; a
+  `damage` `amount` below 1 or beside an option it switches off; `balance.yaml` `triggers` caps below 1 and `skills` bounds that would let a cost or cooldown go below 0.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
   `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
-  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005), `TriggerFired` → `TriggerRunStarted` … `TriggerRunEnded` (T-1006); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the
@@ -705,8 +749,14 @@ in the progression store (saved with the character, §3): skill points, learned 
   item is **kept** (its cooldown still runs). A reset costs the item itself: there is no currency yet (T-601 adds NPC services that reuse the same effects).
 - **Passives.** A learned `passive` skill adds its `passive_modifiers` to the stat sheet with the source `skill:<id>` (formulas of `level` and the sheet's own variables),
   removed and added again on every level change and when the character enters a map; it cannot be cast (`passive_skill`).
+- **Passive triggers** (T-1006). A passive skill may also carry `triggers` (§6.3 "Triggers"): effects that run when something happens to the player, at the learned level.
 - **Casting.** See §6.7 (player skills). Cooldowns live on `Entity.Cooldowns` (`SkillCooldowns`), counted on the map's tick clock and carried across a map change as time
   left, so a warp neither resets nor stretches a cooldown.
+- **Cost and cooldown stats** (T-1006). `SkillRules.SpCost` and `SkillRules.Cooldown` are the one place a player skill's cost and cooldown are worked out: the skill's
+  formula × (100 + the caster's `sp_cost_mod` / `cooldown_mod`) / 100, floored, with the stat counted only within `balance.yaml` `skills.sp_cost_mod_min` .. `_max` and
+  `skills.cooldown_mod_min` .. `_max` (the lowest bound is at least -100, so neither goes below 0). Beside `cast_time_mod`, which is a multiplier with a formula of its
+  own; these two are bonus stats (§6.1), 0 without a modifier, and at 0 the skill's numbers are untouched. The cost is the same in the order's check, the payment and
+  the autopilot's look ahead; the cooldown is fixed when the cast starts it (a running one is changed only by `reduce_cooldown`). Monsters' skills use neither.
 
 ### 6.6 Monster AI
 Two systems in `Game.Server/World/Monsters`, after movement in the tick (`ServerPipeline`: movement, `monster_spawner`, `monster_ai`, `combat`, AOI).
@@ -789,7 +839,7 @@ One system, `Game.Server/World/Combat` (`combat`), after the monster AI. Numbers
 - **Per tick:** intents (`AttackTarget`, `StopAttack`, `Respawn`) → vitals clamp and regeneration → status ticks → the monster `AttackRequested` events raised last tick,
   in order, each re-checked (both alive on this map, a player target not in a `safe` zone, Chebyshev distance within the request's range,
   and for a ranged attack (range above 1) line of sight between the two cells, and an attacker free of `prevents_attack`; otherwise `AttackRefused` with a reason) →
-  skill requests → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
+  skill requests → triggers fired last tick (T-1006, §6.3) → consumables used → player auto-attacks in entity id order → ground item expiry → status looks.
 - **Player skills** (T-502). `UseSkill` is an intent combat owns (with `LearnSkill` and `ChangeJob`). It is checked on arrival, in this order: caster alive, skill known,
   learned (`not_learned`), not passive, level up to the learned level (`level_too_high`), not held by `prevents_skills`, weapon type in `weapon_types` (`unarmed` without a
   weapon: `wrong_weapon`), off cooldown, SP for the cost at that level (`not_enough_sp`), a hostile skill not from a safe zone, then the aim: a ground skill needs an

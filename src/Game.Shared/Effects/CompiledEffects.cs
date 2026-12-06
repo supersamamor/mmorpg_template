@@ -44,6 +44,7 @@ namespace Game.Shared.Effects
                 case ResetSkillsEffect r: return new CompiledPlain(r);
                 case InterruptEffect i: return new CompiledPlain(i);
                 case TauntEffect t: return new CompiledTaunt(t);
+                case ReduceCooldownEffect r: return new CompiledReduceCooldown(r);
                 case AreaEffect a: return new CompiledArea(a, CompileList(a.Effects));
                 default: throw new ArgumentException("Effect type '" + def.Type + "' has no runner.", nameof(def));
             }
@@ -121,6 +122,143 @@ namespace Game.Shared.Effects
         public Formula DurationMs { get; }
     }
 
+    /// <summary><c>reduce_cooldown</c> (T-1006): the two amount formulas.</summary>
+    public sealed class CompiledReduceCooldown : CompiledEffect
+    {
+        internal CompiledReduceCooldown(ReduceCooldownEffect def) : base(def)
+        {
+            SkillId = string.IsNullOrEmpty(def.SkillId) ? null : def.SkillId;
+            Ms = Formula.Compile(def.Ms);
+            Percent = Formula.Compile(def.Percent);
+        }
+
+        /// <summary>The one skill it shortens, or null for every skill of the target.</summary>
+        public string? SkillId { get; }
+
+        /// <summary>Milliseconds taken off (floored, never below 0).</summary>
+        public Formula Ms { get; }
+
+        /// <summary>Percent of the time left taken off (clamped to 0..100).</summary>
+        public Formula Percent { get; }
+    }
+
+    /// <summary>What a trigger listens to (T-1006): the <see cref="Vocabulary.TriggerEvents"/> terms, in their order.</summary>
+    public enum TriggerOn
+    {
+        /// <summary><c>hit</c>.</summary>
+        Hit,
+
+        /// <summary><c>crit</c>.</summary>
+        Crit,
+
+        /// <summary><c>kill</c>.</summary>
+        Kill,
+
+        /// <summary><c>skill_used</c>.</summary>
+        SkillUsed,
+
+        /// <summary><c>status_tick</c>.</summary>
+        StatusTick,
+
+        /// <summary><c>damaged</c>.</summary>
+        Damaged,
+
+        /// <summary><c>interrupted_other</c>.</summary>
+        InterruptedOther,
+
+        /// <summary><c>weakness_hit</c>.</summary>
+        WeaknessHit,
+
+        /// <summary><c>boss_phase</c>.</summary>
+        BossPhase,
+    }
+
+    /// <summary>Whom a trigger's effects run on (T-1006): the <see cref="Vocabulary.TriggerTargets"/> terms, in their order.</summary>
+    public enum TriggerTarget
+    {
+        /// <summary><c>self</c>.</summary>
+        Self,
+
+        /// <summary><c>other</c>.</summary>
+        Other,
+
+        /// <summary><c>party</c>.</summary>
+        Party,
+    }
+
+    /// <summary>
+    /// One <see cref="TriggerDef"/> compiled (T-1006): its event and target as enums, its chance and its effects. It knows where it stands
+    /// (<see cref="SourceId"/>, <see cref="FromStatus"/>, <see cref="Index"/>), which is the order triggers fire in and how a fired trigger is
+    /// named on the event bus. Immutable and thread-safe.
+    /// </summary>
+    public sealed class CompiledTrigger
+    {
+        internal CompiledTrigger(TriggerDef def, string sourceId, bool fromStatus, int index)
+        {
+            Def = def ?? throw new ArgumentNullException(nameof(def));
+            SourceId = sourceId;
+            FromStatus = fromStatus;
+            Index = index;
+            On = (TriggerOn)IndexIn(Vocabulary.TriggerEvents.All, def.On, "trigger event");
+            Target = (TriggerTarget)IndexIn(Vocabulary.TriggerTargets.All, def.Target, "trigger target");
+            Chance = Formula.Compile(def.Chance);
+            Always = Chance.Variables.Count == 0 && Chance.Evaluate(new FormulaContext(FormulaSymbols.Default)) >= 1;
+            CooldownMs = Math.Max(0, def.CooldownMs);
+            StacksOf = string.IsNullOrEmpty(def.StacksOf) ? null : def.StacksOf;
+            Effects = CompiledEffect.CompileList(def.Effects);
+        }
+
+        /// <summary>The content record.</summary>
+        public TriggerDef Def { get; }
+
+        /// <summary>The passive skill or the status that carries it.</summary>
+        public string SourceId { get; }
+
+        /// <summary>True for a status's trigger, false for a passive skill's.</summary>
+        public bool FromStatus { get; }
+
+        /// <summary>Its place in the source's <c>triggers</c> list.</summary>
+        public int Index { get; }
+
+        /// <summary>What it listens to.</summary>
+        public TriggerOn On { get; }
+
+        /// <summary>Whom its effects run on.</summary>
+        public TriggerTarget Target { get; }
+
+        /// <summary>Probability 0–1 that it fires.</summary>
+        public Formula Chance { get; }
+
+        /// <summary>True when <see cref="Chance"/> is a constant of 1 or more: nothing to evaluate, nothing to roll.</summary>
+        public bool Always { get; }
+
+        /// <summary>Internal cooldown in ms of simulated time; 0 for none.</summary>
+        public int CooldownMs { get; }
+
+        /// <summary>The status whose stacks <see cref="Chance"/> sees as <c>stacks</c> / <c>t_stacks</c>, or null.</summary>
+        public string? StacksOf { get; }
+
+        /// <summary>The effects, run with the owner as caster.</summary>
+        public IReadOnlyList<CompiledEffect> Effects { get; }
+
+        /// <summary>Compiles the <c>triggers</c> list of a passive skill or a status; an empty list for none (shared, no allocation).</summary>
+        public static IReadOnlyList<CompiledTrigger> CompileList(IReadOnlyList<TriggerDef> defs, string sourceId, bool fromStatus)
+        {
+            if (defs == null) throw new ArgumentNullException(nameof(defs));
+            if (defs.Count == 0) return Array.Empty<CompiledTrigger>();
+            var list = new CompiledTrigger[defs.Count];
+            for (var i = 0; i < defs.Count; i++) list[i] = new CompiledTrigger(defs[i], sourceId, fromStatus, i);
+            return list;
+        }
+
+        private static int IndexIn(Vocabulary.VocabularySet set, string term, string what)
+        {
+            for (var i = 0; i < set.Ordered.Count; i++)
+                if (string.Equals(set.Ordered[i], term, StringComparison.Ordinal)) return i;
+            throw new ArgumentException("'" + term + "' is not a " + what + ".", nameof(term));   // validated content has none (the vocabulary rule)
+        }
+    }
+
     /// <summary><c>modify_stat</c>: the modifier compiled (it goes on with the source <c>status:&lt;id&gt;</c>).</summary>
     public sealed class CompiledModifyStat : CompiledEffect
     {
@@ -172,7 +310,11 @@ namespace Game.Shared.Effects
             Absorb = def.Absorb == null ? null : Formula.Compile(def.Absorb);
             Redirect = def.Redirect == null ? null : Formula.Compile(def.Redirect);
             ModifierSource = "status:" + def.Id;
+            Triggers = CompiledTrigger.CompileList(def.Triggers, def.Id, fromStatus: true);
         }
+
+        /// <summary>Its triggers (T-1006): active on the bearer while the status lasts. Empty for none.</summary>
+        public IReadOnlyList<CompiledTrigger> Triggers { get; }
 
         /// <summary>The content record.</summary>
         public StatusDef Def { get; }
@@ -213,7 +355,11 @@ namespace Game.Shared.Effects
             CastTimeMs = Formula.Compile(def.CastTimeMs);
             CooldownMs = Formula.Compile(def.CooldownMs);
             SpCost = Formula.Compile(def.SpCost);
+            Triggers = CompiledTrigger.CompileList(def.Triggers, def.Id, fromStatus: false);
         }
+
+        /// <summary>A passive skill's triggers (T-1006): active on a player while it has the skill learned. Empty for none.</summary>
+        public IReadOnlyList<CompiledTrigger> Triggers { get; }
 
         /// <summary>The content record.</summary>
         public SkillDef Def { get; }

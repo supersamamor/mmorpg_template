@@ -36,6 +36,15 @@ namespace Game.Shared.Effects
 
         /// <summary>A status's <c>on_struck</c> (T-1002): its bearer is the caster, the attacker the target.</summary>
         StatusOnStruck,
+
+        /// <summary>A trigger with <c>target: self</c> (T-1006): its owner is caster and target.</summary>
+        TriggerSelf,
+
+        /// <summary>A trigger with <c>target: other</c> (T-1006): its owner is the caster, the event's other party the target.</summary>
+        TriggerOther,
+
+        /// <summary>A trigger with <c>target: party</c> (T-1006): its owner is the caster; the targets are the owner and its party members.</summary>
+        TriggerParty,
     }
 
     /// <summary>
@@ -47,7 +56,9 @@ namespace Game.Shared.Effects
     /// never have a monster of the other side as its target: on the caster itself, in a friendly skill or a friendly <c>area</c>, and with a constant
     /// <c>duration_ms</c> below 1. Forced moves (T-1005): a <c>pull</c> of the caster itself or of less than 1 cell, and a <c>teleport</c>
     /// whose <c>mode</c> cannot work where it stands (<c>behind_target</c> without an entity target, <c>away</c> without <c>cells</c>, a mode
-    /// beside a destination).
+    /// beside a destination). Triggers (T-1006, <see cref="CheckTrigger"/>): a trigger's own fields, and in its effects no <c>teleport</c>,
+    /// <c>summon</c>, <c>modify_stat</c> or reset; a <c>reduce_cooldown</c> that takes nothing off or a constant amount out of range; a
+    /// <c>damage</c> with <c>amount</c> beside an option the amount switches off.
     /// </summary>
     public static class EffectSupport
     {
@@ -63,8 +74,10 @@ namespace Game.Shared.Effects
             var status = site == EffectSite.StatusOnApply || site == EffectSite.StatusOnTick || site == EffectSite.StatusOnLethal ||
                 site == EffectSite.StatusOnStruck;
             // Outside an area these sites aim at the caster itself: a consumable's user, a self skill's caster, the bearer of an on_lethal.
+            var trigger = site == EffectSite.TriggerSelf || site == EffectSite.TriggerOther || site == EffectSite.TriggerParty;
+            // A party trigger's targets are the owner and its own side: for what must aim at somebody else, they count as the caster itself.
             var onSelf = !inArea && (site == EffectSite.Item || site == EffectSite.Service || site == EffectSite.SelfSkill ||
-                site == EffectSite.StatusOnLethal);
+                site == EffectSite.StatusOnLethal || site == EffectSite.TriggerSelf || site == EffectSite.TriggerParty);
             switch (effect)
             {
                 case ModifyStatEffect _:
@@ -78,7 +91,7 @@ namespace Game.Shared.Effects
                     if (area.Radius < 0) return "radius must not be negative";
                     return null;
                 case TeleportEffect teleport:
-                    if (status || inArea) return "teleport moves its caster: it is allowed only directly in a skill or a consumable";
+                    if (status || trigger || inArea) return "teleport moves its caster: it is allowed only directly in a skill or a consumable";
                     if (!string.IsNullOrEmpty(teleport.Mode)) return Blink(teleport, site);
                     if (teleport.Cells != 0) return "cells is how far a teleport with mode: away goes: it has no meaning without that mode";
                     if (teleport.ToSavePoint) return null;
@@ -86,7 +99,7 @@ namespace Game.Shared.Effects
                     if (!string.IsNullOrEmpty(teleport.MapId) && !teleport.X.HasValue) return "a teleport to another map needs x and y";
                     return null;
                 case SummonEffect summon:
-                    if (status || inArea) return "summon is allowed only directly in a skill or a consumable";
+                    if (status || trigger || inArea) return "summon is allowed only directly in a skill or a consumable";
                     if (summon.Count < 1) return "count must be at least 1";
                     if (summon.DurationMs.HasValue && summon.DurationMs.Value <= 0) return "duration_ms must be above 0 when given";
                     return null;
@@ -108,12 +121,13 @@ namespace Game.Shared.Effects
                     break;
                 case DamageEffect damage:
                     if (damage.Hits < 1) return "hits must be at least 1";
+                    if (damage.Amount != null && FixedAmount(damage) is { } fixedAmount) return fixedAmount;
                     if (ConstantOutside(damage.IgnoreDef, 0, 1, out var share))
                         return "ignore_def is the share of the target's defence ignored: it must be from 0 to 1, not " +
                             share.ToString("R", CultureInfo.InvariantCulture);
                     if (Leech("leech_hp", damage.LeechHp, onSelf) is { } leechHp) return leechHp;
                     if (Leech("leech_sp", damage.LeechSp, onSelf) is { } leechSp) return leechSp;
-                    if (Stacks(damage.StacksOf, damage.Multiplier, damage.IgnoreDef, damage.LeechHp, damage.LeechSp) is { } damageStacks) return damageStacks;
+                    if (Stacks(damage.StacksOf, damage.Multiplier, damage.IgnoreDef, damage.LeechHp, damage.LeechSp, damage.Amount ?? "0") is { } damageStacks) return damageStacks;
                     break;
                 case HealEffect heal:
                     if (Stacks(heal.StacksOf, heal.Amount) is { } healStacks) return healStacks;
@@ -123,6 +137,14 @@ namespace Game.Shared.Effects
                     break;
                 case RemoveStatusEffect remove:
                     if (remove.MaxCount.HasValue && remove.MaxCount.Value < 1) return "max_count must be at least 1 when given";
+                    break;
+                case ReduceCooldownEffect reduce:
+                    if (ConstantOutside(reduce.Ms, 0, double.MaxValue, out var cut))
+                        return "ms is the time taken off a cooldown: it must not be below 0, not " + cut.ToString("R", CultureInfo.InvariantCulture);
+                    if (ConstantOutside(reduce.Percent, 0, 100, out var percent))
+                        return "percent is the share of the time left taken off a cooldown: it must be from 0 to 100, not " +
+                            percent.ToString("R", CultureInfo.InvariantCulture);
+                    if (ConstantZero(reduce.Ms) && ConstantZero(reduce.Percent)) return "reduce_cooldown needs ms or percent above 0: it takes nothing off as it is";
                     break;
                 case InterruptEffect _:
                     if (onSelf) return "interrupt ends its target's cast: the target here is the caster itself";
@@ -195,7 +217,81 @@ namespace Game.Shared.Effects
             return problems ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
         }
 
+        /// <summary>
+        /// The fields of one trigger (T-1006) that cannot work as written, as (path inside the trigger, why not) pairs; empty when all is well.
+        /// An unknown <c>on</c> or <c>target</c> is the vocabulary rule's error and a bad formula the formula rule's; the effects go through
+        /// <see cref="Check"/> with the site <see cref="SiteOf"/> gives.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, string>> CheckTrigger(TriggerDef trigger)
+        {
+            if (trigger == null) throw new ArgumentNullException(nameof(trigger));
+            List<KeyValuePair<string, string>>? problems = null;
+            void Add(string path, string problem) =>
+                (problems ??= new List<KeyValuePair<string, string>>()).Add(new KeyValuePair<string, string>(path, problem));
+
+            if (ConstantOutside(trigger.Chance, 0, 1, out var chance))
+                Add("chance", "chance is the probability that the trigger fires: it must be from 0 to 1, not " + chance.ToString("R", CultureInfo.InvariantCulture));
+            else if (ConstantZero(trigger.Chance))
+                Add("chance", "a chance of 0 never fires: the trigger does nothing as it is");
+            if (trigger.CooldownMs < 0) Add("cooldown_ms", "cooldown_ms must not be negative");
+            if (trigger.Effects.Count == 0) Add("effects", "a trigger needs at least one effect");
+            var reads = ReadsStacks(trigger.Chance);
+            var named = !string.IsNullOrEmpty(trigger.StacksOf);
+            if (reads && !named) Add("chance", "stacks and t_stacks count the stacks of the status named by stacks_of: this trigger has none, so they would always be 0");
+            if (named && !reads) Add("stacks_of", "stacks_of names a status, but the trigger's chance reads neither stacks nor t_stacks");
+            if (trigger.On == TriggerEvents.Kill && trigger.Target == TriggerTargets.Other)
+            {
+                // The other party of a kill is dead: only an area, which takes the place it died on as its center, can do anything there.
+                for (var i = 0; i < trigger.Effects.Count; i++)
+                    if (!(trigger.Effects[i] is AreaEffect))
+                        Add("effects[" + i + "]", trigger.Effects[i].Type + " needs a living target, but the other party of a kill is dead: use target self or party, or an area around the place it died");
+            }
+            return problems ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
+        }
+
+        /// <summary>The site a trigger's effects run at, by its <c>target</c>; null for a target that is no <see cref="TriggerTargets"/> term.</summary>
+        public static EffectSite? SiteOf(TriggerDef trigger)
+        {
+            if (trigger == null) throw new ArgumentNullException(nameof(trigger));
+            switch (trigger.Target)
+            {
+                case TriggerTargets.Self: return EffectSite.TriggerSelf;
+                case TriggerTargets.Other: return EffectSite.TriggerOther;
+                case TriggerTargets.Party: return EffectSite.TriggerParty;
+                default: return null;
+            }
+        }
+
         private static string Bool(bool value) => value ? "true" : "false";
+
+        /// <summary>
+        /// Why a <c>damage</c> with <c>amount</c> cannot work (T-1006): the amount replaces the damage formula, so an option that shapes that
+        /// formula's result beside it would silently do nothing. A constant amount below 1 deals nothing.
+        /// </summary>
+        private static string? FixedAmount(DamageEffect damage)
+        {
+            if (ConstantOutside(damage.Amount!, 1, double.MaxValue, out var amount))
+                return "amount is the damage dealt: it must be at least 1, not " + amount.ToString("R", CultureInfo.InvariantCulture);
+            string? beside = damage.Magic ? "magic"
+                : damage.TrueDamage ? "true_damage"
+                : damage.AlwaysCrit ? "always_crit"
+                : damage.Element != null ? "element"
+                : damage.Hits != 1 ? "hits"
+                : !ConstantIs(damage.Multiplier, 1) ? "multiplier"
+                : !ConstantZero(damage.IgnoreDef) ? "ignore_def"
+                : null;
+            return beside == null ? null
+                : beside + " has no meaning beside amount: a fixed amount is dealt as it is, without the damage formula, the element table or a critical hit";
+        }
+
+        /// <summary>True when <paramref name="text"/> is a formula without variables whose value is 0.</summary>
+        private static bool ConstantZero(string text) => ConstantIs(text, 0);
+
+        private static bool ConstantIs(string text, double expected)
+        {
+            var parsed = Formula.Parse(text, FormulaSymbols.Default);
+            return parsed.Success && parsed.Formula!.Variables.Count == 0 && parsed.Formula.Evaluate(new FormulaContext(FormulaSymbols.Default)) == expected;
+        }
 
         /// <summary>
         /// Why a <c>teleport</c> with a <c>mode</c> cannot work (T-1005): a destination beside the mode, <c>behind_target</c> where the skill has
@@ -235,16 +331,18 @@ namespace Game.Shared.Effects
         private static string? Stacks(string? stacksOf, params string[] formulas)
         {
             var reads = false;
-            for (var i = 0; i < formulas.Length && !reads; i++)
-            {
-                var parsed = Formula.Parse(formulas[i], FormulaSymbols.Default);
-                if (!parsed.Success) continue;   // the formula rule's error
-                reads = parsed.Formula!.Variables.Contains(FormulaVariables.Stacks) || parsed.Formula.Variables.Contains(FormulaVariables.TargetStacks);
-            }
+            for (var i = 0; i < formulas.Length && !reads; i++) reads = ReadsStacks(formulas[i]);
             var named = !string.IsNullOrEmpty(stacksOf);
             if (reads && !named) return "stacks and t_stacks count the stacks of the status named by stacks_of: this effect has none, so they would always be 0";
             if (named && !reads) return "stacks_of names a status, but no formula of this effect reads stacks or t_stacks";
             return null;
+        }
+
+        /// <summary>True when the formula <paramref name="text"/> reads <c>stacks</c> or <c>t_stacks</c>; one that does not parse is the formula rule's error.</summary>
+        private static bool ReadsStacks(string text)
+        {
+            var parsed = Formula.Parse(text, FormulaSymbols.Default);
+            return parsed.Success && (parsed.Formula!.Variables.Contains(FormulaVariables.Stacks) || parsed.Formula.Variables.Contains(FormulaVariables.TargetStacks));
         }
 
         /// <summary>

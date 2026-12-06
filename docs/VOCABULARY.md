@@ -104,9 +104,9 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 ## Derived stats
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
 `aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
-`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`
+`crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`, `cooldown_mod`, `sp_cost_mod`
 
-**Bonus stats** (T-1001; `threat` T-1004): the last seven. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006): the last nine. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
 move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
 A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
 
@@ -119,6 +119,8 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 | `heal_taken` | percent | HP a `heal` effect restores on its bearer is multiplied by (100 + value) / 100, never below 0, before flooring |
 | `skill_range` | cells | Added (floored) to `target.range` of its bearer's skills that have a range (above 0, ground skills included); the result is never below 1. A skill on the caster itself (range 0) is unchanged. Not the auto-attack range |
 | `threat` | percent | T-1004. How much of its bearer's damage a monster counts as **threat** when it chooses between its attackers: each hit adds damage × value / 100 to the bearer's entry in that monster's threat table. 0 adds nothing (the monster keeps the target it has, as it always did); 50 on a tank pulls a monster off anyone without threat; a negative value hands the monster to any other attacker. See "Threat and taunt" |
+| `cooldown_mod` | percent | T-1006. The cooldown of its bearer's skills is multiplied by (100 + value) / 100 when a cast starts it, floored. The value counts only within `balance.yaml` `skills.cooldown_mod_min` .. `skills.cooldown_mod_max`, so a cooldown is never negative: -25 on a party buff is "cooldowns 25% shorter". Players' casts only (a monster's skill timers are the monster AI's). A cooldown already running is not changed (that is the effect `reduce_cooldown`) |
+| `sp_cost_mod` | percent | T-1006. The SP cost of its bearer's skills is multiplied by (100 + value) / 100, floored, wherever the cost is read (the check when the skill is ordered, the payment when the cast ends, the autopilot's look ahead). The value counts only within `skills.sp_cost_mod_min` .. `skills.sp_cost_mod_max`, so a cost is never negative |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -134,7 +136,7 @@ Sizes: `small`, `medium`, `large`
 ## Effect types (v1)
 | Type             | Purpose                                    |
 |------------------|--------------------------------------------|
-| `damage`         | Physical/magic damage via formula + element; options `ignore_def`, `always_crit`, `true_damage`, `leech_hp`, `leech_sp`, `stacks_of` (below) |
+| `damage`         | Physical/magic damage via formula + element; options `ignore_def`, `always_crit`, `true_damage`, `leech_hp`, `leech_sp`, `stacks_of`, `amount` (below) |
 | `heal`           | Restore HP; option `stacks_of`              |
 | `restore_sp`     | Restore SP; option `stacks_of`              |
 | `apply_status`   | Apply a `status.*` with chance/duration     |
@@ -149,17 +151,23 @@ Sizes: `small`, `medium`, `large`
 | `interrupt`      | End the target's running cast (T-1003)      |
 | `taunt`          | Make the target monster fight the caster for `duration_ms` (T-1004, "Threat and taunt") |
 | `pull`           | Pull target up to N cells toward the caster (T-1005, "Forced movement") |
+| `reduce_cooldown` | Shorten the target's running skill cooldowns: `skill_id` (one skill; absent: every skill), `percent`, `ms` (T-1006, "Triggers") |
 
-All fifteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All sixteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
-the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
+the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a `reduce_cooldown` takes something off (`ms` or `percent` above 0; a constant `ms` below 0 or `percent` outside 0 to 100 is refused); a `damage` with `amount` takes no option the amount switches off; in a trigger's effects (T-1006) no `teleport`, `summon`, `modify_stat` or reset, and with `target: self` or `party` nothing that must aim at somebody else; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
 formula does not see; a constant outside 0 to 1 is a load error, a computed value is clamped), `always_crit` (bool: a hit that lands is critical, no crit roll
 is drawn; magic and status damage too), `true_damage` (bool: the damage formula sees no `def` / `mdef` and the element table is skipped, so no weakness,
 resistance or immunity; `damage_dealt` and `damage_taken` still apply). A physical hit still rolls to hit with any of them.
+**`amount`** (T-1006), optional: an expression. The hit then deals **exactly that many HP** (floored, at most `combat.max_damage`; 0 or less is no hit at all) instead
+of going through the damage formula: it always lands, never crits and draws no roll, and no defence, element table, `damage_dealt`, `damage_taken` or
+`combat.min_damage` applies. The target's statuses still act on it (shields, immunity, redirect: the damage intake). The options that shape the formula's result
+(`magic`, `multiplier`, `element`, `hits`, `ignore_def`, `always_crit`, `true_damage`) are a load error beside it; `leech_hp`, `leech_sp` and `stacks_of` are
+allowed. A constant below 1 is a load error. This is how a fixed or an echoed amount is written: `{ type: damage, amount: "event_amount * 0.15" }`.
 
 ## Status rules (T-1003)
 All data, all optional. With them a sleep, an interrupt, "strip 1 buff", a detonate and a drain tether are YAML.
@@ -223,6 +231,90 @@ All moves of one tick are applied at its end, each from the cells of that moment
 stood, and when two forced moves reach one entity in the same tick the later one decides the cell. "Cold Call" (teleport behind the target, guaranteed
 crit) is `[{ type: teleport, mode: behind_target }, { type: damage, always_crit: true }]`; a hook is `[{ type: pull, cells: 5 }, { type: apply_status, ... }]`.
 `stats --duel` has no map and ignores all of them.
+
+## Triggers (T-1006)
+A **trigger** (a "proc") is "when X happens to its owner, run effects". All data: a passive that does something on a crit, a kill, a cast or a hit taken is YAML.
+A passive skill and a status may carry `triggers`, a list of:
+
+| Field | Meaning |
+|-------|---------|
+| `on` | A "Trigger events" term: what it listens to |
+| `chance` | An expression, default `1`: the probability it fires when its event comes. A roll (the instance's random source) is drawn only when the value is strictly between 0 and 1, so 0 and 1 are exact conditions. It sees the owner as caster variables, the event's other party as `t_` variables, `level`, `hp_percent`, `t_hp_percent`, `event_amount`, `event_sp_cost` and, with `stacks_of`, `stacks` / `t_stacks` |
+| `cooldown_ms` | Internal cooldown, default 0: after it fired, this trigger of this owner stays quiet that long (simulated time of the map instance). It starts over when the owner changes map and is not saved |
+| `target` | A "Trigger targets" term, default `self`: whom the effects run on |
+| `stacks_of` | A status id: `chance` then reads the owner's stacks of it as `stacks` and the other party's as `t_stacks`. There is no `if`: "at 4 stacks" is `clamp(stacks - 3, 0, 1)` |
+| `effects` | An ordinary effect list. The **owner is the caster**, at the trigger's level. Not allowed: `teleport`, `summon`, `modify_stat`, `reset_stats`, `reset_skills` |
+
+- **Who owns it, and at which level.** A **passive skill**'s triggers are active while a player has the skill learned, at its learned level (only a passive skill may
+  have them; they come with learning and go with a skill reset). A **status**'s triggers are active while the status lasts, with its bearer as owner and the level the
+  status was applied with; that is how a monster gets triggers, and how a party buff gives every member one.
+- **When.** The trigger system hears the event at the end of the tick that raised it, decides on its next tick and combat runs the effects on the tick after: **two
+  ticks (0.2 s) after the event**. `chance` and `stacks_of` are read at the decision, so triggers set off by events of one tick all see the state before any of them ran.
+- **Their effects are status effects**: damage always lands, never crits (unless `always_crit`), has the result `status` and sets off no `on_struck`; the owner gets the
+  kill credit and the EXP share.
+- **Depth 1: effects run by a trigger never fire a trigger**, of anybody: the echo of a hit is not a hit, a kill by a trigger's damage is not a `kill`, and the HP it
+  takes is not `damaged`. A status a trigger applied does fire `status_tick` when it later ticks; a trigger that would feed itself that way is a load error (below).
+- **Order.** One tick's triggers fire by owner entity id, then a passive skill's before a status's, then by skill or status id, then by place in the `triggers` list, then
+  in the order the events came. Rolls are drawn in that order.
+- **Caps** (`balance.yaml` `triggers`): at most `max_per_owner_per_tick` per owner and `max_per_instance_per_tick` per map instance fire in one tick; what is over is
+  dropped for that tick (never queued), without a roll and without starting its cooldown.
+- **Not sent to a client**: triggers, chances and cooldowns are server only and are not in the client bundle; a client sees their outcome (a hit, a status, SP).
+- `stats --duel` runs no triggers.
+
+### Trigger events
+`hit`, `crit`, `kill`, `skill_used`, `status_tick`, `damaged`, `interrupted_other`, `weakness_hit`, `boss_phase`
+
+| `on` | Fires for | The other party | `event_amount` | `event_sp_cost` |
+|------|-----------|-----------------|----------------|-----------------|
+| `hit` | the owner's auto-attack or skill damage landed and took HP (result `hit` or `crit`) | the entity hit | the HP taken | 0 |
+| `crit` | as `hit`, and it was critical | the entity hit | the HP taken | 0 |
+| `weakness_hit` | as `hit`, and its element multiplier was above 1 | the entity hit | the HP taken | 0 |
+| `kill` | the owner took an entity's last HP (ticks of its statuses count) | the dead entity | 0 | 0 |
+| `skill_used` | an active skill of the owner resolved (its effects ran) | the skill's entity target, else the owner | 0 | the SP it paid (0 for a monster) |
+| `status_tick` | status damage credited to the owner took HP: a tick of a status it applied, or an `on_struck` / `on_lethal` of its own | the entity damaged | the HP taken | 0 |
+| `damaged` | the owner lost HP to anything (a hit, a tick, a redirected share) | whoever dealt it | the HP lost | 0 |
+| `interrupted_other` | the owner's `interrupt` ended somebody's cast (`SkillInterrupted`) | the interrupted caster | 0 | 0 |
+| `boss_phase` | **reserved**: a boss on the owner's map instance changed phase | the boss | 0 | 0 |
+
+Damage an entity deals itself fires `damaged` only. A miss and a hit that took no HP (absorbed, immune) fire nothing. **`boss_phase` is defined but nothing raises it
+yet**: the task that gives bosses phases subscribes its event to `TriggerSystem.BossPhaseChanged`; until then such a trigger validates and never fires. There is no
+"wave cleared" event.
+
+### Trigger targets
+`self`, `other`, `party`
+
+- **`self`**: the owner.
+- **`other`**: the event's other party (table above), if it is still on the map instance. For `kill` it is dead, so only an `area` (around the place it died) can do
+  anything there: any other effect is a load error. A player of the other side standing in a safe zone is not reached.
+- **`party`**: the owner first, then the members of its party, in party order, who are alive, on the same map instance and within `triggers.party_range` cells
+  (Chebyshev) of the owner. An owner in no party (a lone player, a monster) is its whole party. It is not an aura: it reaches whoever is in range when it fires.
+
+**Load errors** (`effect.unsupported` unless noted): an unknown `on` or `target` (`vocab.unknown`); a constant `chance` outside 0 to 1, or 0; a negative
+`cooldown_ms`; no effects; `stacks` / `t_stacks` in `chance` without `stacks_of`, or `stacks_of` that `chance` does not read; an unknown `stacks_of` status
+(`ref.missing`); triggers on a skill that is not passive; an effect that may not stand there; `event_amount` / `event_sp_cost` anywhere but a trigger's `chance` and
+effects (`formula.unknown_variable`); and **a trigger that would fire itself**: `on: status_tick` whose effects apply a status with damage in its `on_tick`, and
+`on: damaged` with `target: self` or `party` whose effects apply one (followed through the `on_apply` and `on_tick` of the statuses applied). A trigger that needs a
+new outside event each time, like a status that refreshes itself whenever its bearer lands a hit, is not a loop.
+
+**Examples** (the passives the engine was extended for; each is a test fixture, `TriggerFixture`):
+- *Crit shortens cooldowns, kill restores SP*: `[{ on: crit, effects: [{ type: reduce_cooldown, ms: "1000 * level" }] }, { on: kill, effects: [{ type: restore_sp, amount: "5 + level * 5" }] }]`.
+- *DoT ticks stack magic attack*: `{ on: status_tick, effects: [{ type: apply_status, status_id: <a stacking status with a modify_stat on matk>, duration_ms: "8000" }] }`.
+- *Four casts stack, the fifth stuns the caster*: two `skill_used` triggers with `stacks_of` the stacking status: one with `chance: clamp(stacks - 3, 0, 1)` that
+  removes the stacks (`remove_status`) and applies the stun, one with `chance: clamp(4 - stacks, 0, 1)` that adds a stack.
+- *Interrupts and weakness hits stack the party's crit damage*: `on: interrupted_other` and `on: weakness_hit`, both `target: party`, applying a status with a
+  `modify_stat` on `crit_damage`.
+- *A chance for a skill to cost nothing*: a status with `{ on: skill_used, chance: "0.15", effects: [{ type: restore_sp, amount: event_sp_cost }] }`; a passive gives
+  it to the party (`on: skill_used`, `target: party`, `apply_status`) until auras exist.
+- *Cooldowns and cast times 25% shorter*: a status with `modify_stat` `cooldown_mod` flat -25 and `cast_time_mod` percent -25.
+- *15% of a linked member's damage echoes onto the target*: a status with `{ on: hit, target: other, effects: [{ type: damage, amount: "event_amount * 0.15" }] }`.
+- *A boss phase restores 8% of the party's HP and SP*: `{ on: boss_phase, target: party, effects: [{ type: heal, amount: "t_max_hp * 0.08" }, { type: restore_sp, amount: "t_max_sp * 0.08" }] }` (reserved, see above).
+- *Thick Skin (max HP, and defence that stacks per attacker)*: `passive_modifiers` on `max_hp` plus `{ on: damaged, effects: [{ type: apply_status, status_id: <a stacking defence status>, duration_ms: "6000" }] }`.
+  There is no "struck by a new attacker" event: `damaged` and a stacking status are the rule, one stack per hit taken up to `max_stacks`.
+
+**`reduce_cooldown`** (an effect, not only for triggers): `skill_id` (optional: one skill; absent: every skill of the target), `percent` (expression, 0 to 100: of the time
+left) and `ms` (expression), applied in that order to the cooldowns the target has **running**; never below 0, and a skill that is ready stays ready (nothing is
+banked). **Players only**: a monster's skill timers belong to the monster AI and are not affected. The owner's client is told with the message a cast's cooldown uses
+(`cooldown`, with the time now left; a cooldown cut to nothing is sent as 1 ms, because a client ignores 0).
 
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
@@ -427,7 +519,11 @@ effect ended a running cast: source, target, skill; raised after that cast's `Sk
 `TauntRequested` (T-1004: a `taunt` effect of the players' side landed on a living monster of the wild side: source, target, duration in ms; the monster AI, which owns a
 monster's target, rolls the monster's `ai.taunt_resist` and answers with `AggroGained` `taunted`; server bus only),
 `Pulled` (T-1005: a `pull` effect drew an entity toward its source: source, target, from, to; the counterpart of `KnockedBack`, followed by the same same-map
-warp; server bus only: the client sees the cell change)
+warp; server bus only: the client sees the cell change),
+`TriggerFired` (T-1006: the trigger system decided that a trigger fires: owner, the passive skill or status and the trigger's place in its list, level, the event's other party,
+`event_amount`, `event_sp_cost`; combat runs its effects on its next tick), `TriggerRunStarted` / `TriggerRunEnded` (combat brackets the events those effects raise with them: what
+lies between fires no trigger). All three stay on the server's bus. For triggers `DamageDealt` also says whether the hit met a weakness and `SkillRequested` / `SkillUsed` what the
+skill cost in SP (server bus only)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -541,6 +637,9 @@ else (`sp_cost`, `cast_time_ms`, `cooldown_ms`, modifier values of jobs, items, 
 `on_tick` sees its applier's `hp_percent`, `carried_weight` and cell as they were when the status was applied, and its bearer's as they are now.
 There is no `if`: a threshold is `clamp(ceil(20 - t_hp_percent), 0, 1)` (1 below 20%, else 0), so "double below 20% HP" is the multiplier
 `1 + clamp(ceil(20 - t_hp_percent), 0, 1)`.
+Trigger (T-1006): `event_amount` (the damage of the event that fired the trigger: the HP the hit took; 0 for an event without damage) and `event_sp_cost` (the SP the
+skill of a `skill_used` event cost; 0 otherwise). Valid in a trigger's `chance` and in the formulas of its effects only ("Triggers"); anywhere else, the lists of a
+status that trigger applies included, they are a load error.
 Party EXP share only (T-902, `formulas.yaml` `party_exp`, and nothing else in it): `exp` (the party's part of a kill's base or job EXP), `share_count` (how many members share it),
 `level_spread` (the highest base level of those members minus the lowest).
 Balance-only: `stat_value` (current value of the stat being raised) is valid only in `balance.yaml` `progression.stat_point_cost`; `progression.stat_points_per_base_level` may use only `base_level`, `progression.skill_points_per_job_level` only `job_level`.

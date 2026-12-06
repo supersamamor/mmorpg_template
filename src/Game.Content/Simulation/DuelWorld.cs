@@ -126,6 +126,11 @@ internal sealed class DuelWorld : IEffectWorld
     {
     }
 
+    /// <summary>The duel keeps its skill timers in its own loop (<see cref="Duel"/>), not in this world: a <c>reduce_cooldown</c> does nothing in a simulated fight (T-1006).</summary>
+    public void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent)
+    {
+    }
+
     public int HpOf(long id) => id is PlayerId or MonsterId ? _hp[id] : 0;
 
     public bool Redirect(long attacker, long bearer, long protector, ActiveStatus status, int amount, bool fromStatus)

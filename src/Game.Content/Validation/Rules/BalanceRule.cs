@@ -94,6 +94,37 @@ public sealed class BalanceRule : IValidationRule
         Guild(context, balance);
         Storage(context, balance);
         Worlds(context, balance.Worlds);
+        Triggers(context, balance.Triggers);
+        Skills(context, balance.Skills);
+    }
+
+    /// <summary>Triggers (T-1006): each cap lets at least one trigger fire, and the party range is not negative.</summary>
+    private static void Triggers(ValidationContext context, TriggerBalanceDef t)
+    {
+        if (t.MaxPerOwnerPerTick < 1)
+            Range(context, "triggers.max_per_owner_per_tick", "must be at least 1.");
+        if (t.MaxPerInstancePerTick < 1)
+            Range(context, "triggers.max_per_instance_per_tick", "must be at least 1.");
+        else if (t.MaxPerInstancePerTick < t.MaxPerOwnerPerTick)
+            Range(context, "triggers.max_per_instance_per_tick", $"must not be below max_per_owner_per_tick ({t.MaxPerOwnerPerTick}).");
+        if (t.PartyRange < 0)
+            Range(context, "triggers.party_range", "must not be negative.");
+    }
+
+    /// <summary>
+    /// The bounds of <c>cooldown_mod</c> and <c>sp_cost_mod</c> (T-1006): a lowest value from -100 to 0 (so a cooldown or a cost never goes below
+    /// 0) and a highest of 0 or more.
+    /// </summary>
+    private static void Skills(ValidationContext context, SkillBalanceDef s)
+    {
+        if (s.CooldownModMin is < -100 or > 0)
+            Range(context, "skills.cooldown_mod_min", "must be from -100 to 0: at -100 a cooldown is 0, and it cannot be less.");
+        if (s.CooldownModMax < 0)
+            Range(context, "skills.cooldown_mod_max", "must not be negative.");
+        if (s.SpCostModMin is < -100 or > 0)
+            Range(context, "skills.sp_cost_mod_min", "must be from -100 to 0: at -100 a skill is free, and it cannot cost less.");
+        if (s.SpCostModMax < 0)
+            Range(context, "skills.sp_cost_mod_max", "must not be negative.");
     }
 
     /// <summary>The world list (T-819): a default name of 1 to 20 characters without control characters, a busy threshold below full, and an offline time a heartbeat fits well inside.</summary>

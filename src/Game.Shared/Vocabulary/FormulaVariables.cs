@@ -86,8 +86,26 @@ namespace Game.Shared.Vocabulary
         /// <summary>Caster, target and skill variables: what a formula outside a fight may use (<see cref="All"/> without <see cref="Situation"/>).</summary>
         public static readonly VocabularySet Standing = VocabularySet.Union(Caster, Target, Skill);
 
-        /// <summary>Every variable a formula may use: caster, target, skill, then situation.</summary>
-        public static readonly VocabularySet All = VocabularySet.Union(Standing, Situation);
+        /// <summary>
+        /// <c>event_amount</c>: in a trigger (T-1006), the damage of the event that fired it (the HP the hit took); 0 for an event without damage
+        /// and outside a trigger.
+        /// </summary>
+        public const string EventAmount = "event_amount";
+
+        /// <summary><c>event_sp_cost</c>: in a trigger (T-1006), the SP the skill of a <c>skill_used</c> event cost its caster; 0 otherwise.</summary>
+        public const string EventSpCost = "event_sp_cost";
+
+        /// <summary>
+        /// Trigger variables (T-1006): what the event that fired a trigger carried. Supplied to a trigger's <c>chance</c> and to the formulas of
+        /// its effects only, so they are refused everywhere else.
+        /// </summary>
+        public static readonly VocabularySet TriggerEvent = new VocabularySet(EventAmount, EventSpCost);
+
+        /// <summary>Standing and situation variables: what a formula of a fight outside a trigger may use (<see cref="All"/> without <see cref="TriggerEvent"/>).</summary>
+        public static readonly VocabularySet Fighting = VocabularySet.Union(Standing, Situation);
+
+        /// <summary>Every variable a formula may use: caster, target, skill, situation, then trigger.</summary>
+        public static readonly VocabularySet All = VocabularySet.Union(Fighting, TriggerEvent);
 
         private static VocabularySet BuildTarget()
         {

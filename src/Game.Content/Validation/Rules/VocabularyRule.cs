@@ -5,7 +5,7 @@ namespace Game.Content.Validation.Rules;
 
 /// <summary>
 /// Values that come from a fixed vocabulary (<c>Game.Shared/Vocabulary</c>) must be members: stats, elements,
-/// equip slots, weapon types, monster race/size, animation ids, a teleport's mode. Effect, objective and reward <c>type</c>s are
+/// equip slots, weapon types, monster race/size, animation ids, a teleport's mode, a trigger's <c>on</c> and <c>target</c> (T-1006). Effect, objective and reward <c>type</c>s are
 /// checked by the loader's discriminator tables, so they cannot reach this rule unknown.
 /// </summary>
 public sealed class VocabularyRule : IValidationRule
@@ -27,6 +27,12 @@ public sealed class VocabularyRule : IValidationRule
                 Check(context, e.Owner, e.Path + ".element", el, Elements.All, "element");
             if (e.Effect is TeleportEffect { Mode: { } mode })
                 Check(context, e.Owner, e.Path + ".mode", mode, TeleportModes.All, "teleport mode");
+        }
+
+        foreach (var (owner, path, trigger) in ContentWalker.Triggers(db))
+        {
+            Check(context, owner, path + ".on", trigger.On, TriggerEvents.All, "trigger event");
+            Check(context, owner, path + ".target", trigger.Target, TriggerTargets.All, "trigger target");
         }
 
         foreach (var job in db.Jobs.All)

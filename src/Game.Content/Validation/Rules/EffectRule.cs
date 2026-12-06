@@ -11,6 +11,8 @@ namespace Game.Content.Validation.Rules;
 /// (<see cref="EffectSupport.CheckIntake"/>), and its <c>on_lethal</c> / <c>on_struck</c> may not come back to the status itself through the
 /// <c>on_apply</c> of the statuses they apply. A monster's <c>ai.taunt_resist</c> (T-1004) is a chance: from 0 to 1.
 /// The forced moves of T-1005 (<c>pull</c>, a <c>teleport</c> with a <c>mode</c>) are checked by <see cref="EffectSupport"/> like every effect.
+/// Triggers (T-1006): only a passive skill has them; each one's fields (<see cref="EffectSupport.CheckTrigger"/>) and effects (by its
+/// <c>target</c>) must be able to work; and a trigger may not feed itself (<see cref="CheckTriggers"/>).
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {
@@ -23,6 +25,10 @@ public sealed class EffectRule : IValidationRule
         var db = context.Database;
         foreach (var skill in db.Skills.All)
         {
+            CheckTriggers(context, db, skill.Id, skill.Triggers, null);
+            if (!skill.Passive && skill.Triggers.Count > 0)
+                context.Error(skill.Id, "triggers", ValidationCodes.EffectUnsupported,
+                    "triggers are active while a passive skill is learned: this skill is not passive (give a status the trigger, or make it a passive skill)");
             if (skill.Passive) continue;
             var site = skill.Target.Ground ? EffectSite.GroundSkill : skill.Target.Range <= 0 ? EffectSite.SelfSkill : EffectSite.EntitySkill;
             Check(context, skill.Id, "effects", skill.Effects, site, null, skill.Target.Friendly);
@@ -43,6 +49,7 @@ public sealed class EffectRule : IValidationRule
                 context.Error(status.Id, problem.Key, ValidationCodes.EffectUnsupported, problem.Value);
             CheckLoop(context, db, status, "on_lethal", status.OnLethal);
             CheckLoop(context, db, status, "on_struck", status.OnStruck);
+            CheckTriggers(context, db, status.Id, status.Triggers, status);
         }
         foreach (var monster in db.Monsters.All)
             if (!(monster.Ai.TauntResist >= 0 && monster.Ai.TauntResist <= 1))
@@ -56,6 +63,54 @@ public sealed class EffectRule : IValidationRule
                         if (node.Choices[c].Actions[a] is RunEffectsAction run)
                             Check(context, dialogue.Id, $"nodes.{key}.choices[{c}].actions[{a}].effects", run.Effects, EffectSite.Service, null, null);
     }
+
+    /// <summary>
+    /// The triggers of a passive skill or a status (T-1006). Each one's own fields, then its effects at the site its <c>target</c> gives. Then the
+    /// loops. Effects a trigger runs never fire a trigger themselves, so the only way a trigger can fire itself is over time, through a status it
+    /// applies whose ticks raise the trigger's own event: (1) a <c>status_tick</c> trigger that applies a status whose <c>on_tick</c> deals
+    /// damage (its owner is that status's applier, so every tick would fire it again); (2) a <c>damaged</c> trigger on its owner's own side
+    /// (<c>self</c> or <c>party</c>) that applies such a status (every tick would damage the owner and fire it again). Statuses are followed
+    /// through <c>on_apply</c> and <c>on_tick</c> within the runner's nesting limit. A trigger that needs a new outside event each time (a
+    /// status that refreshes itself whenever its bearer lands a hit) is not a loop.
+    /// </summary>
+    private static void CheckTriggers(ValidationContext context, Registry.ContentDatabase db, string owner, IReadOnlyList<TriggerDef> triggers, StatusDef? status)
+    {
+        for (var i = 0; i < triggers.Count; i++)
+        {
+            var trigger = triggers[i];
+            var path = $"triggers[{i}]";
+            foreach (var problem in EffectSupport.CheckTrigger(trigger))
+                context.Error(owner, path + "." + problem.Key, ValidationCodes.EffectUnsupported, problem.Value);
+            if (EffectSupport.SiteOf(trigger) is { } site)
+                Check(context, owner, path + ".effects", trigger.Effects, site, status?.Id, null);
+
+            var feeds = trigger.On == Game.Shared.Vocabulary.TriggerEvents.StatusTick
+                ? "fires on every damaging tick of a status its owner applied"
+                : trigger.On == Game.Shared.Vocabulary.TriggerEvents.Damaged && trigger.Target != Game.Shared.Vocabulary.TriggerTargets.Other
+                    ? "fires whenever its owner loses HP, and here the status is put on the owner's own side"
+                    : null;
+            if (feeds is null) continue;
+            for (var e = 0; e < trigger.Effects.Count; e++)
+                foreach (var (at, apply) in Applies($"{path}.effects[{e}]", trigger.Effects[e]))
+                    if (TicksDamage(db, apply.StatusId, 1, []) is { } ticking)
+                        context.Error(owner, at + ".status_id", ValidationCodes.EffectUnsupported,
+                            $"a trigger may not fire itself: on {trigger.On} {feeds}, and {ticking} deals damage in its on_tick" +
+                            (ticking == apply.StatusId ? string.Empty : $" (applied through {apply.StatusId})"));
+        }
+    }
+
+    /// <summary>The status with a damaging <c>on_tick</c> reached from <paramref name="statusId"/> (itself, or one its <c>on_apply</c> / <c>on_tick</c> applies), or null.</summary>
+    private static string? TicksDamage(Registry.ContentDatabase db, string statusId, int depth, HashSet<string> seen)
+    {
+        if (depth > EffectRunner.MaxDepth || !seen.Add(statusId) || !db.Statuses.TryGet(statusId, out var status) || status is null) return null;
+        if (status.TickIntervalMs > 0 && status.OnTick.Any(Damages)) return statusId;
+        foreach (var effect in status.OnApply.Concat(status.OnTick))
+            foreach (var (_, apply) in Applies(string.Empty, effect))
+                if (TicksDamage(db, apply.StatusId, depth + 1, seen) is { } via) return via;
+        return null;
+    }
+
+    private static bool Damages(EffectDef effect) => effect is DamageEffect || (effect is AreaEffect area && area.Effects.Any(Damages));
 
     /// <summary>
     /// A reaction list (<c>on_lethal</c>, <c>on_struck</c>) that applies a status whose <c>on_apply</c> leads back to the owner, within the

@@ -245,6 +245,7 @@ public static class ServerPipeline
             .Add(() => MonsterAiSystem.Create(monsters, balance))
             .Add(() => new DialogueSystem(dialogue, savePoints, progressions, inventories))
             .Add(() => new CombatSystem(combat, progressions, savePoints, parties))
+            .Add(() => new Game.Server.World.Triggers.TriggerSystem(combat.Effects, balance.Triggers, progressions))   // T-1006: after combat, whose events it hears
             .Add(() => new InventorySystem(items, inventories, clock, progressions, shops))
             .Add(() => new Game.Server.World.Trade.TradeSystem(balance.Trade, items.Rules, inventories))
             .Add(() => new QuestSystem(quests, progressions, inventories))

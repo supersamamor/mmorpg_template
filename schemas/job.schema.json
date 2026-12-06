@@ -143,7 +143,9 @@
               "heal_power",
               "heal_taken",
               "skill_range",
-              "threat"
+              "threat",
+              "cooldown_mod",
+              "sp_cost_mod"
             ],
             "description": "Primary or derived stat id (Stats), e.g. str, atk."
           },

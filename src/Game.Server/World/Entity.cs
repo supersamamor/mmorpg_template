@@ -185,6 +185,12 @@ public sealed class Entity
     /// <summary>A player's skill cooldowns (T-502), kept by combat; null for everything else.</summary>
     public Game.Shared.Skills.SkillCooldowns? Cooldowns { get; set; }
 
+    /// <summary>
+    /// The triggers a player has from its learned passive skills (T-1006), or null when it has none (and for every other kind): kept by the trigger
+    /// system. The triggers of statuses are on <see cref="Statuses"/>.
+    /// </summary>
+    public Triggers.EntityTriggers? Triggers { get; set; }
+
     /// <summary>A status with <c>prevents_move</c> holds it (only statuses timed on its current map count: see <see cref="Game.Shared.Effects.StatusSet.MapId"/>).</summary>
     public bool CannotMove => Statuses is { PreventsMove: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
 

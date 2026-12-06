@@ -75,6 +75,18 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string Threat = "threat";
 
+        /// <summary>
+        /// <c>cooldown_mod</c>: percent longer (or, negative, shorter) cooldowns of its bearer's skills (T-1006), within
+        /// <c>skills.cooldown_mod_min</c> .. <c>skills.cooldown_mod_max</c> of <c>balance.yaml</c>. Base 0.
+        /// </summary>
+        public const string CooldownMod = "cooldown_mod";
+
+        /// <summary>
+        /// <c>sp_cost_mod</c>: percent more (or, negative, less) SP its bearer's skills cost (T-1006), within <c>skills.sp_cost_mod_min</c> ..
+        /// <c>skills.sp_cost_mod_max</c> of <c>balance.yaml</c>. Base 0.
+        /// </summary>
+        public const string SpCostMod = "sp_cost_mod";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -98,13 +110,15 @@ namespace Game.Shared.Vocabulary
             HealPower,
             HealTaken,
             SkillRange,
-            Threat);
+            Threat,
+            CooldownMod,
+            SpCostMod);
 
         /// <summary>
-        /// The bonus stats (T-1001; <c>threat</c> T-1004): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
         /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
         /// </summary>
-        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat);
+        public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat, CooldownMod, SpCostMod);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

@@ -25,7 +25,7 @@ namespace Game.Shared.Definitions
         /// <summary>Highest skill level. Default 1.</summary>
         public int MaxLevel { get; init; } = 1;
 
-        /// <summary>True for a passive skill: no casting, only <see cref="PassiveModifiers"/>.</summary>
+        /// <summary>True for a passive skill: no casting, only <see cref="PassiveModifiers"/> and <see cref="Triggers"/>.</summary>
         public bool Passive { get; init; }
 
         /// <summary>What the skill can be used on (sent to the client for targeting UI).</summary>
@@ -51,6 +51,12 @@ namespace Game.Shared.Definitions
 
         /// <summary>Modifiers applied while a passive skill is learned; values may scale with <c>level</c>.</summary>
         public IReadOnlyList<ModifierDef> PassiveModifiers { get; init; } = Empty.List<ModifierDef>();
+
+        /// <summary>
+        /// Triggers of a passive skill (T-1006): active while the skill is learned, at its learned level, with the player as owner. Server only:
+        /// never in the client bundle. Only on a passive skill.
+        /// </summary>
+        public IReadOnlyList<TriggerDef> Triggers { get; init; } = Empty.List<TriggerDef>();
 
         /// <summary>Animation played by the user (<see cref="AnimationIds"/>), e.g. <c>cast</c> or <c>attack</c>.</summary>
         public string? AnimationId { get; init; }

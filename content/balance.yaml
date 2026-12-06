@@ -276,3 +276,21 @@ worlds:
   busy_percent: 75
   # Three missed heartbeats (every 5 s by default) and the world shows as offline; a second process with the same id may start after that.
   offline_after_ms: 15000
+triggers:
+  # T-1006: triggers ("procs") of passive skills and statuses. The two caps are a safety net, not a rule a player meets: a trigger past a cap is dropped for that tick, never queued.
+  # Eight per owner per tick is more than any one event can ask of a character with a handful of trigger passives and buffs (a hit that is also a crit and a weakness hit asks
+  # for three), and stops one entity from flooding a tick when an area hits forty targets at once.
+  max_per_owner_per_tick: 8
+  # The instance's budget for one tick: 32 owners at their own cap. A full raid in one fight stays far below it; past it the tick's remaining triggers are dropped.
+  max_per_instance_per_tick: 256
+  # A trigger with target: party reaches the members alive, on the map instance and within 12 cells of the owner: the party's EXP range (party.exp_range), so who gets
+  # a party proc is who shares the fight.
+  party_range: 12
+skills:
+  # T-1006: the bounds of the stats cooldown_mod and sp_cost_mod (percent points on a player skill's cooldown and SP cost; 0 is neutral). They count only within these bounds,
+  # however many buffs and items stack. At -80 a cooldown or a cost is a fifth of its number: enough for a strong haste or thrift build, and no skill becomes free or instant
+  # by stacking. At +400 it is five times its number, which caps what a curse can do.
+  cooldown_mod_min: -80
+  cooldown_mod_max: 400
+  sp_cost_mod_min: -80
+  sp_cost_mod_max: 400

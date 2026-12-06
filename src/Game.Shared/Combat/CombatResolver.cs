@@ -37,6 +37,9 @@ namespace Game.Shared.Combat
     /// <item>Crit multiplier: <c>crit_multiplier</c> + the attacker's <c>crit_damage</c> / 100, never below 0.</item>
     /// <item>The situation variables <c>hp_percent</c>, <c>t_hp_percent</c>, <c>distance</c> and <c>carried_weight</c> come from the
     /// <see cref="AttackContext"/> and are there for every formula of the attack.</item>
+    /// <item>A fixed <c>amount</c> (T-1006) replaces all of the above: the hit lands for exactly that many HP (floored, at most
+    /// <c>max_damage</c>, 0 or less is 0), is never critical, draws no roll and has an element multiplier of 1.</item>
+    /// <item>The trigger variables <c>event_amount</c> and <c>event_sp_cost</c> come from the <see cref="AttackContext"/> too (0 outside a trigger).</item>
     /// <item>Final [final]: element multiplier 0 → 0 (immune). Otherwise |raw| is floored (with a 1e-9 tolerance for binary
     /// fractions such as 1.05) and clamped to [<c>min_damage</c>, <c>max_damage</c>]; a negative raw value (negative element
     /// multiplier) keeps its sign and heals. So <c>min_damage</c> applies to landed, non-immune hits only; a miss is 0.</item>
@@ -57,6 +60,8 @@ namespace Game.Shared.Combat
         private static readonly int CarriedWeightSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.CarriedWeight);
         private static readonly int StacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.Stacks);
         private static readonly int TargetStacksSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.TargetStacks);
+        private static readonly int EventAmountSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.EventAmount);
+        private static readonly int EventSpCostSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.EventSpCost);
         private static readonly int CritDamageStat = StatIndex.IndexOf(DerivedStats.CritDamage);
         private static readonly int DamageDealtStat = StatIndex.IndexOf(DerivedStats.DamageDealt);
         private static readonly int DamageTakenStat = StatIndex.IndexOf(DerivedStats.DamageTaken);
@@ -99,8 +104,19 @@ namespace Game.Shared.Combat
             f[CarriedWeightSlot] = context.CarriedWeight;
             f[StacksSlot] = context.AttackerStacks;
             f[TargetStacksSlot] = context.DefenderStacks;
+            f[EventAmountSlot] = context.EventAmount;
+            f[EventSpCostSlot] = context.EventSpCost;
 
             var effect = context.Effect;
+            if (effect != null && effect.Amount != null)
+            {
+                // A fixed amount (T-1006): no roll, no damage formula, no element table, no multipliers. 0 or less is no damage at all.
+                var amount = effect.Amount.Evaluate(f);
+                var exact = double.IsNaN(amount) || amount <= 0 ? 0 : (int)Math.Min(Math.Floor(amount + FloorTolerance), Math.Max(0, balance.MaxDamage));
+                record?.Add(BreakdownSteps.Final, exact);
+                return new AttackResult(true, false, context.Element, 1, exact, record);
+            }
+
             var trueDamage = effect != null && effect.TrueDamage;
             var alwaysCrit = effect != null && effect.AlwaysCrit;
             var element = context.Element;

@@ -21,9 +21,10 @@ public sealed record EntityDied(EntityId Entity, EntityId? Killer, EntityKind Ki
 /// applier (result <c>redirected</c>, T-1002). <c>Amount</c> is the resolver's damage after the target's statuses acted on it (the damage intake,
 /// ARCHITECTURE §6.3): 0 on a miss, an immune element, an <c>immune</c> status or a hit wholly absorbed; negative when the element heals. The
 /// target's HP changed by <c>Amount</c>, clamped to 0..max_hp, leaving <c>HpLeft</c>. <c>Result</c> is a <see cref="HitResults"/> term. Published
-/// by combat (T-302); a passive monster that is hit takes the source as its target.
+/// by combat (T-302); a passive monster that is hit takes the source as its target. <c>Weakness</c> (T-1006) is true for an attack that landed with
+/// an element multiplier above 1 and took HP: what the trigger event <c>weakness_hit</c> listens to. Server-side only: it is not sent to a client.
 /// </summary>
-public sealed record DamageDealt(EntityId Source, EntityId Target, int Amount, string Result, int HpLeft) : IGameEvent
+public sealed record DamageDealt(EntityId Source, EntityId Target, int Amount, string Result, int HpLeft, bool Weakness = false) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.DamageDealt;

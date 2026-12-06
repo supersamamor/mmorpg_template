@@ -17,6 +17,7 @@ public sealed partial class CombatSystem
     private static readonly int CastTimeModStat = StatIndex.IndexOf(DerivedStats.CastTimeMod);
     private static readonly int SkillLevelSlot = FormulaSymbols.Default.SlotOf(FormulaVariables.SkillLevel);
     private readonly FormulaContext _skillFormula = new(FormulaSymbols.Default);
+    private readonly List<string> _cooldownIds = new();   // scratch for reduce_cooldown on every skill (T-1006)
 
     /// <summary>The player's skill cooldown left, in milliseconds (0 when ready or not a player).</summary>
     public long CooldownLeftMs(EntityId player, string skillId) =>
@@ -222,7 +223,7 @@ public sealed partial class CombatSystem
     }
 
     private int SpCostOf(Entity player, CompiledSkill skill, int level) =>
-        player.Stats is { } stats ? SkillRules.SpCost(stats, skill.SpCost, level, _skillFormula) : 0;
+        player.Stats is { } stats ? SkillRules.SpCost(stats, skill.SpCost, level, _skillFormula, _content.Balance.Skills) : 0;   // the caster's sp_cost_mod included
 
     /// <summary>One player's cast for one tick: walk into range and sight, stand and cast, then pay and request. False when it ended.</summary>
     private bool PursueCast(TickContext context, Chase chase)
@@ -309,16 +310,14 @@ public sealed partial class CombatSystem
         var reason = CheckResources(player, cast.Skill, cast.Level);
         if (reason is not null) return AbortCast(context, chase, reason, CastResults.Interrupted);
         var vitals = player.Vitals!;
-        vitals.Sp -= SpCostOf(player, cast.Skill, cast.Level);
-        _skillFormula.Clear();
-        player.Stats!.WriteTo(_skillFormula);
-        _skillFormula[SkillLevelSlot] = cast.Level;
-        var cooldownMs = (long)Math.Floor(Math.Max(0, cast.Skill.CooldownMs.Evaluate(_skillFormula)) + 1e-9);
+        var spCost = SpCostOf(player, cast.Skill, cast.Level);
+        vitals.Sp -= spCost;
+        var cooldownMs = SkillRules.Cooldown(player.Stats!, cast.Skill.CooldownMs, cast.Level, _skillFormula, _content.Balance.Skills);   // the caster's cooldown_mod included
         player.Cooldowns ??= new SkillCooldowns();
         player.Cooldowns.Start(cast.Skill.Id, cooldownMs);
         if (cast.CastMs > 0) context.Publish(new SkillCastEnded(player.Id, cast.Skill.Id, CastResults.Done));
         if (cooldownMs > 0) context.Publish(new SkillCooldownStarted(player.Id, cast.Skill.Id, (int)Math.Min(cooldownMs, int.MaxValue)));
-        context.Publish(new SkillRequested(player.Id, cast.Skill.Id, cast.Level, cast.Target, cast.Cell, _nowMs));
+        context.Publish(new SkillRequested(player.Id, cast.Skill.Id, cast.Level, cast.Target, cast.Cell, _nowMs, spCost));
         Drop(chase);
         return false;
     }

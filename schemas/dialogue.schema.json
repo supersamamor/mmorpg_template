@@ -365,6 +365,13 @@
                                         "null"
                                       ],
                                       "description": "A status id (T-1003): the formulas of this effect then see how many stacks of it the target has as t_stacks and the caster as stacks (0 when absent). Null (default): both are 0."
+                                    },
+                                    "amount": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "A fixed amount (T-1006), as a formula: the hit then deals exactly this many HP (floored, never above combat.max_damage; 0 or less does nothing at all) instead of going through the damage formula. It always lands, never crits and draws no roll; no defence, element table, damage_dealt, damage_taken or combat.min_damage applies. The target's statuses still act on it (the damage intake). Null (default): the damage formula. The other damage options may not stand beside it; LeechHp, LeechSp and StacksOf may. In a trigger, amount: \"event_amount * 0.15\" echoes 15% of the hit."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -511,7 +518,9 @@
                                             "heal_power",
                                             "heal_taken",
                                             "skill_range",
-                                            "threat"
+                                            "threat",
+                                            "cooldown_mod",
+                                            "sp_cost_mod"
                                           ],
                                           "description": "Primary or derived stat id (Stats), e.g. str, atk."
                                         },
@@ -703,6 +712,31 @@
                                   },
                                   "additionalProperties": false,
                                   "description": "pull (T-1005): draw the target toward the source (the caster; in an area, its center), the inverse of KnockbackEffect. One cell at a time along the nearest of the 8 directions to the source, with the wall and corner rules of a knockback; it stops on a cell next to the source and never enters the source's cell. A monster with Immovable is not moved."
+                                },
+                                {
+                                  "properties": {
+                                    "type": {
+                                      "const": "reduce_cooldown"
+                                    },
+                                    "skill_id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "pattern": "^skill\\.[a-z0-9_]+$",
+                                      "description": "The one skill (skill.*) whose cooldown is shortened; null (default) for every skill of the target."
+                                    },
+                                    "ms": {
+                                      "type": "string",
+                                      "description": "Milliseconds taken off, as a formula (caster and t_ target variables, level); floored, below 0 counts as 0. Default \"0\"."
+                                    },
+                                    "percent": {
+                                      "type": "string",
+                                      "description": "Percent of the time left taken off, 0 to 100, as a formula (clamped; a constant outside it is a load error). Default \"0\"."
+                                    }
+                                  },
+                                  "additionalProperties": false,
+                                  "description": "reduce_cooldown (T-1006): shortens the skill cooldowns the target has running: of SkillId, or of every skill without it. First by Percent of the time left, then by Ms; never below 0, and a skill that is ready stays ready (nothing is banked). Players only: a monster's skill timers are the monster AI's, so a monster target is not affected."
                                 }
                               ],
                               "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."

@@ -140,15 +140,19 @@ public sealed record SkillCastStarted(EntityId Caster, string SkillId, int Level
 /// <summary>
 /// <c>SkillRequested</c>: <c>Caster</c> finished casting <c>SkillId</c> at <c>Level</c> on <c>Target</c> (null for a self or ground skill) or
 /// <c>Cell</c> (ground). Combat resolves it on its next tick, re-checking everything (like <c>AttackRequested</c>), and runs its effects.
+/// <c>SpCost</c> (T-1006) is the SP the caster paid for it (0 for a monster's skill).
 /// </summary>
-public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs) : IGameEvent
+public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs, int SpCost = 0) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.SkillRequested;
 }
 
-/// <summary><c>SkillUsed</c>: <c>SkillId</c> by <c>Caster</c> resolved on <c>Target</c> (the caster for a self skill) or <c>Cell</c>; its effects ran.</summary>
-public sealed record SkillUsed(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell) : IGameEvent
+/// <summary>
+/// <c>SkillUsed</c>: <c>SkillId</c> by <c>Caster</c> resolved on <c>Target</c> (the caster for a self skill) or <c>Cell</c>; its effects ran.
+/// <c>SpCost</c> (T-1006) is the SP it cost its caster: the formula variable <c>event_sp_cost</c> of a <c>skill_used</c> trigger.
+/// </summary>
+public sealed record SkillUsed(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, int SpCost = 0) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.SkillUsed;
@@ -231,7 +235,11 @@ public sealed record TauntRequested(EntityId Source, EntityId Target, long Durat
     public string Name => EventNames.TauntRequested;
 }
 
-/// <summary><c>SkillCooldownStarted</c> (T-502): <c>SkillId</c> of player <c>Player</c> is on cooldown for <c>Ms</c> milliseconds.</summary>
+/// <summary>
+/// <c>SkillCooldownStarted</c> (T-502): <c>SkillId</c> of player <c>Player</c> is on cooldown for <c>Ms</c> milliseconds from now. Raised when a cast
+/// starts the cooldown, and again (T-1006) when a <c>reduce_cooldown</c> effect shortened it, with the time now left; a cooldown cut to nothing is
+/// told as 1 ms, because a client ignores a cooldown of 0.
+/// </summary>
 public sealed record SkillCooldownStarted(EntityId Player, string SkillId, int Ms) : IGameEvent
 {
     /// <inheritdoc />

@@ -115,6 +115,9 @@ namespace Game.Shared.Effects
         /// <summary>Some status has <c>breaks_on_damage</c> (T-1003).</summary>
         public bool BreaksOnDamage { get; private set; }
 
+        /// <summary>Some status has <c>triggers</c> (T-1006).</summary>
+        public bool HasTriggers { get; private set; }
+
         /// <summary>No status is active.</summary>
         public bool IsEmpty => _active.Count == 0;
 
@@ -234,7 +237,7 @@ namespace Game.Shared.Effects
         private void Changed()
         {
             Revision++;
-            bool move = false, attack = false, skills = false, immune = false, redirects = false, intakes = false, strikes = false, breaks = false;
+            bool move = false, attack = false, skills = false, immune = false, redirects = false, intakes = false, strikes = false, breaks = false, triggers = false;
             for (var i = 0; i < _active.Count; i++)
             {
                 var def = _active[i].Status.Def;
@@ -246,6 +249,7 @@ namespace Game.Shared.Effects
                 intakes |= def.Immune || def.Redirect != null || def.Absorb != null || def.OnLethal.Count > 0;
                 strikes |= def.OnStruck.Count > 0;
                 breaks |= def.BreaksOnDamage;
+                triggers |= _active[i].Status.Triggers.Count > 0;
             }
             PreventsMove = move;
             PreventsAttack = attack;
@@ -255,6 +259,7 @@ namespace Game.Shared.Effects
             Intakes = intakes;
             Strikes = strikes;
             BreaksOnDamage = breaks;
+            HasTriggers = triggers;
         }
     }
 }

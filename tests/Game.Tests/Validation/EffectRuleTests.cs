@@ -75,6 +75,34 @@ public class EffectRuleTests
         { "a mode beside a map", new TeleportEffect { Mode = "away", Cells = 2, MapId = "map.x" }, EffectSite.EntitySkill, false },
         { "cells without a mode", new TeleportEffect { X = 3, Y = 4, Cells = 2 }, EffectSite.SelfSkill, false },
         { "cells on a random teleport", new TeleportEffect { Cells = 1 }, EffectSite.Item, false },
+        // T-1006
+        { "teleport in a trigger", new TeleportEffect { ToSavePoint = true }, EffectSite.TriggerSelf, false },
+        { "a blink in a trigger", new TeleportEffect { Mode = "away", Cells = 2 }, EffectSite.TriggerOther, false },
+        { "summon in a trigger", new SummonEffect { MonsterId = "monster.x" }, EffectSite.TriggerParty, false },
+        { "modify_stat in a trigger", new ModifyStatEffect(), EffectSite.TriggerSelf, false },
+        { "reset_skills in a trigger", new ResetSkillsEffect(), EffectSite.TriggerSelf, false },
+        { "knockback of the owner", new KnockbackEffect(), EffectSite.TriggerSelf, false },
+        { "pull of the owner's party", new PullEffect(), EffectSite.TriggerParty, false },
+        { "interrupt of the owner", new InterruptEffect(), EffectSite.TriggerSelf, false },
+        { "taunt of the owner's party", new TauntEffect { DurationMs = "3000" }, EffectSite.TriggerParty, false },
+        { "leech from the owner itself", new DamageEffect { LeechHp = "0.5" }, EffectSite.TriggerSelf, false },
+        { "an area in an area in a trigger", new AreaEffect(), EffectSite.TriggerOther, true },
+        { "reduce_cooldown of nothing", new ReduceCooldownEffect(), EffectSite.EntitySkill, false },
+        { "reduce_cooldown of a constant nothing", new ReduceCooldownEffect { Ms = "0", Percent = "10 - 10" }, EffectSite.Item, false },
+        { "reduce_cooldown by a negative time", new ReduceCooldownEffect { Ms = "-1" }, EffectSite.SelfSkill, false },
+        { "reduce_cooldown by more than the whole", new ReduceCooldownEffect { Percent = "100.5" }, EffectSite.StatusOnTick, false },
+        { "reduce_cooldown by a negative share", new ReduceCooldownEffect { Percent = "-5" }, EffectSite.TriggerSelf, false },
+        { "reduce_cooldown aimed at a cell", new ReduceCooldownEffect { Ms = "500" }, EffectSite.GroundSkill, false },
+        { "a fixed amount of 0", new DamageEffect { Amount = "0" }, EffectSite.EntitySkill, false },
+        { "a negative fixed amount", new DamageEffect { Amount = "5 - 10" }, EffectSite.TriggerOther, false },
+        { "a fixed amount beside a multiplier", new DamageEffect { Amount = "5", Multiplier = "2" }, EffectSite.EntitySkill, false },
+        { "a fixed amount beside magic", new DamageEffect { Amount = "5", Magic = true }, EffectSite.EntitySkill, false },
+        { "a fixed amount beside an element", new DamageEffect { Amount = "5", Element = "fire" }, EffectSite.EntitySkill, false },
+        { "a fixed amount beside true_damage", new DamageEffect { Amount = "5", TrueDamage = true }, EffectSite.TriggerOther, false },
+        { "a fixed amount beside always_crit", new DamageEffect { Amount = "5", AlwaysCrit = true }, EffectSite.EntitySkill, false },
+        { "a fixed amount beside ignore_def", new DamageEffect { Amount = "5", IgnoreDef = "0.5" }, EffectSite.EntitySkill, false },
+        { "a fixed amount beside hits", new DamageEffect { Amount = "5", Hits = 3 }, EffectSite.EntitySkill, false },
+        { "stacks in a fixed amount without stacks_of", new DamageEffect { Amount = "5 * t_stacks" }, EffectSite.EntitySkill, false },
     };
 
     [Theory]
@@ -280,5 +308,85 @@ public class EffectRuleTests
         EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, EffectSite.Item, false).ShouldBeNull();
         EffectSupport.Check(new TeleportEffect(), EffectSite.SelfSkill, false).ShouldBeNull();
         EffectSupport.Check(new TeleportEffect { MapId = "map.x", X = 1, Y = 2 }, EffectSite.SelfSkill, false).ShouldBeNull();
+    }
+
+    // ---- T-1006: triggers, reduce_cooldown, a fixed amount ----
+
+    [Fact]
+    public void Allows_in_a_trigger_what_a_proc_is_made_of()
+    {
+        foreach (var site in new[] { EffectSite.TriggerSelf, EffectSite.TriggerOther, EffectSite.TriggerParty })
+        {
+            EffectSupport.Check(new ApplyStatusEffect { StatusId = "status.a" }, site, false).ShouldBeNull();
+            EffectSupport.Check(new ApplyStatusEffect { StatusId = "status.a" }, site, false, "status.a").ShouldBeNull();   // a status may refresh itself on a new event
+            EffectSupport.Check(new RemoveStatusEffect { StatusIds = ["status.a"] }, site, false).ShouldBeNull();
+            EffectSupport.Check(new HealEffect { Amount = "t_max_hp * 0.08" }, site, false).ShouldBeNull();
+            EffectSupport.Check(new RestoreSpEffect { Amount = "event_sp_cost" }, site, false).ShouldBeNull();
+            EffectSupport.Check(new ReduceCooldownEffect { Percent = "25" }, site, false).ShouldBeNull();
+            EffectSupport.Check(new DamageEffect { Amount = "event_amount * 0.15" }, site, false).ShouldBeNull();
+            EffectSupport.Check(new AreaEffect { Radius = 2 }, site, false).ShouldBeNull();
+            EffectSupport.Check(new DamageEffect(), site, true).ShouldBeNull();
+        }
+        EffectSupport.Check(new KnockbackEffect(), EffectSite.TriggerOther, false).ShouldBeNull();   // push the one who hit me
+        EffectSupport.Check(new InterruptEffect(), EffectSite.TriggerOther, false).ShouldBeNull();
+        EffectSupport.Check(new TauntEffect { DurationMs = "2000" }, EffectSite.TriggerOther, false).ShouldBeNull();
+        EffectSupport.Check(new DamageEffect { LeechHp = "0.2" }, EffectSite.TriggerOther, false).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Allows_reduce_cooldown_and_a_fixed_amount_wherever_an_entity_effect_may_stand()
+    {
+        var reduce = new ReduceCooldownEffect { SkillId = "skill.a", Ms = "500 * level", Percent = "10" };
+        foreach (var site in new[] { EffectSite.EntitySkill, EffectSite.SelfSkill, EffectSite.Item, EffectSite.Service, EffectSite.StatusOnApply, EffectSite.StatusOnTick,
+                     EffectSite.StatusOnLethal, EffectSite.StatusOnStruck })
+            EffectSupport.Check(reduce, site, false).ShouldBeNull(site.ToString());
+        EffectSupport.Check(reduce, EffectSite.GroundSkill, true).ShouldBeNull();
+        EffectSupport.Check(new ReduceCooldownEffect { Percent = "100" }, EffectSite.SelfSkill, false).ShouldBeNull();   // a full reset
+        EffectSupport.Check(new ReduceCooldownEffect { Ms = "level - 5" }, EffectSite.SelfSkill, false).ShouldBeNull();  // computed: clamped when it runs
+
+        var amount = new DamageEffect { Amount = "10 + level", LeechHp = "0.5", StacksOf = "status.a", LeechSp = "0.1 * t_stacks" };
+        EffectSupport.Check(amount, EffectSite.EntitySkill, false).ShouldBeNull();
+        EffectSupport.Check(new DamageEffect { Amount = "5 * t_stacks", StacksOf = "status.a" }, EffectSite.StatusOnTick, false).ShouldBeNull();
+        EffectSupport.Check(new DamageEffect { Amount = "level - 3" }, EffectSite.EntitySkill, false).ShouldBeNull();    // computed: 0 or less deals nothing
+    }
+
+    public static TheoryData<string, TriggerDef, string> BadTriggers => new()
+    {
+        { "a chance above 1", Trigger(chance: "1.2"), "chance" },
+        { "a negative chance", Trigger(chance: "0 - 0.5"), "chance" },
+        { "a chance of 0", Trigger(chance: "0"), "chance" },
+        { "a negative cooldown", Trigger(cooldownMs: -100), "cooldown_ms" },
+        { "no effects", Trigger() with { Effects = [] }, "effects" },
+        { "stacks without stacks_of", Trigger(chance: "clamp(stacks - 3, 0, 1)"), "chance" },
+        { "t_stacks without stacks_of", Trigger(chance: "t_stacks * 0.1"), "chance" },
+        { "stacks_of nothing reads", Trigger(stacksOf: "status.a"), "stacks_of" },
+        { "a heal on the dead", Trigger(on: "kill", target: "other"), "effects[0]" },
+    };
+
+    private static TriggerDef Trigger(string on = "hit", string target = "self", string chance = "1", int cooldownMs = 0, string? stacksOf = null) =>
+        new() { On = on, Target = target, Chance = chance, CooldownMs = cooldownMs, StacksOf = stacksOf, Effects = [new HealEffect { Amount = "5" }] };
+
+    [Theory]
+    [MemberData(nameof(BadTriggers))]
+    public void A_trigger_that_cannot_work_is_refused(string what, TriggerDef trigger, string path) =>
+        EffectSupport.CheckTrigger(trigger).Select(p => p.Key).ShouldBe([path], what);
+
+    [Fact]
+    public void Allows_the_triggers_a_proc_needs()
+    {
+        EffectSupport.CheckTrigger(Trigger()).ShouldBeEmpty();
+        EffectSupport.CheckTrigger(Trigger(chance: "0.15", cooldownMs: 1000, target: "party")).ShouldBeEmpty();
+        EffectSupport.CheckTrigger(Trigger(chance: "level * 0.5")).ShouldBeEmpty();                                     // computed: 1 or more always fires
+        EffectSupport.CheckTrigger(Trigger(chance: "clamp(stacks - 3, 0, 1)", stacksOf: "status.a")).ShouldBeEmpty();
+        EffectSupport.CheckTrigger(Trigger(chance: "event_amount / 100")).ShouldBeEmpty();
+        EffectSupport.CheckTrigger(Trigger(on: "kill", target: "party")).ShouldBeEmpty();
+        EffectSupport.CheckTrigger(Trigger(on: "kill", target: "other") with { Effects = [new AreaEffect { Radius = 2 }] }).ShouldBeEmpty();   // around where it died
+        EffectSupport.CheckTrigger(Trigger(on: "sneezed", target: "nobody")).ShouldBeEmpty();   // the vocabulary rule's errors, reported once there
+        EffectSupport.CheckTrigger(Trigger(chance: "nonsense +")).ShouldBeEmpty();              // and the formula rule's
+
+        EffectSupport.SiteOf(Trigger()).ShouldBe(EffectSite.TriggerSelf);
+        EffectSupport.SiteOf(Trigger(target: "other")).ShouldBe(EffectSite.TriggerOther);
+        EffectSupport.SiteOf(Trigger(target: "party")).ShouldBe(EffectSite.TriggerParty);
+        EffectSupport.SiteOf(Trigger(target: "nobody")).ShouldBeNull();
     }
 }

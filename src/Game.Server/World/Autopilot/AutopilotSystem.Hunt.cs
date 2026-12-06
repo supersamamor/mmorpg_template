@@ -312,7 +312,7 @@ public sealed partial class AutopilotSystem
             if (level < 1 || level > learned) continue;   // forgotten since the start
             if (!SkillRules.WeaponAllowed(skill.Def, player.Weapon?.WeaponType ?? WeaponTypes.Unarmed)) continue;
             if (player.Cooldowns is { } cooldowns && !cooldowns.IsReady(slot.SkillId)) continue;
-            if (SkillRules.SpCost(stats, slot.Content.SpCost, level, _formula) > vitals.Sp) continue;
+            if (SkillRules.SpCost(stats, slot.Content.SpCost, level, _formula, _content.SkillBounds) > vitals.Sp) continue;
 
             UseSkill use;
             switch (skill.Use)

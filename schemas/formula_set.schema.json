@@ -38,7 +38,9 @@
           "heal_power",
           "heal_taken",
           "skill_range",
-          "threat"
+          "threat",
+          "cooldown_mod",
+          "sp_cost_mod"
         ]
       },
       "description": "Formula per derived stat id (DerivedStats), e.g. max_hp."

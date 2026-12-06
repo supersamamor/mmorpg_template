@@ -105,6 +105,12 @@ namespace Game.Shared.Definitions
         /// <summary>The default <c>struck_range</c>: an adjacent attacker.</summary>
         public const int DefaultStruckRange = 1;
 
+        /// <summary>
+        /// Triggers (T-1006): active while the status lasts, with its bearer as owner and the level the status was applied with. Server only:
+        /// never in the client bundle.
+        /// </summary>
+        public IReadOnlyList<TriggerDef> Triggers { get; init; } = Empty.List<TriggerDef>();
+
         /// <summary>UI icon (<c>icon.*</c>).</summary>
         public string? IconAssetKey { get; init; }
 
