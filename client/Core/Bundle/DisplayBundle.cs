@@ -127,6 +127,7 @@ public sealed class DisplayBundle
     private readonly Dictionary<string, StatusDisplay> _statuses = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SkillDisplay> _skills = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JobDisplay> _jobs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<JobDisplay>> _jobChildren = new(StringComparer.Ordinal);
     private readonly Dictionary<string, NpcDisplay> _npcs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, QuestDisplay> _quests = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JobLook> _jobLooks = new(StringComparer.Ordinal);
@@ -201,6 +202,10 @@ public sealed class DisplayBundle
     /// <summary>A job's display data and skill tree (T-502), or null for an id the bundle does not have.</summary>
     public JobDisplay? Job(string? jobId) => jobId is not null && _jobs.TryGetValue(jobId, out var job) ? job : null;
 
+    /// <summary>The jobs whose parent is <paramref name="jobId"/>, in the bundle's order (T-1031: the skill panel's job list); empty for a job without any.</summary>
+    public IReadOnlyList<JobDisplay> ChildJobs(string? jobId) =>
+        jobId is not null && _jobChildren.TryGetValue(jobId, out var children) ? children : (IReadOnlyList<JobDisplay>)Array.Empty<JobDisplay>();
+
     /// <summary>What a job adds to a character's body (T-706); <see cref="JobLook.None"/> for an id the bundle does not have or a job that adds nothing.</summary>
     public JobLook JobLookOf(string? jobId) => jobId is not null && _jobLooks.TryGetValue(jobId, out var look) ? look : JobLook.None;
 
@@ -254,7 +259,13 @@ public sealed class DisplayBundle
                     if (list == "skills") result._skills[id] = ReadSkill(id, result._names[id], entry);
                     if (list == "jobs")
                     {
-                        result._jobs[id] = ReadJob(id, result._names[id], entry);
+                        var job = ReadJob(id, result._names[id], entry);
+                        result._jobs[id] = job;
+                        if (job.Parent is { } parent)
+                        {
+                            if (!result._jobChildren.TryGetValue(parent, out var children)) result._jobChildren[parent] = children = new List<JobDisplay>();
+                            children.Add(job);
+                        }
                         result._jobLooks[id] = ReadJobLook(entry);
                     }
                     if (list == "items") result._items[id] = ReadItem(id, result._names[id], entry);
@@ -358,7 +369,7 @@ public sealed class DisplayBundle
                 skills.Add(new JobSkillDisplay(Text(skill, "skill"), skill.TryGetProperty("max_level", out var max) && max.ValueKind == JsonValueKind.Number ? max.GetInt32() : null, needs));
             }
         }
-        return new JobDisplay(id, name, OptionalText(entry, "description"), OptionalText(entry, "parent"), skills);
+        return new JobDisplay(id, name, OptionalText(entry, "description"), OptionalText(entry, "parent"), skills, OptionalText(entry, "icon"));
     }
 
     private static JobLook ReadJobLook(JsonElement entry)
@@ -530,8 +541,8 @@ public sealed record SkillNeed(string SkillId, int Level);
 /// <summary>One entry of a job's skill tree.</summary>
 public sealed record JobSkillDisplay(string SkillId, int? MaxLevel, IReadOnlyList<SkillNeed> Requires);
 
-/// <summary>A job and its skill tree (T-502).</summary>
-public sealed record JobDisplay(string Id, string Name, string? Description, string? Parent, IReadOnlyList<JobSkillDisplay> Skills);
+/// <summary>A job and its skill tree (T-502); <c>Icon</c> is its icon's asset key (T-1031: the skill panel's job list), or null.</summary>
+public sealed record JobDisplay(string Id, string Name, string? Description, string? Parent, IReadOnlyList<JobSkillDisplay> Skills, string? Icon = null);
 
 /// <summary>What a job adds to a character's body (T-706, ARCHITECTURE 7.5.1): the colour of its cloth (<c>#RRGGBB</c>, or null) and its pieces.</summary>
 public sealed record JobLook(string? ClothColor, IReadOnlyList<ClientJobPiece> Pieces)

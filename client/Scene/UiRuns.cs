@@ -186,6 +186,28 @@ public sealed class UiRuns
         await LayoutMatrixAsync("wardrobe open");
         Check(Hud.Blocks(wardrobe.HideButton.GetGlobalRect().GetCenter()), "a touch on the wardrobe never reaches the world");
         wardrobe.ClearSamples();
+        // T-1031: the skill panel with its job list: rows of the longest names and descriptions, open and closed, one selected with Change job offered; then the question
+        // that names the job, with its confirmation and Cancel.
+        var skills = Hud.Skills!;
+        skills.ShowSamples(LongName, confirming: false);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("skill panel with the job list");
+        Check(skills.JobRows.Count > 0 && skills.JobButtons.Change.IsVisibleInTree() && Hud.Blocks(skills.JobButtons.Change.GetGlobalRect().GetCenter()), "the job list shows, and a touch on the skill panel never reaches the world");
+        skills.ShowSamples(LongName, confirming: true);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("skill panel, a job change asked once more");
+        Check(skills.JobButtons.Confirm.IsVisibleInTree() && skills.JobButtons.Cancel.IsVisibleInTree() && !skills.JobButtons.Change.IsVisibleInTree(), "the question shows its confirmation and Cancel");
+        // ARCHITECTURE §9: a redraw of the full list (once per change), and the per-frame refresh while nothing changes, which must allocate nothing.
+        var jobRedraw = System.Diagnostics.Stopwatch.StartNew();
+        skills.ShowSamples(LongName, confirming: true);
+        var jobRedrawMs = jobRedraw.Elapsed.TotalMilliseconds;
+        for (var i = 0; i < 20; i++) skills.Refresh();   // warm up
+        var jobBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) skills.Refresh();
+        jobBytes = GC.GetAllocatedBytesForCurrentThread() - jobBytes;
+        Print($"jobs: redraw of a job list of {skills.JobRows.Count} rows {jobRedrawMs:0.0} ms (main thread, once per change); 240 refreshes with nothing changed allocated {jobBytes} bytes; one button per row, made once and kept; {Hud.NodeCount} UI nodes in all (T-1031)");
+        Check(jobBytes == 0, $"the skill panel's refresh allocates nothing while nothing changes ({jobBytes} bytes)");
+        skills.ClearSamples();
         Hud.SetScale(scaleBefore, false);
         Hud.ForceRefresh();
         await FramesAsync(3);

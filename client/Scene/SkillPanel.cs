@@ -8,8 +8,9 @@ namespace Game.Client.Scene;
 
 /// <summary>
 /// The skill tree panel (T-502, ARCHITECTURE §7.4): the job, the unspent skill points, one row for every skill of the job's tree and its parents' trees with its
-/// level and, while locked, what it needs (greyed out), and a Learn button for the selected row. When the server says the player can change job, one button per
-/// job offers it. Code-built Godot controls inside the HUD's safe area, sized in dp times the UI scale like the inventory panel. It only sends intents through
+/// level and, while locked, what it needs (greyed out), and a Learn button for the selected row. Under the skill rows, in the same scroll list, the job list
+/// (T-1031): one row for every job that follows the player's own in the bundle, as many as the data has, the ones the server says are open first; a tap selects a
+/// job, "Change job" asks once more naming it, and only the confirmation sends <c>change_job</c> (<see cref="JobChangePrompt"/>). Code-built Godot controls inside the HUD's safe area, sized in dp times the UI scale like the inventory panel. It only sends intents through
 /// <see cref="ClientSession"/>; what changes comes back from the server as a new <c>skills</c> message. It redraws only when the book's <c>Version</c> moves
 /// or the selection changes, and does nothing while closed.
 /// T-816: a learned active skill's row can be lifted (a long press, as on the bar) and dropped on the skill bar; the HUD runs the drag (<see cref="RowInput"/>), the
@@ -18,7 +19,13 @@ namespace Game.Client.Scene;
 public sealed class SkillPanel
 {
     private const double PanelMaxWidthDp = 680;
-    private const int MaxJobButtons = 4;
+    private const int SampleJobRows = 13;        // the layout check's job list: long enough to scroll on every screen
+    private const int SampleOpenJobRows = 5;
+    private const string SampleJobPrefix = "sample";
+    private static readonly Color SelectedTint = new(1f, 0.9f, 0.5f);
+    private static readonly Color ReadyTint = new(0.75f, 1f, 0.75f);
+    private static readonly Color LockedTint = new(1, 1, 1, 0.45f);
+    private static readonly Color HeadingColor = new(1f, 0.85f, 0.45f);
 
     private readonly ClientSession _session;
     private readonly DisplayBundle _bundle;
@@ -37,8 +44,21 @@ public sealed class SkillPanel
     private readonly Label _hint = Wrapped(UiText.PickASkill);
     private readonly HFlowContainer _actions = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Button _learn = new() { Text = UiText.Learn };
-    private readonly List<Button> _jobButtons = new();
-    private readonly List<string> _jobIds = new();
+    // T-1031: the job list, under the skill rows in the same scroll list; its buttons are made as rows are needed and kept, like the skill rows.
+    private readonly VBoxContainer _jobBox = new() { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Visible = false };
+    private readonly Label _jobHeading = Wrapped(UiText.JobListHeading);
+    private readonly List<Button> _jobRowButtons = new();
+    private readonly List<JobChoice> _jobRows = new();
+    private readonly List<JobChoice> _sampleJobs = new();
+    private readonly JobChangePrompt _prompt = new();
+    private readonly Button _jobsJump = new() { Visible = false };
+    private readonly Button _changeJob = new() { Text = UiText.ChangeJob, Visible = false };
+    private readonly Button _confirmJob = new() { Text = UiText.ConfirmChangeJob, Visible = false };
+    private readonly Button _cancelJob = new() { Text = UiText.Cancel, Visible = false };
+    private int _shownJobs = -1;
+    private int _shownPrompt = -1;
+    private bool _samples;
+    private string _sampleName = string.Empty;
     private readonly List<Button> _rowButtons = new();
     private readonly List<string> _rowSkills = new();
     private readonly Dictionary<string, Texture2D?> _icons = new(StringComparer.Ordinal);
@@ -77,15 +97,18 @@ public sealed class SkillPanel
         _box.AddChild(_hint);
         _actions.AddChild(_learn);
         _box.AddChild(_actions);
-        for (var i = 0; i < MaxJobButtons; i++)
+        _jobHeading.AddThemeColorOverride("font_color", HeadingColor);
+        _jobBox.AddChild(_jobHeading);
+        _content.AddChild(_jobBox);
+        foreach (var button in new[] { _jobsJump, _changeJob, _confirmJob, _cancelJob })
         {
-            var button = new Button { Visible = false };
-            var index = i;
-            button.Pressed += () => OnJob(index);
-            _jobButtons.Add(button);
             _actions.AddChild(button);
             _interactive.Add(button);
         }
+        _jobsJump.Pressed += OnJobsJump;
+        _changeJob.Pressed += OnChangeJob;
+        _confirmJob.Pressed += OnConfirmJob;
+        _cancelJob.Pressed += OnCancelJob;
         _learn.Pressed += OnLearn;
         _close.Pressed += () => { _tap(); SetOpen(false); };
         _stats.Pressed += () => { _tap(); SetOpen(false); ShowStats?.Invoke(); };
@@ -164,15 +187,59 @@ public sealed class SkillPanel
     /// <summary>The Learn button (for the scripted run).</summary>
     public Button LearnButton => _learn;
 
-    /// <summary>The job-change buttons now shown, with the job each stands for (for the scripted run).</summary>
-    public IReadOnlyList<(Button Button, string Job)> JobButtons
+    /// <summary>T-1031: the job rows now shown, in order, with the job each stands for and whether it is open (for the scripted run).</summary>
+    public IReadOnlyList<(Button Button, string Job, bool Open)> JobRows
     {
         get
         {
-            var list = new List<(Button, string)>();
-            for (var i = 0; i < _jobIds.Count; i++) list.Add((_jobButtons[i], _jobIds[i]));
+            var list = new List<(Button, string, bool)>();
+            for (var i = 0; i < _jobRows.Count; i++) list.Add((_jobRowButtons[i], _jobRows[i].JobId, _jobRows[i].State == JobChoiceState.Open));
             return list;
         }
+    }
+
+    /// <summary>T-1031: the buttons of a job change: the jump to the job list, Change job, its confirmation and Cancel (for the scripted run).</summary>
+    public (Button Jump, Button Change, Button Confirm, Button Cancel) JobButtons => (_jobsJump, _changeJob, _confirmJob, _cancelJob);
+
+    /// <summary>T-1031: true when the row of the job list at <paramref name="index"/> lies inside the scroll list's window now (for the scripted run).</summary>
+    public bool JobRowInView(int index) =>
+        index >= 0 && index < _jobRows.Count && _scroll.GetGlobalRect().Intersects(_jobRowButtons[index].GetGlobalRect());
+
+    /// <summary>T-1031: scrolls the list so the job row at <paramref name="index"/> shows (for the scripted run; a finger drags the list).</summary>
+    public void ShowJobRow(int index)
+    {
+        if (index >= 0 && index < _jobRows.Count) _scroll.EnsureControlVisible(_jobRowButtons[index]);
+    }
+
+    /// <summary>
+    /// T-1031, for the layout check: the panel open with a job list of the longest names and descriptions, open and closed rows, the first one selected and, with
+    /// <paramref name="confirming"/>, the question and its two buttons showing. Nothing is sent. <see cref="ClearSamples"/> ends it.
+    /// </summary>
+    public void ShowSamples(string longName, bool confirming)
+    {
+        _samples = true;
+        _sampleName = longName;
+        _sampleJobs.Clear();
+        for (var i = 0; i < SampleJobRows; i++)
+            _sampleJobs.Add(new JobChoice(SampleJobPrefix + i, longName, longName + " " + longName + " " + longName, null,
+                i < SampleOpenJobRows ? JobChoiceState.Open : JobChoiceState.Closed));
+        _center.Visible = true;
+        _selected = null;
+        _prompt.Clear();
+        _prompt.Select(_sampleJobs[0].JobId);
+        if (confirming) _prompt.Ask(_sampleJobs);
+        _shownVersion = -1;
+        _shownJobs = -1;
+        Refresh();
+    }
+
+    /// <summary>Ends <see cref="ShowSamples"/> and closes the panel.</summary>
+    public void ClearSamples()
+    {
+        _samples = false;
+        _prompt.Clear();
+        _shownJobs = -1;
+        SetOpen(false);
     }
 
     /// <summary>The line under the title (job and points) and the hint under the rows (for the scripted run).</summary>
@@ -184,8 +251,13 @@ public sealed class SkillPanel
         if (open == _center.Visible) return;
         _center.Visible = open;
         SetLifted(false);
-        if (open) _selected = null;
+        if (open)
+        {
+            _selected = null;
+            _prompt.Clear();
+        }
         _shownVersion = -1;
+        _shownJobs = -1;
         Refresh();
     }
 
@@ -208,8 +280,15 @@ public sealed class SkillPanel
         _actions.AddThemeConstantOverride("h_separation", gap);
         _actions.AddThemeConstantOverride("v_separation", gap);
         _learn.CustomMinimumSize = new Vector2(dp(96), target);
-        foreach (var button in _jobButtons) button.CustomMinimumSize = new Vector2(dp(120), target);
+        _jobBox.AddThemeConstantOverride("separation", gap);
+        _jobHeading.CustomMinimumSize = new Vector2(width - dp(24), 0);
+        _jobsJump.CustomMinimumSize = new Vector2(dp(140), target);
+        _changeJob.CustomMinimumSize = new Vector2(dp(140), target);
+        _confirmJob.CustomMinimumSize = new Vector2(dp(160), target);
+        _cancelJob.CustomMinimumSize = new Vector2(dp(96), target);
         foreach (var button in _rowButtons) Size(button, fontSize);
+        foreach (var button in _jobRowButtons) Size(button, fontSize);
+        _shownJobs = -1;
         _safeSize = safeSize;
         _center.Position = Vector2.Zero;
         _center.Size = safeSize;
@@ -223,43 +302,84 @@ public sealed class SkillPanel
         // A container that was asked for more than the safe area while its labels had no width yet keeps that size: bring it back once they have one.
         if (_center.Size != _safeSize) _center.Size = _safeSize;
         var book = _session.Skills;
-        if (_shownVersion == book.Version && _shownBar == book.BarVersion) return;
+        var choices = Choices;
+        _prompt.Sync(choices);   // a job that left the list is no longer selected; one that closed is no longer being confirmed
+        var skillsMoved = _shownVersion != book.Version || _shownBar != book.BarVersion;
+        // The job rows follow the list's own counter, not the book's: that one moves every frame a cooldown runs.
+        var jobsMoved = _shownJobs != (_samples ? -2 : book.JobListVersion) || _shownPrompt != _prompt.Version;
+        if (!skillsMoved && !jobsMoved) return;
         _shownVersion = book.Version;
         _shownBar = book.BarVersion;
+        var step = _prompt.Step(choices);
 
-        _status.Text = UiText.JobLine(_bundle.NameOf(book.JobId)) + "   " + UiText.SkillPoints(book.Points);
-        var rows = book.Rows;
-        _rowSkills.Clear();
-        for (var i = 0; i < rows.Count; i++)
+        if (skillsMoved)
         {
-            var row = rows[i];
-            var button = RowButton(i);
-            button.Text = RowText(row);
-            button.Icon = IconOf(_bundle.Skill(row.SkillId)?.Icon);
-            button.Modulate = row.SkillId == _selected ? new Color(1f, 0.9f, 0.5f)
-                : row.State == SkillState.Locked ? new Color(1, 1, 1, 0.45f)
-                : row.State == SkillState.Learnable ? new Color(0.75f, 1f, 0.75f)
-                : Colors.White;
-            button.Visible = true;
-            _rowSkills.Add(row.SkillId);
+            _status.Text = UiText.JobLine(_bundle.NameOf(book.JobId)) + "   " + UiText.SkillPoints(book.Points);
+            var rows = book.Rows;
+            _rowSkills.Clear();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                var button = RowButton(i);
+                button.Text = RowText(row);
+                button.Icon = IconOf(_bundle.Skill(row.SkillId)?.Icon);
+                button.Modulate = row.SkillId == _selected ? SelectedTint
+                    : row.State == SkillState.Locked ? LockedTint
+                    : row.State == SkillState.Learnable ? ReadyTint
+                    : Colors.White;
+                button.Visible = true;
+                _rowSkills.Add(row.SkillId);
+            }
+            for (var i = rows.Count; i < _rowButtons.Count; i++) _rowButtons[i].Visible = false;
         }
-        for (var i = rows.Count; i < _rowButtons.Count; i++) _rowButtons[i].Visible = false;
 
-        var selected = _selected is null ? null : FindRow(_selected);
-        _hint.Text = selected is null ? UiText.PickASkill : Describe(selected);
+        // The area under the list is the selected skill's (its description and Learn) or the selected job's (T-1031: the offer, then the question).
+        var selected = step != JobPromptStep.None || _selected is null ? null : FindRow(_selected);
+        if (step == JobPromptStep.None) _hint.Text = selected is null ? UiText.PickASkill : Describe(selected);
         _learn.Visible = selected is { State: SkillState.Learnable };
+        if (!jobsMoved) return;
+        _shownJobs = _samples ? -2 : book.JobListVersion;
+        _shownPrompt = _prompt.Version;
+        DrawJobRows(choices);
+        var job = JobChoices.Find(choices, _prompt.Selected);
+        if (job is not null && step != JobPromptStep.None)
+            _hint.Text = step == JobPromptStep.Confirm ? UiText.ChangeJobQuestion(job.Name, _samples ? _sampleName : _bundle.NameOf(book.JobId))
+                : step == JobPromptStep.Offer ? UiText.JobOffer(job.Name)
+                : UiText.JobUnavailable(job.Name);
+        _changeJob.Visible = step == JobPromptStep.Offer;
+        _confirmJob.Visible = _cancelJob.Visible = step == JobPromptStep.Confirm;
+        // The question names the job left, so the job line makes room for it: on a 360 dp phone at the largest scale there is no height for both.
+        _status.Visible = step != JobPromptStep.Confirm;
+        // Open jobs may be below the skill rows, out of sight: while none is selected, one button says how many there are and scrolls to them.
+        var open = JobChoices.OpenCount(choices);
+        _jobsJump.Visible = open > 0 && step == JobPromptStep.None;
+        if (_jobsJump.Visible) _jobsJump.Text = UiText.JobsOpen(open);
+    }
 
-        _jobIds.Clear();
-        var shown = 0;
-        foreach (var job in book.ChangeableJobs)
+    /// <summary>The job list the panel shows: the book's, or the layout check's.</summary>
+    private IReadOnlyList<JobChoice> Choices => _samples ? _sampleJobs : _session.Skills.JobList;
+
+    /// <summary>
+    /// T-1031: one row per job of the list: icon, name, the state in words and the description under them. Open rows are tinted and closed ones dimmed as the skill
+    /// rows are, and the words say it too; the selected row is tinted and its name bracketed. The section hides when the player's job leads nowhere.
+    /// </summary>
+    private void DrawJobRows(IReadOnlyList<JobChoice> choices)
+    {
+        _jobRows.Clear();
+        for (var i = 0; i < choices.Count; i++)
         {
-            if (shown >= _jobButtons.Count) break;
-            _jobButtons[shown].Text = UiText.BecomeJob(_bundle.NameOf(job));
-            _jobButtons[shown].Visible = true;
-            _jobIds.Add(job);
-            shown++;
+            var choice = choices[i];
+            var open = choice.State == JobChoiceState.Open;
+            var chosen = choice.JobId == _prompt.Selected;
+            var button = JobRowButton(i);
+            button.Text = UiText.JobRow(choice.Name, open, choice.Description, chosen);
+            button.Icon = IconOf(choice.Icon);
+            button.Modulate = chosen ? SelectedTint : open ? ReadyTint : LockedTint;
+            button.Visible = true;
+            _jobRows.Add(choice);
         }
-        for (var i = shown; i < _jobButtons.Count; i++) _jobButtons[i].Visible = false;
+        for (var i = choices.Count; i < _jobRowButtons.Count; i++) _jobRowButtons[i].Visible = false;
+        _jobBox.Visible = choices.Count > 0;
     }
 
     private SkillRow? FindRow(string skillId)
@@ -297,6 +417,7 @@ public sealed class SkillPanel
         _tap();
         if (index < 0 || index >= _rowSkills.Count) return;
         _selected = _rowSkills[index];
+        _prompt.Clear();   // the area under the list is this skill's now
         _shownVersion = -1;
         Refresh();
     }
@@ -307,10 +428,61 @@ public sealed class SkillPanel
         if (_selected is not null) _session.LearnSkill(_selected);   // the server spends the point; the new list comes back
     }
 
-    private void OnJob(int index)
+    private void OnJobRow(int index)
     {
         _tap();
-        if (index >= 0 && index < _jobIds.Count) _session.ChangeJob(_jobIds[index]);
+        if (index < 0 || index >= _jobRows.Count) return;
+        _selected = null;   // the area under the list is this job's now
+        _prompt.Select(_jobRows[index].JobId);
+        _shownVersion = -1;
+        Refresh();
+    }
+
+    private void OnJobsJump()
+    {
+        _tap();
+        _scroll.ScrollVertical = Mathf.RoundToInt(_jobBox.Position.Y);
+    }
+
+    private void OnChangeJob()
+    {
+        _tap();
+        _prompt.Ask(Choices);   // asks once more, naming the job; nothing is sent yet
+        Refresh();
+    }
+
+    private void OnCancelJob()
+    {
+        _tap();
+        _prompt.Cancel();
+        Refresh();
+    }
+
+    private void OnConfirmJob()
+    {
+        _tap();
+        var job = _prompt.Confirm(Choices);
+        if (job is not null && !_samples) _session.ChangeJob(job);   // the server checks the requirements again; the new list comes back
+        Refresh();
+    }
+
+    private Button JobRowButton(int index)
+    {
+        while (_jobRowButtons.Count <= index)
+        {
+            var button = new Button
+            {
+                Alignment = HorizontalAlignment.Left, ExpandIcon = false, ClipText = false,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            };
+            var at = _jobRowButtons.Count;
+            button.Pressed += () => OnJobRow(at);
+            Size(button, _target);
+            _jobRowButtons.Add(button);
+            _jobBox.AddChild(button);
+            _interactive.Add(button);
+        }
+        return _jobRowButtons[index];
     }
 
     private Button RowButton(int index)
@@ -328,6 +500,7 @@ public sealed class SkillPanel
             Size(button, _target);
             _rowButtons.Add(button);
             _content.AddChild(button);
+            _content.MoveChild(_jobBox, -1);   // T-1031: the job list stays under the skill rows
             _interactive.Add(button);
         }
         return _rowButtons[index];

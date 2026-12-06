@@ -1126,8 +1126,40 @@ public static class UiText
     /// <summary>T-816: the remove target (the Skills button while a skill on the bar is dragged): a drop there takes the skill off the bar.</summary>
     public const string RemoveFromBar = "Remove";
 
-    /// <summary>The job-change button for a job the player can change to.</summary>
-    public static string BecomeJob(string job) => "Become " + job;
+    /// <summary>T-1031: the heading over the skill panel's job list.</summary>
+    public const string JobListHeading = "Change job";
+
+    /// <summary>T-1031: a job row's state in words (never by colour alone): the server lets the player change to it now.</summary>
+    public const string JobOpen = "Open to you now";
+
+    /// <summary>T-1031: a job row's state in words: not open, and the client is not told which requirement is missing.</summary>
+    public const string JobClosed = "Not available yet";
+
+    /// <summary>
+    /// T-1031: a job's row in the skill panel: its name and its state, and under them its short description, e.g.
+    /// <c>Scout   (Open to you now)</c> over <c>Fast and far-sighted.</c>. The selected row's name is in square brackets, as chosen options are elsewhere.
+    /// </summary>
+    public static string JobRow(string job, bool open, string? description, bool selected) =>
+        (selected ? Chosen(job) : job) + "   (" + (open ? JobOpen : JobClosed) + ")" + (description is { Length: > 0 } ? "\n" + description : string.Empty);
+
+    /// <summary>T-1031: the button under the rows while open jobs are further down the list: a tap scrolls to them.</summary>
+    public static string JobsOpen(int count) => "Jobs open: " + count.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>T-1031: the button that starts a job change for the selected job (it asks once more).</summary>
+    public const string ChangeJob = "Change job";
+
+    /// <summary>T-1031: the button that confirms the job change.</summary>
+    public const string ConfirmChangeJob = "Yes, change job";
+
+    /// <summary>T-1031: the hint for a selected job that is open.</summary>
+    public static string JobOffer(string job) => job + " is open to you now. Tap " + ChangeJob + " to move to it.";
+
+    /// <summary>T-1031: the hint for a selected job that is not open; the server has not said what is missing.</summary>
+    public static string JobUnavailable(string job) => job + " is not available yet. It shows as open here once you qualify.";
+
+    /// <summary>T-1031: what the skill panel asks before a job change, naming the job and the one left, e.g. <c>Become Scout and leave Wanderer? There may be no way back.</c> Kept short: it stands outside the scroll list, over its two buttons.</summary>
+    public static string ChangeJobQuestion(string job, string current) =>
+        "Become " + job + " and leave " + current + "? There may be no way back.";
 
     /// <summary>The skill bar's cooldown text, whole seconds left rounded up.</summary>
     public static string CooldownLeft(double seconds) => Math.Ceiling(seconds).ToString(CultureInfo.InvariantCulture) + "s";

@@ -44,7 +44,7 @@ public sealed partial class AutoRun
     /// <summary>True if the command line asks for a scripted run.</summary>
     public static bool Wanted(string[] args) =>
         Array.IndexOf(args, "--e2e") >= 0 || Array.IndexOf(args, "--e2e-death") >= 0 || Array.IndexOf(args, "--e2e-warp") >= 0 || Array.IndexOf(args, "--e2e-hill") >= 0 ||
-        Array.IndexOf(args, "--e2e-bye") >= 0 || Array.IndexOf(args, "--e2e-ui") >= 0 || Array.IndexOf(args, "--e2e-items") >= 0 || Array.IndexOf(args, "--e2e-statuses") >= 0 || Array.IndexOf(args, "--e2e-skills") >= 0 || Array.IndexOf(args, "--e2e-stats") >= 0 || Array.IndexOf(args, "--e2e-dialogue") >= 0 || Array.IndexOf(args, "--e2e-quests") >= 0 || Array.IndexOf(args, "--e2e-autopilot") >= 0 || Array.IndexOf(args, "--e2e-battle") >= 0 || Array.IndexOf(args, "--e2e-account") >= 0 || Array.IndexOf(args, "--e2e-saving") >= 0 || Array.IndexOf(args, "--e2e-appearance") >= 0 || Array.IndexOf(args, "--e2e-appearance-watch") >= 0 ||
+        Array.IndexOf(args, "--e2e-bye") >= 0 || Array.IndexOf(args, "--e2e-ui") >= 0 || Array.IndexOf(args, "--e2e-items") >= 0 || Array.IndexOf(args, "--e2e-statuses") >= 0 || Array.IndexOf(args, "--e2e-skills") >= 0 || Array.IndexOf(args, "--e2e-jobs") >= 0 || Array.IndexOf(args, "--e2e-stats") >= 0 || Array.IndexOf(args, "--e2e-dialogue") >= 0 || Array.IndexOf(args, "--e2e-quests") >= 0 || Array.IndexOf(args, "--e2e-autopilot") >= 0 || Array.IndexOf(args, "--e2e-battle") >= 0 || Array.IndexOf(args, "--e2e-account") >= 0 || Array.IndexOf(args, "--e2e-saving") >= 0 || Array.IndexOf(args, "--e2e-appearance") >= 0 || Array.IndexOf(args, "--e2e-appearance-watch") >= 0 ||
         Array.IndexOf(args, "--e2e-wardrobe") >= 0 || Array.IndexOf(args, "--e2e-wardrobe-watch") >= 0 || Array.IndexOf(args, "--e2e-kick") >= 0 || Array.IndexOf(args, "--e2e-moderation") >= 0 || Array.IndexOf(args, "--e2e-textured") >= 0 ||
         Array.IndexOf(args, "--e2e-chat") >= 0 || Array.IndexOf(args, "--e2e-chat-listen") >= 0 ||
         Array.IndexOf(args, "--e2e-party") >= 0 || Array.IndexOf(args, "--e2e-party-join") >= 0 ||
@@ -92,6 +92,7 @@ public sealed partial class AutoRun
             else if (Array.IndexOf(_args, "--e2e-items") >= 0) await ItemsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-statuses") >= 0) await StatusesRunAsync();
             else if (Array.IndexOf(_args, "--e2e-skills") >= 0) await SkillsRunAsync();
+            else if (Array.IndexOf(_args, "--e2e-jobs") >= 0) await JobsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-stats") >= 0) await StatsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-dialogue") >= 0) await DialogueRunAsync();
             else if (Array.IndexOf(_args, "--e2e-quests") >= 0) await QuestsRunAsync();
@@ -741,7 +742,7 @@ public sealed partial class AutoRun
     /// <summary>
     /// T-502's run (on a content copy with weak monsters that give a lot of EXP, cast Mana Font when they fight, and 3 skill points a job level): fight until the
     /// level-ups bring skill points and a job to change to, watching a monster's cast bar; open the skill panel through the HUD, learn a skill of the first job,
-    /// change job, learn a ranged attack of the new job, then press its skill bar slot, tap a monster, and see the own cast bar, the hit and the cooldown sweep.
+    /// change job (its row in the job list, Change job and the confirmation, T-1031), learn a ranged attack of the new job, then press its skill bar slot, tap a monster, and see the own cast bar, the hit and the cooldown sweep.
     /// Every step goes through the HUD and the input path; no skill or job id is in this code.
     /// </summary>
     private async Task SkillsRunAsync()
@@ -809,9 +810,7 @@ public sealed partial class AutoRun
         // Job change through the panel.
         var job = book.ChangeableJobs[0];
         await FramesAsync(3);
-        Check(panel.JobButtons.Any(b => b.Job == job), "the panel offers the job change");
-        Press(panel.JobButtons.First(b => b.Job == job).Button);
-        await UntilAsync(() => book.JobId == job, 10, "the new job");
+        await ChangeJobThroughPanelAsync(panel, job, "-job-confirm");   // T-1031: the job's row, Change job, then the confirmation
         await FramesAsync(3);
         Check(book.Rows.Any(r => r.JobId == job), "the tree now has the new job's rows");
         Check(book.Level(first.SkillId) == 1, "the learned skill stays after the job change");

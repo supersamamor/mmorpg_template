@@ -1366,10 +1366,29 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   and filled with the longest words at every screen shape and scale (controls inside a scroll container may be scrolled out of sight; only their sizes count).
 - **Skills** (T-502, `client/Scene/SkillPanel.cs`, view model `client/Core/Skills/SkillBook.cs`). The Skills button (bottom left, beside the hotbar, while online) opens a panel
   like the bag: the job and unspent points, one row for every skill of the job's tree and its parents' trees (name, `Lv x/max`, and while locked the requirements it
-  lacks; locked rows are dimmed, learnable ones tinted), the selected skill's description and a Learn button, and one button per job the server says the player may change
-  to. It only sends `learn_skill` and `change_job`; the new `skills` message redraws it. A learned active skill's row ends with where it is on the skill bar ("Bar 3", or
+  lacks; locked rows are dimmed, learnable ones tinted), the selected skill's description and a Learn button, and the **job list** (below). It only sends `learn_skill`
+  and `change_job`; the new `skills` message redraws it. A learned active skill's row ends with where it is on the skill bar ("Bar 3", or
   "Not on bar") and its hint says how to drag it there; holding the row lifts it onto the bar (T-816, §7.3). **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
   second multimesh next to the HP bars (one draw call, none while nobody casts), filled by the cast time the server sent and closed by `cast_ends`, death or leaving view.
+- **Job list** (T-1031; view model `client/Core/Skills/JobChoices.cs`, in `SkillPanel`). Under the skill rows, in the same scroll list, the heading "Change job" and one row for
+  every job that follows the player's own in the bundle (`DisplayBundle.ChildJobs`), as many as the data has: it replaced a fixed row of four buttons that hid the rest. A job
+  that leads nowhere has no section. **A row** is a button like a skill row (at least the touch target, wrapping, never cut): the job's icon (`icon.*` key from the bundle), its
+  name, its state in words, "(Open to you now)" or "(Not available yet)", and under them the bundle's short description. **Order:** the jobs the `skills` message lists as open
+  first, then the others; each group in the bundle's order (a job the server opens that the bundle does not list under the current one is still offered, after the other open
+  ones). Open rows are tinted and closed ones dimmed as learnable and locked skills are; the words say it too, and the selected row's name is in square brackets, so nothing is
+  told by colour alone. **What a closed row cannot say:** the bundle carries no job requirements and `skills` only the open jobs, so the client does not know whether a level or
+  a quest is missing and computes nothing; a refused `change_job` still gets the server's "Skill reasons" words on the flash line. **Choosing** takes three taps, because a job
+  change is a big step and the client knows no way back: a tap on a row selects it (the hint line says "… is open to you now. Tap Change job to move to it.", or "… is not
+  available yet."; a tap on a skill row or on the same row again clears it); **Change job** asks once more, naming the job and the one left ("Become Customer Service and
+  leave Trainee? There may be no way back."), with **Yes, change job** and **Cancel**, as the bag asks before a `confirm_use` item; only the confirmation sends `change_job`
+  (`JobChangePrompt`). The job line hides while the question shows (the question names the job; a 360 dp phone at scale 1.5 has no height for both). The server's next list
+  decides what shows: a selected job that left the list is forgotten, a question about a job that closed is taken back. While jobs are open and none is selected, a
+  **Jobs open: n** button beside Learn scrolls to the list, because the rows can lie below the skill rows. **Checked:** `-Run ui` lays the panel out with 13 rows of the longest
+  names and descriptions, open and closed, with the offer and with the question, at every screen, notch and scale (2 x 48 combinations); `-Run jobs` plays it against a server
+  on a content copy where levels alone open every job (every row listed closed, then all open in the bundle's order, each scrolled into view, Cancel sends nothing, the
+  confirmation changes to the last job); `-Run skills` changes job through the list. **§9:** rows are buttons made once and kept, as the skill rows are (the client's lists do not
+  virtualise; a row is one node); the job rows redraw only when the server's list or the selection changes (`SkillBook.JobListVersion`, which a cooldown frame does not move);
+  see the §9 entry.
 - **Stats** (T-503, `client/Scene/StatsPanel.cs`, view model `client/Core/Stats/StatBook.cs`). Opened with the Stats button in the skill panel's header (the Skills button on the bottom
   edge is the one entry, so the full phone HUD gets no new button; the stats panel has a Skills button back). It shows the unspent stat points, the six stats as label and `+ (cost)`
   button pairs in a two-column grid (the cost is the server's `next cost`; the button is greyed when the points do not cover it, and the server decides anyway) and the derived stats
@@ -1936,6 +1955,12 @@ and past the bar's end at every screen, notch and scale. Not run on a phone (ADR
 (a test). No node is added: the lift reuses the bar's ghost, the panel's see-through look is one `Modulate`, and the remove target is the Skills button. The layout check
 adds, at every screen, notch and scale, a bar drag over the remove target and a lift from the panel over the panel, the first and last slot and the remove target, with
 the same rules and no allowance.
+
+**Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
+change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
+(13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The
+icons are the theme's `icon.*` textures the skill rows already use (loaded once per key). No 3D draw and no network cost: the list is drawn from the `skills` message and the
+bundle the client already has. Not run on a phone (ADR-002 row 112).
 
 ## 10. Networking on mobile
 

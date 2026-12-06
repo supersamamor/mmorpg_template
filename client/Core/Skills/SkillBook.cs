@@ -44,6 +44,7 @@ public sealed class SkillBook : IHotbarContent
     private readonly List<string> _active = new();
     private readonly List<string> _jobs = new();
     private readonly List<SkillRow> _rows = new();
+    private readonly List<JobChoice> _jobList = new();
     private double _now;
     private int _version;
     private int _slotSerial;
@@ -67,6 +68,15 @@ public sealed class SkillBook : IHotbarContent
 
     /// <summary>The jobs the player may change to right now.</summary>
     public IReadOnlyList<string> ChangeableJobs => _jobs;
+
+    /// <summary>
+    /// The skill panel's job list (T-1031): the jobs the server says are open first, then the other jobs that follow the current one in the bundle, as "not
+    /// available yet" (see <see cref="JobChoices"/>). Rebuilt only when the server's list arrives.
+    /// </summary>
+    public IReadOnlyList<JobChoice> JobList => _jobList;
+
+    /// <summary>Counts changes to <see cref="JobList"/> only (never a cooldown frame), so the panel redraws its job rows only when this moved.</summary>
+    public int JobListVersion { get; private set; }
 
     /// <summary>Counts changes (and cooldown frames), so a screen redraws only when this moved.</summary>
     public int Version => _version;
@@ -213,6 +223,8 @@ public sealed class SkillBook : IHotbarContent
         _slotSerial++;
         _rows.Clear();
         _active.Clear();
+        JobChoices.Build(_bundle, JobId, _jobs, _jobList);
+        JobListVersion++;
         var chain = new List<JobDisplay>();
         var guard = 0;
         for (var job = _bundle.Job(JobId); job is not null && guard++ < 16; job = _bundle.Job(job.Parent)) chain.Insert(0, job);

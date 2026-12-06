@@ -13,6 +13,9 @@
 #   .\client\run-e2e.ps1 -Run skills                      fight monsters that cast Mana Font (a cast bar over a monster) until the EXP brings skill points and a job to change to, then through the
 #                                                         skill panel: learn a skill, change job, learn a ranged attack; press its skill bar slot, tap a monster, see the own cast bar, the hit and
 #                                                         the cooldown sweep (T-502; content copy: weak monsters worth a lot of EXP, 3 skill points a job level)
+#   .\client\run-e2e.ps1 -Run jobs                        the skill panel's job list (T-1031): every job that follows the starter job is listed, closed at first; fight until the server opens
+#                                                         them all, see every row open and reachable by scrolling, then change to the last one through Change job and its confirmation
+#                                                         (content copy: the skills run's, and no job asks for a quest; pictures with -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run stats                       spend the new character's stat points through the stats panel (the server's costs, derived stats following), use the stat reset
 #                                                         from the bag after its confirmation and see the points and stats come back; the skill reset has nothing to take back and is refused
 #                                                         (T-503; real content: new characters start with 10 stat points, a Realign Tonic and a Blank Page; below level 10 a reset keeps the item)
@@ -59,13 +62,13 @@
 #   .\client\run-e2e.ps1 -Run reload                      a development server with --hot-reload on its own content copy (weak monsters); the client plays, the script changes a
 #                                                         monster's display name in the copy, the server swaps the content in between ticks and says content_changed; the client shows
 #                                                         "Content changed on the server. Restart the game to see it." and still plays (T-801)
-#   .\client\run-e2e.ps1 -Run all                         play, warp, hill, ui, items, statuses, skills, stats, dialogue, quests, autopilot, battle, account, saving, appearance, wardrobe, kick, moderation, textured, chat, bye, release (account,
+#   .\client\run-e2e.ps1 -Run all                         play, warp, hill, ui, items, statuses, skills, jobs, stats, dialogue, quests, autopilot, battle, account, saving, appearance, wardrobe, kick, moderation, textured, chat, bye, release (account,
 #                                                         saving, appearance, wardrobe, kick and moderation are skipped, and said so, when no database is configured)
 #   .\client\run-e2e.ps1 -Run death -Monster monster.x    gets killed, drops the socket while dead, sees the death screen again, respawns
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
@@ -191,6 +194,22 @@ function Get-SkillsContent {
     return (Join-Path $script:skillsTemp "content")
 }
 
+# The jobs run's copy (T-1031): the skills run's, and no job asks for a quest or an unlock, so levels alone open every job that follows the starter job and the
+# panel's list can be seen with all of them open. Requirements are server-only data: the bundle hash does not change.
+$script:jobsTemp = $null
+function Get-JobsContent {
+    if ($script:jobsTemp) { return (Join-Path $script:jobsTemp "content") }
+    $script:jobsTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1031-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:jobsTemp | Out-Null
+    Copy-Item (Get-SkillsContent) (Join-Path $script:jobsTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:jobsTemp "themes") -Recurse
+    foreach ($file in Get-ChildItem (Join-Path $script:jobsTemp "content/jobs") -Filter *.yaml) {
+        $text = [IO.File]::ReadAllText($file.FullName) -replace '(?m)^  quest_ids: .*\r?\n', '' -replace '(?m)^  requires_unlock: .*\r?\n', ''
+        [IO.File]::WriteAllText($file.FullName, $text)
+    }
+    return (Join-Path $script:jobsTemp "content")
+}
+
 # The battle run's copy (T-811): the skills run's monsters (60 HP, 3000 EXP: one kill brings skill points), without their own skills, and the autopilot casts a
 # supportive skill whenever any HP is missing, so the heal on the bar is used within the run. Monster AI, EXP and balance are server-only data: the bundle hash does not change.
 $script:battleTemp = $null
@@ -258,7 +277,7 @@ function Get-E2EConnection {
     return $builder.get_ConnectionString()
 }
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -267,6 +286,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
     elseif ($Statuses) { $arguments += (Get-StatusesContent) }
+    elseif ($Jobs) { $arguments += (Get-JobsContent) }
     elseif ($Skills) { $arguments += (Get-SkillsContent) }
     elseif ($Easy) { $arguments += (Get-EasyContent) }
     $arguments += @("--seed", "$Seed", "--net-port", "$(if ($NetPort) { $NetPort } else { $Port })") + $Extra
@@ -435,6 +455,11 @@ function Invoke-Scenario([string] $Name) {
                 $server = Start-GameServer -Skills
                 $run = Start-GodotClient (Get-RunClientArgs "--e2e-skills" @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 400).Code
+            }
+            "jobs" {
+                $server = Start-GameServer -Jobs
+                $run = Start-GodotClient (Get-RunClientArgs "--e2e-jobs" @()) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 600).Code
             }
             "stats" {
                 $server = Start-GameServer
@@ -1019,7 +1044,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1056,6 +1081,7 @@ finally {
     if ($script:itemsTemp) { Remove-Item $script:itemsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:skillsTemp) { Remove-Item $script:skillsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:battleTemp) { Remove-Item $script:battleTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:wardrobeTemp) { Remove-Item $script:wardrobeTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:questsTemp) { Remove-Item $script:questsTemp -Recurse -Force -ErrorAction SilentlyContinue }
