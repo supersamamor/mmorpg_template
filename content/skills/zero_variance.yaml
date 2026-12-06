@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.zero_variance
+name: Zero Variance
+description: The books balance. Skills of party members near you sometimes cost no SP.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# An aura (T-1007) holds the status on the party near the accountant; the status refunds a skill's SP by chance, at the passive's level.
+auras:
+  - side: party
+    radius: 8
+    status_id: status.zero_variance
+icon_asset_key: icon.skill.zero_variance

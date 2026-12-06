@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.first_aid_kit
+name: First-Aid Kit
+description: Bandages, balm and a lollipop for the brave. Clipped to the belt of every company nurse.
+kind: equip
+weight: 20
+buy_price: 400
+sell_price: 120
+icon_asset_key: icon.item.first_aid_kit
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.company_nurse]
+  card_slots: 0
+  modifiers:
+    - { stat: heal_power, op: flat, value: "5" }

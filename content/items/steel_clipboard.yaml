@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.steel_clipboard
+name: Steel Clipboard
+description: A clipboard heavy enough to end an argument. Whoever swings it has everyone's attention.
+kind: equip
+weight: 90
+buy_price: 750
+sell_price: 225
+icon_asset_key: icon.item.steel_clipboard
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+equip:
+  slots: [weapon]
+  weapon_type: mace
+  weapon_atk: 34
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.warden]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: vit, op: flat, value: "1" }
+    # The aggro tank's tool (T-1004): its bearer's damage counts as threat, so monsters pick it over the others who hit them.
+    - { stat: threat, op: flat, value: "50" }
+  visual_asset_key: model.equip.steel_clipboard

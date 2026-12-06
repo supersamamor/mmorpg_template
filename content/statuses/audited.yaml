@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.audited
+name: Audited
+description: Every weakness is on record. Takes more damage.
+debuff: true
+tags: [shred]
+max_stacks: 1
+# The armour shred is written as damage taken: a monster's listed DEF and MDEF are fixed values (overrides), which a modifier on def or mdef does not move.
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_taken, op: flat, value: 3 + level * 2 }
+icon_asset_key: icon.status.audited
+vfx_asset_key: vfx.status.poison

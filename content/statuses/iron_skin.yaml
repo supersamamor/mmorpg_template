@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/status.schema.json
 id: status.iron_skin
-name: Thick Skin
+name: Composure
 description: Nothing gets to you. Raises DEF and slows movement slightly.
 debuff: false
 tags: [buff]

@@ -4,6 +4,8 @@ name: Team lead introduction
 start: greet
 # The job.warden path (T-602): the trial is offered to a starting-job character of base level 5 or more; reporting back (a talk) completes it and unlocks the job; the
 # oath is offered once the trial is done and completes when the character has the job (at once if it already has).
+# The three regularization quests (T-1011) are given here too, under "other_teams", until the clinic, finance and the PMO have people of their own on a map:
+# each is offered to a starting-job character of base level 5 or more, and reporting back (a talk) completes it and unlocks its job.
 nodes:
   greet:
     speaker_npc_id: npc.trainer
@@ -41,6 +43,8 @@ nodes:
         actions:
           - type: start_quest
             quest_id: quest.warden_oath
+      - text: Are other teams hiring?
+        next: other_teams
       - text: Maybe later.
         next: null
   requirements:
@@ -54,4 +58,63 @@ nodes:
     next: null
   oath:
     text: Then join Customer Service, and the contract is signed the moment you do. Wear the badge with pride.
+    next: null
+  other_teams:
+    text: HR left three regularization packets with me, for the clinic, finance and the PMO. Level five to apply, level ten to finish. Which one?
+    choices:
+      - text: The clinic. I want to be a nurse.
+        next: nurse_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.nurse_regularization
+      - text: About the clinic packet...
+        next: nurse_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: active
+      - text: Finance. I like numbers.
+        next: accountant_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.accountant_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.accountant_regularization
+      - text: About the finance packet...
+        next: accountant_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.accountant_regularization
+            state: active
+      - text: The PMO. I can run a project.
+        next: manager_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.manager_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.manager_regularization
+      - text: About the PMO packet...
+        next: manager_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.manager_regularization
+            state: active
+      - text: Not today.
+        next: null
+  nurse_brief:
+    text: Reach level ten and bring me three menthol balms for the clinic shelf. Then the nurse's post is yours to take.
+    next: null
+  accountant_brief:
+    text: Reach level ten and bring me two toner cartridges as audit evidence. Jammed printers have them. Then finance takes you.
+    next: null
+  manager_brief:
+    text: Reach level ten, do a site walk to the plaza fountain, and clear four desk plants off the path. Then report to me.
     next: null

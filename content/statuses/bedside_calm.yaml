@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.bedside_calm
+name: Calm Presence
+description: Steady hands. Soaks a little damage.
+debuff: false
+tags: [buff]
+max_stacks: 1
+absorb: floor(max_hp * (4 + level * 2) / 100)
+icon_asset_key: icon.status.bedside_calm
+vfx_asset_key: vfx.status.iron_skin

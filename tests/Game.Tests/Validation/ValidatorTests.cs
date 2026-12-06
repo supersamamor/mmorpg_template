@@ -392,7 +392,7 @@ public class ValidatorTests : IDisposable
         var report = Validate();
 
         ShouldBe(Single(report, ValidationCodes.VocabUnknown), "dialogue/trainer_intro.yaml", "nodes.greet.choices[0].conditions[0].state");
-        ShouldBe(Single(report, ValidationCodes.DialogueInvalid), "dialogue/trainer_intro.yaml", "nodes.greet.choices[4].conditions[0].step");
+        ShouldBe(Single(report, ValidationCodes.DialogueInvalid), "dialogue/trainer_intro.yaml", "nodes.greet.choices[5].conditions[0].step");
     }
 
     [Fact]

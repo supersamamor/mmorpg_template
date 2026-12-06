@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.budget_cap
+name: Budget Cap
+description: Cap the damage. Allies around you get a shield that soaks hits for a while.
+max_level: 5
+target: { range: 0, ground: false, friendly: true }
+sp_cost: 22 + level * 4
+cast_time_ms: "800"
+cooldown_ms: "30000"
+effects:
+  - type: area
+    radius: 4
+    friendly: true
+    effects:
+      - type: apply_status
+        status_id: status.budget_cap
+        duration_ms: "10000"
+animation_id: cast
+icon_asset_key: icon.skill.budget_cap
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

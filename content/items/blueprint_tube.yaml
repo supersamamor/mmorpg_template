@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.blueprint_tube
+name: Blueprint Tube
+description: A rolled-up plan in a long tube, with a small Gantt banner tied on. Points the way.
+kind: equip
+weight: 60
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.blueprint_tube
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: spear
+  weapon_atk: 30
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.project_manager]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: agi, op: flat, value: "2" }
+  visual_asset_key: model.equip.blueprint_tube

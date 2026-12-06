@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.zero_variance
+name: Zero Variance
+description: An accountant is near. Skills sometimes cost no SP.
+debuff: false
+tags: [buff]
+triggers:
+  - on: skill_used
+    target: self
+    chance: level * 0.03
+    effects:
+      - type: restore_sp
+        amount: event_sp_cost
+icon_asset_key: icon.status.zero_variance
+vfx_asset_key: vfx.status.swift

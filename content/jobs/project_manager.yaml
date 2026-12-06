@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/job.schema.json
+id: job.project_manager
+name: Project Manager
+description: Sets the tempo from the front with a blueprint, a banner and two stopwatches.
+parent_job_id: job.wanderer
+requirements:
+  min_base_level: 10
+  min_job_level: 8
+  quest_ids: [quest.manager_regularization]
+  requires_unlock: true
+job_exp_table_id: exp.job
+skills:
+  - skill_id: skill.critical_path
+    max_level: 3
+  - skill_id: skill.scope_creep
+    max_level: 5
+    requires:
+      - skill_id: skill.critical_path
+        level: 1
+  - skill_id: skill.clear_the_bottleneck
+    max_level: 3
+  - skill_id: skill.milestone_bonus
+    max_level: 1
+    requires:
+      - skill_id: skill.critical_path
+        level: 2
+stat_bonuses:
+  - stat: max_hp
+    op: percent
+    value: job_level * 0.3
+  - stat: agi
+    op: flat
+    value: floor(job_level / 10)
+weapon_types: [unarmed, dagger, spear]
+# Placeholder: the fallback body is the front-liner's until the game has its own art (ADR-005); the job's own look is the cloth colour below.
+model_asset_key: model.char.warden
+icon_asset_key: icon.job.project_manager
+# The look of the job on a character's own body (ARCHITECTURE 7.5.1): the body's cloth takes this colour. A fork can add worn pieces here ("pieces").
+look:
+  cloth_color: "#c8506a"

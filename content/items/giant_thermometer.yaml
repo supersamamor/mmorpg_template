@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.giant_thermometer
+name: Giant Thermometer
+description: A thermometer as tall as a nurse. Reads fevers from across the room and strengthens healing.
+kind: equip
+weight: 50
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.giant_thermometer
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: staff
+  weapon_atk: 14
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.company_nurse]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: heal_power, op: flat, value: 5 + refine }
+    - { stat: int, op: flat, value: "2" }
+  visual_asset_key: model.equip.giant_thermometer

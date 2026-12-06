@@ -49,12 +49,12 @@ public class ContentLoaderTests
         result.Errors.ShouldBeEmpty(string.Join("\n", result.Errors));
         result.Success.ShouldBeTrue();
         var db = result.Database!;
-        db.Jobs.Count.ShouldBe(3);
-        db.Skills.Count.ShouldBe(12);
-        db.Items.Count.ShouldBe(21);
+        db.Jobs.Count.ShouldBe(6);
+        db.Skills.Count.ShouldBe(28);
+        db.Items.Count.ShouldBe(28);
         db.Monsters.Count.ShouldBe(8);
-        db.Statuses.Count.ShouldBe(4);
-        db.Quests.Count.ShouldBe(4);
+        db.Statuses.Count.ShouldBe(18);
+        db.Quests.Count.ShouldBe(7);
         db.Npcs.Count.ShouldBe(4);
         db.Dialogue.Count.ShouldBe(4);
         db.Shops.Count.ShouldBe(1);

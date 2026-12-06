@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.critical_path
+name: Critical Path
+description: No slack left. Cooldowns and cast times are 25% shorter.
+debuff: false
+tags: [buff]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: cooldown_mod, op: flat, value: "-25" }
+  - type: modify_stat
+    modifier: { stat: cast_time_mod, op: percent, value: "-25" }
+icon_asset_key: icon.status.critical_path
+vfx_asset_key: vfx.status.swift

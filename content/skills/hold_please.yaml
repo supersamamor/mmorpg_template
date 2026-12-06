@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.hold_please
+name: Hold Please
+description: Park one enemy on hold. It cannot move, attack or cast until the music stops.
+max_level: 5
+target: { range: 4, ground: false, friendly: false }
+sp_cost: 12 + level * 2
+cast_time_ms: "600"
+cooldown_ms: "15000"
+effects:
+  - type: apply_status
+    status_id: status.on_hold
+    duration_ms: 1500 + level * 300
+animation_id: cast
+icon_asset_key: icon.skill.hold_please
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.buff

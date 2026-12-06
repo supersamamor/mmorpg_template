@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.manager_regularization
+name: PMO Regularization
+description: Earn a regular post in the project management office.
+giver_npc_id: npc.trainer
+repeatable: false
+prerequisites:
+  min_base_level: 5
+  job_ids: [job.wanderer]
+steps:
+  - description: Reach base level 10.
+    objectives:
+      - { type: level, base_level: 10 }
+  - description: Do a site walk to the plaza fountain.
+    objectives:
+      - { type: reach, map_id: map.starter_meadow, x: 40, y: 12, radius: 2 }
+  - description: Clear 4 Desk Plants off the path, then report to TL Carmela.
+    objectives:
+      - { type: kill, monster_id: monster.mossling, count: 4 }
+      - { type: talk, npc_id: npc.trainer }
+rewards:
+  - { type: exp, base: 300, job: 150 }
+  - { type: item, item_id: item.blueprint_tube }
+  - { type: unlock_job, job_id: job.project_manager }

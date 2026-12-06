@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.sick_leave
+name: Sick Leave
+description: Sign a med cert for an ally. For 3 seconds nothing can hurt them.
+max_level: 3
+target: { range: 5, ground: false, friendly: true }
+sp_cost: "30"
+cast_time_ms: "0"
+cooldown_ms: 75000 - level * 5000
+effects:
+  - type: apply_status
+    status_id: status.sick_leave
+    duration_ms: "3000"
+animation_id: cast
+icon_asset_key: icon.skill.sick_leave
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

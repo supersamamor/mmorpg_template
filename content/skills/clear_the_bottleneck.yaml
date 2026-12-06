@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.clear_the_bottleneck
+name: Clear Blocker
+description: Unblock the team. Frees allies near you from stun, root and slow; they speed up.
+max_level: 3
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "20"
+cast_time_ms: "0"
+cooldown_ms: "20000"
+effects:
+  - type: area
+    radius: 5
+    friendly: true
+    effects:
+      - type: remove_status
+        tags: [stun, root, slow]
+        debuff: true
+      - type: apply_status
+        status_id: status.fast_lane
+        duration_ms: 4000 + level * 1000
+animation_id: cast
+icon_asset_key: icon.skill.clear_the_bottleneck
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

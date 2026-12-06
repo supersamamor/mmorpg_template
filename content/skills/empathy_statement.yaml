@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.empathy_statement
+name: Empathy Line
+description: Say you understand. Nearby enemies turn on you and a shield soaks their hits.
+max_level: 5
+# A self skill with a hostile area (T-1004): the taunt reaches the enemies around the caster, the shield (an absorb status, T-1002) lands on the caster itself.
+target: { range: 0, ground: false, friendly: false }
+sp_cost: 14 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "12000"
+effects:
+  - type: area
+    radius: 3
+    effects:
+      - type: taunt
+        duration_ms: 3000 + level * 600
+  - type: apply_status
+    status_id: status.empathy_shield
+    duration_ms: "8000"
+animation_id: cast
+icon_asset_key: icon.skill.empathy_statement
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.buff

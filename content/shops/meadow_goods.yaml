@@ -15,3 +15,11 @@ stock:
   - item_id: item.iron_blade
   - item_id: item.realign_tonic
   - item_id: item.blank_page
+  # The office jobs' gear (T-1011): each job's weapon is also its regularization quest's reward.
+  - item_id: item.steel_clipboard
+  - item_id: item.noise_headset
+  - item_id: item.giant_thermometer
+  - item_id: item.first_aid_kit
+  - item_id: item.giant_calculator
+  - item_id: item.blueprint_tube
+  - item_id: item.dual_stopwatches

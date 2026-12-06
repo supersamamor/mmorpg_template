@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.sup_call_takeover
+name: Sup Takeover
+description: Take over an ally's call. Part of the damage they take lands on you instead.
+max_level: 3
+target: { range: 5, ground: false, friendly: true }
+sp_cost: 18 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "25000"
+effects:
+  - type: apply_status
+    status_id: status.sup_call
+    duration_ms: "10000"
+animation_id: cast
+icon_asset_key: icon.skill.sup_call_takeover
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

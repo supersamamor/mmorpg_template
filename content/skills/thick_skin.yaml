@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.thick_skin
+name: Thick Skin
+description: Raises max HP for good. Every hit you take hardens your DEF for a while.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+passive_modifiers:
+  - stat: max_hp
+    op: percent
+    value: level * 2
+# One stack per hit taken, whoever dealt it (T-1006: there is no "new attacker" event).
+triggers:
+  - on: damaged
+    target: self
+    effects:
+      - type: apply_status
+        status_id: status.thicker_skin
+        duration_ms: "6000"
+icon_asset_key: icon.skill.thick_skin

@@ -21,6 +21,21 @@ skills:
     max_level: 3
   - skill_id: skill.tough_body
     max_level: 5
+  # The four skills of the game's Customer Service (T-1011, ADR-005); the four above are the template's and stay.
+  - skill_id: skill.empathy_statement
+    max_level: 5
+  - skill_id: skill.hold_please
+    max_level: 5
+    requires:
+      - skill_id: skill.empathy_statement
+        level: 2
+  - skill_id: skill.sup_call_takeover
+    max_level: 3
+    requires:
+      - skill_id: skill.empathy_statement
+        level: 3
+  - skill_id: skill.thick_skin
+    max_level: 5
 stat_bonuses:
   - stat: max_hp
     op: percent

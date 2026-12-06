@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.critical_path
+name: Critical Path
+description: Cut the slack. Allies around you get 25% shorter cooldowns and cast times.
+max_level: 3
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "30"
+cast_time_ms: "0"
+cooldown_ms: "45000"
+effects:
+  - type: area
+    radius: 6
+    friendly: true
+    effects:
+      - type: apply_status
+        status_id: status.critical_path
+        duration_ms: 8000 + level * 4000
+animation_id: cast
+icon_asset_key: icon.skill.critical_path
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

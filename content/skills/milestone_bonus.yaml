@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.milestone_bonus
+name: Milestone Pay
+description: When a boss enters a new phase, your party near you regains 8% HP and SP.
+max_level: 1
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# boss_phase is reserved (T-1006): nothing raises it until bosses have phases, and there is no "wave cleared" event yet.
+triggers:
+  - on: boss_phase
+    target: party
+    effects:
+      - type: heal
+        amount: t_max_hp * 0.08
+      - type: restore_sp
+        amount: t_max_sp * 0.08
+icon_asset_key: icon.skill.milestone_bonus

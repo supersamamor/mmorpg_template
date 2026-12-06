@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.dual_stopwatches
+name: Dual Stopwatches
+description: One for the plan, one for what really happens. A project manager checks both, often.
+kind: equip
+weight: 10
+buy_price: 400
+sell_price: 120
+icon_asset_key: icon.item.dual_stopwatches
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.project_manager]
+  card_slots: 0
+  modifiers:
+    - { stat: aspd, op: percent, value: "3" }

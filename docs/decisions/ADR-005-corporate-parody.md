@@ -46,7 +46,7 @@ setting is, the rules for names, and what of the request was declined or put off
 | Id | Template name | Name on this branch | Role kept |
 |----|---------------|---------------------|-----------|
 | `job.wanderer` | Wanderer | Trainee | The starting job |
-| `job.warden` | Warden | Customer Service | The tank; its skill tree is replaced by T-1011 |
+| `job.warden` | Warden | Customer Service | The tank; T-1011 added the brief's four skills to its tree (the template's four stay) |
 | `job.spellbinder` | Spellbinder | Software Developer | The caster; its skill tree is replaced by T-1013 |
 | `map.starter_meadow` | Starter Meadow | Sinag Plaza | The first map: a business-district plaza |
 | `map.thistle_hollow` | Thistle Hollow | Basement Parking | The second, rougher map |
@@ -95,7 +95,7 @@ Items, skills, statuses, outfits and quests, by the same rule:
 | `skill.return_home` | Return Home | Clock Out |
 | `skill.twin_strike` | Twin Strike | Follow-Up |
 | `skill.shockwave` | Shockwave | Reply All |
-| `skill.iron_guard` | Iron Guard | Please Hold |
+| `skill.iron_guard` | Iron Guard | Deep Breath (T-1010: Please Hold; renamed by T-1011, which adds Hold Please) |
 | `skill.tough_body` | Tough Body | Night Shift |
 | `skill.ember_bolt` | Ember Bolt | Hotfix |
 | `skill.mana_font` | Mana Font | Hotspot |
@@ -103,7 +103,7 @@ Items, skills, statuses, outfits and quests, by the same rule:
 | `skill.call_seedling` | Call Seedling | Plant Parent |
 | `skill.venom_sting` (monster) | Venom Sting | Itchy Bite |
 | `skill.dusting_scales` (monster) | Dusting Scales | Dust Cloud |
-| `status.iron_skin` | Iron Skin | Thick Skin |
+| `status.iron_skin` | Iron Skin | Composure (T-1010: Thick Skin; renamed by T-1011, which adds the passive Thick Skin) |
 | `status.poison` | Poison | Itch |
 | `status.swift` | Swift | Sugar Rush |
 | `status.stun` | Stun | Stun (unchanged) |
@@ -115,6 +115,59 @@ Items, skills, statuses, outfits and quests, by the same rule:
 | `quest.warden_oath` | The Warden's Oath | Contract Signing |
 
 The names of faces, hairstyles, skin tones and hair colours in `content/appearance.yaml` fit any setting and are unchanged.
+
+### The game's own ids (T-1011: Customer Service, Company Nurse, Project Accountant, Project Manager)
+
+New things of the game have ids in the game's own words (point 5). A skill name follows point 6 (14 characters, no word over 9 letters), so six of the brief's names are
+shortened; the id keeps the brief's words. "Biogesic" in the brief is a real brand (point 4): the blessing is "Gamot Bless" ("gamot": medicine).
+
+| Id | Name on this branch | Brief name, if different | What it is |
+|----|---------------------|--------------------------|------------|
+| `job.company_nurse` | Company Nurse | | The healer; child of `job.wanderer` |
+| `job.project_accountant` | Project Accountant | | The ward buffer; child of `job.wanderer` |
+| `job.project_manager` | Project Manager | | The tempo support; child of `job.wanderer` |
+| `skill.empathy_statement` | Empathy Line | Empathy Statement | Customer Service: area taunt and a shield on the caster |
+| `skill.hold_please` | Hold Please | | Customer Service: a stun on one enemy |
+| `skill.sup_call_takeover` | Sup Takeover | Sup Call Takeover | Customer Service: a share of an ally's damage goes to the caster |
+| `skill.thick_skin` | Thick Skin | | Customer Service, passive: max HP, and DEF that stacks per hit taken |
+| `skill.gamot_bless` | Gamot Bless | Biogesic Bless | Nurse: area heal that cures itch, burn and bleed |
+| `skill.sick_leave` | Sick Leave | Med Cert - Sick Leave | Nurse: 3 seconds without damage on one ally |
+| `skill.iv_drip_tether` | IV Drip Tether | | Nurse: a heal every second for 10 seconds |
+| `skill.bedside_manner` | Bedside Manner | | Nurse, passive: a shield on the nurse when it uses a skill |
+| `skill.budget_cap` | Budget Cap | | Accountant: a shield on the allies around |
+| `skill.cost_reallocation` | Cost Realloc | Cost Reallocation | Accountant: SP to an ally, and more MATK |
+| `skill.audit_trail` | Audit Trail | | Accountant: enemies in an area take more damage |
+| `skill.zero_variance` | Zero Variance | | Accountant, passive: the party's skills sometimes cost no SP |
+| `skill.critical_path` | Critical Path | | Manager: cooldowns and cast times 25% shorter |
+| `skill.scope_creep` | Scope Creep | | Manager: more ATK and speed, less DEF |
+| `skill.clear_the_bottleneck` | Clear Blocker | Clear the Bottleneck | Manager: frees from stun, root and slow; faster movement |
+| `skill.milestone_bonus` | Milestone Pay | Milestone Bonus | Manager, passive: 8% HP and SP to the party at a boss phase |
+| `status.empathy_shield` | Empathy Shield | | The shield of Empathy Line |
+| `status.on_hold` | On Hold | | The stun of Hold Please |
+| `status.sup_call` | Sup Call | | The link of Sup Takeover |
+| `status.thicker_skin` | Thicker Skin | | A stack of Thick Skin's DEF |
+| `status.sick_leave` | Sick Leave | | Takes no damage |
+| `status.iv_drip` | IV Drip | | Heals every second |
+| `status.bedside_calm` | Calm Presence | | The shield of Bedside Manner |
+| `status.budget_cap` | Budget Cap | | The shield of Budget Cap |
+| `status.extra_budget` | Extra Budget | | The MATK of Cost Realloc |
+| `status.audited` | Audited | | Takes more damage |
+| `status.zero_variance` | Zero Variance | | Held by the passive's aura |
+| `status.critical_path` | Critical Path | | Shorter cooldowns and cast times |
+| `status.scope_creep` | Scope Creep | | The berserk |
+| `status.fast_lane` | Fast Lane | | The movement speed of Clear Blocker |
+| `item.steel_clipboard` (`mace`) | Steel Clipboard | | Customer Service's weapon; its bearer's damage counts as threat |
+| `item.noise_headset` (shield) | Noise-Cancel Headset | Noise-Canceling Headset | Customer Service's off hand |
+| `item.giant_thermometer` (`staff`) | Giant Thermometer | Giant Thermometer Staff | The nurse's weapon |
+| `item.first_aid_kit` (accessory) | First-Aid Kit | | The nurse's accessory |
+| `item.giant_calculator` (`sword_2h`) | Giant Calculator | Giant Two-Handed Calculator & Ledger Shield | The accountant's weapon (two-handed: the ledger is in its description) |
+| `item.blueprint_tube` (`spear`) | Blueprint Tube | Rolled-Up Blueprint Tube, Gantt Chart Banner | The manager's weapon (the banner is in its description) |
+| `item.dual_stopwatches` (accessory) | Dual Stopwatches | | The manager's accessory |
+| `quest.nurse_regularization` | Clinic Regularization | | Unlocks `job.company_nurse` |
+| `quest.accountant_regularization` | Finance Regularization | | Unlocks `job.project_accountant` |
+| `quest.manager_regularization` | PMO Regularization | | Unlocks `job.project_manager` |
+
+The three quests are given by `npc.trainer` (TL Carmela) for now: a new NPC needs a marker in the map's authoring scene and a map export (docs/MAP_AUTHORING.md).
 
 ## Declined
 

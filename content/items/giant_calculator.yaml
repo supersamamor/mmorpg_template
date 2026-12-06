@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.giant_calculator
+name: Giant Calculator
+description: A two-handed desk calculator with a ledger strapped to the back. The numbers always add up.
+kind: equip
+weight: 110
+buy_price: 750
+sell_price: 225
+icon_asset_key: icon.item.giant_calculator
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: sword_2h
+  weapon_atk: 30
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.project_accountant]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: "2" }
+    - { stat: int, op: flat, value: "2" }
+  visual_asset_key: model.equip.giant_calculator

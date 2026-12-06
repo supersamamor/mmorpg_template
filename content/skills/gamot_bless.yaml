@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.gamot_bless
+name: Gamot Bless
+description: Heal allies around you and cure itch, burn and bleed. +25% below 40% HP.
+max_level: 5
+target: { range: 0, ground: false, friendly: true }
+sp_cost: 16 + level * 4
+cast_time_ms: "1000"
+cooldown_ms: "8000"
+effects:
+  - type: area
+    radius: 3
+    friendly: true
+    effects:
+      # The last factor is the nurse's "+25% on a target below 40% HP": 1 below 40, else 0 (formulas have no "if").
+      - type: heal
+        amount: (15 + level * 10 + int) * (100 + 25 * clamp(ceil(40 - t_hp_percent), 0, 1)) / 100
+      - type: remove_status
+        tags: [poison, burn, bleed]
+        debuff: true
+animation_id: cast
+icon_asset_key: icon.skill.gamot_bless
+vfx_asset_key: vfx.skill.heal
+sfx_asset_key: sfx.skill.heal

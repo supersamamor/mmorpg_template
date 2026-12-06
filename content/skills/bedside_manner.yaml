@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.bedside_manner
+name: Bedside Manner
+description: Using a skill shields you for a moment. Nurse heals do +25% below 40% HP.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The "+25% below 40% HP" half is written in the nurse's heal formulas (a stat cannot depend on the target's HP); this passive is the self-shield.
+triggers:
+  - on: skill_used
+    target: self
+    cooldown_ms: 10000
+    effects:
+      - type: apply_status
+        status_id: status.bedside_calm
+        duration_ms: "6000"
+icon_asset_key: icon.skill.bedside_manner

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.iv_drip
+name: IV Drip
+description: On a drip. Regains HP every second.
+debuff: false
+tags: [buff]
+max_stacks: 1
+tick_interval_ms: 1000
+# A healing beam (T-1003): it heals its bearer with the nurse who applied it as the source, and lasts its time wherever the two walk.
+on_tick:
+  - type: heal
+    amount: (3 + level * 2 + floor(int / 4)) * (100 + 25 * clamp(ceil(40 - t_hp_percent), 0, 1)) / 100
+icon_asset_key: icon.status.iv_drip
+vfx_asset_key: vfx.status.swift

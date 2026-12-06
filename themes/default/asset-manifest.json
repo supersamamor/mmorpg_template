@@ -128,6 +128,27 @@
   "icon.item.wooden_buckler": {
     "file": "icons/item/wooden_buckler.png"
   },
+  "icon.item.blueprint_tube": {
+    "file": "icons/item/blueprint_tube.png"
+  },
+  "icon.item.dual_stopwatches": {
+    "file": "icons/item/dual_stopwatches.png"
+  },
+  "icon.item.first_aid_kit": {
+    "file": "icons/item/first_aid_kit.png"
+  },
+  "icon.item.giant_calculator": {
+    "file": "icons/item/giant_calculator.png"
+  },
+  "icon.item.giant_thermometer": {
+    "file": "icons/item/giant_thermometer.png"
+  },
+  "icon.item.noise_headset": {
+    "file": "icons/item/noise_headset.png"
+  },
+  "icon.item.steel_clipboard": {
+    "file": "icons/item/steel_clipboard.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -136,6 +157,15 @@
   },
   "icon.job.warden": {
     "file": "icons/job/warden.png"
+  },
+  "icon.job.company_nurse": {
+    "file": "icons/job/company_nurse.png"
+  },
+  "icon.job.project_accountant": {
+    "file": "icons/job/project_accountant.png"
+  },
+  "icon.job.project_manager": {
+    "file": "icons/job/project_manager.png"
   },
   "icon.outfit.harvest_garland": {
     "file": "icons/outfit/harvest_garland.png"
@@ -173,6 +203,54 @@
   "icon.skill.twin_strike": {
     "file": "icons/skill/twin_strike.png"
   },
+  "icon.skill.audit_trail": {
+    "file": "icons/skill/audit_trail.png"
+  },
+  "icon.skill.bedside_manner": {
+    "file": "icons/skill/bedside_manner.png"
+  },
+  "icon.skill.budget_cap": {
+    "file": "icons/skill/budget_cap.png"
+  },
+  "icon.skill.clear_the_bottleneck": {
+    "file": "icons/skill/clear_the_bottleneck.png"
+  },
+  "icon.skill.cost_reallocation": {
+    "file": "icons/skill/cost_reallocation.png"
+  },
+  "icon.skill.critical_path": {
+    "file": "icons/skill/critical_path.png"
+  },
+  "icon.skill.empathy_statement": {
+    "file": "icons/skill/empathy_statement.png"
+  },
+  "icon.skill.gamot_bless": {
+    "file": "icons/skill/gamot_bless.png"
+  },
+  "icon.skill.hold_please": {
+    "file": "icons/skill/hold_please.png"
+  },
+  "icon.skill.iv_drip_tether": {
+    "file": "icons/skill/iv_drip_tether.png"
+  },
+  "icon.skill.milestone_bonus": {
+    "file": "icons/skill/milestone_bonus.png"
+  },
+  "icon.skill.scope_creep": {
+    "file": "icons/skill/scope_creep.png"
+  },
+  "icon.skill.sick_leave": {
+    "file": "icons/skill/sick_leave.png"
+  },
+  "icon.skill.sup_call_takeover": {
+    "file": "icons/skill/sup_call_takeover.png"
+  },
+  "icon.skill.thick_skin": {
+    "file": "icons/skill/thick_skin.png"
+  },
+  "icon.skill.zero_variance": {
+    "file": "icons/skill/zero_variance.png"
+  },
   "icon.status.iron_skin": {
     "file": "icons/status/iron_skin.png"
   },
@@ -184,6 +262,48 @@
   },
   "icon.status.swift": {
     "file": "icons/status/swift.png"
+  },
+  "icon.status.audited": {
+    "file": "icons/status/audited.png"
+  },
+  "icon.status.bedside_calm": {
+    "file": "icons/status/bedside_calm.png"
+  },
+  "icon.status.budget_cap": {
+    "file": "icons/status/budget_cap.png"
+  },
+  "icon.status.critical_path": {
+    "file": "icons/status/critical_path.png"
+  },
+  "icon.status.empathy_shield": {
+    "file": "icons/status/empathy_shield.png"
+  },
+  "icon.status.extra_budget": {
+    "file": "icons/status/extra_budget.png"
+  },
+  "icon.status.fast_lane": {
+    "file": "icons/status/fast_lane.png"
+  },
+  "icon.status.iv_drip": {
+    "file": "icons/status/iv_drip.png"
+  },
+  "icon.status.on_hold": {
+    "file": "icons/status/on_hold.png"
+  },
+  "icon.status.scope_creep": {
+    "file": "icons/status/scope_creep.png"
+  },
+  "icon.status.sick_leave": {
+    "file": "icons/status/sick_leave.png"
+  },
+  "icon.status.sup_call": {
+    "file": "icons/status/sup_call.png"
+  },
+  "icon.status.thicker_skin": {
+    "file": "icons/status/thicker_skin.png"
+  },
+  "icon.status.zero_variance": {
+    "file": "icons/status/zero_variance.png"
   },
   "icon.emblem.oak": {
     "file": "icons/emblem/oak.png"
@@ -316,6 +436,26 @@
   "model.equip.wooden_buckler": {
     "file": "models/equip/wooden_buckler.glb",
     "attach": "hand_l"
+  },
+  "model.equip.blueprint_tube": {
+    "file": "models/equip/blueprint_tube.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.giant_calculator": {
+    "file": "models/equip/giant_calculator.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.giant_thermometer": {
+    "file": "models/equip/giant_thermometer.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.noise_headset": {
+    "file": "models/equip/noise_headset.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.steel_clipboard": {
+    "file": "models/equip/steel_clipboard.glb",
+    "attach": "hand_r"
   },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",

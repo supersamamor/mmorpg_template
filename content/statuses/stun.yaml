@@ -3,7 +3,7 @@ id: status.stun
 name: Stun
 description: Dazed and unable to act.
 debuff: true
-tags: [control]
+tags: [control, stun]
 prevents_move: true
 prevents_attack: true
 prevents_skills: true

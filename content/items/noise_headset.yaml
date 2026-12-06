@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.noise_headset
+name: Noise-Cancel Headset
+description: Worn on the off hand until the next call. Blocks shouting, spells and most feedback.
+kind: equip
+weight: 25
+buy_price: 450
+sell_price: 135
+icon_asset_key: icon.item.noise_headset
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [shield]
+  min_base_level: 10
+  job_ids: [job.warden]
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 2 + refine }
+    - { stat: mdef, op: flat, value: "3" }
+  visual_asset_key: model.equip.noise_headset

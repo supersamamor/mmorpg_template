@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.sick_leave
+name: Sick Leave
+description: Excused with a med cert. Takes no damage.
+debuff: false
+tags: [buff]
+max_stacks: 1
+immune: true
+icon_asset_key: icon.status.sick_leave
+vfx_asset_key: vfx.status.iron_skin

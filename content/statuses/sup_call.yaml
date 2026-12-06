@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.sup_call
+name: Sup Call
+description: A supervisor took the call and takes part of your damage.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# The share goes to whoever applied the status while that one stands within redirect_range (T-1002); cast on yourself it does nothing.
+redirect: 0.3 + level * 0.1
+redirect_range: 6
+icon_asset_key: icon.status.sup_call
+vfx_asset_key: vfx.status.iron_skin

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.nurse_regularization
+name: Clinic Regularization
+description: Earn a regular post at the company clinic.
+giver_npc_id: npc.trainer
+repeatable: false
+prerequisites:
+  min_base_level: 5
+  job_ids: [job.wanderer]
+steps:
+  - description: Reach base level 10.
+    objectives:
+      - { type: level, base_level: 10 }
+  # The balm is taken at the turn-in, in the transaction that pays the rewards.
+  - description: Bring 3 Menthol Balms for the clinic to TL Carmela.
+    objectives:
+      - { type: collect, item_id: item.antidote, count: 3, consume: true }
+      - { type: talk, npc_id: npc.trainer }
+rewards:
+  - { type: exp, base: 300, job: 150 }
+  - { type: item, item_id: item.giant_thermometer }
+  - { type: unlock_job, job_id: job.company_nurse }

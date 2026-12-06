@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.on_hold
+name: On Hold
+description: Stuck listening to hold music. Cannot act.
+debuff: true
+tags: [control, stun]
+max_stacks: 1
+prevents_move: true
+prevents_attack: true
+prevents_skills: true
+icon_asset_key: icon.status.on_hold
+vfx_asset_key: vfx.status.stun
