@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.temper_shard
-name: Temper Shard
-description: A splinter of hard, glassy stone. Worked into a blade or a buckler, it makes the gear a little better, if the work takes.
+name: Upgrade Chip
+description: A small, glassy chip. Fitted into a piece of gear, it makes the gear a little better, if the upgrade takes.
 kind: material
 weight: 2
 sell_price: 15

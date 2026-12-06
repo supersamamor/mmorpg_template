@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/job.schema.json
 id: job.warden
-name: Warden
-description: A frontline guardian who protects the vale with blade and buckler.
+name: Customer Service
+description: The front line of the floor, taking every escalation with ruler and clipboard.
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

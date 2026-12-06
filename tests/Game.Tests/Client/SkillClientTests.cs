@@ -64,7 +64,7 @@ public class SkillClientTests
     public void The_bundle_carries_skills_and_job_trees_for_the_panel()
     {
         var bolt = Bundle.Skill("skill.ember_bolt")!;
-        (bolt.Name, bolt.Range, bolt.Ground, bolt.Friendly, bolt.Passive).ShouldBe(("Ember Bolt", 7, false, false, false));
+        (bolt.Name, bolt.Range, bolt.Ground, bolt.Friendly, bolt.Passive).ShouldBe(("Hotfix", 7, false, false, false));
         Bundle.Skill("skill.mana_font")!.Ground.ShouldBeTrue();
         Bundle.Skill("skill.second_wind")!.OnSelf.ShouldBeTrue();
         Bundle.Skill("skill.tough_body")!.Passive.ShouldBeTrue();
@@ -160,7 +160,7 @@ public class SkillClientTests
         session.Hotbar.Press(0);
         socket.Sent.ShouldBeEmpty();
         session.Ui.PendingSkill.ShouldBe("skill.ember_bolt");
-        session.Ui.Flash.ShouldContain("Ember Bolt");
+        session.Ui.Flash.ShouldContain("Hotfix");
         session.TapEntity(7);
         socket.Sent.Single().ShouldBe("""{"type":"use_skill","skill":"skill.ember_bolt","target":7}""");
         session.Ui.PendingSkill.ShouldBeNull();

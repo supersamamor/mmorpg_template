@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.shockwave
-name: Shockwave
-description: Slam the ground, hurling nearby enemies back and sometimes stunning them.
+name: Reply All
+description: Blast everyone nearby, hurling enemies back and sometimes stunning them.
 max_level: 5
 target: { range: 0, ground: false, friendly: false }
 sp_cost: 14 + level * 2

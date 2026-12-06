@@ -30,10 +30,10 @@ public sealed class WorldTests
         var options = Parse();
         (options.Id, options.PublicAddress, options.HeartbeatMs, options.NewCharacters).ShouldBe((WorldIds.Main, null, 5_000, true));
         options.NameOr(Content).ShouldBe(Content.DefaultName);
-        Content.DefaultName.ShouldBe("Greenhollow", "the sample's balance.yaml names it, not code");
+        Content.DefaultName.ShouldBe("Sinag Central", "the sample's balance.yaml names it, not code");
         options.Problems(development: false, Content).ShouldBeEmpty();
         var world = new LocalWorld(options, Content);
-        (world.Id, world.Name, world.OpenForCharacters).ShouldBe((WorldIds.Main, "Greenhollow", true));
+        (world.Id, world.Name, world.OpenForCharacters).ShouldBe((WorldIds.Main, "Sinag Central", true));
     }
 
     [Fact]

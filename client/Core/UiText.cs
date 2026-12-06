@@ -990,7 +990,7 @@ public static class UiText
         ItemReasons.ResetInCombat => "Not while you are fighting.",
         ItemReasons.ResetDead => "You cannot do that now.",
         ItemReasons.NothingToReset => "There is nothing to take back.",
-        ItemReasons.ServiceRequired => "Find a smith to refine your gear.",
+        ItemReasons.ServiceRequired => "Find a refining desk for your gear.",
         ItemReasons.OutOfRange => "Step closer to the shop.",
         ItemReasons.NotInStock => "The shop does not sell that.",
         ItemReasons.QuantityLimit => "That is more than the shop will sell at once.",

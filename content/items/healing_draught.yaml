@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.healing_draught
-name: Healing Draught
-description: A bitter red tonic that restores HP.
+name: Warm Pandesal
+description: A warm bread roll, the classic merienda. Restores HP.
 kind: consumable
 weight: 5
 buy_price: 40

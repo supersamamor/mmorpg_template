@@ -31,10 +31,10 @@ exp: [
   31488, 33012, 34572, 36168, 37800, 39468, 41172, 42912, 44688
 ]
 ---
-# Wanderer job levels 1-10 (9 entries). Generator, L = 1..9:
+# Starting job (job.wanderer) levels 1-10 (9 entries). Generator, L = 1..9:
 #   exp(L) = floor(10 * L^2 + 20 * L)
 id: exp.job_wanderer
-name: Wanderer job level curve
+name: Trainee job level curve
 exp: [
   30, 80, 150, 240, 350, 480, 630, 800, 990
 ]

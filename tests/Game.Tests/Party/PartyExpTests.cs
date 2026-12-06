@@ -227,7 +227,7 @@ public sealed class PartyExpTests
         {
             rig.Talk(who, "npc.guide");
             rig.Choose(who, "help with");
-            rig.Choose(who, "hunt some slimes");
+            rig.Choose(who, "grab a mop");
             rig.TickUntil(() => rig.Progress(who).ActiveQuests.ContainsKey("quest.first_hunt"), 10, "the start");
             rig.Close(who);
         }

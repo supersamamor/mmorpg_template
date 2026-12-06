@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.dusting_scales
-name: Dusting Scales
-description: Monster skill. A beat of the wings that showers the target in scales and may stun it.
+name: Dust Cloud
+description: Monster skill. A beat of the wings that showers the target in dust and may stun it.
 max_level: 1
 target: { range: 1, ground: false, friendly: false }
 sp_cost: "0"

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.gelcap_card
-name: Gelcap Card
+name: Spill Card
 description: Socket into armour or a shield to gain extra max HP.
 kind: card
 weight: 1

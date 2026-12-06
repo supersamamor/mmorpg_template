@@ -99,6 +99,7 @@ docker compose down -v    # stop and WIPE all data
 - [`docs/TASKS.md`](docs/TASKS.md) — task tracker: agent, model, prompt, status per task
 - [`docs/decisions/ADR-001-3d-mobile.md`](docs/decisions/ADR-001-3d-mobile.md) — why 3D on a grid, why Godot, fallback plan
 - [`docs/decisions/ADR-002-follow-up-decisions.md`](docs/decisions/ADR-002-follow-up-decisions.md) — every open question and follow-up from T-001 … T-704, decided
+- [`docs/decisions/ADR-005-corporate-parody.md`](docs/decisions/ADR-005-corporate-parody.md) — this branch only: the game made from the template (a corporate and BPO parody), its naming rules and the old-to-new display names
 
 ## Status
 

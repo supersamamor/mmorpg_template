@@ -23,8 +23,8 @@ public class GatewayQuestTests
         await client.SendAsync(new TalkMessage(guide));
         var greet = await client.WaitForAsync<DialogueMessage>();
         await client.SendAsync(new DialogueChoiceMessage(greet.Choices.Single(c => c.Text.Contains("help with", StringComparison.Ordinal)).Index));
-        var offer = await client.WaitForAsync<DialogueMessage>(m => m.Text.Contains("gel slimes", StringComparison.Ordinal));
-        await client.SendAsync(new DialogueChoiceMessage(offer.Choices.Single(c => c.Text.Contains("hunt some slimes", StringComparison.Ordinal)).Index));
+        var offer = await client.WaitForAsync<DialogueMessage>(m => m.Text.Contains("coffee spills", StringComparison.Ordinal));
+        await client.SendAsync(new DialogueChoiceMessage(offer.Choices.Single(c => c.Text.Contains("grab a mop", StringComparison.Ordinal)).Index));
 
         var accepted = await client.WaitForAsync<QuestMessage>(m => m.Change == QuestChanges.Accepted);
         accepted.Entry!.Objectives.Select(o => (o.Type, o.Target, o.Have, o.Need)).ShouldBe(

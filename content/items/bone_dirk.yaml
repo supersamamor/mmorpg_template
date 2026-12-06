@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.bone_dirk
-name: Bone Dirk
-description: A short blade carved from beast bone. Every wanderer starts with one.
+name: Letter Opener
+description: A short blade for envelopes and emergencies. Every trainee starts with one.
 kind: equip
 weight: 30
 buy_price: 100

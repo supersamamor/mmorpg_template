@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=../schemas/balance.schema.json
 # Tuning numbers that are not per-entity stats (ARCHITECTURE §6.5). Chances are 0-1 probabilities,
 # the same scale the hit_chance / crit_chance formulas in formulas.yaml return.
-name: Lumen Vale balance
+name: Sinag Central balance
 # What the single currency (engine id "currency") is called on screen.
-currency_name: crowns
+currency_name: pesos
 progression:
   # EXP curve for base levels. Its length sets the max base level (99 entries + 1 = level 99).
   base_exp_table_id: exp.base
@@ -80,14 +80,14 @@ aoi:
   # the way. With the margin that is at most 12 of the cap, however long the train. The rest rank like any monster until they hit.
   cap_pinned_chasers: 10
 new_character:
-  # A new character appears in the starter meadow's safe zone, a few steps south of the guide and the trainer, facing them.
+  # A new character appears in the first map's safe zone, a few steps south of the guide and the trainer, facing them.
   start_map_id: map.starter_meadow
   start_x: 12
   start_y: 12
   start_facing: n
-  # Everyone starts as a Wanderer and picks a job later (the job is also what other players see them as until gear exists).
+  # Everyone starts as a Trainee and picks a job later (the job is also what other players see them as until gear exists).
   start_job_id: job.wanderer
-  # The Bone Dirk's description promises every wanderer one; it is worn from the start. Three draughts get a new player through the first fights.
+  # The Letter Opener's description promises every trainee one; it is worn from the start. Three pandesal get a new player through the first fights.
   # One reset of each kind (T-503), so the first respec never needs a shop: below level 10 a reset is free and keeps the item, after that it is used up.
   start_items:
     - { item_id: item.bone_dirk, equipped: true }
@@ -195,7 +195,7 @@ autopilot:
 auto_battle:
   # Auto-battle (T-811): the autopilot's second mode fights the monsters around where it was started. Thinking, searches, skills, retaliation and the daily limit are autopilot's above.
   enabled: true
-  # Six cells around the anchor: half of what every player is sure to see (12), so the whole area is in view from anywhere in it, and about one spawn area of the sample meadow.
+  # Six cells around the anchor: half of what every player is sure to see (12), so the whole area is in view from anywhere in it, and about one spawn area of the first sample map.
   radius_cells: 6
   # Whatever hit the character is fought up to three cells beyond that, so a monster that strikes from just outside is answered, but nothing draws the character far away.
   retaliate_extra_cells: 3
@@ -247,7 +247,7 @@ guild:
   name_min_length: 3
   name_max_length: 20
   name_separators: [" "]
-  # No founding cost on the sample maps: their new characters carry hardly any crowns. A fork sets one (currency, an item and its quantity, or both): it is taken in the same
+  # No founding cost on the sample maps: their new characters carry hardly any pesos. A fork sets one (currency, an item and its quantity, or both): it is taken in the same
   # transaction that makes the guild.
   # found_cost: { currency: 5000 }
   # Thirty members: a guild panel of two screens on a phone, and a guild channel that stays readable.
@@ -279,12 +279,12 @@ storage:
   # stack is one entry, as in the bag. A hundred entries is a second bag's room; the currency limit is the guild storage's.
   max_entries: 100
   max_currency: 1000000000
-  # Free on the sample maps: their new characters carry hardly any crowns. A fork sets a fee; it is taken in the same transaction as the choice that opens the storage.
+  # Free on the sample maps: their new characters carry hardly any pesos. A fork sets a fee; it is taken in the same transaction as the choice that opens the storage.
   open_fee: 0
 worlds:
   # T-819 (ADR-004): the server select. A world's id, name, address and player limit are each process's own options (--world-*, --net-max-sessions); this is what players read.
   # The name of a world started without --world-name: a single-world deployment shows this one.
-  default_name: Greenhollow
+  default_name: Sinag Central
   # Three quarters of the player limit shows as busy, so a player sees a world filling up before it is full.
   busy_percent: 75
   # Three missed heartbeats (every 5 s by default) and the world shows as offline; a second process with the same id may start after that.

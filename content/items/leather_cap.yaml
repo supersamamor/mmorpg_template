@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.leather_cap
-name: Leather Cap
-description: Keeps the sun and the odd stray pebble off your head.
+name: Company Cap
+description: Keeps the sun and the odd stray memo off your head.
 kind: equip
 weight: 10
 buy_price: 120

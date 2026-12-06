@@ -136,7 +136,7 @@ public class InventoryViewTests
         ui.OnRejected(new RejectedMessage(MessageTypes.PickUp, ItemReasons.Cancelled, null, 9), 2);
         ui.Flash.ShouldBe(UiText.ItemRefused(ItemReasons.TooHeavy));   // a cancelled walk says nothing new
         ui.OnInventoryChanged(new InventoryChangedMessage(1, InventoryChanges.PickedUp, "item.bone_dirk", 30, 2040, WeightStates.Normal, [], []), 3);
-        ui.Flash.ShouldBe(UiText.PickedUp("Bone Dirk"));
+        ui.Flash.ShouldBe(UiText.PickedUp("Letter Opener"));
         foreach (var reason in ItemReasons.All.Ordered.Where(r => r != ItemReasons.Cancelled)) UiText.ItemRefused(reason).ShouldNotBeEmpty(reason);
     }
 
@@ -207,15 +207,15 @@ public class InventoryViewTests
         var ui = new UiState(new ClientConfig(), ClientBundleFixture.Bundle());
         foreach (var (result, level, expected) in new[]
                  {
-                     (RefineResults.Success, 3, "Refined: +3 Bone Dirk!"), (RefineResults.Keep, 2, "The refine failed. +2 Bone Dirk is unchanged."),
-                     (RefineResults.Down, 1, "The refine failed. +1 Bone Dirk lost a level."), (RefineResults.Break, 6, "The refine failed and +6 Bone Dirk broke."),
+                     (RefineResults.Success, 3, "Refined: +3 Letter Opener!"), (RefineResults.Keep, 2, "The refine failed. +2 Letter Opener is unchanged."),
+                     (RefineResults.Down, 1, "The refine failed. +1 Letter Opener lost a level."), (RefineResults.Break, 6, "The refine failed and +6 Letter Opener broke."),
                  })
         {
             ui.OnRefineResult(new RefineResultMessage(9, "item.bone_dirk", result, level), 1);
             ui.Flash.ShouldBe(expected);
         }
         ui.OnInventoryChanged(new InventoryChangedMessage(1, InventoryChanges.CardInserted, "item.padded_vest", 30, 2040, WeightStates.Normal, [], []), 2);
-        ui.Flash.ShouldBe("Card set in Padded Vest.");
+        ui.Flash.ShouldBe("Card set in Aircon Jacket.");
         ui.OnRejected(new RejectedMessage(MessageTypes.Refine, ItemReasons.MissingMaterial, null, null, 9), 3);
         ui.Flash.ShouldBe(UiText.ItemRefused(ItemReasons.MissingMaterial));
     }

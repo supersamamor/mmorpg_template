@@ -192,10 +192,10 @@ public class QuestTests
 
         var greet = rig.Talk(player, "npc.guide");
         greet.Choices.Select(c => c.Text).ShouldContain(t => t.Contains("help with"));
-        greet.Choices.Select(c => c.Text).ShouldNotContain(t => t.Contains("finished the hunt"));
+        greet.Choices.Select(c => c.Text).ShouldNotContain(t => t.Contains("mopped up the spills"));
         rig.Of<QuestMarkersChanged>().ShouldBeEmpty();   // known on arrival; nothing changed yet
         rig.Choose(player, "help with");
-        rig.Choose(player, "hunt some slimes");
+        rig.Choose(player, "grab a mop");
         rig.TickUntil(() => rig.Of<QuestStarted>().Any(), 10, "the start");
         rig.Progress(player).ActiveQuests.ShouldContainKey("quest.first_hunt");
         rig.Close(player);
@@ -235,7 +235,7 @@ public class QuestTests
         change.Currency.ShouldBe(150);
         (rig.Progress(player).BaseLevel > level || rig.Progress(player).BaseExp > exp).ShouldBeTrue();
         rig.Of<QuestRewarded>().Single().BaseExp.ShouldBe(40);
-        rig.Of<DialogueShown>().Last(e => e.Player == player).Choices.Select(c => c.Text).ShouldContain(t => t.Contains("finished the hunt"));
+        rig.Of<DialogueShown>().Last(e => e.Player == player).Choices.Select(c => c.Text).ShouldContain(t => t.Contains("mopped up the spills"));
         rig.Of<QuestMarkersChanged>().Last(e => e.Player == player).TurnIn.ShouldBeEmpty();
     }
 
@@ -271,7 +271,7 @@ public class QuestTests
         // A hunt that only lacks its talk: kills set by hand, four globs (the stack stays after three are taken, so the bag stays full).
         rig.Talk(player, "npc.guide");
         rig.Choose(player, "help with");
-        rig.Choose(player, "hunt some slimes");
+        rig.Choose(player, "grab a mop");
         rig.Close(player);
         rig.Put(player, "item.gel_glob", 4);
         var slots = TestGrids.SampleContent.Balance.Inventory.MaxEntries;
@@ -345,7 +345,7 @@ public class QuestTests
         rig.Talk(player, "npc.guide");
         rig.Choose(player, "something else");
 
-        rig.Of<DialogueShown>().Last().Choices.Select(c => c.Text).ShouldBe(["Make the meadow my home.", "Never mind."]);
+        rig.Of<DialogueShown>().Last().Choices.Select(c => c.Text).ShouldBe(["Make the plaza my home base.", "Never mind."]);
     }
 
     // ---- Gear Up: equip, use, reach, talk and every reward type that is not in First Hunt ----------------------------------------------
@@ -414,7 +414,7 @@ public class QuestTests
 
         // The trial.
         rig.Talk(player, "npc.trainer");
-        rig.Choose(player, "ready for the trial");
+        rig.Choose(player, "ready for the assessment");
         rig.Close(player);
         rig.TickUntil(() => state.ActiveQuests.ContainsKey("quest.warden_trial"), 10, "the trial");
 
@@ -446,7 +446,7 @@ public class QuestTests
         state.UnlockedJobs.ShouldContain("job.warden");
         rig.Count(player, "item.warden_token").ShouldBe(1);
         // The node is shown again with the oath on offer.
-        rig.Of<DialogueShown>().Last(e => e.Player == player).Choices.Select(c => c.Text).ShouldContain(t => t.Contains("Warden's oath"));
+        rig.Of<DialogueShown>().Last(e => e.Player == player).Choices.Select(c => c.Text).ShouldContain(t => t.Contains("sign the contract"));
 
         // The job change is accepted now.
         rig.Send(new ChangeJob(player, "job.warden"));
@@ -454,7 +454,7 @@ public class QuestTests
 
         // The oath: already a Warden, so it completes as soon as it is accepted, and pays.
         rig.Talk(player, "npc.trainer");
-        rig.Choose(player, "Warden's oath");
+        rig.Choose(player, "sign the contract");
         rig.TickUntil(() => rig.Of<QuestCompleted>().Any(c => c.QuestId == "quest.warden_oath"), 10, "the oath");
         rig.Ticks(3);
         state.CompletedQuests.ShouldContain("quest.warden_oath");

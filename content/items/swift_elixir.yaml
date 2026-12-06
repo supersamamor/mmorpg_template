@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.swift_elixir
-name: Swift Elixir
-description: Grants the Swift status for a minute.
+name: Energy Drink
+description: Grants the Sugar Rush status for a minute.
 kind: consumable
 weight: 5
 buy_price: 120

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.return_home
-name: Return Home
-description: Warp back to your save point.
+name: Clock Out
+description: Call it a day and warp back to your save point.
 max_level: 1
 target: { range: 0, ground: false, friendly: true }
 sp_cost: "20"

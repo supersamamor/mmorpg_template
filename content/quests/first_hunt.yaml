@@ -1,15 +1,15 @@
 # yaml-language-server: $schema=../../schemas/quest.schema.json
 id: quest.first_hunt
-name: First Hunt
-description: Thin out the gel slimes in the meadow, then report back to Odalys.
+name: Spill Duty
+description: Mop up the coffee spills in the plaza, then report to Ate Liza.
 giver_npc_id: npc.guide
 repeatable: false
 prerequisites:
   min_base_level: 1
 steps:
-  # One step: the kills and the globs count in the field, and talking to Odalys with both done is the turn-in. The globs are taken then, in the same
+  # One step: the kills and the grounds count in the field, and talking to the guide with both done is the turn-in. The grounds are taken then, in the same
   # transaction that pays the rewards (T-602).
-  - description: Defeat 5 Gel Slimes, gather 3 Gel Globs and bring them to Odalys.
+  - description: Mop up 5 Coffee Spills and bring 3 Coffee Grounds to Ate Liza.
     objectives:
       - { type: kill, monster_id: monster.gel_slime, count: 5 }
       - { type: collect, item_id: item.gel_glob, count: 3, consume: true }

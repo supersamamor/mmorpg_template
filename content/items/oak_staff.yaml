@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.oak_staff
-name: Oak Staff
-description: A knotted staff that focuses magic.
+name: Loud Keyboard
+description: A clacky old keyboard. Every keystroke focuses the mind.
 kind: equip
 weight: 50
 buy_price: 650

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.iron_guard
-name: Iron Guard
-description: Harden your stance, raising DEF for a while.
+name: Please Hold
+description: Put the world on hold and steady yourself, raising DEF for a while.
 max_level: 3
 target: { range: 0, ground: false, friendly: true }
 sp_cost: 12 + level * 3

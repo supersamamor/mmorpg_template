@@ -282,7 +282,7 @@ public sealed class HotReloadTests : IDisposable
         _rig.Reloader.TryReload().ShouldBe(ReloadOutcome.Swapped);
         _rig.Reloader.CurrentHash.ShouldBe(hash);   // monster stats are not in the bundle
 
-        _rig.Edit("monsters/gel_slime.yaml", t => t.Replace("name: Gel Slime", "name: Gel Slime Prime", StringComparison.Ordinal));
+        _rig.Edit("monsters/gel_slime.yaml", t => t.Replace("name: Coffee Spill", "name: Coffee Spill Prime", StringComparison.Ordinal));
         _rig.Reloader.TryReload().ShouldBe(ReloadOutcome.Swapped);
         _rig.Reloader.CurrentHash.ShouldNotBe(hash);
 

@@ -64,7 +64,7 @@ powershell -ExecutionPolicy Bypass -File .\play-local.ps1 -Worlds 2 -Players 2
 
 | World | Id | Name | Game port | Admin API port |
 |-------|----|------|-----------|----------------|
-| 1 | `main` | content's `balance.yaml` `worlds.default_name` ("Greenhollow" in the sample) | 7780 | 7800 |
+| 1 | `main` | content's `balance.yaml` `worlds.default_name` ("Sinag Central" on this branch) | 7780 | 7800 |
 | 2 | `reedmoor` | Reedmoor | 7781 | 7801 |
 | 3 (`-Worlds 3`) | `skylark` | Skylark | 7782 | 7802 |
 | 4 (`-Worlds 4`) | `thornby` | Thornby | 7783 | 7803 |

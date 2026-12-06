@@ -1,23 +1,23 @@
 # yaml-language-server: $schema=../../schemas/quest.schema.json
 id: quest.gear_up
-name: Gear Up
-description: Learn the basics of equipment, potions and exploring the meadow.
+name: Onboarding
+description: Learn the basics of gear, snacks and finding your way around.
 giver_npc_id: npc.guide
 repeatable: false
 prerequisites:
   min_base_level: 2
   quest_ids: [quest.first_hunt]
 steps:
-  - description: Equip a Leather Cap.
+  - description: Put on a Company Cap.
     objectives:
       - { type: equip, item_id: item.leather_cap }
-  - description: Drink a Healing Draught.
+  - description: Eat a Warm Pandesal.
     objectives:
       - { type: use_item, item_id: item.healing_draught, count: 1 }
-  - description: Walk to the old stone circle.
+  - description: Walk to the plaza fountain.
     objectives:
       - { type: reach, map_id: map.starter_meadow, x: 40, y: 12, radius: 2 }
-  - description: Tell Odalys what you saw at the stone circle.
+  - description: Tell Ate Liza what you saw at the fountain.
     objectives:
       - { type: talk, npc_id: npc.guide }
 rewards:

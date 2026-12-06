@@ -1,7 +1,7 @@
 # Content
 
 Game definitions as YAML. The engine is generic; replacing this folder (and `themes/<name>`) makes a
-different game. This starter set ("Lumen Vale") is small on purpose: it is the fixture for the loader,
+different game. This starter set ("Sinag Central": on this branch the display names are the office setting of [ADR-005](../docs/decisions/ADR-005-corporate-parody.md); the ids keep the template's names) is small on purpose: it is the fixture for the loader,
 validator, formula and combat tests, and the reference for new content. All names are original.
 
 Read [`docs/VOCABULARY.md`](../docs/VOCABULARY.md) for ids, enums and formula variables, and

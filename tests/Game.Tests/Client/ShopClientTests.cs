@@ -141,11 +141,11 @@ public class ShopClientTests
         session.Update(1, 1);
 
         session.Inventory.Currency.ShouldBe(6);
-        session.Ui.Flash.ShouldBe(UiText.Bought("Antidote"));
+        session.Ui.Flash.ShouldBe(UiText.Bought("Menthol Balm"));
 
         socket.Push(new InventoryChangedMessage(3, InventoryChanges.ShopSell, "item.antidote", 0, 2000, WeightStates.Normal, [], [5], 36));
         session.Update(2, 2);
-        session.Ui.Flash.ShouldBe(UiText.Sold("Antidote"));
+        session.Ui.Flash.ShouldBe(UiText.Sold("Menthol Balm"));
         session.Inventory.Currency.ShouldBe(36);
     }
 

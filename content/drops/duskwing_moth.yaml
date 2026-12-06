@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/drop_table.schema.json
 id: drop.duskwing_moth
-name: Duskwing Moth drops
+name: Lamp Moth drops
 entries:
   - { item_id: item.thistle_down, chance: 0.4 }
   - { item_id: item.swift_elixir, chance: 0.05 }

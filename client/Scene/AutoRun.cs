@@ -1515,7 +1515,7 @@ public sealed partial class AutoRun
         var panel = hud.Dialogue!;
         var bundle = _main.Bundle!;
 
-        EntityView? Guide() => World.Entities.FirstOrDefault(e => e.Kind == EntityKinds.Npc && bundle.NameOf(e.DisplayKey) == "Odalys");
+        EntityView? Guide() => World.Entities.FirstOrDefault(e => e.Kind == EntityKinds.Npc && bundle.NameOf(e.DisplayKey) == "Ate Liza");
         await UntilAsync(() => Guide() is not null, 10, "the guide in view");
         var guide = Guide()!;
         Print($"dialogue: {bundle.NameOf(guide.DisplayKey)} #{guide.Id} at {guide.Cell}, own {Own().Cell}");
@@ -1536,7 +1536,7 @@ public sealed partial class AutoRun
         await FramesAsync(3);
         var own = Own().Cell;
         Check(Math.Max(Math.Abs(own.X - guide.Cell.X), Math.Abs(own.Y - guide.Cell.Y)) <= 2, "the server walked the character into talking range first");
-        Check(panel.Open && panel.Text.StartsWith("Odalys | Vale Guide | ", StringComparison.Ordinal), "the panel shows the speaker's name and title");
+        Check(panel.Open && panel.Text.StartsWith("Ate Liza | Onboarding Buddy | ", StringComparison.Ordinal), "the panel shows the speaker's name and title");
         Check(dialogue.Choices.Count >= 3, "the server shows the first node's choices");
         Print($"dialogue: panel {panel.Text}");
         Print($"dialogue: layout {panel.Layout}; portrait {(panel.ShowsPortrait ? "texture" : "letter fallback")}");
@@ -1587,12 +1587,12 @@ public sealed partial class AutoRun
         var bundle = _main.Bundle!;
         var currency = bundle.CurrencyName;
         Check(!shop.Open, "no shop panel before talking to the merchant");
-        EntityView? Merchant() => World.Entities.FirstOrDefault(e => e.Kind == EntityKinds.Npc && bundle.NameOf(e.DisplayKey) == "Brannoc");
+        EntityView? Merchant() => World.Entities.FirstOrDefault(e => e.Kind == EntityKinds.Npc && bundle.NameOf(e.DisplayKey) == "Kuya Ben");
         await UntilAsync(() => Merchant() is not null, 10, "the merchant in view");
         var merchant = Merchant()!;
         await TapWorldAsync(new Vector3((float)merchant.X, 0.8f, (float)merchant.Z));
         await UntilAsync(() => Session.Dialogue.Open, 20, "the merchant's dialogue");
-        Check(hud.Dialogue!.Text.StartsWith("Brannoc | Meadow Merchant | ", StringComparison.Ordinal), "the merchant greets the player by name and title");
+        Check(hud.Dialogue!.Text.StartsWith("Kuya Ben | Store Clerk | ", StringComparison.Ordinal), "the merchant greets the player by name and title");
         var wares = Session.Dialogue.Choices.ToList().FindIndex(c => c.Text.Contains("wares", StringComparison.Ordinal));
         Check(wares >= 0, "the greeting offers the wares");
         Press(hud.Dialogue.ChoiceButtons[wares].Button);
@@ -1608,7 +1608,7 @@ public sealed partial class AutoRun
         await ShotAsync("-shop");
 
         var poorBefore = Session.Inventory.Currency;
-        var antidote = book.Stock.First(s => bundle.NameOf(s.Item) == "Antidote");   // the cheap potion: a new character's sale pays for it
+        var antidote = book.Stock.First(s => bundle.NameOf(s.Item) == "Menthol Balm");   // the cheap consumable: a new character's sale pays for it
         shop.Rows.First(r => r.Item == antidote.Item).Button.EmitSignal(BaseButton.SignalName.Pressed);
         await FramesAsync(2);
         Press(shop.Picker.Action);   // the balance is 0: the server refuses and the flash says why, the panel stays
@@ -1618,7 +1618,7 @@ public sealed partial class AutoRun
         // Sell the three Healing Draughts.
         Press(shop.Tabs.Sell);
         await FramesAsync(3);
-        var draughts = Session.Inventory.Entries.First(e => bundle.NameOf(e.Item) == "Healing Draught" && e.Slot is null);
+        var draughts = Session.Inventory.Entries.First(e => bundle.NameOf(e.Item) == "Warm Pandesal" && e.Slot is null);
         var pays = book.SellPriceOf(draughts.Item) ?? 0;
         var row = shop.Rows.First(r => r.Entry == draughts.Id);
         Check(pays > 0 && row.Button.Text.Contains(pays.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), $"the sell tab shows what the shop pays ({row.Button.Text})");

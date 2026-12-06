@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/monster.schema.json
 id: monster.gel_slime
-name: Gel Slime
+name: Coffee Spill
 level: 1
 race: formless
 size: small

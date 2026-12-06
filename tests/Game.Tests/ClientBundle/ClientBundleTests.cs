@@ -251,7 +251,7 @@ public class ClientBundleTests
             drops: new Registry<DropTableDef>(Content.Drops.All.Select(d => d with { Entries = [new DropEntryDef { ItemId = "item.antidote", Chance = 0.123456 }] })),
             expTables: Registry<ExpTableDef>.Empty(),
             formulas: new FormulaSetDef { PhysicalDamage = secret },
-            balance: new BalanceDef { NewCharacter = new NewCharacterBalanceDef { StartJobId = Content.Balance.NewCharacter.StartJobId }, Guild = Content.Balance.Guild with { MaxMembers = 2, FoundCost = new GuildCostDef { Currency = 424_242 } } }); // the start job is display data (T-706: the creation preview wears its look), and so are the guild emblems (T-904); the rest of the guild rules are not
+            balance: new BalanceDef { CurrencyName = Content.Balance.CurrencyName, NewCharacter = new NewCharacterBalanceDef { StartJobId = Content.Balance.NewCharacter.StartJobId }, Guild = Content.Balance.Guild with { MaxMembers = 2, FoundCost = new GuildCostDef { Currency = 424_242 } } }); // the currency name and the start job are display data (T-706: the creation preview wears its look), and so are the guild emblems (T-904); the rest of the guild rules are not
 
         var after = Export(changed);
 

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/monster.schema.json
 id: monster.duskwing_moth
-name: Duskwing Moth
+name: Lamp Moth
 level: 12
 race: insect
 size: medium

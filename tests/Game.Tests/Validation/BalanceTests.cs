@@ -174,8 +174,8 @@ public class BalanceTests : IDisposable
     [InlineData("busy_percent: 75", "busy_percent: 100", "worlds.busy_percent")]
     [InlineData("offline_after_ms: 15000", "offline_after_ms: 1000", "worlds.offline_after_ms")]
     [InlineData("offline_after_ms: 15000", "offline_after_ms: 600001", "worlds.offline_after_ms")]
-    [InlineData("default_name: Greenhollow", "default_name: A name far too long to show", "worlds.default_name")]
-    [InlineData("default_name: Greenhollow", "default_name: \" Greenhollow\"", "worlds.default_name")]
+    [InlineData("default_name: Sinag Central", "default_name: A name far too long to show", "worlds.default_name")]
+    [InlineData("default_name: Sinag Central", "default_name: \" Sinag Central\"", "worlds.default_name")]
     public void World_list_numbers_out_of_range_are_errors(string from, string to, string path)
     {
         Edit(from, to);

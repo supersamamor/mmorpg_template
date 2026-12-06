@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.focus_tonic
-name: Focus Tonic
-description: A minty blue tonic that restores SP.
+name: 3-in-1 Coffee
+description: Sweet instant coffee, the fuel of every shift. Restores SP.
 kind: consumable
 weight: 5
 buy_price: 60

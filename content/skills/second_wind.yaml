@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.second_wind
-name: Second Wind
-description: Catch your breath and recover a little HP.
+name: Coffee Break
+description: Step away for a cup and recover a little HP.
 max_level: 5
 target: { range: 0, ground: false, friendly: true }
 sp_cost: 6 + level * 2

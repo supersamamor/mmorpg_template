@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.gel_glob
-name: Gel Glob
-description: A wobbly blob of slime. Crafters pay a few coins for it.
+name: Coffee Grounds
+description: A damp clump of used grounds. Plant lovers pay a few pesos for it.
 kind: material
 weight: 1
 sell_price: 4

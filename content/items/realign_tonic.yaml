@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.realign_tonic
-name: Realign Tonic
-description: A clear, faintly humming tonic. Drink it to take back every stat point you have spent. Free to use below level 10.
+name: Rethink Tea
+description: A clear, calming tea for second thoughts. Drink it to take back every stat point you have spent. Free to use below level 10.
 kind: consumable
 weight: 2
 buy_price: 500

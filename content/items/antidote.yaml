@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.antidote
-name: Antidote
-description: Cures poison.
+name: Menthol Balm
+description: A dab of cooling balm. Cures the Itch.
 kind: consumable
 weight: 3
 buy_price: 30

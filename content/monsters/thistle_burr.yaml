@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/monster.schema.json
 id: monster.thistle_burr
-name: Thistle Burr
+name: Traffic Cone
 level: 8
 race: plant
 size: medium

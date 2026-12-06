@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.warden_token
-name: Warden Token
-description: Proof that you passed the Warden's trial. Cannot be sold or traded.
+name: CS Badge
+description: Proof that you passed the Customer Service assessment. Cannot be sold or traded.
 kind: quest
 tradeable: false
 weight: 0

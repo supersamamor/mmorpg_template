@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/monster.schema.json
 id: monster.rock_beetle
-name: Rock Beetle
+name: Jammed Printer
 level: 7
 race: insect
 size: medium

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/status.schema.json
 id: status.iron_skin
-name: Iron Skin
-description: Skin hardened like metal, raising DEF and slowing movement slightly.
+name: Thick Skin
+description: Nothing gets to you. Raises DEF and slows movement slightly.
 debuff: false
 tags: [buff]
 on_apply:

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/quest.schema.json
 id: quest.warden_trial
-name: The Warden's Trial
-description: Prove yourself to Captain Brannoc.
+name: The CS Assessment
+description: Prove yourself to TL Carmela.
 giver_npc_id: npc.trainer
 repeatable: false
 prerequisites:
@@ -11,10 +11,10 @@ steps:
   - description: Reach base level 10.
     objectives:
       - { type: level, base_level: 10 }
-  - description: Defeat 3 Sting Wasps.
+  - description: Swat 3 Plaza Mosquitoes.
     objectives:
       - { type: kill, monster_id: monster.sting_wasp, count: 3 }
-  - description: Report to Captain Brannoc.
+  - description: Report to TL Carmela.
     objectives:
       - { type: talk, npc_id: npc.trainer }
 rewards:

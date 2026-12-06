@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.ember_bolt
-name: Ember Bolt
-description: Hurl a bolt of flame at a distant enemy.
+name: Hotfix
+description: Push a red-hot fix straight at a distant enemy.
 max_level: 10
 target: { range: 7, ground: false, friendly: false }
 sp_cost: 8 + level * 2

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.cleanse
-name: Cleanse
-description: Wash away poison and stuns from an ally.
+name: Debug
+description: Clear the Itch and stuns from an ally.
 max_level: 1
 target: { range: 5, ground: false, friendly: true }
 sp_cost: "15"

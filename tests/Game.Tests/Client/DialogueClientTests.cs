@@ -175,7 +175,7 @@ public class DialogueClientTests
         var bundle = Bundle();
 
         var guide = bundle.Npc("npc.guide").ShouldNotBeNull();
-        (guide.Name, guide.Title, guide.Portrait).ShouldBe(("Odalys", "Vale Guide", "portrait.npc.guide"));
+        (guide.Name, guide.Title, guide.Portrait).ShouldBe(("Ate Liza", "Onboarding Buddy", "portrait.npc.guide"));
         bundle.Npc("npc.nobody").ShouldBeNull();
         bundle.Npc(null).ShouldBeNull();
         var json = Encoding.UTF8.GetString(ClientBundleExporter.Export(TestGrids.SampleContent).FileBytes);

@@ -133,7 +133,7 @@ public sealed class ContentEditorTests : IDisposable
     {
         var before = _rig.Snapshot();
         var (doc, version, _) = _rig.Editor.Load("items/iron_blade.yaml");
-        doc!["name"] = "Meadow Iron Blade";
+        doc!["name"] = "Plaza Steel Ruler";
 
         var result = _rig.Editor.Save("items/iron_blade.yaml", doc, version);
 
@@ -144,8 +144,8 @@ public sealed class ContentEditorTests : IDisposable
         after.Where(p => before[p.Key] != p.Value).Select(p => p.Key.Replace('\\', '/')).ShouldBe(["items/iron_blade.yaml"]);
         var text = _rig.Read("items/iron_blade.yaml");
         text.ShouldStartWith("# yaml-language-server: $schema=../../schemas/item.schema.json");
-        text.ShouldContain("name: Meadow Iron Blade");
-        text.Replace("Meadow Iron Blade", "Iron Blade").ShouldBe(File.ReadAllText(Path.Combine(TestGrids.RepoRoot(), "content/items/iron_blade.yaml")));   // nothing else moved
+        text.ShouldContain("name: Plaza Steel Ruler");
+        text.Replace("Plaza Steel Ruler", "Steel Ruler").ShouldBe(File.ReadAllText(Path.Combine(TestGrids.RepoRoot(), "content/items/iron_blade.yaml")));   // nothing else moved
     }
 
     [Fact]
@@ -267,11 +267,11 @@ public sealed class EditorServerTests
         (await http.SendAsync(form)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         var load = JsonNode.Parse(await http.GetStringAsync("/api/doc?path=items/iron_blade.yaml"))!;
-        load["document"]!["name"] = "Meadow Iron Blade";
+        load["document"]!["name"] = "Plaza Steel Ruler";
         using var save = new HttpRequestMessage(HttpMethod.Post, "/api/doc") { Content = new StringContent(load.ToJsonString(), Encoding.UTF8, "application/json") };
         save.Headers.Add("X-Editor", "1");
         var saved = await http.SendAsync(save);
         saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
-        rig.Read("items/iron_blade.yaml").ShouldContain("name: Meadow Iron Blade");
+        rig.Read("items/iron_blade.yaml").ShouldContain("name: Plaza Steel Ruler");
     }
 }

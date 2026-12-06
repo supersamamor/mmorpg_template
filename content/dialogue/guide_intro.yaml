@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=../../schemas/dialogue.schema.json
 id: dialogue.guide_intro
-name: Guide introduction
+name: Onboarding buddy introduction
 start: greet
-# Quest choices follow the quest log (T-602): each one shows only in the state it is for, so Odalys offers, tracks and thanks for her quests. Talking to her
+# Quest choices follow the quest log (T-602): each one shows only in the state it is for, so the guide offers, tracks and thanks for her quests. Talking to her
 # with a step's other objectives done turns the step in; the server then shows this node again with the choices of the new state.
 nodes:
   greet:
     speaker_npc_id: npc.guide
-    text: Welcome to the Lumen Vale, traveller. What can I do for you?
+    text: Welcome to Sinag Central, new hire! I'm your onboarding buddy. What can I do for you?
     choices:
       - text: Is there anything I can help with?
         next: offer_hunt
@@ -15,13 +15,13 @@ nodes:
           - type: quest_state
             quest_id: quest.first_hunt
             state: available
-      - text: About the slime hunt...
+      - text: About the coffee spills...
         next: hunt_progress
         conditions:
           - type: quest_state
             quest_id: quest.first_hunt
             state: active
-      - text: I've finished the hunt.
+      - text: I've mopped up the spills.
         next: report
         conditions:
           - type: quest_state
@@ -39,7 +39,7 @@ nodes:
         actions:
           - type: start_quest
             quest_id: quest.gear_up
-      - text: About my errands...
+      - text: About my onboarding...
         next: errands_progress
         conditions:
           - type: quest_state
@@ -50,9 +50,9 @@ nodes:
       - text: Not right now.
         next: null
   offer_hunt:
-    text: The meadow is crawling with gel slimes. Defeat five of them and bring me three globs of gel as proof.
+    text: The plaza is covered in coffee spills. Mop up five of them and bring me three clumps of coffee grounds as proof.
     choices:
-      - text: Sure, I'll hunt some slimes.
+      - text: Sure, I'll grab a mop.
         next: accepted
         actions:
           - type: start_quest
@@ -60,24 +60,24 @@ nodes:
       - text: Maybe later.
         next: null
   accepted:
-    text: Good luck. Your quest log keeps count; come and talk to me once you have the globs.
+    text: Good luck. Your quest log keeps count; come and talk to me once you have the grounds.
     next: null
   hunt_progress:
-    text: Five slimes and three globs of gel. Talk to me again when you have them both.
+    text: Five spills and three clumps of coffee grounds. Talk to me again when you have them both.
     next: null
   report:
-    text: Excellent work! The meadow is safer for it. Come back when you have grown a little; I will have more for you.
+    text: Excellent work! The janitors send their thanks. Come back when you have grown a little; I will have more for you.
     next: null
   more_work:
-    text: Equip a leather cap, drink a healing draught, then walk to the old stone circle in the north of the meadow and tell me what you saw.
+    text: Put on a company cap, eat a warm pandesal, then walk to the fountain in the north of the plaza and tell me what you saw.
     next: null
   errands_progress:
-    text: A leather cap, a healing draught, then the old stone circle in the north. Come back to me when you have seen it.
+    text: A company cap, a warm pandesal, then the fountain in the north. Come back to me when you have seen it.
     next: null
   services:
-    text: I can mark this meadow as your home, so you wake up here after a fall. And while you are still new to the Vale, I can help you rethink how you built yourself.
+    text: I can mark this plaza as your home base, so you wake up here after a fall. And while you are still new here, I can help you rethink how you built yourself.
     choices:
-      - text: Make the meadow my home.
+      - text: Make the plaza my home base.
         next: home_set
         actions:
           - type: set_save_point
@@ -108,7 +108,7 @@ nodes:
       - text: Never mind.
         next: null
   home_set:
-    text: Done. The meadow is your home now. If you fall, you will wake up beside me.
+    text: Done. The plaza is your home base now. If you fall, you will wake up beside me.
     next: null
   stats_reset:
     text: Every point you spent is yours to spend again.

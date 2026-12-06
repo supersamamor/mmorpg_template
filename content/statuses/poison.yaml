@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/status.schema.json
 id: status.poison
-name: Poison
+name: Itch
 description: Loses HP every second and has reduced DEF.
 debuff: true
 tags: [poison]

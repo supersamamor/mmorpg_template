@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.call_seedling
-name: Call Seedling
-description: Summon two helper seedlings that fight for a short time.
+name: Plant Parent
+description: Call two loyal desk plants that fight for a short time.
 max_level: 3
 target: { range: 3, ground: true, friendly: false }
 sp_cost: 25 + level * 5

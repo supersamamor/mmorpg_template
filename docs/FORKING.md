@@ -28,6 +28,10 @@ import tool are in [THEMES.md](THEMES.md).
 
 ## 2. Monsters are matched by role, not by name
 
+> **On the branch `extend/job-based-mmorpg`** the display names in `content/` are the game's (a Gel Slime reads "Coffee Spill", the Starter Meadow "Sinag Plaza"): see
+> [ADR-005](decisions/ADR-005-corporate-parody.md) for the table. The tables and examples below, and those in ARCHITECTURE, BALANCING and VOCABULARY, describe the template's content
+> and use its names; the ids are the same on both.
+
 A pack's "Goblin" is not a template monster. Map by what the monster **does** and how it reads on screen: its rig (body plan), size, level band and whether it
 attacks first. A pack with fewer models than the game has monsters can share one model between several keys with **variants** (THEMES.md §2): a recolour, a
 bigger elite, or a plain alias.

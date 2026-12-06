@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/skill.schema.json
 id: skill.tough_body
-name: Tough Body
-description: Permanently raises max HP and HP regeneration.
+name: Night Shift
+description: Built on years of OT. Permanently raises max HP and HP regeneration.
 max_level: 5
 passive: true
 sp_cost: "0"

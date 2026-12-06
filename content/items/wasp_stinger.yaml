@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.wasp_stinger
-name: Wasp Stinger
-description: Still faintly venomous. Handle with care.
+name: Mosquito Wing
+description: Proof of a well-timed clap. Handle with a tissue.
 kind: material
 weight: 1
 sell_price: 14

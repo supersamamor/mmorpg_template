@@ -50,7 +50,7 @@ public class GatewayDialogueTests
         var first = await client.WaitForAsync<DialogueMessage>();
         await client.SendAsync(new DialogueChoiceMessage(first.Choices.Single(c => c.Text.Contains("help with", StringComparison.Ordinal)).Index));
         var offer = await client.WaitForAsync<DialogueMessage>(m => m.Text != first.Text);
-        var accept = offer.Choices.Single(c => c.Text.Contains("hunt some slimes", StringComparison.Ordinal));
+        var accept = offer.Choices.Single(c => c.Text.Contains("grab a mop", StringComparison.Ordinal));
         await client.SendAsync(new DialogueChoiceMessage(accept.Index));
         var accepted = await client.WaitForAsync<DialogueMessage>(m => m.Text.StartsWith("Good luck", StringComparison.Ordinal));
         accepted.Choices.ShouldBeEmpty();

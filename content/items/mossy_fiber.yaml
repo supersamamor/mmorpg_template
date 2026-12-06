@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/item.schema.json
 id: item.mossy_fiber
-name: Mossy Fiber
-description: Springy green fibers pulled from a mossling.
+name: Dry Leaf
+description: A crisp leaf from a desk plant nobody watered.
 kind: material
 weight: 1
 sell_price: 6
