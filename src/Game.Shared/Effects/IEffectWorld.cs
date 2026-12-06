@@ -44,7 +44,10 @@ namespace Game.Shared.Effects
         /// <summary>Where it stands.</summary>
         public GridCell Cell { get; }
 
-        /// <summary>Its facing (a <c>Directions</c> term): the push direction of a knockback from its own cell.</summary>
+        /// <summary>
+        /// Its facing (a <c>Directions</c> term): the push direction of a knockback from its own cell, and what "behind" and "away" mean for a
+        /// teleport with a mode that has no other cell to go by (T-1005).
+        /// </summary>
         public string Facing { get; }
 
         /// <summary>Dead: entity effects skip it.</summary>
@@ -125,7 +128,7 @@ namespace Game.Shared.Effects
         /// <summary>Simulated time now, in ms (the instance's tick clock).</summary>
         long NowMs { get; }
 
-        /// <summary>The logic grid for knockback, or null where there is no geometry (a duel): knockback then does nothing.</summary>
+        /// <summary>The logic grid for forced moves, or null where there is no geometry (a duel): knockback, pull and a teleport with a mode then do nothing.</summary>
         MapGrid? Grid { get; }
 
         /// <summary>The entity <paramref name="id"/> if it is in this world and can be affected (has stats).</summary>
@@ -195,10 +198,25 @@ namespace Game.Shared.Effects
         /// <summary>A status ended: <paramref name="reason"/> null when it ran out (<c>StatusExpired</c>), else a <c>StatusEndReasons</c> term.</summary>
         void StatusEnded(long target, ActiveStatus status, string? reason);
 
-        /// <summary>A <c>knockback</c> moves <paramref name="target"/> from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        /// <summary>
+        /// A <c>knockback</c> moves <paramref name="target"/> from <paramref name="from"/> to <paramref name="to"/>: raise <c>KnockedBack</c>. The
+        /// world may refuse it (a monster that is <c>immovable</c>, a player in a safe zone moved by the other side; T-1005).
+        /// </summary>
         void Knockback(long caster, long target, GridCell from, GridCell to);
 
-        /// <summary>A <c>teleport</c> of its caster.</summary>
+        /// <summary>
+        /// A <c>pull</c> (T-1005) moves <paramref name="target"/> from <paramref name="from"/> to <paramref name="to"/>, toward its source: raise
+        /// <c>Pulled</c>. The world refuses it where it refuses a knockback.
+        /// </summary>
+        void Pull(long caster, long target, GridCell from, GridCell to);
+
+        /// <summary>
+        /// A <c>teleport</c> with a <c>mode</c> (T-1005) moves its caster from <paramref name="from"/> to the walkable cell <paramref name="to"/>
+        /// of the same map: raise <c>Teleported</c>. The caster's own move: it may enter a safe zone.
+        /// </summary>
+        void Blink(long caster, GridCell from, GridCell to);
+
+        /// <summary>A <c>teleport</c> of its caster without a <c>mode</c>: to its save point, a cell or a random cell.</summary>
         void Teleport(long caster, TeleportEffect effect);
 
         /// <summary>A <c>summon</c> near <paramref name="near"/>, owned by <paramref name="caster"/>.</summary>

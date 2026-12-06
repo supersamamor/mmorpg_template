@@ -45,7 +45,9 @@ namespace Game.Shared.Effects
     /// <c>interrupt</c> or a leech aimed at the caster itself, a negative leech, a <c>max_count</c> below 1, and <c>stacks_of</c> without a formula
     /// that reads <c>stacks</c> / <c>t_stacks</c> (or such a formula without <c>stacks_of</c>). A <c>taunt</c> (T-1004) is refused where it can
     /// never have a monster of the other side as its target: on the caster itself, in a friendly skill or a friendly <c>area</c>, and with a constant
-    /// <c>duration_ms</c> below 1.
+    /// <c>duration_ms</c> below 1. Forced moves (T-1005): a <c>pull</c> of the caster itself or of less than 1 cell, and a <c>teleport</c>
+    /// whose <c>mode</c> cannot work where it stands (<c>behind_target</c> without an entity target, <c>away</c> without <c>cells</c>, a mode
+    /// beside a destination).
     /// </summary>
     public static class EffectSupport
     {
@@ -77,6 +79,8 @@ namespace Game.Shared.Effects
                     return null;
                 case TeleportEffect teleport:
                     if (status || inArea) return "teleport moves its caster: it is allowed only directly in a skill or a consumable";
+                    if (!string.IsNullOrEmpty(teleport.Mode)) return Blink(teleport, site);
+                    if (teleport.Cells != 0) return "cells is how far a teleport with mode: away goes: it has no meaning without that mode";
                     if (teleport.ToSavePoint) return null;
                     if (teleport.X.HasValue != teleport.Y.HasValue) return "give both x and y, or neither";
                     if (!string.IsNullOrEmpty(teleport.MapId) && !teleport.X.HasValue) return "a teleport to another map needs x and y";
@@ -94,6 +98,10 @@ namespace Game.Shared.Effects
                 case KnockbackEffect knockback:
                     if (onSelf) return "knockback pushes its target away from the caster: the target here is the caster itself";
                     if (knockback.Cells < 1) return "cells must be at least 1";
+                    break;
+                case PullEffect pull:
+                    if (onSelf) return "pull draws its target toward the caster: the target here is the caster itself";
+                    if (pull.Cells < 1) return "cells must be at least 1";
                     break;
                 case ApplyStatusEffect apply:
                     if (status && apply.StatusId == ownerStatusId) return "a status may not apply itself";
@@ -188,6 +196,26 @@ namespace Game.Shared.Effects
         }
 
         private static string Bool(bool value) => value ? "true" : "false";
+
+        /// <summary>
+        /// Why a <c>teleport</c> with a <c>mode</c> cannot work (T-1005): a destination beside the mode, <c>behind_target</c> where the skill has
+        /// no entity target, <c>cells</c> missing for <c>away</c> or given for <c>behind_target</c>. An unknown mode is the vocabulary rule's error.
+        /// </summary>
+        private static string? Blink(TeleportEffect teleport, EffectSite site)
+        {
+            if (!TeleportModes.All.Contains(teleport.Mode!)) return null;
+            if (teleport.ToSavePoint || teleport.X.HasValue || teleport.Y.HasValue || !string.IsNullOrEmpty(teleport.MapId))
+                return "a teleport with a mode moves its caster relative to the skill's target: to_save_point, map_id, x and y have no meaning with it";
+            if (teleport.Mode == TeleportModes.BehindTarget)
+            {
+                if (site != EffectSite.EntitySkill)
+                    return "mode " + TeleportModes.BehindTarget + " needs an entity as the skill's target: " +
+                        (site == EffectSite.GroundSkill ? "a ground skill aims at a cell" : "the target here is the caster itself");
+                if (teleport.Cells != 0) return "cells has no meaning with mode " + TeleportModes.BehindTarget + ": the caster arrives next to the target";
+                return null;
+            }
+            return teleport.Cells < 1 ? "mode " + TeleportModes.Away + " needs cells of at least 1" : null;
+        }
 
         /// <summary>Why a <c>leech_hp</c> / <c>leech_sp</c> cannot work (T-1003): a constant below 0, or a leech where the target is the caster itself.</summary>
         private static string? Leech(string name, string text, bool onSelf)

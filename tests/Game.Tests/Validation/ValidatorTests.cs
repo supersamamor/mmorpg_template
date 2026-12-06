@@ -896,6 +896,92 @@ public class ValidatorTests : IDisposable
         error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
     }
 
+    // ---- forced movement (T-1005): pull, teleport modes, immovable ------------------------------------------------
+
+    private const string TwinHits = "    hits: 2\n";
+    private const string WindHeal = "    amount: 20 + level * 15 + int\n";
+    private const string SlimeLevel = "level: 1\n";
+
+    [Fact]
+    public void A_pull_the_teleport_modes_and_an_immovable_monster_validate()
+    {
+        Edit("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: behind_target\n  - type: pull\n    cells: 3\n");
+        Edit("skills/shockwave.yaml", ShockwaveKnockback, "      - type: pull\n        cells: 4\n");                          // a vortex
+        Edit("skills/second_wind.yaml", WindHeal, WindHeal + "  - type: teleport\n    mode: away\n    cells: 2\n");         // a backward blink
+        Edit("skills/mana_font.yaml", "effects:\n", "effects:\n  - type: teleport\n    mode: away\n    cells: 1\n");      // away from the ground cell
+        Edit("monsters/gel_slime.yaml", SlimeLevel, SlimeLevel + "immovable: true\n");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: pull\n    cells: 0\n", "effects[1]", "at least 1")]
+    [InlineData("skills/second_wind.yaml", WindHeal, WindHeal + "  - type: pull\n    cells: 2\n", "effects[1]", "caster itself")]                         // a self skill
+    [InlineData("skills/mana_font.yaml", "effects:\n", "effects:\n  - type: pull\n    cells: 2\n", "effects[0]", "inside an area")]                     // a ground skill, outside its area
+    [InlineData("skills/second_wind.yaml", WindHeal, WindHeal + "  - type: teleport\n    mode: behind_target\n", "effects[1]", "needs an entity")]        // a self skill
+    [InlineData("skills/mana_font.yaml", "effects:\n", "effects:\n  - type: teleport\n    mode: behind_target\n", "effects[0]", "aims at a cell")]      // a ground skill
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: behind_target\n    cells: 2\n", "effects[1]", "cells has no meaning")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: away\n", "effects[1]", "cells of at least 1")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: away\n    cells: -3\n", "effects[1]", "cells of at least 1")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: away\n    cells: 2\n    to_save_point: true\n", "effects[1]", "no meaning with it")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    cells: 2\n", "effects[1]", "without that mode")]
+    [InlineData("skills/shockwave.yaml", ShockwaveKnockback, ShockwaveKnockback + "      - type: teleport\n        mode: away\n        cells: 2\n", "effects[0].effects[2]", "only directly in a skill")]
+    [InlineData("statuses/iron_skin.yaml", IronSkinTags, "on_struck:\n  - type: teleport\n    mode: away\n    cells: 2\n" + IronSkinTags, "on_struck[0]", "only directly in a skill")]
+    public void A_forced_move_that_can_never_work_is_an_error_with_file_and_path(string file, string from, string to, string path, string says)
+    {
+        Edit(file, from, to);
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, file, path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void An_unknown_teleport_mode_is_a_vocabulary_error_with_file_and_path()
+    {
+        Edit("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    mode: sideways\n");
+
+        var report = Validate();
+
+        var issue = Single(report, ValidationCodes.VocabUnknown);
+        ShouldBe(issue, "skills/twin_strike.yaml", "effects[1].mode");
+        issue.Message.ShouldContain("behind_target, away");
+        report.Issues.ShouldNotContain(i => i.Code == ValidationCodes.EffectUnsupported);   // reported once
+    }
+
+    [Theory]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: pull\n    distance: 3\n", "effects[1].distance")]
+    [InlineData("skills/twin_strike.yaml", TwinHits, TwinHits + "  - type: teleport\n    modes: away\n", "effects[1].modes")]
+    [InlineData("monsters/gel_slime.yaml", SlimeLevel, SlimeLevel + "immoveable: true\n", "immoveable")]
+    [InlineData("monsters/gel_slime.yaml", SlimeChase, SlimeChase + "  immovable: true\n", "ai.immovable")]   // it is the monster's own field, not its AI's
+    public void A_misspelt_or_misplaced_T1005_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
+
+    [Fact]
+    public void Immovable_is_server_only_the_client_bundle_is_the_same_with_and_without_it()
+    {
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        Edit("monsters/gel_slime.yaml", SlimeLevel, SlimeLevel + "immovable: true\n");
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+        load.Database!.Monsters.Get("monster.gel_slime").Immovable.ShouldBeTrue();
+        load.Database.Monsters.All.Count(m => m.Immovable).ShouldBe(1, "the default is false");
+
+        var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database);
+
+        after.Hash.ShouldBe(before.Hash);
+        System.Text.Encoding.UTF8.GetString(after.FileBytes).ShouldNotContain("immovable");
+    }
+
     // ---- status rules (T-1003): breaks_on_damage, interrupt, max_count / debuff, stacks_of, leech -----------------
 
     private const string CleanseTags = "    tags: [poison]\n";

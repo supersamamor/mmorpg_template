@@ -45,6 +45,12 @@ namespace Game.Shared.Effects
     /// to the status's own effects: the runner knows which status's list it is running.</para>
     /// <para><b>Taunt</b> (T-1004). <c>taunt</c> evaluates its <c>duration_ms</c> and is handed to the world: who chooses a monster's target is not
     /// the runner's business.</para>
+    /// <para><b>Forced moves</b> (T-1005, <see cref="ForcedMove"/>). <c>pull</c> is the inverse of <c>knockback</c>: the target comes toward the
+    /// caster (or the area's center), re-aimed each cell, by the same step rule, and stops next to it. A <c>teleport</c> with a <c>mode</c> is a
+    /// blink of the caster on its own map: <c>behind_target</c> onto the cell behind the skill's target (or the first walkable neighbour of the
+    /// target going round it from there), <c>away</c> a number of cells straight away from the target. The runner decides the cell; the world
+    /// moves (a warp) and may refuse a knockback or a pull (an <c>immovable</c> monster, a player in a safe zone). A move that would change
+    /// nothing is not handed over, and the rest of the list runs either way.</para>
     /// <para><b>Nesting.</b> A status's <c>on_apply</c> may apply other statuses; past <see cref="MaxDepth"/> nested applications the runner
     /// stops going deeper (content validation already refuses a status that applies itself).</para>
     /// </remarks>
@@ -316,7 +322,8 @@ namespace Game.Shared.Effects
                     RunArea(area, caster, targetId, cell, level, tick, depth);
                     return;
                 case CompiledPlain plain when plain.Def is TeleportEffect teleport:
-                    _world.Teleport(caster.Id, teleport);
+                    if (string.IsNullOrEmpty(teleport.Mode)) _world.Teleport(caster.Id, teleport);
+                    else Blink(caster, targetId, cell, teleport);
                     return;
                 case CompiledPlain plain when plain.Def is SummonEffect summon:
                     _world.Summon(caster.Id, summon, cell ?? (TryTarget(targetId, out var near) ? near.Cell : caster.Cell));
@@ -352,6 +359,9 @@ namespace Game.Shared.Effects
                     break;
                 case CompiledPlain plain when plain.Def is KnockbackEffect knockback:
                     Knockback(caster, target, origin, knockback.Cells);
+                    break;
+                case CompiledPlain plain when plain.Def is PullEffect pull:
+                    Pull(caster, target, origin, pull.Cells);
                     break;
                 case CompiledPlain plain when plain.Def is InterruptEffect:
                     _world.Interrupt(caster.Id, target.Id);
@@ -530,8 +540,44 @@ namespace Game.Shared.Effects
         {
             var grid = _world.Grid;
             if (grid == null || cells <= 0) return;
-            var to = KnockbackPath.Destination(grid, origin, target.Cell, caster.Facing, cells);
+            var to = ForcedMove.Push(grid, origin, target.Cell, caster.Facing, cells);
             if (to.X != target.Cell.X || to.Y != target.Cell.Y) _world.Knockback(caster.Id, target.Id, target.Cell, to);
+        }
+
+        /// <summary><c>pull</c> (T-1005): toward <paramref name="origin"/> (the caster's cell, or the area's center); never the caster itself.</summary>
+        private void Pull(in EffectActor caster, in EffectActor target, GridCell origin, int cells)
+        {
+            var grid = _world.Grid;
+            if (grid == null || cells <= 0 || caster.Id == target.Id) return;
+            var to = ForcedMove.Pull(grid, origin, target.Cell, cells);
+            if (to.X != target.Cell.X || to.Y != target.Cell.Y) _world.Pull(caster.Id, target.Id, target.Cell, to);
+        }
+
+        /// <summary>
+        /// A <c>teleport</c> with a <c>mode</c> (T-1005). <c>behind_target</c> needs a living entity target other than the caster; <c>away</c>
+        /// goes by that target's cell, else the ground cell, else the caster's facing.
+        /// </summary>
+        private void Blink(in EffectActor caster, long targetId, GridCell? cell, TeleportEffect teleport)
+        {
+            var grid = _world.Grid;
+            if (grid == null) return;
+            var aimed = TryTarget(targetId, out var target) && target.Id != caster.Id;
+            GridCell to;
+            if (string.Equals(teleport.Mode, TeleportModes.BehindTarget, StringComparison.Ordinal))
+            {
+                if (!aimed || !(ForcedMove.Behind(grid, caster.Cell, target.Cell, caster.Facing) is GridCell behind)) return;
+                to = behind;
+            }
+            else if (string.Equals(teleport.Mode, TeleportModes.Away, StringComparison.Ordinal))
+            {
+                if (teleport.Cells <= 0) return;
+                to = ForcedMove.Away(grid, aimed ? target.Cell : cell, caster.Cell, caster.Facing, teleport.Cells);
+            }
+            else
+            {
+                return;   // an unknown mode is a load error (the vocabulary rule)
+            }
+            if (to.X != caster.Cell.X || to.Y != caster.Cell.Y) _world.Blink(caster.Id, caster.Cell, to);
         }
 
         private void Fill(in EffectActor caster, in EffectActor target, int level, string? stacksOf = null)
@@ -562,29 +608,111 @@ namespace Game.Shared.Effects
         }
     }
 
-    /// <summary>Where a knockback ends (pure grid geometry, ARCHITECTURE §4).</summary>
-    public static class KnockbackPath
+    /// <summary>
+    /// Where a forced move ends: <c>knockback</c>, <c>pull</c> and a <c>teleport</c> with a <c>mode</c> (pure grid geometry, ARCHITECTURE §4 and
+    /// §6.3 "Moves"). One step rule for all that go cell by cell: a step needs a walkable cell, and a diagonal step also both orthogonal neighbours
+    /// (no corner cutting, as in pathfinding); the move stops before the first step that fails. Other entities never block a cell.
+    /// </summary>
+    public static class ForcedMove
     {
+        // Going round the target from the cell behind it: behind, then 45 degrees clockwise and counter-clockwise, 90, 135, and the cell in front last.
+        private static readonly int[] BehindTurns = { 0, 1, -1, 2, -2, 3, -3, 4 };
+
         /// <summary>
-        /// The cell <paramref name="target"/> is pushed to, up to <paramref name="cells"/> steps away from <paramref name="origin"/> along the nearest
-        /// of the 8 directions (<paramref name="facing"/> when both cells are the same). Each step needs a walkable cell, and a diagonal step also
-        /// both orthogonal neighbours (no corner cutting, as in pathfinding); the push stops before the first step that fails.
+        /// <c>knockback</c>: the cell <paramref name="target"/> is pushed to, up to <paramref name="cells"/> steps away from
+        /// <paramref name="origin"/> along the nearest of the 8 directions (<paramref name="facing"/> when both cells are the same).
         /// </summary>
-        public static GridCell Destination(MapGrid grid, GridCell origin, GridCell target, string facing, int cells)
+        public static GridCell Push(MapGrid grid, GridCell origin, GridCell target, string facing, int cells)
         {
             if (grid == null) throw new ArgumentNullException(nameof(grid));
             var direction = GridDirection.Facing(origin, target) ?? facing;
             if (!GridDirection.TryGetStep(direction, out var dx, out var dy)) return target;
             var at = target;
             for (var i = 0; i < cells; i++)
+                if (!TryStep(grid, ref at, dx, dy)) break;
+            return at;
+        }
+
+        /// <summary>
+        /// <c>pull</c> (T-1005): the cell <paramref name="target"/> is drawn to, up to <paramref name="cells"/> steps toward
+        /// <paramref name="origin"/>. Each step goes along the nearest of the 8 directions from where it then stands to the origin, so a
+        /// straight or diagonal line is followed as it is and any other line bends onto one. It stops on a cell next to the origin (it never
+        /// enters the origin's cell), and a target already there, or on it, stays.
+        /// </summary>
+        public static GridCell Pull(MapGrid grid, GridCell origin, GridCell target, int cells)
+        {
+            if (grid == null) throw new ArgumentNullException(nameof(grid));
+            var at = target;
+            for (var i = 0; i < cells; i++)
             {
-                var nx = at.X + dx;
-                var ny = at.Y + dy;
-                if (!grid.IsWalkable(nx, ny)) break;
-                if (dx != 0 && dy != 0 && (!grid.IsWalkable(at.X + dx, at.Y) || !grid.IsWalkable(at.X, at.Y + dy))) break;
-                at = new GridCell(nx, ny);
+                if (GridDistance.Chebyshev(at, origin) <= 1) break;
+                if (!GridDirection.TryGetStep(GridDirection.Facing(at, origin)!, out var dx, out var dy) || !TryStep(grid, ref at, dx, dy)) break;
             }
             return at;
         }
+
+        /// <summary>
+        /// <c>teleport</c> <c>behind_target</c> (T-1005): the cell the caster arrives on, or null when it stays. "Behind" is the neighbour of
+        /// <paramref name="target"/> on its far side from <paramref name="caster"/>, along the nearest of the 8 directions from the caster to the
+        /// target (<paramref name="facing"/> when both stand on one cell). If that cell is not walkable the neighbours of the target are tried in
+        /// this fixed order, going round it from there: 45 degrees clockwise, 45 counter-clockwise, 90 clockwise, 90 counter-clockwise, 135
+        /// clockwise, 135 counter-clockwise, and last the cell in front (clockwise in the order n, ne, e, se, s, sw, w, nw). The first walkable
+        /// one wins; none, or the caster's own cell, is null. It is a teleport: nothing between the two cells matters.
+        /// </summary>
+        public static GridCell? Behind(MapGrid grid, GridCell caster, GridCell target, string facing)
+        {
+            if (grid == null) throw new ArgumentNullException(nameof(grid));
+            var direction = GridDirection.IndexOf(GridDirection.Facing(caster, target) ?? facing);
+            if (direction < 0) return null;
+            for (var i = 0; i < BehindTurns.Length; i++)
+            {
+                var turned = ((direction + BehindTurns[i]) % GridDirection.Count + GridDirection.Count) % GridDirection.Count;
+                var cell = new GridCell(target.X + GridDirection.StepXOf(turned), target.Y + GridDirection.StepYOf(turned));
+                if (!grid.IsWalkable(cell.X, cell.Y)) continue;
+                if (cell.X == caster.X && cell.Y == caster.Y) return null;
+                return cell;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// <c>teleport</c> <c>away</c> (T-1005): the cell the caster ends on, up to <paramref name="cells"/> steps from
+        /// <paramref name="caster"/> straight away from <paramref name="from"/> (the target's cell or the ground cell) along the nearest of the 8
+        /// directions; with no such cell, or on that very cell, opposite to <paramref name="facing"/>.
+        /// </summary>
+        public static GridCell Away(MapGrid grid, GridCell? from, GridCell caster, string facing, int cells)
+        {
+            if (grid == null) throw new ArgumentNullException(nameof(grid));
+            var direction = from.HasValue ? GridDirection.IndexOf(GridDirection.Facing(from.Value, caster) ?? string.Empty) : -1;
+            if (direction < 0)
+            {
+                var faced = GridDirection.IndexOf(facing);
+                if (faced < 0) return caster;
+                direction = (faced + GridDirection.Count / 2) % GridDirection.Count;
+            }
+            var at = caster;
+            for (var i = 0; i < cells; i++)
+                if (!TryStep(grid, ref at, GridDirection.StepXOf(direction), GridDirection.StepYOf(direction))) break;
+            return at;
+        }
+
+        /// <summary>One step of <paramref name="at"/> by (<paramref name="dx"/>, <paramref name="dy"/>) if the step rule allows it.</summary>
+        private static bool TryStep(MapGrid grid, ref GridCell at, int dx, int dy)
+        {
+            var nx = at.X + dx;
+            var ny = at.Y + dy;
+            if (!grid.IsWalkable(nx, ny)) return false;
+            if (dx != 0 && dy != 0 && (!grid.IsWalkable(at.X + dx, at.Y) || !grid.IsWalkable(at.X, at.Y + dy))) return false;
+            at = new GridCell(nx, ny);
+            return true;
+        }
+    }
+
+    /// <summary>Where a knockback ends: <see cref="ForcedMove.Push"/> under the name it had before T-1005.</summary>
+    public static class KnockbackPath
+    {
+        /// <summary>See <see cref="ForcedMove.Push"/>.</summary>
+        public static GridCell Destination(MapGrid grid, GridCell origin, GridCell target, string facing, int cells) =>
+            ForcedMove.Push(grid, origin, target, facing, cells);
     }
 }

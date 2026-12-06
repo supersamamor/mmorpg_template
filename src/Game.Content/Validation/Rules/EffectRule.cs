@@ -10,6 +10,7 @@ namespace Game.Content.Validation.Rules;
 /// (T-1002: <c>absorb</c>, <c>immune</c>, <c>redirect</c>, <c>on_lethal</c>, <c>on_struck</c>) must be able to work
 /// (<see cref="EffectSupport.CheckIntake"/>), and its <c>on_lethal</c> / <c>on_struck</c> may not come back to the status itself through the
 /// <c>on_apply</c> of the statuses they apply. A monster's <c>ai.taunt_resist</c> (T-1004) is a chance: from 0 to 1.
+/// The forced moves of T-1005 (<c>pull</c>, a <c>teleport</c> with a <c>mode</c>) are checked by <see cref="EffectSupport"/> like every effect.
 /// </summary>
 public sealed class EffectRule : IValidationRule
 {

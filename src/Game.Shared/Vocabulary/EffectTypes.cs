@@ -45,6 +45,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>taunt</c>: Make the target monster fight the caster for a time (T-1004).</summary>
         public const string Taunt = "taunt";
 
+        /// <summary><c>pull</c>: Pull target N cells toward the caster (T-1005).</summary>
+        public const string Pull = "pull";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -60,6 +63,7 @@ namespace Game.Shared.Vocabulary
             ResetStats,
             ResetSkills,
             Interrupt,
-            Taunt);
+            Taunt,
+            Pull);
     }
 }

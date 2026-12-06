@@ -31,7 +31,9 @@ internal static class SchemaRules
 
     /// <summary>The vocabulary of a string member: by the member itself where its name means something else there (an outfit's slot is no equipment slot, T-708), else by name.</summary>
     public static VocabularySet? EnumOf(Type declaringType, string name) =>
-        declaringType == typeof(OutfitPieceDef) && name == nameof(OutfitPieceDef.Slot) ? OutfitSlots.All : Enums.GetValueOrDefault(name);
+        declaringType == typeof(OutfitPieceDef) && name == nameof(OutfitPieceDef.Slot) ? OutfitSlots.All
+        : declaringType == typeof(TeleportEffect) && name == nameof(TeleportEffect.Mode) ? TeleportModes.All   // "mode" alone says too little to be a rule by name (T-1005)
+        : Enums.GetValueOrDefault(name);
 
     /// <summary>(declaring type, property) → vocabulary per dictionary nesting level, for the keys.</summary>
     public static readonly IReadOnlyDictionary<(Type Type, string Property), VocabularySet[]> DictionaryKeys =

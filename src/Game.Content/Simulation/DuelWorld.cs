@@ -8,7 +8,7 @@ namespace Game.Content.Simulation;
 
 /// <summary>
 /// The two fighters of a <see cref="Duel"/> as an <see cref="IEffectWorld"/>, so monster skills and the statuses they apply run through the real
-/// <see cref="EffectRunner"/>. No geometry: knockback, teleport and summon do nothing here; an area holds the caster (friendly) or the other
+/// <see cref="EffectRunner"/>. No geometry: knockback, pull, teleport and summon do nothing here; an area holds the caster (friendly) or the other
 /// fighter (hostile). HP is tracked here; damage taken from skills and from status ticks is counted for the report.
 /// </summary>
 internal sealed class DuelWorld : IEffectWorld
@@ -162,6 +162,14 @@ internal sealed class DuelWorld : IEffectWorld
     }
 
     public void Knockback(long caster, long target, GridCell from, GridCell to)
+    {
+    }
+
+    public void Pull(long caster, long target, GridCell from, GridCell to)
+    {
+    }
+
+    public void Blink(long caster, GridCell from, GridCell to)
     {
     }
 

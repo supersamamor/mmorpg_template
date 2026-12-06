@@ -342,9 +342,44 @@ public sealed partial class CombatSystem
 
         public void Knockback(long caster, long target, GridCell from, GridCell to)
         {
+            if (!MayBeMoved(caster, target)) return;
             var id = new EntityId(target);
             Publish(new KnockedBack(new EntityId(caster), id, from, to));
             combat._context!.Warp(id, combat._instance!.MapId, to);
+        }
+
+        /// <summary>T-1005. The inverse of a knockback, by the same rules and the same warp path; only the event differs.</summary>
+        public void Pull(long caster, long target, GridCell from, GridCell to)
+        {
+            if (!MayBeMoved(caster, target)) return;
+            var id = new EntityId(target);
+            Publish(new Pulled(new EntityId(caster), id, from, to));
+            combat._context!.Warp(id, combat._instance!.MapId, to);
+        }
+
+        /// <summary>
+        /// T-1005. A teleport with a mode: the caster's own move on its map, so nothing refuses it (it may enter or leave a safe zone, and an
+        /// <c>immovable</c> monster may blink itself). The same event and warp as any teleport.
+        /// </summary>
+        public void Blink(long caster, GridCell from, GridCell to)
+        {
+            if (!combat._combatants.TryGetValue(caster, out var c) || c.Entity.Dead) return;
+            var mapId = combat._instance!.MapId;
+            Publish(new Teleported(c.Entity.Id, mapId, to));
+            combat._context!.Warp(c.Entity.Id, mapId, to);
+        }
+
+        /// <summary>
+        /// Whether a knockback or a pull by <paramref name="caster"/> may move <paramref name="target"/> (T-1005): not a monster whose definition
+        /// is <c>immovable</c>, and not a player standing in a safe zone when the mover is of the other side (or gone). A hostile skill or area
+        /// never reaches such a player anyway; this also holds for a status that keeps ticking after its bearer walked into the zone.
+        /// </summary>
+        private bool MayBeMoved(long caster, long target)
+        {
+            if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead) return false;
+            if (t.Def is { Immovable: true }) return false;
+            if (t.Entity.Kind != EntityKind.Player || !combat.InSafeZone(t.Entity.Cell)) return true;
+            return combat._combatants.TryGetValue(caster, out var c) && c.Entity.OnPlayerSide == t.Entity.OnPlayerSide;
         }
 
         /// <summary>

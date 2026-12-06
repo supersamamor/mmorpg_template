@@ -20,6 +20,10 @@
       "type": "boolean",
       "description": "A boss (T-811): auto-battle fights it only when the player asked (with_bosses). Server only."
     },
+    "immovable": {
+      "type": "boolean",
+      "description": "It cannot be moved by others (T-1005): a knockback and a pull do nothing to it. Its own moves (walking, its own teleport) are unaffected. Default false. Server only."
+    },
     "race": {
       "type": "string",
       "enum": [

@@ -32,7 +32,8 @@ namespace Game.Shared.Definitions
             (EffectTypes.ResetStats, typeof(ResetStatsEffect)),
             (EffectTypes.ResetSkills, typeof(ResetSkillsEffect)),
             (EffectTypes.Interrupt, typeof(InterruptEffect)),
-            (EffectTypes.Taunt, typeof(TauntEffect)));
+            (EffectTypes.Taunt, typeof(TauntEffect)),
+            (EffectTypes.Pull, typeof(PullEffect)));
 
         /// <summary><see cref="QuestObjectiveDef"/> subtypes by <see cref="QuestObjectiveTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> QuestObjectives = Table(

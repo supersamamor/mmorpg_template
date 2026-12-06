@@ -172,9 +172,25 @@ namespace Game.Shared.Definitions
     }
 
     /// <summary>
+    /// <c>pull</c> (T-1005): draw the target toward the source (the caster; in an <c>area</c>, its center), the inverse of
+    /// <see cref="KnockbackEffect"/>. One cell at a time along the nearest of the 8 directions to the source, with the wall and corner rules of a
+    /// knockback; it stops on a cell next to the source and never enters the source's cell. A monster with <see cref="MonsterDef.Immovable"/> is
+    /// not moved.
+    /// </summary>
+    public sealed record PullEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Pull;
+
+        /// <summary>The most cells it is pulled. Stops early next to the source, at unwalkable cells and at corners.</summary>
+        public int Cells { get; init; } = 1;
+    }
+
+    /// <summary>
     /// <c>teleport</c>: move the caster. With <see cref="ToSavePoint"/> it goes to the save point;
     /// otherwise to <see cref="MapId"/> (or the current map) at <see cref="X"/>/<see cref="Y"/>
-    /// (or a random walkable cell when they are omitted).
+    /// (or a random walkable cell when they are omitted). With a <see cref="Mode"/> (T-1005) it is a blink on the caster's own map, relative to
+    /// the skill's target, and the destination fields may not be given.
     /// </summary>
     public sealed record TeleportEffect : EffectDef
     {
@@ -192,6 +208,19 @@ namespace Game.Shared.Definitions
 
         /// <summary>Destination cell Y. Null (with <see cref="X"/>) means a random walkable cell.</summary>
         public int? Y { get; init; }
+
+        /// <summary>
+        /// A <see cref="TeleportModes"/> term (T-1005), or null for a teleport to a destination. <c>behind_target</c>: onto the cell behind the
+        /// skill's entity target (the far side of it, seen from the caster); if that cell is not walkable, the first walkable neighbour of the
+        /// target going round it from there (45 degrees clockwise, 45 counter-clockwise, 90 clockwise, and so on, the cell in front last); if none,
+        /// or if that cell is the caster's own, the caster stays. <c>away</c>: <see cref="Cells"/> cells straight away from the target (a ground
+        /// skill: from its cell; no target: opposite to the caster's facing), stopping before a cell that is not walkable or a diagonal that
+        /// would cut a corner.
+        /// </summary>
+        public string? Mode { get; init; }
+
+        /// <summary>How far an <c>away</c> blink goes at most, in cells (at least 1). Only with <c>mode: away</c>.</summary>
+        public int Cells { get; init; }
     }
 
     /// <summary><c>summon</c>: spawn monsters near the caster.</summary>

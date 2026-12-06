@@ -37,6 +37,7 @@ namespace Game.Shared.Effects
                 case RemoveStatusEffect r: return new CompiledPlain(r);
                 case ModifyStatEffect m: return new CompiledModifyStat(m);
                 case KnockbackEffect k: return new CompiledPlain(k);
+                case PullEffect p: return new CompiledPlain(p);
                 case TeleportEffect t: return new CompiledPlain(t);
                 case SummonEffect s: return new CompiledPlain(s);
                 case ResetStatsEffect r: return new CompiledPlain(r);
@@ -149,7 +150,7 @@ namespace Game.Shared.Effects
         public IReadOnlyList<CompiledEffect> Children { get; }
     }
 
-    /// <summary>An effect with no formula (<c>remove_status</c>, <c>knockback</c>, <c>teleport</c>, <c>summon</c>, <c>interrupt</c>, the resets): the record is enough.</summary>
+    /// <summary>An effect with no formula (<c>remove_status</c>, <c>knockback</c>, <c>pull</c>, <c>teleport</c>, <c>summon</c>, <c>interrupt</c>, the resets): the record is enough.</summary>
     public sealed class CompiledPlain : CompiledEffect
     {
         internal CompiledPlain(EffectDef def) : base(def)

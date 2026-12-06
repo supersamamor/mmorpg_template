@@ -536,6 +536,10 @@ public class EffectTests
 
         public void Knockback(long caster, long target, GridCell from, GridCell to) { }
 
+        public void Pull(long caster, long target, GridCell from, GridCell to) { }
+
+        public void Blink(long caster, GridCell from, GridCell to) { }
+
         public void Teleport(long caster, TeleportEffect effect) { }
 
         public void Summon(long caster, SummonEffect effect, GridCell near) { }

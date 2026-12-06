@@ -51,6 +51,30 @@ public class EffectRuleTests
         { "taunt without a duration", new TauntEffect(), EffectSite.EntitySkill, false },
         { "taunt with a duration below 1", new TauntEffect { DurationMs = "0.5" }, EffectSite.EntitySkill, false },
         { "taunt with a negative constant duration in an area", new TauntEffect { DurationMs = "1000 - 2000" }, EffectSite.SelfSkill, true },
+        // T-1005
+        { "pull of oneself by a consumable", new PullEffect(), EffectSite.Item, false },
+        { "pull of oneself by a service", new PullEffect(), EffectSite.Service, false },
+        { "pull of oneself by a self skill", new PullEffect(), EffectSite.SelfSkill, false },
+        { "pull of oneself in on_lethal", new PullEffect(), EffectSite.StatusOnLethal, false },
+        { "pull aimed at a cell", new PullEffect(), EffectSite.GroundSkill, false },
+        { "pull of 0 cells", new PullEffect { Cells = 0 }, EffectSite.EntitySkill, false },
+        { "pull of negative cells in an area", new PullEffect { Cells = -2 }, EffectSite.SelfSkill, true },
+        { "behind_target in a self skill", new TeleportEffect { Mode = "behind_target" }, EffectSite.SelfSkill, false },
+        { "behind_target in a ground skill", new TeleportEffect { Mode = "behind_target" }, EffectSite.GroundSkill, false },
+        { "behind_target in a consumable", new TeleportEffect { Mode = "behind_target" }, EffectSite.Item, false },
+        { "behind_target in a service", new TeleportEffect { Mode = "behind_target" }, EffectSite.Service, false },
+        { "behind_target with cells", new TeleportEffect { Mode = "behind_target", Cells = 2 }, EffectSite.EntitySkill, false },
+        { "behind_target in a status", new TeleportEffect { Mode = "behind_target" }, EffectSite.StatusOnStruck, false },
+        { "behind_target in an area", new TeleportEffect { Mode = "behind_target" }, EffectSite.EntitySkill, true },
+        { "away without cells", new TeleportEffect { Mode = "away" }, EffectSite.EntitySkill, false },
+        { "away with negative cells", new TeleportEffect { Mode = "away", Cells = -1 }, EffectSite.SelfSkill, false },
+        { "away in a status", new TeleportEffect { Mode = "away", Cells = 2 }, EffectSite.StatusOnTick, false },
+        { "away in an area", new TeleportEffect { Mode = "away", Cells = 2 }, EffectSite.GroundSkill, true },
+        { "a mode beside to_save_point", new TeleportEffect { Mode = "away", Cells = 2, ToSavePoint = true }, EffectSite.EntitySkill, false },
+        { "a mode beside a cell", new TeleportEffect { Mode = "behind_target", X = 3, Y = 4 }, EffectSite.EntitySkill, false },
+        { "a mode beside a map", new TeleportEffect { Mode = "away", Cells = 2, MapId = "map.x" }, EffectSite.EntitySkill, false },
+        { "cells without a mode", new TeleportEffect { X = 3, Y = 4, Cells = 2 }, EffectSite.SelfSkill, false },
+        { "cells on a random teleport", new TeleportEffect { Cells = 1 }, EffectSite.Item, false },
     };
 
     [Theory]
@@ -217,5 +241,44 @@ public class EffectRuleTests
         EffectSupport.CheckIntake(Status() with { OnLethal = [new HealEffect()] }).ShouldBeEmpty();   // no cooldown: content may end the status itself
         EffectSupport.CheckIntake(Status() with { OnStruck = [new DamageEffect()], StruckRange = 4 }).ShouldBeEmpty();
         EffectSupport.CheckIntake(Status() with { Absorb = "nonsense +" }).ShouldBeEmpty();   // the formula rule's error, reported once there
+    }
+
+    // ---- T-1005: pull, teleport modes ----
+
+    [Fact]
+    public void Allows_a_pull_wherever_its_target_is_not_the_caster()
+    {
+        var pull = new PullEffect { Cells = 3 };
+        EffectSupport.Check(pull, EffectSite.EntitySkill, false, skillFriendly: false).ShouldBeNull();
+        EffectSupport.Check(pull, EffectSite.EntitySkill, false, skillFriendly: true).ShouldBeNull();                        // an ally pulled to safety
+        EffectSupport.Check(pull, EffectSite.SelfSkill, true, skillFriendly: false, areaFriendly: false).ShouldBeNull();     // a vortex around the caster
+        EffectSupport.Check(pull, EffectSite.GroundSkill, true, skillFriendly: false, areaFriendly: false).ShouldBeNull();   // or around a cell
+        EffectSupport.Check(pull, EffectSite.Item, true, areaFriendly: false).ShouldBeNull();
+        EffectSupport.Check(pull, EffectSite.StatusOnApply, false).ShouldBeNull();     // the applier pulls the bearer
+        EffectSupport.Check(pull, EffectSite.StatusOnTick, false).ShouldBeNull();      // a leash
+        EffectSupport.Check(pull, EffectSite.StatusOnStruck, false).ShouldBeNull();    // the bearer pulls whoever hit it
+        EffectSupport.Check(new PullEffect(), EffectSite.EntitySkill, false).ShouldBeNull();   // cells defaults to 1
+    }
+
+    [Fact]
+    public void Allows_the_teleport_modes_directly_in_a_skill_that_gives_them_what_they_need()
+    {
+        var behind = new TeleportEffect { Mode = "behind_target" };
+        EffectSupport.Check(behind, EffectSite.EntitySkill, false, skillFriendly: false).ShouldBeNull();
+        EffectSupport.Check(behind, EffectSite.EntitySkill, false, skillFriendly: true).ShouldBeNull();   // behind an ally
+
+        var away = new TeleportEffect { Mode = "away", Cells = 3 };
+        EffectSupport.Check(away, EffectSite.EntitySkill, false, skillFriendly: false).ShouldBeNull();    // away from the target
+        EffectSupport.Check(away, EffectSite.GroundSkill, false).ShouldBeNull();                          // away from the cell
+        EffectSupport.Check(away, EffectSite.SelfSkill, false, skillFriendly: true).ShouldBeNull();       // backwards
+        EffectSupport.Check(away, EffectSite.Item, false).ShouldBeNull();
+        EffectSupport.Check(away, EffectSite.Service, false).ShouldBeNull();
+
+        // An unknown mode is the vocabulary rule's error, reported once there.
+        EffectSupport.Check(new TeleportEffect { Mode = "sideways" }, EffectSite.EntitySkill, false).ShouldBeNull();
+        // Without a mode nothing changed.
+        EffectSupport.Check(new TeleportEffect { ToSavePoint = true }, EffectSite.Item, false).ShouldBeNull();
+        EffectSupport.Check(new TeleportEffect(), EffectSite.SelfSkill, false).ShouldBeNull();
+        EffectSupport.Check(new TeleportEffect { MapId = "map.x", X = 1, Y = 2 }, EffectSite.SelfSkill, false).ShouldBeNull();
     }
 }

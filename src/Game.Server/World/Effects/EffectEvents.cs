@@ -83,6 +83,16 @@ public sealed record KnockedBack(EntityId Source, EntityId Target, GridCell From
     public string Name => EventNames.KnockedBack;
 }
 
+/// <summary>
+/// <c>Pulled</c> (T-1005): a <c>pull</c> by <c>Source</c> draws <c>Target</c> from <c>From</c> to <c>To</c>, toward the source. The move itself is the
+/// same same-map warp as a knockback's (phase 3 of the same tick): walkers stop (<c>MovementStopped</c> <c>warped</c>), observers see a cell change.
+/// </summary>
+public sealed record Pulled(EntityId Source, EntityId Target, GridCell From, GridCell To) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.Pulled;
+}
+
 /// <summary><c>Teleported</c>: a <c>teleport</c> sends <c>Entity</c> to <c>Cell</c> of <c>MapId</c> (a warp, applied in phase 3 of the same tick).</summary>
 public sealed record Teleported(EntityId Entity, string MapId, GridCell Cell) : IGameEvent
 {

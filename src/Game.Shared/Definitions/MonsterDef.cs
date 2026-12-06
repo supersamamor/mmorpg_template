@@ -24,6 +24,12 @@ namespace Game.Shared.Definitions
         /// <summary>A boss (T-811): auto-battle fights it only when the player asked (<c>with_bosses</c>). Server only.</summary>
         public bool Boss { get; init; }
 
+        /// <summary>
+        /// It cannot be moved by others (T-1005): a <c>knockback</c> and a <c>pull</c> do nothing to it. Its own moves (walking, its own
+        /// <c>teleport</c>) are unaffected. Default false. Server only.
+        /// </summary>
+        public bool Immovable { get; init; }
+
         /// <summary>Race (<see cref="MonsterRaces"/>).</summary>
         public string Race { get; init; } = string.Empty;
 

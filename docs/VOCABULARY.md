@@ -141,18 +141,19 @@ Sizes: `small`, `medium`, `large`
 | `remove_status`  | Cleanse statuses by id or tag; options `debuff`, `max_count` (T-1003, below) |
 | `modify_stat`    | Temporary stat modifier (used by statuses)  |
 | `knockback`      | Push target N cells                         |
-| `teleport`       | Move caster (random/save point/map)         |
+| `teleport`       | Move caster (random/save point/map); option `mode` for a blink relative to the target (T-1005, "Teleport modes") |
 | `summon`         | Spawn a monster                             |
 | `area`           | Wrap child effects over an AoE shape        |
 | `reset_stats`    | Allocated stats back to the start value, points refunded (T-503) |
 | `reset_skills`   | Learned skills back to 0, points refunded, passives off (T-503) |
 | `interrupt`      | End the target's running cast (T-1003)      |
 | `taunt`          | Make the target monster fight the caster for `duration_ms` (T-1004, "Threat and taunt") |
+| `pull`           | Pull target up to N cells toward the caster (T-1005, "Forced movement") |
 
-All fourteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All fifteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
-the caster itself, and neither is `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
+the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a status never applies itself; `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status or an `area`, and they act on the
 user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
@@ -189,6 +190,39 @@ target to choose: nothing here acts on a player or on a player's summon (v1), an
 A taunt in force beats the table: threat built up meanwhile counts when the taunt ends. A **tank stance** is a status with
 `modify_stat { stat: threat, op: flat, value: ... }`; an **AoE taunt with a shield** is a self skill whose hostile `area` holds the `taunt`, cast
 together with a skill or status that gives the caster an `absorb` status.
+
+## Forced movement (T-1005)
+All data. With them a hook that drags an enemy in, a vortex, a "teleport behind the target and strike" and a backward blink are YAML. A forced move is a
+same-map warp (ARCHITECTURE §6.3 "Moves"): it happens at the end of the tick its skill resolved in, a walker's walk ends there (`warped`), observers see a
+cell change, and `prevents_move` does not stop it. Other entities never block a cell.
+
+| Term | Where | Meaning |
+|------|-------|---------|
+| `pull` | an effect | `cells` (at least 1, default 1): the target comes **toward the caster** (inside an `area`: toward the area's center, which is the ground cell, else the skill's target, else the caster), the inverse of `knockback`. One cell at a time along the nearest of the 8 directions from where it then stands to that cell, so a straight or diagonal line is followed and any other line bends onto one. The step rule is the knockback's: a step needs a walkable cell, and a diagonal step also both orthogonal neighbours (no corner cutting); the pull stops before the first step that fails. It **stops on a cell next to the caster** and never enters the caster's cell; a target already next to it does not move. Raises `Pulled`. Never on the caster itself (load error) |
+| `mode` | `teleport` | A "Teleport modes" term: the teleport is a **blink of the caster on its own map**, relative to the skill's target. Absent: a teleport to the save point, a cell or a random cell, as before. With a mode, `to_save_point`, `map_id`, `x` and `y` are load errors. Raises `Teleported`, like every teleport. It is the caster's own move: nothing refuses it, and it may enter or leave a safe zone |
+| `cells` | `teleport` | How far an `away` blink goes at most (at least 1). A load error without `mode: away` |
+| `immovable` | a monster | bool, default false, server only (never in the client bundle): a `knockback` and a `pull` do nothing to it; the rest of the skill still runs. Its own moves (walking, its own `teleport`) are unaffected |
+| safe zones | | A `knockback` or a `pull` never moves **a player who stands in a safe zone** when the mover is of the other side (or is gone). A hostile skill or area does not reach such a player in the first place; this also covers a status whose `on_tick` or `on_apply` moves its bearer after the bearer walked into the zone. A player's own side may move it there. A forced move may end inside a safe zone, and a cell with a warp on it is an ordinary cell for it (only walking onto a warp takes it) |
+
+### Teleport modes
+`behind_target`, `away`
+
+- **`behind_target`**: the caster arrives on the walkable cell **directly behind the target**: the target's neighbour on its far side from the caster, along
+  the nearest of the 8 directions from the caster to the target (if both stand on one cell: along the caster's facing). If that cell is not walkable, the
+  target's other neighbours are tried **in this fixed order**, going round the target from there: 45 degrees clockwise, 45 counter-clockwise, 90 clockwise,
+  90 counter-clockwise, 135 clockwise, 135 counter-clockwise, and last the cell in front of the target (clockwise is the order `n`, `ne`, `e`, `se`, `s`,
+  `sw`, `w`, `nw`). The first walkable one wins. If none is walkable, or the one found is the cell the caster stands on, **the caster stays and the rest of
+  the skill's effects still run**. It is a teleport: what lies between the two cells does not matter. Needs a living entity target other than the caster,
+  so it stands only directly in a skill aimed at an entity (a load error in a self skill, a ground skill, a consumable, a service, a status or an `area`).
+- **`away`**: the caster moves up to `cells` cells **straight away from the target**, along the nearest of the 8 directions from the target's cell to its
+  own, by the knockback's step rule (it stops before a cell that is not walkable or a diagonal that would cut a corner). In a ground skill "the target" is
+  the ground cell. With no target (a self skill, a consumable), or a target on the caster's own cell, it goes **opposite to the caster's facing**: a
+  backward blink.
+
+All moves of one tick are applied at its end, each from the cells of that moment: a skill that blinks and then hits resolves its hit from where the caster
+stood, and when two forced moves reach one entity in the same tick the later one decides the cell. "Cold Call" (teleport behind the target, guaranteed
+crit) is `[{ type: teleport, mode: behind_target }, { type: damage, always_crit: true }]`; a hook is `[{ type: pull, cells: 5 }, { type: apply_status, ... }]`.
+`stats --duel` has no map and ignores all of them.
 
 ## Status damage fields (T-1002)
 Fields of a status (`content/statuses/*.yaml`), all optional and all data. They act in the **damage intake**: the one stage between a resolved hit and the
@@ -391,7 +425,9 @@ kept it at 1 HP: entity, source, status, when it is ready again). All three stay
 `InterruptRequested` (T-1003: an `interrupt` effect landed on a monster: source, target; the monster AI, which runs monster casts, answers), `SkillInterrupted` (an `interrupt`
 effect ended a running cast: source, target, skill; raised after that cast's `SkillCastEnded` `interrupted`, by combat for a player and by the monster AI for a monster),
 `TauntRequested` (T-1004: a `taunt` effect of the players' side landed on a living monster of the wild side: source, target, duration in ms; the monster AI, which owns a
-monster's target, rolls the monster's `ai.taunt_resist` and answers with `AggroGained` `taunted`; server bus only)
+monster's target, rolls the monster's `ai.taunt_resist` and answers with `AggroGained` `taunted`; server bus only),
+`Pulled` (T-1005: a `pull` effect drew an entity toward its source: source, target, from, to; the counterpart of `KnockedBack`, followed by the same same-map
+warp; server bus only: the client sees the cell change)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -414,7 +450,7 @@ A delta may also carry `hits` (this tick's attacks the client can see: `[attacke
 In `MoveRejected`: `out_of_bounds`, `not_walkable`, `start_not_walkable`, `no_path`, `path_too_long`, `search_limit`, `no_speed`, `cannot_move`
 In `MovementStopped`: `arrived`, `cancelled`, `warped`, `died`, `no_speed`, `cannot_move`
 `cannot_move`: a status with `prevents_move` holds the entity (refused, not queued; a walker stops on the last cell it reached). `warped` also ends a walk that a
-same-map warp (a knockback, a teleport) interrupted.
+same-map warp (a knockback, a pull, a teleport) interrupted.
 
 ## Monster AI states
 `idle`, `wander`, `chase`, `attack`, `return` (ARCHITECTURE §6.6)

@@ -372,10 +372,26 @@
                       "null"
                     ],
                     "description": "Destination cell Y. Null (with X) means a random walkable cell."
+                  },
+                  "mode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "behind_target",
+                      "away",
+                      null
+                    ],
+                    "description": "A TeleportModes term (T-1005), or null for a teleport to a destination. behind_target: onto the cell behind the skill's entity target (the far side of it, seen from the caster); if that cell is not walkable, the first walkable neighbour of the target going round it from there (45 degrees clockwise, 45 counter-clockwise, 90 clockwise, and so on, the cell in front last); if none, or if that cell is the caster's own, the caster stays. away: Cells cells straight away from the target (a ground skill: from its cell; no target: opposite to the caster's facing), stopping before a cell that is not walkable or a diagonal that would cut a corner."
+                  },
+                  "cells": {
+                    "type": "integer",
+                    "description": "How far an away blink goes at most, in cells (at least 1). Only with mode: away."
                   }
                 },
                 "additionalProperties": false,
-                "description": "teleport: move the caster. With ToSavePoint it goes to the save point; otherwise to MapId (or the current map) at X/Y (or a random walkable cell when they are omitted)."
+                "description": "teleport: move the caster. With ToSavePoint it goes to the save point; otherwise to MapId (or the current map) at X/Y (or a random walkable cell when they are omitted). With a Mode (T-1005) it is a blink on the caster's own map, relative to the skill's target, and the destination fields may not be given."
               },
               {
                 "properties": {
@@ -468,6 +484,19 @@
                 },
                 "additionalProperties": false,
                 "description": "taunt (T-1004): the target, a monster of the wild side, fights the caster for DurationMs however it would choose its target otherwise, then goes back to its own rule. The monster may resist (TauntResist). The latest taunt that lands wins. It ends early when the taunter dies, leaves the map instance or stands farther from the monster's home than its ai.chase_range; the monster's own leash is unchanged. Nothing happens to a player or a player's summon (v1)."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "pull"
+                  },
+                  "cells": {
+                    "type": "integer",
+                    "description": "The most cells it is pulled. Stops early next to the source, at unwalkable cells and at corners."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "pull (T-1005): draw the target toward the source (the caster; in an area, its center), the inverse of KnockbackEffect. One cell at a time along the nearest of the 8 directions to the source, with the wall and corner rules of a knockback; it stops on a cell next to the source and never enters the source's cell. A monster with Immovable is not moved."
               }
             ],
             "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."

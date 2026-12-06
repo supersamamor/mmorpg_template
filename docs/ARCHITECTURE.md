@@ -437,6 +437,20 @@ New *kind* of behavior = new effect type + tests.
   stopping before a cell that is not walkable or a diagonal that would cut a corner; `teleport` sends the caster to its save point (a player's: the respawn
   point of its map, until save points exist), a cell (of another map with `map_id`) or a random walkable cell of its map. Both are warps (phase 3);
   movement ends an interrupted walk with `warped`, and observers see a cell change (the client glides or snaps, §7). Forced moves ignore `prevents_move`.
+  **T-1005** (terms and the full rules in VOCABULARY "Forced movement"; geometry in `ForcedMove`, one step rule for everything that goes cell by cell):
+  - *`pull`* is the inverse of `knockback`: the target comes toward the caster (in an area, toward its center), re-aimed along the nearest of the 8
+    directions each cell, by the same wall and corner rule, and stops on a cell next to it (never on it). Event `Pulled`; the move is the same warp.
+  - *`teleport` with a `mode`* is a blink of the caster on its own map; the runner picks the cell and the world warps (`IEffectWorld.Blink`, event
+    `Teleported`). `behind_target`: the target's neighbour on the far side from the caster, else the target's other neighbours in a fixed order going
+    round it from there (45° clockwise, 45° counter-clockwise, 90°, 135°, the cell in front last), else the caster stays. `away`: `cells` cells straight
+    away from the target (a ground skill: from its cell; no target: opposite to the caster's facing), by the step rule. A blink that finds no cell, or
+    would not move the caster, raises nothing, and the rest of the effect list runs either way.
+  - *Who may be moved.* Combat refuses a `knockback` and a `pull` (nothing is raised, nothing moves) for a monster whose definition is `immovable`
+    (server only, not in the client bundle) and for a player standing in a safe zone when the mover is of the other side. A blink is the caster's own
+    move and is never refused: it may enter a safe zone.
+  - *One tick.* Warps are applied in phase 3, so within one effect list every effect still sees the cells from before the moves ("blink behind, then
+    hit" resolves the hit from the old cell); the last warp of a tick decides where an entity moved twice ends. A cell with a warp on it is an ordinary
+    cell for a forced move: only walking onto it takes the warp. Nothing here is sent to the client beyond the cell change it already shows for a knockback.
 - **Summon** asks the spawner (`SummonRequested`): the summons are ordinary monsters with `Entity.Owner` set, created on a random walkable cell within one
   cell of the target cell. **Cap:** an owner has at most the effect's `count` live summons of that monster (casting again tops them up). They are never
   respawned and are despawned after `duration_ms` (or as a corpse when killed). **Allied summons** (T-502): a summon of a player has `Entity.SummonedByPlayer`, which
@@ -508,12 +522,15 @@ New *kind* of behavior = new effect type + tests.
   `stacks_of` naming a missing status (a missing reference) or read by no formula, `stacks` / `t_stacks` without `stacks_of`, and `breaks_on_damage` beside `immune`.
   And taunts (T-1004): a `taunt` where the target is the caster itself, in a friendly skill or a friendly `area`, or with a constant `duration_ms` below 1;
   a monster's `ai.taunt_resist` outside 0 to 1.
+  And forced moves (T-1005): a `pull` of the caster itself or of less than 1 cell; a `teleport` whose `mode` is unknown (`vocab.unknown`), stands beside
+  a destination (`to_save_point`, `map_id`, `x`, `y`), is `behind_target` anywhere but directly in a skill aimed at an entity or with `cells`, or is
+  `away` without `cells` of at least 1; `cells` on a teleport without `mode: away`.
 - **Reset effects** (T-503). `reset_stats` and `reset_skills` run through the same runner as every effect, so a consumable (and, with T-601, an NPC service) uses them as data.
   They are load-validated: only directly in a consumable, never in a skill, a status or an `area`, and they act on the user. The world applies them through
   `IEffectWorld.ResetStats` / `ResetSkills` (combat hosts them) and announces `StatsReset` / `SkillsReset`. See §6.5 for what they change.
 - **Events** (hard rule 7): `DamageDealt` (result `status` for ticks), `HpRestored`, `SpRestored`, `StatusApplied`, `StatusExpired`, `StatusRemoved`,
   `KnockedBack`, `Teleported`, `SummonRequested` → `MonsterSummoned`, `AreaApplied`, `DamageAbsorbed`, `DamageRedirected`, `DeathPrevented` (T-1002),
-  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
+  `InterruptRequested` → `SkillInterrupted` (T-1003), `TauntRequested` → `AggroGained` `taunted` (T-1004), `Pulled` (T-1005); skills: `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`.
 
 ### 6.4 Quests
 State machine per quest: `prerequisites → steps[objective] → rewards` (T-602). `QuestSystem` (`Game.Server/World/Quests`, after the inventory in the tick) drives it from the

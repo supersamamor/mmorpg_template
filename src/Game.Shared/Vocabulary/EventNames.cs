@@ -315,6 +315,9 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string TauntRequested = "TauntRequested";
 
+        /// <summary><c>Pulled</c> (T-1005): a <c>pull</c> effect drew an entity toward its source (a same-map warp follows in phase 3).</summary>
+        public const string Pulled = "Pulled";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -418,6 +421,7 @@ namespace Game.Shared.Vocabulary
             DeathPrevented,
             InterruptRequested,
             SkillInterrupted,
-            TauntRequested);
+            TauntRequested,
+            Pulled);
     }
 }
