@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.uat_link
+name: UAT Link
+description: In user acceptance testing. Part of each hit lands again.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# The echo (T-1006): a fixed amount on whatever the bearer hit, 15% of the hit at skill level 5. It passes every defence and fires no trigger of its own.
+triggers:
+  - on: hit
+    target: other
+    effects:
+      - type: damage
+        amount: event_amount * (0.05 + level * 0.02)
+icon_asset_key: icon.status.uat_link
+vfx_asset_key: vfx.status.swift

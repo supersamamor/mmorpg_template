@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.failover
+name: Failover
+description: A second route is ready. A knockout blow leaves you standing, once.
+debuff: false
+tags: [buff]
+# The blow that would take the last HP leaves 1 HP, then this heals: 15% of max HP at the passive's level 5, the brief's number. The 180 seconds
+# belong to the bearer and outlast the status (T-1002).
+on_lethal:
+  - type: heal
+    amount: max_hp * (0.05 + level * 0.02)
+lethal_cooldown_ms: 180000
+icon_asset_key: icon.status.failover
+vfx_asset_key: vfx.status.iron_skin

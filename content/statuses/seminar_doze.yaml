@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.seminar_doze
+name: Dozing Off
+description: Slide 47 of 212. Asleep until the time is up or something hurts.
+debuff: true
+tags: [control, sleep]
+max_stacks: 1
+prevents_move: true
+prevents_attack: true
+prevents_skills: true
+breaks_on_damage: true
+icon_asset_key: icon.status.seminar_doze
+vfx_asset_key: vfx.status.stun

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.cat6_whip_lash
+name: Whip Lash
+description: Crack the cable at an enemy, yank it up to 4 cells toward you and stun it.
+max_level: 5
+target: { range: 5, ground: false, friendly: false }
+sp_cost: 14 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "12000"
+weapon_types: [spear]
+# A hook (T-1005): the pull stops on a cell next to the caster, and does nothing to a monster that is immovable; the rest still runs.
+effects:
+  - type: damage
+    multiplier: 0.8 + level * 0.14
+  - type: pull
+    cells: 4
+  - type: apply_status
+    status_id: status.stun
+    duration_ms: 800 + level * 140
+animation_id: attack
+icon_asset_key: icon.skill.cat6_whip_lash
+vfx_asset_key: vfx.skill.slash
+sfx_asset_key: sfx.skill.slash

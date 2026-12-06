@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.router_shield
+name: Router Shield
+description: An old office router strapped to the forearm, antennas out. Drops most of what is thrown at it.
+kind: equip
+weight: 30
+buy_price: 450
+sell_price: 135
+icon_asset_key: icon.item.router_shield
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [shield]
+  min_base_level: 10
+  job_ids: [job.network_engineer]
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 2 + refine }
+    - { stat: mdef, op: flat, value: "2" }
+  visual_asset_key: model.equip.router_shield

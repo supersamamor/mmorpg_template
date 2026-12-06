@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.invoice_chains
+name: Overdue Invoice Chains
+description: Unpaid invoices stapled into two long chains and wrapped around the fists. They rattle when a debt is near.
+kind: equip
+weight: 40
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.invoice_chains
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+equip:
+  slots: [weapon]
+  weapon_type: knuckle
+  weapon_atk: 18
+  attack_range: 1
+  element: shadow
+  min_base_level: 10
+  job_ids: [job.billing_collection]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 8 + refine * 3 }
+    - { stat: int, op: flat, value: "2" }
+  visual_asset_key: model.equip.invoice_chains

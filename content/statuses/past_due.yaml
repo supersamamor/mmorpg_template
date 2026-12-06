@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.past_due
+name: Past Due
+description: The balance grows. Each stack takes HP every second.
+debuff: true
+tags: [bleed]
+max_stacks: 5
+tick_interval_ms: 1000
+# A tick runs once per stack (ARCHITECTURE 6.3): five stacks at skill level 5 take 0.4 of a magic hit a second.
+on_tick:
+  - type: damage
+    magic: true
+    multiplier: 0.03 + level * 0.01
+    element: shadow
+icon_asset_key: icon.status.past_due
+vfx_asset_key: vfx.status.poison

@@ -81,7 +81,8 @@ public class SkillClientTests
         var book = new SkillBook(Bundle);
         book.Apply(new SkillsMessage("job.spellbinder", 2, [new SkillLevelRecord("skill.second_wind", 1), new SkillLevelRecord("skill.ember_bolt", 1)], [], []), 0);
         var rows = book.Rows;
-        rows.Select(r => r.SkillId).ShouldBe(["skill.second_wind", "skill.return_home", "skill.ember_bolt", "skill.mana_font", "skill.cleanse", "skill.call_seedling"]);   // parents first
+        rows.Select(r => r.SkillId).ShouldBe(["skill.second_wind", "skill.return_home", "skill.ember_bolt", "skill.mana_font", "skill.cleanse", "skill.call_seedling",
+            "skill.deploy_on_friday", "skill.infinite_loop", "skill.hard_reboot", "skill.stack_overflow"]);   // parents first; the last four are T-1013's
         rows.Single(r => r.SkillId == "skill.second_wind").State.ShouldBe(SkillState.Learnable);   // learned, and a point could raise it
         rows.Single(r => r.SkillId == "skill.second_wind").Max.ShouldBe(5);
         var font = rows.Single(r => r.SkillId == "skill.mana_font");

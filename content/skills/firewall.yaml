@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.firewall
+name: Firewall
+description: Raise a burning barrier on a spot for 6 s. Enemies inside burn every second.
+max_level: 5
+target: { range: 6, ground: true, friendly: false }
+sp_cost: 20 + level * 3
+cast_time_ms: "600"
+cooldown_ms: "15000"
+# A burning barrier (T-1008): a zone with on_tick damage. Nothing flies in this simulation, so there is nothing for it to block.
+effects:
+  - type: zone
+    radius: 1
+    duration_ms: "6000"
+    tick_interval_ms: 1000
+    vfx_asset_key: vfx.skill.ember_bolt
+    on_tick:
+      - type: damage
+        magic: true
+        multiplier: 0.15 + level * 0.05
+        element: fire
+animation_id: cast
+icon_asset_key: icon.skill.firewall
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

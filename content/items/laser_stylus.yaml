@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.laser_stylus
+name: Laser Stylus
+description: Half pen, half pointer. A business analyst circles the gap with it from across the room.
+kind: equip
+weight: 5
+buy_price: 400
+sell_price: 120
+icon_asset_key: icon.item.laser_stylus
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 10
+  job_ids: [job.business_analyst]
+  card_slots: 0
+  modifiers:
+    - { stat: dex, op: flat, value: "2" }

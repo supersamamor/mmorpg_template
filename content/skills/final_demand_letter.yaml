@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.final_demand_letter
+name: Final Demand
+description: Call in the debt. Hits harder per Past Due stack and below 25% HP; clears them.
+max_level: 5
+target: { range: 6, ground: false, friendly: false }
+sp_cost: 16 + level * 3
+cast_time_ms: "800"
+cooldown_ms: "10000"
+effects:
+  # The detonation (T-1003): more for each stack of Past Due on the target. The last factor is the execute: 1.5 below 25% HP, else 1 (formulas have no "if").
+  - type: damage
+    magic: true
+    stacks_of: status.past_due
+    multiplier: (0.6 + level * 0.14 + t_stacks * (0.08 + level * 0.04)) * (1 + 0.5 * clamp(ceil(25 - t_hp_percent), 0, 1))
+    element: shadow
+  - type: remove_status
+    status_ids: [status.past_due]
+animation_id: cast
+icon_asset_key: icon.skill.final_demand_letter
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.slam

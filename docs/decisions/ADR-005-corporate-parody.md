@@ -47,7 +47,7 @@ setting is, the rules for names, and what of the request was declined or put off
 |----|---------------|---------------------|-----------|
 | `job.wanderer` | Wanderer | Trainee | The starting job |
 | `job.warden` | Warden | Customer Service | The tank; T-1011 added the brief's four skills to its tree (the template's four stay) |
-| `job.spellbinder` | Spellbinder | Software Developer | The caster; its skill tree is replaced by T-1013 |
+| `job.spellbinder` | Spellbinder | Software Developer | The caster; T-1013 added the brief's four skills to its tree (the template's four stay) |
 | `map.starter_meadow` | Starter Meadow | Sinag Plaza | The first map: a business-district plaza |
 | `map.thistle_hollow` | Thistle Hollow | Basement Parking | The second, rougher map |
 | `monster.gel_slime` | Gel Slime | Coffee Spill | The first, harmless target |
@@ -223,6 +223,92 @@ The four damage jobs, by the same rules. Seven of the brief's skill names are sh
 | `quest.procurement_regularization` | Supply Regularization | | Unlocks `job.procurement` |
 
 These four quests are given by `npc.trainer` too, one step further into the same dialogue ("Any other teams?"), so no list of choices gets long.
+
+### The game's own ids (T-1013: Software Developer, Billing and Collection, Human Resource, Business Analyst, Network Engineer)
+
+The five magic and control jobs, by the same rules. Nine of the brief's skill names are shortened or changed to the skill-name limit (point 6); the id keeps
+the brief's words. "Compliance" has ten letters, so the aura is "Policy Aura". "CAT6" is a cable category, not a brand, and stays; "Stack Overflow" is kept as the name of the error (a call stack that outgrows its memory), which is what the passive does. `job.spellbinder` keeps
+its id, its requirements (base level 5, job level 5, no quest) and its four template skills; the brief's four are added to its tree, as T-1011 did for
+`job.warden`. Its keyboard staff is the template's `item.oak_staff` ("Loud Keyboard").
+
+| Id | Name on this branch | Brief name, if different | What it is |
+|----|---------------------|--------------------------|------------|
+| `job.billing_collection` | Billing and Collection | | The drain caster; child of `job.wanderer` |
+| `job.human_resources` | Human Resource | Human Resource (HR) | The debuffer; child of `job.wanderer` |
+| `job.business_analyst` | Business Analyst | Business Analyst (BA) | The tactician; child of `job.wanderer` |
+| `job.network_engineer` | Network Engineer | | The trapper; child of `job.wanderer` |
+| `skill.deploy_on_friday` | Friday Deploy | Deploy on Friday | Developer: a blast on a spot that lands 3 seconds after the cast |
+| `skill.infinite_loop` | Infinite Loop | | Developer: a hit that jumps to up to 6 more enemies, a fifth weaker each jump |
+| `skill.hard_reboot` | Hard Reboot | | Developer: a backward blink, the caster's debuffs removed, a decoy left behind |
+| `skill.stack_overflow` | Stack Overflow | | Developer, passive: MATK for each cast up to 4 stacks; the 5th cast stuns the caster for 1.5 seconds |
+| `skill.thirty_day_past_due` | 30d Past Due | 30-Day Past Due | Billing: a shadow bleed that stacks 5 times |
+| `skill.garnish_assets` | Garnish Assets | | Billing: 6 seconds of damage on one enemy that restores the caster's HP and SP |
+| `skill.final_demand_letter` | Final Demand | Final Demand Letter | Billing: a hit that grows with the bleed's stacks and below 25% HP, and removes the stacks |
+| `skill.compound_interest` | Daily Interest | Compound Interest | Billing, passive: each tick of the caster's damage over time stacks MATK |
+| `skill.notice_to_explain` | NTE | NTE - Notice to Explain | HR: ends an enemy's cast; no skills from it for 5 seconds |
+| `skill.performance_improvement_plan` | PIP | PIP - Performance Improvement Plan | HR: less ATK, attack speed and movement speed on one enemy |
+| `skill.mandatory_seminar` | Seminar Day | Mandatory Seminar | HR: enemies on a spot sleep until damaged |
+| `skill.compliance_aura` | Policy Aura | Compliance Aura | HR, passive: debuffed enemies near the caster take up to 12% more damage |
+| `skill.requirement_gathering` | Req Gathering | Requirement Gathering | Analyst: an enemy loses its newest buff and takes up to 20% more damage |
+| `skill.gap_analysis` | Gap Analysis | | Analyst: a trap on a spot that stuns enemies which move or cast in it |
+| `skill.user_acceptance_testing` | UAT | User Acceptance Testing / UAT | Analyst: for 12 seconds up to 15% of each hit by the allies near lands again |
+| `skill.root_cause_analysis` | Root Cause | Root Cause Analysis | Analyst, passive: an interrupt or a weakness hit stacks the party's crit damage |
+| `skill.firewall` | Firewall | | Network: a burning barrier on a spot for 6 seconds |
+| `skill.ping_spike` | Ping Spike | Ping Spike 999ms | Network: a hidden trap that roots and slows the first enemy to step in |
+| `skill.cat6_whip_lash` | Whip Lash | CAT6 Whip Lash | Network: a hit that pulls an enemy to the caster and stuns it |
+| `skill.redundant_routing` | Backup Route | Redundant Routing | Network, passive: once every 180 seconds a killing blow leaves the caster alive |
+| `skill.rubber_duck_squeak` (monster) | Squeak | | The decoy's taunt on the enemies around it |
+| `status.call_stack` | Call Stack | | A stack of Stack Overflow's MATK |
+| `status.blue_screen` | Blue Screen | | The self-stun of Stack Overflow (tag `stun`) |
+| `status.past_due` | Past Due | | The stacking shadow bleed (tag `bleed`) |
+| `status.garnished` | Garnished | | The drain of Garnish Assets |
+| `status.accrued_interest` | Accrued Interest | | A stack of Daily Interest's MATK |
+| `status.notice_served` | Notice Served | | The silence of NTE |
+| `status.on_pip` | On a PIP | | ATK, attack speed and movement speed reduced (tag `slow`) |
+| `status.seminar_doze` | Dozing Off | | The sleep of Seminar Day; damage ends it |
+| `status.non_compliant` | Non-Compliant | | Takes more damage, held by Policy Aura |
+| `status.requirements_gathered` | Fully Scoped | | Takes more damage, from Req Gathering |
+| `status.uat_link` | UAT Link | | The echo of UAT |
+| `status.insight` | Insight | | A stack of Root Cause's crit damage |
+| `status.packet_loss` | Packet Loss | | The root of Ping Spike (tag `root`) |
+| `status.lagging` | Lagging | | The slow of Ping Spike (tag `slow`) |
+| `status.failover` | Failover | | The cheat-death of Backup Route, held by its aura |
+| `item.dual_monitor_cape` (accessory) | Dual-Monitor Cape | | The Software Developer's accessory |
+| `item.invoice_chains` (`knuckle`) | Overdue Invoice Chains | | Billing's weapon |
+| `item.barcode_scanner` (accessory) | Barcode Scanner | | Billing's accessory |
+| `item.employee_handbook` (`staff`) | Employee Handbook | Employee Handbook Grimoire | HR's weapon |
+| `item.red_ink_pen` (accessory) | Red Ink Pen | | HR's accessory |
+| `item.process_flowchart` (`staff`) | Process Flowchart | Process Flowchart Grimoire | The analyst's weapon; its swings are wind |
+| `item.laser_stylus` (accessory) | Laser Stylus | | The analyst's accessory |
+| `item.cat6_whip` (`spear`) | CAT6 Cable Whip | | The network engineer's weapon: one-handed, range 2 |
+| `item.router_shield` (shield) | Router Shield | | The network engineer's off hand |
+| `monster.rubber_duck` | Rubber Duck | | Hard Reboot's decoy: summoned only, no EXP, no drops |
+| `quest.billing_regularization` | Billing Regularization | | Unlocks `job.billing_collection` |
+| `quest.hr_regularization` | HR Regularization | | Unlocks `job.human_resources` |
+| `quest.analyst_regularization` | Analyst Regularization | | Unlocks `job.business_analyst` |
+| `quest.network_regularization` | Network Regularization | | Unlocks `job.network_engineer` |
+
+These four quests are given by `npc.trainer` as well, one more step into the same dialogue ("Is that every team?").
+
+### The thirteen jobs
+
+All are children of `job.wanderer` (Trainee).
+
+| # | Job of the brief | Id | Role | Added by |
+|---|------------------|----|------|----------|
+| 1 | Customer Service | `job.warden` | Tank | The template's job, re-themed by T-1010; brief skills T-1011 |
+| 2 | Sales and Marketing | `job.sales_marketing` | Burst duelist | T-1012 |
+| 3 | Billing and Collection | `job.billing_collection` | Drain caster | T-1013 |
+| 4 | Accounts Payable | `job.accounts_payable` | Bruiser and trader | T-1012 |
+| 5 | Project Accountant | `job.project_accountant` | Ward buffer | T-1011 |
+| 6 | Quality Assurance | `job.quality_assurance` | Marksman | T-1012 |
+| 7 | Procurement | `job.procurement` | Thrower with supplies | T-1012 |
+| 8 | Human Resource | `job.human_resources` | Debuffer | T-1013 |
+| 9 | Business Analyst | `job.business_analyst` | Tactician | T-1013 |
+| 10 | Software Developer | `job.spellbinder` | Area caster | The template's job, re-themed by T-1010; brief skills T-1013 |
+| 11 | Network Engineer | `job.network_engineer` | Trapper | T-1013 |
+| 12 | Project Manager | `job.project_manager` | Tempo support | T-1011 |
+| 13 | Company Nurse | `job.company_nurse` | Healer | T-1011 |
 
 ## Declined
 

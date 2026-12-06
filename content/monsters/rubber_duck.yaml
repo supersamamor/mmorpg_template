@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.rubber_duck
+name: Rubber Duck
+level: 1
+race: formless
+size: small
+element: neutral
+# The decoy of skill.hard_reboot: no map spawns it. It barely scratches, gives no EXP and drops nothing; it squeaks (its skill) so the enemies near it fight it.
+stats: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1, max_hp: 80, atk: 1, def: 0, mdef: 0, move_speed: 1 }
+attack_range: 4
+base_exp: 0
+job_exp: 0
+drop_table_ids: []
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 8
+  skills:
+    - skill_id: skill.rubber_duck_squeak
+      level: 1
+      chance: 1
+# Placeholder: drawn as the coffee spill's blob until the game has its own art (ADR-005).
+model_asset_key: model.monster.gel_slime
+sounds:
+  hit: sfx.monster.hit.slime
+  die: sfx.monster.die.slime

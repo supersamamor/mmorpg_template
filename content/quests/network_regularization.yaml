@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.network_regularization
+name: Network Regularization
+description: Earn a regular post as a network engineer.
+giver_npc_id: npc.trainer
+repeatable: false
+prerequisites:
+  min_base_level: 5
+  job_ids: [job.wanderer]
+steps:
+  - description: Reach base level 10.
+    objectives:
+      - { type: level, base_level: 10 }
+  # The leaves are taken at the turn-in, in the transaction that pays the rewards.
+  - description: Clear 3 Dry Leaves out of the router vents for TL Carmela.
+    objectives:
+      - { type: collect, item_id: item.mossy_fiber, count: 3, consume: true }
+      - { type: talk, npc_id: npc.trainer }
+rewards:
+  - { type: exp, base: 300, job: 150 }
+  - { type: item, item_id: item.cat6_whip }
+  - { type: unlock_job, job_id: job.network_engineer }

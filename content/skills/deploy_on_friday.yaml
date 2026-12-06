@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.deploy_on_friday
+name: Friday Deploy
+description: Push to production on a Friday. 3 seconds later the spot crashes on all in it.
+max_level: 5
+target: { range: 7, ground: true, friendly: false }
+sp_cost: 24 + level * 4
+cast_time_ms: "1000"
+cooldown_ms: "12000"
+# A delayed blast (T-1008): a ground zone that does nothing but end. For three seconds it is the warning, then it hits whoever of the other side is inside then.
+effects:
+  - type: zone
+    radius: 2
+    duration_ms: "3000"
+    vfx_asset_key: vfx.skill.ember_bolt
+    on_expire:
+      - type: damage
+        magic: true
+        multiplier: 1.2 + level * 0.3
+        element: fire
+animation_id: cast
+icon_asset_key: icon.skill.deploy_on_friday
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

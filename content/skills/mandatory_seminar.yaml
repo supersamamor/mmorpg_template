@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.mandatory_seminar
+name: Seminar Day
+description: Call a mandatory seminar on a spot. Enemies there doze off until something hits.
+max_level: 5
+target: { range: 6, ground: true, friendly: false }
+sp_cost: 22 + level * 3
+cast_time_ms: "1000"
+cooldown_ms: "30000"
+effects:
+  - type: area
+    radius: 2
+    effects:
+      - type: apply_status
+        status_id: status.seminar_doze
+        duration_ms: 2000 + level * 600
+animation_id: cast
+icon_asset_key: icon.skill.mandatory_seminar
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.buff

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.infinite_loop
+name: Infinite Loop
+description: A bug that hops from enemy to enemy, up to 6 times, a fifth weaker each hop.
+max_level: 5
+target: { range: 7, ground: false, friendly: false }
+sp_cost: 20 + level * 3
+cast_time_ms: "800"
+cooldown_ms: "8000"
+# Chain lightning (T-1008): the first target and six jumps to the nearest enemy within 3 cells not yet hit, each a fifth weaker than the one before.
+effects:
+  - type: chain
+    jumps: 6
+    range: 3
+    falloff: "0.8"
+    effects:
+      - type: damage
+        magic: true
+        multiplier: 0.8 + level * 0.15
+        element: wind
+animation_id: cast
+icon_asset_key: icon.skill.infinite_loop
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.gap_analysis
+name: Gap Analysis
+description: Draw two circles on the floor. Enemies that move or cast in them are stunned.
+max_level: 5
+target: { range: 6, ground: true, friendly: false }
+sp_cost: 20 + level * 3
+cast_time_ms: "800"
+cooldown_ms: "25000"
+# A trap for whoever moves or casts (T-1008): an enemy that stands still in it is left alone. Three catches, then it is spent. The interrupt ends the cast it
+# caught (a stun alone would too, but only an interrupt is the analyst's own "interrupting", which Root Cause counts).
+effects:
+  - type: zone
+    radius: 2
+    duration_ms: "12000"
+    only_moving: true
+    only_casting: true
+    max_triggers: 3
+    vfx_asset_key: vfx.skill.shockwave
+    on_enter:
+      - type: interrupt
+      - type: apply_status
+        status_id: status.stun
+        duration_ms: 1000 + level * 300
+animation_id: cast
+icon_asset_key: icon.skill.gap_analysis
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.buff

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.performance_improvement_plan
+name: PIP
+description: Put an enemy on a Performance Improvement Plan. Less ATK, slower hits and steps.
+max_level: 5
+target: { range: 6, ground: false, friendly: false }
+sp_cost: 16 + level * 2
+cast_time_ms: "500"
+cooldown_ms: "15000"
+effects:
+  - type: apply_status
+    status_id: status.on_pip
+    duration_ms: "10000"
+animation_id: cast
+icon_asset_key: icon.skill.performance_improvement_plan
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.buff

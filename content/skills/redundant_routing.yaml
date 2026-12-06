@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.redundant_routing
+name: Backup Route
+description: Once every 180 s a blow that would knock you out leaves you standing instead.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# A cheat-death is a status field (on_lethal, T-1002), and a passive keeps a status on its owner with an aura (T-1007): a party aura covers its bearer first.
+# Its radius cannot be below 1, so a party member standing on a cell next to the engineer is covered too, each with a 180 s cooldown of their own.
+auras:
+  - side: party
+    radius: 1
+    status_id: status.failover
+icon_asset_key: icon.skill.redundant_routing

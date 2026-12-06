@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.compliance_aura
+name: Policy Aura
+description: The handbook is watching. Enemies near you with a debuff take more damage.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# An aura (T-1007) holds the status on the enemies within 5 cells that carry a debuff from another source. damage_taken is the target's stat, so the
+# bonus is for everyone who hits it, not only the party.
+auras:
+  - side: enemies
+    radius: 5
+    status_id: status.non_compliant
+    only_debuffed: true
+icon_asset_key: icon.skill.compliance_aura

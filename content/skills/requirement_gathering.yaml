@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.requirement_gathering
+name: Req Gathering
+description: Pin down an enemy's requirements. It loses its newest buff and takes more damage.
+max_level: 5
+target: { range: 7, ground: false, friendly: false }
+sp_cost: 18 + level * 2
+cast_time_ms: "600"
+cooldown_ms: "20000"
+effects:
+  # "Strip 1 buff" (T-1003): the buff that started last.
+  - type: remove_status
+    debuff: false
+    max_count: 1
+  - type: apply_status
+    status_id: status.requirements_gathered
+    duration_ms: "8000"
+animation_id: cast
+icon_asset_key: icon.skill.requirement_gathering
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.buff

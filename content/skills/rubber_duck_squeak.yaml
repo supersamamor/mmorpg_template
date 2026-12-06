@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.rubber_duck_squeak
+name: Squeak
+description: Monster skill. A squeak no enemy nearby can ignore.
+max_level: 1
+# The decoy's whole job (T-1004): a taunt on the enemies around the duck. Only a player's summon is on the side a taunt needs.
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "3000"
+effects:
+  - type: area
+    radius: 4
+    effects:
+      - type: taunt
+        duration_ms: "3000"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.buff

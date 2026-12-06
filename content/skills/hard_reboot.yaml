@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.hard_reboot
+name: Hard Reboot
+description: Off and on again. Blink backward, shake off debuffs, leave a rubber duck behind.
+max_level: 3
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "24"
+cast_time_ms: "0"
+cooldown_ms: 36000 - level * 4000
+# A backward blink (T-1005: no target, so opposite to the caster's facing), a cleanse of the caster's own debuffs, and a decoy on the cell it left:
+# the duck is a summon that draws the enemies around it with its own skill. The blink is applied at the end of the tick, so the duck appears where the caster stood.
+effects:
+  - type: teleport
+    mode: away
+    cells: 4
+  - type: remove_status
+    debuff: true
+  - type: summon
+    monster_id: monster.rubber_duck
+    count: 1
+    duration_ms: 8000
+animation_id: cast
+icon_asset_key: icon.skill.hard_reboot
+vfx_asset_key: vfx.skill.warp
+sfx_asset_key: sfx.skill.warp

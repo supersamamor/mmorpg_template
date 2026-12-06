@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.user_acceptance_testing
+name: UAT
+description: Sign-off time. For 12 s, part of each hit by allies near you lands a second time.
+max_level: 5
+target: { range: 0, ground: false, friendly: true }
+sp_cost: 24 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "45000"
+effects:
+  - type: area
+    radius: 6
+    friendly: true
+    effects:
+      - type: apply_status
+        status_id: status.uat_link
+        duration_ms: "12000"
+animation_id: cast
+icon_asset_key: icon.skill.user_acceptance_testing
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

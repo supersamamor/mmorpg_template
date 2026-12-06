@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.on_pip
+name: On a PIP
+description: Under close review. Less ATK, slower attacks and movement.
+debuff: true
+tags: [slow]
+max_stacks: 1
+# Percent cuts, which count on a monster's listed values too (T-1030).
+on_apply:
+  - type: modify_stat
+    modifier: { stat: atk, op: percent, value: -(8 + level * 3) }
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: -(8 + level * 3) }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: -(10 + level * 4) }
+icon_asset_key: icon.status.on_pip
+vfx_asset_key: vfx.status.poison

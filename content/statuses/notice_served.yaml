@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.notice_served
+name: Notice Served
+description: Busy writing an explanation. Cannot use skills.
+debuff: true
+tags: [control, silence]
+max_stacks: 1
+prevents_skills: true
+icon_asset_key: icon.status.notice_served
+vfx_asset_key: vfx.status.stun

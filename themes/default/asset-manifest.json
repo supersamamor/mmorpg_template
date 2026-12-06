@@ -173,6 +173,33 @@
   "icon.item.crate_backpack": {
     "file": "icons/item/crate_backpack.png"
   },
+  "icon.item.dual_monitor_cape": {
+    "file": "icons/item/dual_monitor_cape.png"
+  },
+  "icon.item.invoice_chains": {
+    "file": "icons/item/invoice_chains.png"
+  },
+  "icon.item.barcode_scanner": {
+    "file": "icons/item/barcode_scanner.png"
+  },
+  "icon.item.employee_handbook": {
+    "file": "icons/item/employee_handbook.png"
+  },
+  "icon.item.red_ink_pen": {
+    "file": "icons/item/red_ink_pen.png"
+  },
+  "icon.item.process_flowchart": {
+    "file": "icons/item/process_flowchart.png"
+  },
+  "icon.item.laser_stylus": {
+    "file": "icons/item/laser_stylus.png"
+  },
+  "icon.item.cat6_whip": {
+    "file": "icons/item/cat6_whip.png"
+  },
+  "icon.item.router_shield": {
+    "file": "icons/item/router_shield.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -202,6 +229,18 @@
   },
   "icon.job.procurement": {
     "file": "icons/job/procurement.png"
+  },
+  "icon.job.billing_collection": {
+    "file": "icons/job/billing_collection.png"
+  },
+  "icon.job.human_resources": {
+    "file": "icons/job/human_resources.png"
+  },
+  "icon.job.business_analyst": {
+    "file": "icons/job/business_analyst.png"
+  },
+  "icon.job.network_engineer": {
+    "file": "icons/job/network_engineer.png"
   },
   "icon.outfit.harvest_garland": {
     "file": "icons/outfit/harvest_garland.png"
@@ -332,6 +371,66 @@
   "icon.skill.wholesale_master": {
     "file": "icons/skill/wholesale_master.png"
   },
+  "icon.skill.deploy_on_friday": {
+    "file": "icons/skill/deploy_on_friday.png"
+  },
+  "icon.skill.infinite_loop": {
+    "file": "icons/skill/infinite_loop.png"
+  },
+  "icon.skill.hard_reboot": {
+    "file": "icons/skill/hard_reboot.png"
+  },
+  "icon.skill.stack_overflow": {
+    "file": "icons/skill/stack_overflow.png"
+  },
+  "icon.skill.thirty_day_past_due": {
+    "file": "icons/skill/thirty_day_past_due.png"
+  },
+  "icon.skill.garnish_assets": {
+    "file": "icons/skill/garnish_assets.png"
+  },
+  "icon.skill.final_demand_letter": {
+    "file": "icons/skill/final_demand_letter.png"
+  },
+  "icon.skill.compound_interest": {
+    "file": "icons/skill/compound_interest.png"
+  },
+  "icon.skill.notice_to_explain": {
+    "file": "icons/skill/notice_to_explain.png"
+  },
+  "icon.skill.performance_improvement_plan": {
+    "file": "icons/skill/performance_improvement_plan.png"
+  },
+  "icon.skill.mandatory_seminar": {
+    "file": "icons/skill/mandatory_seminar.png"
+  },
+  "icon.skill.compliance_aura": {
+    "file": "icons/skill/compliance_aura.png"
+  },
+  "icon.skill.requirement_gathering": {
+    "file": "icons/skill/requirement_gathering.png"
+  },
+  "icon.skill.gap_analysis": {
+    "file": "icons/skill/gap_analysis.png"
+  },
+  "icon.skill.user_acceptance_testing": {
+    "file": "icons/skill/user_acceptance_testing.png"
+  },
+  "icon.skill.root_cause_analysis": {
+    "file": "icons/skill/root_cause_analysis.png"
+  },
+  "icon.skill.firewall": {
+    "file": "icons/skill/firewall.png"
+  },
+  "icon.skill.ping_spike": {
+    "file": "icons/skill/ping_spike.png"
+  },
+  "icon.skill.cat6_whip_lash": {
+    "file": "icons/skill/cat6_whip_lash.png"
+  },
+  "icon.skill.redundant_routing": {
+    "file": "icons/skill/redundant_routing.png"
+  },
   "icon.status.iron_skin": {
     "file": "icons/status/iron_skin.png"
   },
@@ -424,6 +523,51 @@
   },
   "icon.status.dented": {
     "file": "icons/status/dented.png"
+  },
+  "icon.status.call_stack": {
+    "file": "icons/status/call_stack.png"
+  },
+  "icon.status.blue_screen": {
+    "file": "icons/status/blue_screen.png"
+  },
+  "icon.status.past_due": {
+    "file": "icons/status/past_due.png"
+  },
+  "icon.status.garnished": {
+    "file": "icons/status/garnished.png"
+  },
+  "icon.status.accrued_interest": {
+    "file": "icons/status/accrued_interest.png"
+  },
+  "icon.status.notice_served": {
+    "file": "icons/status/notice_served.png"
+  },
+  "icon.status.on_pip": {
+    "file": "icons/status/on_pip.png"
+  },
+  "icon.status.seminar_doze": {
+    "file": "icons/status/seminar_doze.png"
+  },
+  "icon.status.non_compliant": {
+    "file": "icons/status/non_compliant.png"
+  },
+  "icon.status.requirements_gathered": {
+    "file": "icons/status/requirements_gathered.png"
+  },
+  "icon.status.uat_link": {
+    "file": "icons/status/uat_link.png"
+  },
+  "icon.status.insight": {
+    "file": "icons/status/insight.png"
+  },
+  "icon.status.packet_loss": {
+    "file": "icons/status/packet_loss.png"
+  },
+  "icon.status.lagging": {
+    "file": "icons/status/lagging.png"
+  },
+  "icon.status.failover": {
+    "file": "icons/status/failover.png"
   },
   "icon.emblem.oak": {
     "file": "icons/emblem/oak.png"
@@ -592,6 +736,26 @@
   "model.equip.purchase_order_cannon": {
     "file": "models/equip/purchase_order_cannon.glb",
     "attach": "hand_r"
+  },
+  "model.equip.invoice_chains": {
+    "file": "models/equip/invoice_chains.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.employee_handbook": {
+    "file": "models/equip/employee_handbook.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.process_flowchart": {
+    "file": "models/equip/process_flowchart.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.cat6_whip": {
+    "file": "models/equip/cat6_whip.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.router_shield": {
+    "file": "models/equip/router_shield.glb",
+    "attach": "hand_l"
   },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.employee_handbook
+name: Employee Handbook
+description: Four hundred pages, hardbound, on a long brass spine. Every rule is in it, and every rule has a page number.
+kind: equip
+weight: 50
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.employee_handbook
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: staff
+  weapon_atk: 14
+  attack_range: 1
+  min_base_level: 10
+  job_ids: [job.human_resources]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 8 + refine * 3 }
+    - { stat: int, op: flat, value: "2" }
+  visual_asset_key: model.equip.employee_handbook

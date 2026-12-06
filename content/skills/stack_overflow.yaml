@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.stack_overflow
+name: Stack Overflow
+description: Each cast raises MATK, up to 4 stacks. The 5th cast blue-screens you for 1.5 s.
+max_level: 5
+passive: true
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# Both triggers read the stacks when they decide (T-1006): with four, the first fires (its chance is exactly 1) and the second does not (exactly 0).
+triggers:
+  - on: skill_used
+    target: self
+    stacks_of: status.call_stack
+    chance: clamp(stacks - 3, 0, 1)
+    effects:
+      - type: remove_status
+        status_ids: [status.call_stack]
+      - type: apply_status
+        status_id: status.blue_screen
+        duration_ms: "1500"
+  - on: skill_used
+    target: self
+    stacks_of: status.call_stack
+    chance: clamp(4 - stacks, 0, 1)
+    effects:
+      - type: apply_status
+        status_id: status.call_stack
+        duration_ms: "10000"
+icon_asset_key: icon.skill.stack_overflow

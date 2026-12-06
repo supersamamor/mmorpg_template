@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.notice_to_explain
+name: NTE
+description: Serve a Notice to Explain. It stops the enemy's cast; no skills from it for 5 s.
+max_level: 5
+target: { range: 6, ground: false, friendly: false }
+sp_cost: 12 + level * 2
+cast_time_ms: "0"
+cooldown_ms: 20000 - level * 1000
+# An interrupt starts no cooldown on a monster's skill (T-1003), so the silence is what keeps it from casting again at once.
+effects:
+  - type: interrupt
+  - type: apply_status
+    status_id: status.notice_served
+    duration_ms: "5000"
+animation_id: cast
+icon_asset_key: icon.skill.notice_to_explain
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.buff

@@ -7,6 +7,7 @@ start: greet
 # The three regularization quests (T-1011) are given here too, under "other_teams", until the clinic, finance and the PMO have people of their own on a map:
 # each is offered to a starting-job character of base level 5 or more, and reporting back (a talk) completes it and unlocks its job.
 # The four of T-1012 (sales, QA, payables, procurement) follow the same rule, one step further in under "more_teams", so no list of choices gets long.
+# The four of T-1013 (billing, HR, business analysis, network) are one step further again, under "last_teams".
 nodes:
   greet:
     speaker_npc_id: npc.trainer
@@ -178,6 +179,73 @@ nodes:
           - type: quest_state
             quest_id: quest.procurement_regularization
             state: active
+      - text: Is that every team?
+        next: last_teams
+      - text: Not today.
+        next: null
+  last_teams:
+    text: "The last four packets: billing, HR, the analysts and the network team. Same deal: level five to apply, level ten to finish. Which one?"
+    choices:
+      - text: Billing. I always collect.
+        next: billing_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.billing_regularization
+      - text: About the billing packet...
+        next: billing_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: active
+      - text: HR. I know the handbook.
+        next: hr_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.hr_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.hr_regularization
+      - text: About the HR packet...
+        next: hr_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.hr_regularization
+            state: active
+      - text: Business analysis. I ask why.
+        next: analyst_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.analyst_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.analyst_regularization
+      - text: About the analyst packet...
+        next: analyst_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.analyst_regularization
+            state: active
+      - text: Network. I fix the Wi-Fi.
+        next: network_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.network_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.network_regularization
+      - text: About the network packet...
+        next: network_brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.network_regularization
+            state: active
       - text: Not today.
         next: null
   nurse_brief:
@@ -200,4 +268,16 @@ nodes:
     next: null
   procurement_brief:
     text: Reach level ten and bring me three 3-in-1 coffees for the pantry. Suki Corner sells them. Then procurement takes you.
+    next: null
+  billing_brief:
+    text: Reach level ten and collect three coffee grounds the plaza still owes us. Coffee spills carry them. Then billing takes you.
+    next: null
+  hr_brief:
+    text: Reach level ten and ask Ate Liza how she onboards a new hire. Then report to me and HR takes you.
+    next: null
+  analyst_brief:
+    text: Reach level ten and gather requirements from Jopet at the IT Asset Desk. Then report to me and the analysts take you.
+    next: null
+  network_brief:
+    text: Reach level ten and bring me three dry leaves from the router vents. Desk plants shed them. Then the network team takes you.
     next: null

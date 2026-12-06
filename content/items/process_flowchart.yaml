@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.process_flowchart
+name: Process Flowchart
+description: A flowchart on a roller taller than its owner. Unrolled, every box and arrow points at somebody's weak spot.
+kind: equip
+weight: 45
+buy_price: 700
+sell_price: 210
+icon_asset_key: icon.item.process_flowchart
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [weapon]
+  weapon_type: staff
+  weapon_atk: 14
+  attack_range: 1
+  # Its swings are wind: what is weak to wind is a weakness hit, which the analyst's Root Cause counts.
+  element: wind
+  min_base_level: 10
+  job_ids: [job.business_analyst]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 8 + refine * 3 }
+    - { stat: int, op: flat, value: "2" }
+  visual_asset_key: model.equip.process_flowchart

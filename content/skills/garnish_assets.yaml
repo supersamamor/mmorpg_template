@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.garnish_assets
+name: Garnish Assets
+description: Attach an enemy's assets. For 6 s it loses HP; part comes to you as HP and SP.
+max_level: 5
+target: { range: 5, ground: false, friendly: false }
+sp_cost: 14 + level * 2
+cast_time_ms: "500"
+cooldown_ms: "12000"
+# A drain tether (T-1003) is a status on the target: it lasts its time wherever the two walk, and the caster need not stand still.
+effects:
+  - type: apply_status
+    status_id: status.garnished
+    duration_ms: "6000"
+animation_id: cast
+icon_asset_key: icon.skill.garnish_assets
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.buff

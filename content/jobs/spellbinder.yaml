@@ -19,6 +19,21 @@ skills:
     max_level: 1
   - skill_id: skill.call_seedling
     max_level: 3
+  # The four skills of the game's Software Developer (T-1013, ADR-005); the four above are the template's and stay.
+  - skill_id: skill.deploy_on_friday
+    max_level: 5
+  - skill_id: skill.infinite_loop
+    max_level: 5
+    requires:
+      - skill_id: skill.deploy_on_friday
+        level: 2
+  - skill_id: skill.hard_reboot
+    max_level: 3
+    requires:
+      - skill_id: skill.deploy_on_friday
+        level: 3
+  - skill_id: skill.stack_overflow
+    max_level: 5
 stat_bonuses:
   - stat: max_sp
     op: percent

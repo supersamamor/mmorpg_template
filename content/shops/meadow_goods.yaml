@@ -32,3 +32,13 @@ stock:
   - item_id: item.rolling_cabinet
   - item_id: item.purchase_order_cannon
   - item_id: item.crate_backpack
+  # The magic jobs' gear (T-1013): each new job's weapon is also its regularization quest's reward; the cape is the Software Developer's second piece.
+  - item_id: item.dual_monitor_cape
+  - item_id: item.invoice_chains
+  - item_id: item.barcode_scanner
+  - item_id: item.employee_handbook
+  - item_id: item.red_ink_pen
+  - item_id: item.process_flowchart
+  - item_id: item.laser_stylus
+  - item_id: item.cat6_whip
+  - item_id: item.router_shield

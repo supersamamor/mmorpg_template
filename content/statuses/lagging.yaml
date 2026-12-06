@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.lagging
+name: Lagging
+description: 999 ms and counting. Attacks and moves slower.
+debuff: true
+tags: [slow]
+max_stacks: 1
+# Percent cuts, which count on a monster's listed values too (T-1030).
+on_apply:
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: -(15 + level * 5) }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: -(15 + level * 5) }
+icon_asset_key: icon.status.lagging
+vfx_asset_key: vfx.status.poison

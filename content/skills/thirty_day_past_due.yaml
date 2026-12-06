@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.thirty_day_past_due
+name: 30d Past Due
+description: Mark a debt overdue. It costs the enemy HP every second and stacks up to 5 times.
+max_level: 5
+target: { range: 6, ground: false, friendly: false }
+sp_cost: 8 + level * 2
+cast_time_ms: "0"
+cooldown_ms: "2500"
+effects:
+  - type: apply_status
+    status_id: status.past_due
+    duration_ms: "6000"
+animation_id: cast
+icon_asset_key: icon.skill.thirty_day_past_due
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

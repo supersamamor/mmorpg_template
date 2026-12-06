@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.requirements_gathered
+name: Fully Scoped
+description: Every requirement is on paper. Takes more damage.
+debuff: true
+tags: [mark]
+max_stacks: 1
+# 20% at skill level 5, the brief's number; from everyone who hits it (damage_taken is the target's stat).
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_taken, op: flat, value: level * 4 }
+icon_asset_key: icon.status.requirements_gathered
+vfx_asset_key: vfx.status.stun
