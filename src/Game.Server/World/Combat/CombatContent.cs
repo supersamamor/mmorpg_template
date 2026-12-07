@@ -50,6 +50,11 @@ public sealed class CombatContent
     /// <summary>How a party shares a kill's EXP (T-902): <c>formulas.yaml</c> <c>party_exp</c> and <c>balance.yaml</c> <c>party</c>. No bonus when not given (tests).</summary>
     public Game.Shared.Party.PartyExpRule PartyExp { get; init; } = Game.Shared.Party.PartyExpRule.Neutral;
 
+    /// <summary>
+    /// T-1017: the maps whose <c>safe_zone_monsters</c> is <c>slay</c>, each with its <c>safe_zone_guard_npc_id</c> (or null). None when not given (tests with their own parts).
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> SlayMaps { get; init; } = new Dictionary<string, string?>();
+
     /// <summary>Combat content of a loaded database, with <paramref name="monsters"/> (the catalog the spawner and the AI share).</summary>
     public static CombatContent From(ContentDatabase content, MonsterCatalog monsters)
     {
@@ -59,6 +64,8 @@ public sealed class CombatContent
         return new CombatContent(rules, monsters, content.Balance, drops, new ContentProgression(content), RespawnPoints(content.Maps.All, content.Grids))
         {
             PartyExp = Game.Shared.Party.PartyExpRule.Of(content.Formulas, content.Balance),
+            SlayMaps = content.Maps.All.Where(m => m.SafeZoneMonsters == Game.Shared.Vocabulary.SafeZoneMonsterRules.Slay)
+                .ToDictionary(m => m.Id, m => string.IsNullOrEmpty(m.SafeZoneGuardNpcId) ? null : m.SafeZoneGuardNpcId, StringComparer.Ordinal),
         };
     }
 

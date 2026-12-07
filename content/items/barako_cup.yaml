@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.barako_cup
+name: Kapeng Barako
+description: Strong black coffee from a thermos, in a cup that is mostly paper. Restores a little SP.
+kind: consumable
+weight: 4
+# Sold only by shop.night_thermos (T-1017). A smaller sip than the 3-in-1 Coffee (40 SP for 60), at a night price.
+buy_price: 25
+sell_price: 7
+max_stack: 99
+icon_asset_key: icon.item.barako_cup
+ground_asset_key: model.prop.loot_bag
+consumable:
+  cooldown_ms: 1000
+  effects:
+    - type: restore_sp
+      amount: "25"

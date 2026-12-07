@@ -48,6 +48,7 @@
     "model.outfit.rain_coat_male": { "colors": ["cream", "bark"], "trim": "bark", "look": "coat" },
     "model.outfit.rain_coat_female": { "colors": ["cream", "bark"], "trim": "bark", "look": "coat_flared" },
     "model.outfit.rain_cape": { "colors": ["cream", "bark"], "trim": "bark", "look": "cape" },
+    "model.outfit.visitor_vest": { "colors": ["amber", "amber"], "trim": "cream", "look": "coat" },
     "model.npc.guide": { "colors": ["amber", "cream"], "trim": "bark", "look": "hood" },
     "model.npc.trainer": { "colors": ["navy", "steel"], "trim": "gold", "look": "helm" }
   }

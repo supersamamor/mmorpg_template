@@ -27,6 +27,14 @@
       "pattern": "^dialogue\\.[a-z0-9_]+$",
       "description": "Dialogue started when a player talks to the NPC (dialogue.*)."
     },
+    "schedule_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^schedule\\.[a-z0-9_]+$",
+      "description": "The schedule the NPC keeps (schedule.*, T-1017): it stands on its map only while the schedule is active on the server's calendar (ARCHITECTURE §6.12), and is gone otherwise, with whatever dialogue or shop a player had open with it. Null (default): always there."
+    },
     "model_asset_key": {
       "type": [
         "string",

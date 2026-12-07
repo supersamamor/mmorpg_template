@@ -34,6 +34,11 @@ namespace Game.Shared.Dialogue
         /// <summary>True while the player dealt or took a hit within <c>regen.out_of_combat_delay_ms</c> (T-602).</summary>
         bool InCombat { get; }
 
+        /// <summary>
+        /// True when the player wears something (T-1017): the item <paramref name="itemId"/> (null: any) in the equipment slot <paramref name="slot"/> (null: any).
+        /// </summary>
+        bool HasEquipped(string? itemId, string? slot);
+
         /// <summary>True while the schedule is active on the server's calendar (T-1014); false for a schedule the content does not have.</summary>
         bool ScheduleActive(string scheduleId);
     }
@@ -71,6 +76,10 @@ namespace Game.Shared.Dialogue
                 case OutOfCombatCondition _: return !player.InCombat;
                 case ScheduleActiveCondition on: return player.ScheduleActive(on.ScheduleId);
                 case ScheduleInactiveCondition off: return !player.ScheduleActive(off.ScheduleId);
+                case HasEquippedCondition worn:
+                    var wornItem = string.IsNullOrEmpty(worn.ItemId) ? null : worn.ItemId;
+                    var wornSlot = string.IsNullOrEmpty(worn.Slot) ? null : worn.Slot;
+                    return (wornItem != null || wornSlot != null) && player.HasEquipped(wornItem, wornSlot);   // one that names neither never holds (a load error anyway)
                 default: return false;
             }
         }

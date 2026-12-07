@@ -199,6 +199,10 @@ public class ProtocolJsonTests
             "dialogue continue", new DialogueMessage(12, "npc.guide", "portrait.x", "Go.", [], true),
             """{"type":"dialogue","npc":12,"speaker":"npc.guide","portrait":"portrait.x","text":"Go.","choices":[],"more":true}"""
         },
+        {
+            "dialogue with a wait (T-1017)", new DialogueMessage(12, "npc.guide", null, "Sign.", [], true, 5000),
+            """{"type":"dialogue","npc":12,"speaker":"npc.guide","text":"Sign.","choices":[],"more":true,"wait_ms":5000}"""
+        },
         { "dialogue_ended", new DialogueEndedMessage(DialogueEndReasons.MovedAway), """{"type":"dialogue_ended","reason":"moved_away"}""" },
         { "service_opened", new ServiceOpenedMessage(ServiceIds.Refine, 12), """{"type":"service_opened","service":"refine","npc":12}""" },
         {

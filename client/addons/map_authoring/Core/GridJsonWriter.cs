@@ -51,6 +51,9 @@ public static class GridJsonWriter
         {
             b.Append("      \"kind\": ").Append(Text(z.Kind)).Append(",\n");
             Rect(b, z.Area);
+            // T-1017: a checkpoint's two ids, each only when set (as GridFileJson leaves a null out).
+            if (z.DialogueId is not null) b.Append(",\n      \"dialogue_id\": ").Append(Text(z.DialogueId));
+            if (z.NpcId is not null) b.Append(",\n      \"npc_id\": ").Append(Text(z.NpcId));
             b.Append('\n');
         });
         o.Append("\n}\n");

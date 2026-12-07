@@ -921,7 +921,8 @@ namespace Game.Shared.Protocol
     /// <param name="Text">The line.</param>
     /// <param name="Choices">The choices shown (those whose conditions hold), each with its original index. Empty: a single "continue".</param>
     /// <param name="More">With no choices: true when the dialogue goes on after this node (continue), false when it ends there (done).</param>
-    public sealed record DialogueMessage(long Npc, string Speaker, string? Portrait, string Text, IReadOnlyList<DialogueChoiceRecord> Choices, bool More) : ServerMessage
+    /// <param name="WaitMs">T-1017: milliseconds from now before the server takes a choice or a continue of this node (<c>wait_ms</c>, the node's <c>min_ms</c> that is left); 0, and left out, when there is no wait.</param>
+    public sealed record DialogueMessage(long Npc, string Speaker, string? Portrait, string Text, IReadOnlyList<DialogueChoiceRecord> Choices, bool More, int WaitMs = 0) : ServerMessage
     {
         /// <inheritdoc />
         public override string Type => MessageTypes.Dialogue;

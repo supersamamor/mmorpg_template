@@ -794,6 +794,13 @@
       },
       "description": "Auras (T-1007): active while the status lasts, with its bearer as the aura's bearer and the level the status was applied with: how a monster, or a buffed player, gets an aura. A status an aura holds may not carry auras itself (no chains). Server only."
     },
+    "shown_outfit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "An outfit drawn on the bearer while the status lasts (outfit.*, T-1017): in the slots it covers it shows in place of the bearer's own choice, whether or not the bearer owns it and even while its outfits are hidden. Looks only, through the wardrobe's shown rule (ARCHITECTURE §7.5.2): the wardrobe itself is not changed, so the look is gone with the status. On players only; of two such statuses the one applied later shows. Null (default): none."
+    },
     "icon_asset_key": {
       "type": [
         "string",

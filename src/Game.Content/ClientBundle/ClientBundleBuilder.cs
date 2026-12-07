@@ -25,7 +25,7 @@ public static class ClientBundleBuilder
         content.Monsters.All.Select(Monster).ToList(),
         content.Npcs.All.Select(n => new ClientNpc(n.Id, n.Name, n.Title, n.ModelAssetKey, n.PortraitAssetKey)).ToList(),
         content.Quests.All.Select(q => new ClientQuest(q.Id, q.Name, q.Description, q.GiverNpcId, q.Steps.Select(s => s.Description ?? "").ToList())).ToList(),
-        content.Maps.All.Select(m => Map(m, content.GetGrid(m.Id))).ToList(),
+        content.Maps.All.Select(m => Map(m, content.GetGrid(m.Id), content.Npcs.All.Where(n => !string.IsNullOrEmpty(n.ScheduleId)).Select(n => n.Id).ToHashSet(StringComparer.Ordinal))).ToList(),
         Appearance(content.Appearance, content.Balance.NewCharacter.StartJobId),
         new ClientRefine(content.Refine.MaxLevel, content.Refine.Levels.Select(l =>
             new ClientRefineLevel(l.Level, l.SuccessPercent, l.MaterialItemId, l.MaterialQuantity, l.Failure)).ToList()),
@@ -92,7 +92,7 @@ public static class ClientBundleBuilder
             s.Requires.Select(r => new ClientSkillRequirement(r.SkillId, r.Level)).ToList())).ToList(),
         job.Look.ClothColor, job.Look.Pieces.Select(p => new ClientJobPiece(p.ModelAssetKey, p.Gender, p.Slot)).ToList());
 
-    private static ClientMap Map(MapDef map, MapGrid grid)
+    private static ClientMap Map(MapDef map, MapGrid grid, HashSet<string> scheduled)
     {
         var cells = new byte[grid.Width * grid.Height];
         for (var y = 0; y < grid.Height; y++)
@@ -107,7 +107,9 @@ public static class ClientBundleBuilder
         }
         return new ClientMap(map.Id, map.Name, map.SceneAssetKey, map.MusicAssetKey, map.AmbienceAssetKey, grid.Width, grid.Height, Convert.ToBase64String(cells),
             grid.Warps.Select(w => new ClientWarp(w.Cell, w.TargetMapId, w.TargetCell)).ToList(),
-            grid.Npcs.Select(n => new ClientNpcPlacement(n.NpcId, n.Cell, n.Facing)).ToList(),
+            // T-1017: an NPC that keeps a schedule is not always there, so the client is not told where it stands (its minimap would mark an empty cell); it sees the
+            // NPC, like any entity, when the server shows it.
+            grid.Npcs.Where(n => !scheduled.Contains(n.NpcId)).Select(n => new ClientNpcPlacement(n.NpcId, n.Cell, n.Facing)).ToList(),
             grid.Zones.Select(z => new ClientZone(z.Kind, z.Area)).ToList());
     }
 }

@@ -66,6 +66,9 @@ public static class MapMeta
 
     /// <summary>Zone: its kind (a <see cref="ZoneKinds"/> term).</summary>
     public const string ZoneKind = "map_zone_kind";
+
+    /// <summary>A <c>checkpoint</c> zone (T-1017): the dialogue that opens for a player who walks in. Its NPC is <see cref="NpcId"/>.</summary>
+    public const string DialogueId = "map_dialogue_id";
 }
 
 /// <summary>What the export knows about the rest of the content: from the display bundle in the client, a fake in tests.</summary>
@@ -180,7 +183,7 @@ public static class MapExporter
             Spawns = spawns.OrderBy(s => s.MonsterId, StringComparer.Ordinal).ThenBy(s => s.Area.Y).ThenBy(s => s.Area.X).ThenBy(s => s.Area.W).ThenBy(s => s.Area.H).ThenBy(s => s.Count).ThenBy(s => s.RespawnSeconds).ToList(),
             Warps = warps.OrderBy(w => w.Cell.Y).ThenBy(w => w.Cell.X).ToList(),
             Npcs = npcs.OrderBy(n => n.NpcId, StringComparer.Ordinal).ThenBy(n => n.Cell.Y).ThenBy(n => n.Cell.X).ToList(),
-            Zones = zones.OrderBy(z => z.Kind, StringComparer.Ordinal).ThenBy(z => z.Area.Y).ThenBy(z => z.Area.X).ThenBy(z => z.Area.W).ThenBy(z => z.Area.H).ToList(),
+            Zones = zones.OrderBy(z => z.Kind, StringComparer.Ordinal).ThenBy(z => z.Area.Y).ThenBy(z => z.Area.X).ThenBy(z => z.Area.W).ThenBy(z => z.Area.H).ThenBy(z => z.DialogueId, StringComparer.Ordinal).ToList(),
         }, problems);
     }
 
@@ -257,7 +260,20 @@ public static class MapExporter
             if (errors.Count > 0) return;
             if (!ZoneKinds.All.Contains(kind)) errors.Add($"zone kind '{kind}' is not one of {string.Join(", ", ZoneKinds.All)}");
             if (!RectInBounds(area)) errors.Add($"zone area {area} is empty or outside the {_settings.Width}x{_settings.Height} map");
-            into.Add(new GridZone { Kind = kind, Area = area });
+            // T-1017: a checkpoint names its dialogue and the NPC who speaks; no other kind does. The dialogue is not in the display bundle, so `validate` checks that it
+            // exists and that the NPC stands on this map.
+            string? dialogue = null, npc = null;
+            if (kind == ZoneKinds.Checkpoint)
+            {
+                dialogue = meta.Text(MapMeta.DialogueId);
+                npc = meta.Text(MapMeta.NpcId);
+                if (npc.Length > 0 && !_ids.Exists(npc)) errors.Add($"unknown npc '{npc}'");
+            }
+            else if (meta.Has(MapMeta.DialogueId) || meta.Has(MapMeta.NpcId))
+            {
+                errors.Add($"only a {ZoneKinds.Checkpoint} zone takes {MapMeta.DialogueId} and {MapMeta.NpcId}");
+            }
+            into.Add(new GridZone { Kind = kind, Area = area, DialogueId = dialogue, NpcId = npc });
         }
 
         private bool Inside(int x, int y) => x >= 0 && y >= 0 && x < _settings.Width && y < _settings.Height;
@@ -292,6 +308,8 @@ public static class MapExporter
             _meta = meta;
             _errors = errors;
         }
+
+        public bool Has(string name) => _meta.ContainsKey(name);
 
         public string Text(string name)
         {

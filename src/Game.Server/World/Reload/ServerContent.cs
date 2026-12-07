@@ -32,7 +32,7 @@ public sealed class ServerContent
         Dialogue = DialogueContent.From(database);
         Quests = QuestContent.From(database);
         Shops = ShopContent.From(database);
-        Outfits = new Game.Shared.Wardrobe.WardrobeRules(database.Outfits.All);
+        Outfits = new Game.Shared.Wardrobe.WardrobeRules(database.Outfits.All, database.Statuses.All);   // T-1017: and the statuses that show one
         Autopilot = AutopilotContent.From(database);
         Calendar = Game.Content.Calendar.CalendarCompiler.Compile(database);   // fails now if the time zone or a schedule is unusable (T-1014)
         LiveEvents = Game.Server.World.LiveEvents.LiveEventContent.From(database);   // and if an event or the bonus cap is (T-1015)

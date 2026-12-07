@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/outfit.schema.json
+# Nobody owns this one (T-1017): status.visitor_pass shows it while it lasts (StatusDef.shown_outfit). One piece for everyone, the placeholder coat in orange.
+id: outfit.visitor_vest
+name: Visitor Vest
+description: Bright orange, one size fits nobody. The guard can spot you anywhere.
+icon_asset_key: icon.outfit.visitor_vest
+pieces:
+  - { slot: body, model_asset_key: model.outfit.visitor_vest }

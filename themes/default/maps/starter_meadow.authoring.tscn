@@ -103,6 +103,18 @@ metadata/map_marker = "npc"
 metadata/map_npc_id = "npc.merchant"
 metadata/map_facing = "s"
 
+[node name="Npc_patrol_guard" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 12.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.patrol_guard"
+metadata/map_facing = "s"
+
+[node name="Npc_night_watchman" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 12.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.night_watchman"
+metadata/map_facing = "s"
+
 [node name="Zone_safe" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 7.5)
 metadata/map_marker = "zone"

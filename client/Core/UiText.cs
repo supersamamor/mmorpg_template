@@ -1346,6 +1346,9 @@ public static class UiText
     /// <summary>The button of a dialogue node without choices that goes on (T-601).</summary>
     public const string DialogueContinue = "Continue";
 
+    /// <summary>The line under a dialogue node that makes the player wait (T-1017): the whole seconds left before its buttons work.</summary>
+    public static string DialogueWait(int seconds) => "Please wait... " + seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>The button of a dialogue's last node, which ends it.</summary>
     public const string DialogueDone = "Goodbye";
 
@@ -1361,6 +1364,7 @@ public static class UiText
         DialogueReasons.Unreachable => "You cannot get there.",
         DialogueReasons.InvalidChoice => "That is no longer possible.",
         DialogueReasons.Busy => "One moment.",
+        DialogueReasons.TooSoon => "One moment.",
         DialogueReasons.MissingItem => "You do not have what that needs.",
         DialogueReasons.InventoryFull => "Your bag is full.",
         DialogueReasons.TooHeavy => "Too heavy to carry.",

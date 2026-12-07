@@ -37,6 +37,15 @@ namespace Game.Shared.Definitions
         /// <summary>Node to continue to when there are no choices; null ends the dialogue.</summary>
         public string? Next { get; init; }
 
+        /// <summary>
+        /// A wait (T-1017): milliseconds the node must have been shown before the player may continue or pick a choice of it; sooner is refused
+        /// (<c>too_soon</c>) and the client shows the wait. 0 (default): none. At most <see cref="MaxMinMs"/>.
+        /// </summary>
+        public int MinMs { get; init; }
+
+        /// <summary>The longest <see cref="MinMs"/> a node may ask for: one minute.</summary>
+        public const int MaxMinMs = 60000;
+
         /// <summary>Player choices. Empty means a single "continue".</summary>
         public IReadOnlyList<DialogueChoiceDef> Choices { get; init; } = Empty.List<DialogueChoiceDef>();
     }
@@ -192,6 +201,22 @@ namespace Game.Shared.Definitions
 
         /// <summary>Schedule id (<c>schedule.*</c>).</summary>
         public string ScheduleId { get; init; } = string.Empty;
+    }
+
+    /// <summary>
+    /// <c>has_equipped</c> (T-1017): the character wears something. With <see cref="ItemId"/> alone: that item, in any equipment slot. With <see cref="Slot"/> alone: anything in
+    /// that slot. With both: that item in that slot. One of the two must be given (validated at load). The bag does not count: that is <c>has_item</c>.
+    /// </summary>
+    public sealed record HasEquippedCondition : DialogueConditionDef
+    {
+        /// <inheritdoc />
+        public override string Type => DialogueConditionTypes.HasEquipped;
+
+        /// <summary>Item id (<c>item.*</c>), or null for any item.</summary>
+        public string? ItemId { get; init; }
+
+        /// <summary>Equipment slot (an "Equipment slots" term), or null for any slot.</summary>
+        public string? Slot { get; init; }
     }
 
     /// <summary>

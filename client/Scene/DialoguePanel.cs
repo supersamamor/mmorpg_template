@@ -36,7 +36,10 @@ public sealed class DialoguePanel
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
     private readonly VBoxContainer _content = new() { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Label _text = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Label _wait = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Modulate = new Color(1, 1, 1, 0.75f) };
     private readonly List<Button> _choices = new();
+    private ulong _waitUntilMs;      // T-1017: the engine time until which the node's buttons stay off; 0 when the node has no wait
+    private int _waitSecondsShown = -1;
     private readonly List<int> _indices = new();
     private readonly StringBuilder _drawn = new();
     private int _shownVersion = -1;
@@ -71,6 +74,7 @@ public sealed class DialoguePanel
         _box.AddChild(_scroll);
         _scroll.AddChild(_content);
         _content.AddChild(_text);
+        _content.AddChild(_wait);
         _close.Pressed += () => { _tap(); _session.CloseDialogue(); };
         _interactive.Add(_close);
         _interactive.Add(_panel);
@@ -164,7 +168,15 @@ public sealed class DialoguePanel
         }
         if (!show) return;
         if (_holder.Size != _safeSize) _holder.Size = _safeSize;
-        if (_shownVersion == view.Version) return;
+        if (_shownVersion == view.Version)
+        {
+            if (_waitUntilMs != 0) ShowWait();   // T-1017: only a node with a wait does anything between two messages
+            return;
+        }
+        // A node that makes the player wait (T-1017): its buttons stay off until the server would take them. A redraw for another reason (new metrics, a theme
+        // that arrived) keeps the wait that is running. The margin covers the tick the server counts in.
+        if (_shownMessageVersion != view.Version) _waitUntilMs = view.WaitMs > 0 ? Time.GetTicksMsec() + (ulong)view.WaitMs + WaitMarginMs : 0;
+        _shownMessageVersion = view.Version;
         _shownVersion = view.Version;
 
         var npc = _bundle.Npc(view.Speaker);
@@ -201,6 +213,31 @@ public sealed class DialoguePanel
         }
         for (var i = shown; i < _choices.Count; i++) _choices[i].Visible = false;
         _scroll.ScrollVertical = 0;
+        _waitSecondsShown = -1;
+        ShowWait();
+    }
+
+    private const ulong WaitMarginMs = 200;
+    private int _shownMessageVersion = -1;
+
+    /// <summary>True while the node's wait runs: the choice buttons are off (for the scripted run).</summary>
+    public bool Waiting => _waitUntilMs != 0;
+
+    /// <summary>
+    /// T-1017: the wait line and the buttons of a node with <c>wait_ms</c>. The text changes once a second, the buttons once at its end; a node without a wait
+    /// costs one comparison a frame.
+    /// </summary>
+    private void ShowWait()
+    {
+        var now = Time.GetTicksMsec();
+        var left = _waitUntilMs > now ? (int)(_waitUntilMs - now) : 0;
+        if (left == 0) _waitUntilMs = 0;
+        var seconds = (left + 999) / 1000;
+        if (seconds == _waitSecondsShown) return;
+        _waitSecondsShown = seconds;
+        _wait.Visible = seconds > 0;
+        if (seconds > 0) _wait.Text = UiText.DialogueWait(seconds);
+        for (var i = 0; i < _indices.Count; i++) _choices[i].Disabled = seconds > 0;
     }
 
     private Button ChoiceButton(int index)
@@ -221,6 +258,7 @@ public sealed class DialoguePanel
     private void OnChoice(int at)
     {
         _tap();
+        if (_waitUntilMs != 0) return;   // T-1017: the wait is not over (the button is off; a scripted press gets here)
         if (at >= 0 && at < _indices.Count) _session.ChooseDialogue(_indices[at]);   // the server decides where it leads; the next node (or the end) comes back
     }
 }

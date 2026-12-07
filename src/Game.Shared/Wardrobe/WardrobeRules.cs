@@ -29,13 +29,26 @@ namespace Game.Shared.Wardrobe
     public sealed class WardrobeRules
     {
         private readonly Dictionary<string, OutfitDef> _outfits = new Dictionary<string, OutfitDef>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _statusOutfits = new Dictionary<string, string>(StringComparer.Ordinal);   // status id -> the outfit it shows (T-1017)
 
-        /// <summary>Rules over the content's outfits.</summary>
-        public WardrobeRules(IEnumerable<OutfitDef> outfits)
+        /// <summary>
+        /// Rules over the content's outfits. <paramref name="statuses"/> (T-1017) are the content's statuses: those with a <c>shown_outfit</c> the content has are
+        /// remembered for <see cref="Shown(WardrobeState, string, IReadOnlyList{string})"/>; without them no status shows anything.
+        /// </summary>
+        public WardrobeRules(IEnumerable<OutfitDef> outfits, IEnumerable<StatusDef>? statuses = null)
         {
             if (outfits == null) throw new ArgumentNullException(nameof(outfits));
             foreach (var outfit in outfits) _outfits[outfit.Id] = outfit;
+            if (statuses == null) return;
+            foreach (var status in statuses)
+                if (!string.IsNullOrEmpty(status.ShownOutfit) && _outfits.ContainsKey(status.ShownOutfit!)) _statusOutfits[status.Id] = status.ShownOutfit!;
         }
+
+        /// <summary>True when some status of the content shows an outfit (T-1017): otherwise nobody needs to look at a character's statuses for its look.</summary>
+        public bool AnyStatusOutfit => _statusOutfits.Count > 0;
+
+        /// <summary>The outfit the status shows on its bearer (T-1017), or null.</summary>
+        public string? OutfitOfStatus(string statusId) => _statusOutfits.TryGetValue(statusId, out var outfit) ? outfit : null;
 
         /// <summary>
         /// The one way to get an outfit: adds it to what the character owns. True when it is new; owning it already changes nothing, so granting twice is harmless. An id the content
@@ -108,6 +121,42 @@ namespace Game.Shared.Wardrobe
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Hidden ? new List<ShownOutfit>() : Chosen(state, gender);
+        }
+
+        /// <summary>
+        /// What others see of a character with statuses (T-1017): <see cref="Shown(WardrobeState, string)"/>, and over it the outfits of the statuses
+        /// <paramref name="statusIds"/> (the active ones, in the order they were applied). A status's outfit takes every slot it has a piece for on this gender,
+        /// in place of the character's own choice there; it needs not be owned and shows while outfits are hidden, because it is not the character's choice. Of two
+        /// statuses with a piece for one slot the later one shows. In slot order. The wardrobe is not changed: this is looks for as long as the status is there.
+        /// </summary>
+        public List<ShownOutfit> Shown(WardrobeState state, string? gender, IReadOnlyList<string> statusIds)
+        {
+            var shown = Shown(state, gender);
+            if (statusIds == null || statusIds.Count == 0 || _statusOutfits.Count == 0) return shown;
+            Dictionary<string, string>? forced = null;
+            for (var i = 0; i < statusIds.Count; i++)
+            {
+                if (!_statusOutfits.TryGetValue(statusIds[i], out var outfitId) || !_outfits.TryGetValue(outfitId, out var outfit)) continue;
+                foreach (var piece in outfit.Pieces)
+                {
+                    if (piece.Gender != null && !string.Equals(piece.Gender, gender, StringComparison.Ordinal)) continue;
+                    if (!OutfitSlots.All.Contains(piece.Slot)) continue;
+                    (forced ??= new Dictionary<string, string>(StringComparer.Ordinal))[piece.Slot] = outfitId;
+                }
+            }
+            if (forced == null) return shown;
+            var result = new List<ShownOutfit>(shown.Count + forced.Count);
+            foreach (var slot in OutfitSlots.All.Ordered)
+            {
+                if (forced.TryGetValue(slot, out var id))
+                {
+                    result.Add(new ShownOutfit(slot, id));
+                    continue;
+                }
+                for (var i = 0; i < shown.Count; i++)
+                    if (string.Equals(shown[i].Slot, slot, StringComparison.Ordinal)) result.Add(shown[i]);
+            }
+            return result;
         }
     }
 }

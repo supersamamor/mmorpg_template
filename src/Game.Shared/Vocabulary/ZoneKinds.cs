@@ -9,9 +9,26 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>pvp</c>: Player-versus-player allowed.</summary>
         public const string Pvp = "pvp";
 
+        /// <summary><c>checkpoint</c> (T-1017): a dialogue opens for a player who walks into it.</summary>
+        public const string Checkpoint = "checkpoint";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Safe,
-            Pvp);
+            Pvp,
+            Checkpoint);
+    }
+
+    /// <summary>What a map does with a monster that enters one of its <c>safe</c> zones (<c>MapDef.safe_zone_monsters</c>, T-1017). VOCABULARY.md: "Safe zone monster rules".</summary>
+    public static class SafeZoneMonsterRules
+    {
+        /// <summary><c>ignore</c>: nothing (the default): the monster stands there and can neither hit a player in the zone nor be hit from it.</summary>
+        public const string Ignore = "ignore";
+
+        /// <summary><c>slay</c>: the monster dies at once, credited to no one: no EXP, no drops, no quest credit.</summary>
+        public const string Slay = "slay";
+
+        /// <summary>Every term in this category, in documentation order.</summary>
+        public static readonly VocabularySet All = new VocabularySet(Ignore, Slay);
     }
 }

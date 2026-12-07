@@ -44,6 +44,15 @@ public class MapAuthoringTests
     private static MarkerNode Zone(int x, int y, long w, long h, string kind = ZoneKinds.Safe, string path = "Markers/Z") =>
         Marker(path, x, y, (MapMeta.Marker, MapObjectTypes.Zone), (MapMeta.ZoneKind, kind), (MapMeta.AreaWidth, w), (MapMeta.AreaHeight, h));
 
+    /// <summary>T-1017: a checkpoint zone marker, with the two fields only it takes (null leaves one out).</summary>
+    private static MarkerNode Checkpoint(int x, int y, long w, long h, string? dialogue = "dialogue.a", string? npc = "npc.a", string kind = ZoneKinds.Checkpoint, string path = "Markers/C")
+    {
+        var meta = new List<(string, object?)> { (MapMeta.Marker, MapObjectTypes.Zone), (MapMeta.ZoneKind, kind), (MapMeta.AreaWidth, w), (MapMeta.AreaHeight, h) };
+        if (dialogue is not null) meta.Add((MapMeta.DialogueId, dialogue));
+        if (npc is not null) meta.Add((MapMeta.NpcId, npc));
+        return Marker(path, x, y, meta.ToArray());
+    }
+
     private static MapExportResult Build(MapSettings settings, byte[] baked, params MarkerNode[] markers) =>
         MapExporter.Build(settings, baked, markers, "hash", new FakeIds());
 
@@ -215,6 +224,11 @@ public class MapAuthoringTests
         { "bad facing", Npc(1, 1, facing: "up"), "up" },
         { "bad zone kind", Zone(0, 0, 1, 1, kind: "lava"), "lava" },
         { "zone out of bounds", Zone(0, 0, 9, 1), "outside" },
+        { "checkpoint without a dialogue", Checkpoint(1, 1, 2, 1, dialogue: null), MapMeta.DialogueId },
+        { "checkpoint without an npc", Checkpoint(1, 1, 2, 1, npc: null), MapMeta.NpcId },
+        { "checkpoint with an unknown npc", Checkpoint(1, 1, 2, 1, npc: "npc.none"), "npc.none" },
+        { "a safe zone with a dialogue", Checkpoint(1, 1, 2, 1, npc: null, kind: ZoneKinds.Safe), "only a checkpoint zone" },
+        { "a safe zone with an npc", Checkpoint(1, 1, 2, 1, dialogue: null, kind: ZoneKinds.Safe), "only a checkpoint zone" },
         { "unknown marker kind", Marker("Markers/Q", 1, 1, (MapMeta.Marker, "treasure")), "treasure" },
         { "missing field", Marker("Markers/Q", 1, 1, (MapMeta.Marker, MapObjectTypes.Npc), (MapMeta.Facing, Directions.S)), MapMeta.NpcId },
         { "mistyped field", Marker("Markers/Q", 1, 1, (MapMeta.Marker, MapObjectTypes.Warp), (MapMeta.TargetMapId, "map.other"), (MapMeta.TargetX, "two"), (MapMeta.TargetY, 2L)), MapMeta.TargetX },
@@ -313,6 +327,25 @@ public class MapAuthoringTests
         text.ShouldBe(GridFileJson.Write(GridFileJson.Read(text)));
         text.ShouldNotContain("\r");
         text.ShouldEndWith("}\n");
+    }
+
+    [Fact]
+    public void A_checkpoint_marker_reaches_the_grid_with_its_dialogue_and_npc_and_both_writers_agree_on_it()
+    {
+        var result = Build(Settings(), AllOpen(), Npc(3, 0), Zone(0, 0, 4, 3), Checkpoint(1, 1, 2, 1));
+
+        result.Problems.ShouldBeEmpty();
+        var file = result.File!;
+        file.Zones.ShouldBe(
+        [
+            new GridZone { Kind = ZoneKinds.Checkpoint, Area = new GridRect(1, 1, 2, 1), DialogueId = "dialogue.a", NpcId = "npc.a" },
+            new GridZone { Kind = ZoneKinds.Safe, Area = new GridRect(0, 0, 4, 3) },
+        ]);
+        var text = GridJsonWriter.Write(file);
+        text.ShouldContain("\"dialogue_id\": \"dialogue.a\",\n      \"npc_id\": \"npc.a\"\n");
+        text.ShouldBe(GridFileJson.Write(GridFileJson.Read(text)), "the client's writer and the content loader's write the same bytes");
+        text.Split("dialogue_id").Length.ShouldBe(2, "a zone that is no checkpoint has neither key: older grids stay byte for byte");
+        text.Split("npc_id").Length.ShouldBe(3, "the NPC placement's, and the checkpoint's");
     }
 
     [Fact]

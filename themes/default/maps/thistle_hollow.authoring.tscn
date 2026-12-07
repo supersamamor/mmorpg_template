@@ -52,3 +52,9 @@ metadata/map_marker = "warp"
 metadata/map_target_map_id = "map.skywalk"
 metadata/map_target_x = 61
 metadata/map_target_y = 13
+
+[node name="Npc_bag_inspector" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 9.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.bag_inspector"
+metadata/map_facing = "s"

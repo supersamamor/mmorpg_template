@@ -601,6 +601,7 @@ public static class ProtocolJson
                 }
                 w.WriteEndArray();
                 if (dialogue.Choices.Count == 0) w.WriteBoolean("more", dialogue.More);
+                if (dialogue.WaitMs > 0) w.WriteNumber("wait_ms", dialogue.WaitMs);   // T-1017: the node's wait that is left
                 break;
             case DialogueEndedMessage ended:
                 w.WriteString("reason", ended.Reason);
@@ -1032,6 +1033,7 @@ public static class ProtocolJson
             string? speaker = null, portrait = null, text = null, service = null;
             long? npc = null;
             bool more = false;
+            int waitMs = 0;   // T-1017
             List<DialogueChoiceRecord>? choices = null;
             List<ActiveEventRecord>? liveEvents = null;   // T-1015
             List<TrackRecord>? trackRecords = null;       // T-1016
@@ -1104,6 +1106,7 @@ public static class ProtocolJson
                     case "text": text = String(ref reader); break;
                     case "service": service = String(ref reader); break;
                     case "more": more = reader.GetBoolean(); break;
+                    case "wait_ms": waitMs = reader.GetInt32(); break;
                     case "choices": choices = ReadChoices(ref reader); break;
                     case "levels": levels = ReadPairs(ref reader); break;
                     case "cooldowns": cooldowns = ReadPairs(ref reader); break;
@@ -1214,7 +1217,7 @@ public static class ProtocolJson
                         (cooldowns ?? []).ConvertAll(c => new SkillCooldownRecord(c.Item1, c.Item2)), (IReadOnlyList<string>?)jobs ?? Array.Empty<string>()),
                 MessageTypes.Stats => new StatsMessage(points, statRows ?? [], (derived ?? []).ConvertAll(d => new DerivedRecord(d.Item1, d.Item2))),
                 MessageTypes.Cooldown => skill is null ? null : new CooldownMessage(skill, ms),
-                MessageTypes.Dialogue => npc is null || speaker is null || text is null ? null : new DialogueMessage(npc.Value, speaker, portrait, text, (IReadOnlyList<DialogueChoiceRecord>?)choices ?? Array.Empty<DialogueChoiceRecord>(), more),
+                MessageTypes.Dialogue => npc is null || speaker is null || text is null ? null : new DialogueMessage(npc.Value, speaker, portrait, text, (IReadOnlyList<DialogueChoiceRecord>?)choices ?? Array.Empty<DialogueChoiceRecord>(), more, waitMs),
                 MessageTypes.DialogueEnded => reason is null ? null : new DialogueEndedMessage(reason),
                 MessageTypes.ServiceOpened => service is null || npc is null ? null : new ServiceOpenedMessage(service, npc.Value),
                 MessageTypes.Shop => npc is null || shopId is null ? null : new ShopMessage(npc.Value, shopId, maxQuantity, (IReadOnlyList<ShopStockRecord>?)shopStock ?? Array.Empty<ShopStockRecord>(),

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.boiled_peanuts
+name: Nilagang Mani
+description: Boiled peanuts in a paper cone, still warm. Restores a little HP.
+kind: consumable
+weight: 4
+# Sold only by shop.night_thermos (T-1017). A smaller bite than the Warm Pandesal (80 HP for 40), at a night price.
+buy_price: 15
+sell_price: 4
+max_stack: 99
+icon_asset_key: icon.item.boiled_peanuts
+ground_asset_key: model.prop.loot_bag
+use_sfx: sfx.item.use.potion
+consumable:
+  cooldown_ms: 1000
+  consumed: true
+  effects:
+    - type: heal
+      amount: "45"

@@ -54,6 +54,18 @@
       },
       "additionalProperties": false,
       "description": "Where a player who dies on this map comes back (a walkable cell of this map's grid). Optional: without it the player returns to the first warp of any map that arrives here, then to the new_character start (balance.yaml)."
+    },
+    "safe_zone_monsters": {
+      "type": "string",
+      "description": "What happens to a monster that enters a safe zone of this map (T-1017; a \"Safe zone monster rules\" term). ignore (default): nothing. slay: it dies at once, credited to no one (no EXP, no drops, no quest credit), so nobody gains by leading monsters into the zone. A monster summoned by a player is never slain. With slay no spawn area of the map may overlap a safe zone (validated at load)."
+    },
+    "safe_zone_guard_npc_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^npc\\.[a-z0-9_]+$",
+      "description": "The NPC that is shown dealing with a slain monster (npc.*, T-1017): the nearest one of this id standing on the map then. Looks only: the monster dies with or without it. Null (default): nobody. It must be placed on this map and needs safe_zone_monsters: slay (validated at load)."
     }
   },
   "additionalProperties": false,

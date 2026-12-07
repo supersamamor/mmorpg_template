@@ -100,5 +100,17 @@ namespace Game.Shared.World
 
         /// <summary>Cells covered.</summary>
         public GridRect Area { get; init; }
+
+        /// <summary>
+        /// A <c>checkpoint</c> zone's dialogue (<c>dialogue.*</c>, T-1017): it opens for a player who walks into the zone from outside it, once per entry. Required for a
+        /// checkpoint, not allowed on another kind; left out of the file when null.
+        /// </summary>
+        public string? DialogueId { get; init; }
+
+        /// <summary>
+        /// A <c>checkpoint</c> zone's NPC (<c>npc.*</c>, T-1017): who speaks. The dialogue is held with the nearest NPC of this id standing on the map, and does not open
+        /// while none does. Required for a checkpoint, not allowed on another kind; left out of the file when null.
+        /// </summary>
+        public string? NpcId { get; init; }
     }
 }

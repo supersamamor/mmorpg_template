@@ -22,6 +22,8 @@
 #                                                         a picture at the arrival and at each desk, and the frame's draw calls and triangles in the log)
 #                                                         T-1016: -OfficeNpcs npc.timekeeper -OfficeChoice "Time in" punches in at the Bundy clock; with a daily track from the server the run
 #                                                         ends on the quest log's checklist page and claims the milestone the points reach (pictures -checklist and -checklist-claimed)
+#                                                         T-1017: -OfficeChoice takes several choices separated by ';', picked in turn, and waits where a node makes the player wait:
+#                                                         -OfficeNpcs npc.gatekeeper -OfficeChoice "sign the logbook;Done" signs in at the turnstile and wears the visitor vest (picture -picked)
 #   .\client\run-e2e.ps1 -Run tour -TourStops "a@12,12;warp;b@3,3"   T-1034: walk to each named cell in order ('warp' takes the nearest warp of the map the character is on) and, windowed
 #                                                         with -Screenshot x.png, take a picture and the frame's draw calls and triangles at each: a look at a map's dressing from the
 #                                                         game's camera (content copy: weak monsters, so the walk survives the fields; not part of -Run all)

@@ -12,9 +12,12 @@ public sealed record NpcTalked(EntityId Player, EntityId Npc, string NpcId) : IG
     public string Name => EventNames.NpcTalked;
 }
 
-/// <summary><c>DialogueShown</c>: <c>Player</c>'s dialogue is at node <c>NodeKey</c>; the owner is sent <c>Choices</c> (the shown ones, with their original indices).</summary>
+/// <summary>
+/// <c>DialogueShown</c>: <c>Player</c>'s dialogue is at node <c>NodeKey</c>; the owner is sent <c>Choices</c> (the shown ones, with their original indices).
+/// <c>WaitMs</c> (T-1017): what is left of the node's <c>min_ms</c>, before which no choice or continue is taken; 0 for none.
+/// </summary>
 public sealed record DialogueShown(EntityId Player, EntityId Npc, string DialogueId, string NodeKey, string Speaker, string? Portrait, string Text,
-    IReadOnlyList<DialogueChoiceRecord> Choices, bool More) : IGameEvent
+    IReadOnlyList<DialogueChoiceRecord> Choices, bool More, int WaitMs = 0) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.DialogueShown;

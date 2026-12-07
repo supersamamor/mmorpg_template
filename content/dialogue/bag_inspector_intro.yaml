@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.bag_inspector_intro
+name: Ate Mylene, bag inspection
+start: greet
+# The bag inspector (T-1017): pure data. One choice runs an apply_status on the player: status.cleared_inspection (+5% DEF) for fifteen minutes. It can be taken
+# again at any time (a status that is applied again is refreshed), and like every status it ends when its bearer leaves the map.
+nodes:
+  greet:
+    speaker_npc_id: npc.bag_inspector
+    text: Bag check po! Open it up, I only use the little stick. Parking rules, not mine.
+    choices:
+      - text: Go ahead, inspect my bag.
+        next: cleared
+        actions:
+          - type: run_effects
+            effects:
+              - type: apply_status
+                status_id: status.cleared_inspection
+                duration_ms: "900000"
+      - text: What is the sticker for?
+        next: why
+      - text: Not now, Ate.
+        next: null
+  cleared:
+    text: "All clear: one umbrella, two chargers and your baon. Here is your Cleared Inspection sticker, good for fifteen minutes."
+    next: null
+  why:
+    text: A cleared bag makes a calmer commuter. 5% more DEF for fifteen minutes, down here only. See me again when it peels off.
+    next: null

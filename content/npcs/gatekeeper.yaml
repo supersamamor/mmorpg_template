@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+# The turnstile guard of 12F (T-1017). The floor's checkpoint zone opens this same dialogue for whoever walks in from the lift; talking to him opens it too.
+id: npc.gatekeeper
+name: Manong Rey
+title: Turnstile Guard
+dialogue_id: dialogue.gatekeeper_check
+model_asset_key: model.npc.guard
+portrait_asset_key: portrait.npc.trainer

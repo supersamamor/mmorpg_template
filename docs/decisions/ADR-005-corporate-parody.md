@@ -413,6 +413,37 @@ nothing to be about yet (the duo bond is T-1019, the dungeons T-1020): each join
 points are then re-divided to add up to 100. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
 Dado wears the second placeholder NPC model, and the clock is one more box of the floor's blockout.
 
+### The security guards (T-1017)
+
+The owner's brief: "Security Guard NPCs: Turnstile Gatekeeper (lanyard check, 5-second logbook dialogue, cosmetic orange "VISITOR" vest for 10 minutes), Bag Inspector
+(15-minute "Cleared Inspection" +5% Defense), Roving Patrol Guard (one-shots monsters kited into safe plaza zones), Graveyard Watchman (22:00-06:00, cheap coffee and
+snacks)". No guard is code: each is an NPC, a dialogue and a few definitions over generic primitives (ARCHITECTURE §6.15). Every name below is content.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `npc.gatekeeper` | Manong Rey, Turnstile Guard | Stands behind the turnstile lane of 12F (26,29). Walking into the lane in front of the lift (cells 22 to 27 of row 30, a `checkpoint` zone) opens his check; so does talking to him |
+| `dialogue.gatekeeper_check` | Manong Rey at the turnstile | "Here is my company ID." is offered while a Company ID is worn. "I'll sign the logbook." takes five seconds (`min_ms`) and gives the Visitor status for ten minutes. Nobody is stopped: walking on ends it |
+| `item.company_id` | Company ID | The lanyard: an accessory with no stats and no price. Ate Joy at the front desk hands it out ("I need a company ID.") |
+| `status.visitor_pass` | Visitor | Ten minutes of the orange vest. It does nothing else, and like every status it ends when its bearer leaves the map |
+| `outfit.visitor_vest` | Visitor Vest | The body piece the Visitor status shows. Nobody owns it, so no wardrobe lists it |
+| `npc.bag_inspector` | Ate Mylene, Bag Inspection | At the entrance of Basement Parking (3,9), beside the ramp from the plaza |
+| `dialogue.bag_inspector_intro` | Ate Mylene, bag inspection | "Go ahead, inspect my bag." gives Cleared Inspection; it can be taken again at any time |
+| `status.cleared_inspection` | Cleared Inspection | DEF +5% for fifteen minutes, in the basement (a status ends with a change of map) |
+| `npc.patrol_guard` | Kuya Dodong, Roving Guard | Stands in the plaza's safe zone (16,12). The plaza's map says `safe_zone_monsters: slay` and names him: a monster that enters the zone dies for nothing, and he is shown dealing with it |
+| `dialogue.patrol_guard_intro` | Kuya Dodong on his round | He explains the plaza's rule; the rule is the server's |
+| `npc.night_watchman` | Mang Caloy, Graveyard Watch | On the plaza (9,12) only on the Graveyard Shift (`schedule.night_shift`, 10 PM to 6 AM) |
+| `dialogue.night_watchman_intro` | Mang Caloy on the graveyard watch | Opens his thermos |
+| `shop.night_thermos` | Mang Caloy's Thermos | Open only while he is there |
+| `item.barako_cup` | Kapeng Barako | 25 SP for 25 pesos ("barako" is a kind of strong coffee, a common noun) |
+| `item.boiled_peanuts` | Nilagang Mani | 45 HP for 15 pesos (boiled peanuts) |
+| `item.night_crackers` | Midnight Crackers | 15 HP and 8 SP for 8 pesos |
+
+"Manong", "Mang", "Kuya" and "Ate" are how people address a guard, an elder, an older brother and an older sister. The patrol guard does not patrol: an NPC of this
+engine stands on its cell, so he is "roving" in title and stands where the plaza's rule is his to show. The vest is the placeholder coat in the palette's amber, and the
+four guards wear the second placeholder NPC model with a blue tint (`model.npc.guard`, a variant: no new file); seven icons are the generator's coloured squares. The
+thermos is cheaper per point than the day's shop on purpose and smaller per use (a Warm Pandesal is 80 HP for 40 pesos, a 3-in-1 Coffee 40 SP for 60), and only there at
+night. Cleared Inspection is free and small; the basement's monsters are the reason to pass by Ate Mylene.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -457,7 +488,8 @@ All are children of `job.wanderer` (Trainee).
 5. The first hunting ground above level 12, the skywalk with its eight commute monsters: T-1033.
 6. The payday calendar (T-1014) and its first two events, the night differential and the side-hustle surge (T-1015).
 7. The daily track (DTR) with its first four tasks, its chests and the PTO Vouchers: T-1016.
-8. After that, each as its own task: more events of the calendar, security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
+8. The security guards, as data over six small primitives: T-1017.
+9. After that, each as its own task: more events of the calendar, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences

@@ -231,7 +231,16 @@ internal static class ContentWalker
                 yield return new(s.Id, $"stock[{i}].item_id", s.Stock[i].ItemId, RefKind.Item);
 
         foreach (var n in db.Npcs.All)
+        {
             if (!string.IsNullOrEmpty(n.DialogueId)) yield return new(n.Id, "dialogue_id", n.DialogueId!, RefKind.Dialogue);
+            if (!string.IsNullOrEmpty(n.ScheduleId)) yield return new(n.Id, "schedule_id", n.ScheduleId!, RefKind.Schedule);   // T-1017: the schedule an NPC keeps
+        }
+
+        foreach (var s in db.Statuses.All)   // T-1017: the outfit a status shows on its bearer
+            if (!string.IsNullOrEmpty(s.ShownOutfit)) yield return new(s.Id, "shown_outfit", s.ShownOutfit!, RefKind.Outfit);
+
+        foreach (var m in db.Maps.All)   // T-1017: who is shown dealing with a monster slain in a safe zone
+            if (!string.IsNullOrEmpty(m.SafeZoneGuardNpcId)) yield return new(m.Id, "safe_zone_guard_npc_id", m.SafeZoneGuardNpcId!, RefKind.Npc);
 
         foreach (var t in db.Tracks.All)   // T-1016: a track names its daily quests, and its milestones what they pay
         {
@@ -273,6 +282,7 @@ internal static class ContentWalker
                             case QuestStepCondition qp: yield return new(d.Id, $"{p}.conditions[{c}].quest_id", qp.QuestId, RefKind.Quest); break;
                             case ScheduleActiveCondition on: yield return new(d.Id, $"{p}.conditions[{c}].schedule_id", on.ScheduleId, RefKind.Schedule); break;
                             case ScheduleInactiveCondition off: yield return new(d.Id, $"{p}.conditions[{c}].schedule_id", off.ScheduleId, RefKind.Schedule); break;
+                            case HasEquippedCondition { ItemId: { Length: > 0 } wornId }: yield return new(d.Id, $"{p}.conditions[{c}].item_id", wornId, RefKind.Item); break;
                         }
                     for (var a = 0; a < choice.Actions.Count; a++)
                         switch (choice.Actions[a])

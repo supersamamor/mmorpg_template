@@ -90,7 +90,7 @@ public class OutfitTests
     public void The_template_ships_two_plain_outfits_that_the_first_quest_gives()
     {
         var content = TestGrids.SampleContent;
-        content.Outfits.All.Select(o => o.Id).ShouldBe([Garland, Cloak]);
+        content.Outfits.All.Select(o => o.Id).ShouldBe([Garland, Cloak, "outfit.visitor_vest"]);   // T-1017: the vest nobody owns; a status shows it (GuardContentTests)
         content.Outfits.Get(Cloak).TakesColors.ShouldBe([AppearanceColorRoles.Cloth]);
         content.Outfits.Get(Cloak).Pieces.Where(p => p.Slot == OutfitSlots.Body).Select(p => p.Gender).ShouldBe([Genders.Male, Genders.Female]);
         content.Quests.Get("quest.first_hunt").Rewards.OfType<OutfitReward>().Select(r => r.OutfitId).ShouldBe([Garland, Cloak]);

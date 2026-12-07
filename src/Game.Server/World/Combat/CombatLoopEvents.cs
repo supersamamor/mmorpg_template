@@ -83,6 +83,18 @@ public sealed record ItemDropped(EntityId Item, string ItemId, int Quantity, Gri
     public string Name => EventNames.ItemDropped;
 }
 
+/// <summary>
+/// <c>MonsterSlain</c> (T-1017): the monster entity <c>Monster</c> (<c>MonsterId</c>) stood in a safe zone of a map whose <c>safe_zone_monsters</c> is <c>slay</c> and died
+/// on <c>Cell</c>, credited to no one: no <c>MonsterKilled</c>, no EXP, no drops (its <c>EntityDied</c> has no killer). <c>Guard</c> is the NPC entity shown dealing with
+/// it (the nearest one of the map's <c>safe_zone_guard_npc_id</c> standing on the map), or null; <c>Hp</c> is the HP it had. Looks only: observers are shown one hit
+/// from the guard for that amount.
+/// </summary>
+public sealed record MonsterSlain(EntityId Monster, string MonsterId, GridCell Cell, EntityId? Guard, int Hp) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.MonsterSlain;
+}
+
 /// <summary><c>ItemExpired</c>: nobody picked the ground item <c>Item</c> up in time; it was despawned from <c>Cell</c>.</summary>
 public sealed record ItemExpired(EntityId Item, string ItemId, int Quantity, GridCell Cell) : IGameEvent
 {

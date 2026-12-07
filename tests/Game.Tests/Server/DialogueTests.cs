@@ -800,7 +800,7 @@ public class DialogueTests
         var db = TestGrids.SampleContent;
         var placed = db.GetGrid("map.starter_meadow").Npcs.Select(n => n.NpcId).ToList();   // the plaza's people; the office floor has its own (T-1032, OfficeFloorMapTests)
 
-        placed.ShouldBe(["npc.guide", "npc.trainer", "npc.smith", "npc.merchant"], ignoreOrder: true);
+        placed.ShouldBe(["npc.guide", "npc.trainer", "npc.smith", "npc.merchant", "npc.patrol_guard", "npc.night_watchman"], ignoreOrder: true);   // T-1017: the roving guard and the night watchman
         db.Balance.Dialogue.RefineNeedsService.ShouldBeTrue();
         var smith = db.Dialogue.Get("dialogue.smith_intro");
         smith.Nodes[smith.Start].Choices.SelectMany(c => c.Actions).OfType<OpenServiceAction>().Single().Service.ShouldBe(ServiceIds.Refine);

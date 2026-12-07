@@ -12,8 +12,18 @@ nodes:
         next: north
       - text: How do I get back to the plaza?
         next: lift
+      # T-1017: the lanyard the turnstile guard checks (dialogue.gatekeeper_check). Free, and worth nothing at a shop.
+      - text: I need a company ID.
+        next: id_issued
+        actions:
+          - type: give_item
+            item_id: item.company_id
+            quantity: 1
       - text: Thanks, Ate Joy.
         next: null
+  id_issued:
+    text: Smile... too late, it is printed. Wear it as an accessory and Manong Rey at the turnstile waves you through.
+    next: null
   north:
     text: "Along the far wall, left to right: the clinic in the corner, HR, the PMO at the end of this main aisle, a meeting room, and the network team by the servers."
     next: middle

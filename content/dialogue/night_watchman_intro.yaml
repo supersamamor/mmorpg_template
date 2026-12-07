@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.night_watchman_intro
+name: Mang Caloy on the graveyard watch
+start: greet
+# The night watchman (T-1017): he is on the plaza only while schedule.night_shift is active (npcs/night_watchman.yaml, schedule_id), so his shop needs no condition
+# of its own: when he leaves, the dialogue and the shop close (npc_gone).
+nodes:
+  greet:
+    speaker_npc_id: npc.night_watchman
+    text: Psst. Graveyard shift? The coffee is hot and the mani is still warm. Cheap, because the night is long.
+    choices:
+      - text: What is in the thermos?
+        next: null
+        actions:
+          - type: open_service
+            service: shop
+            shop_id: shop.night_thermos
+      - text: Long night, Mang Caloy?
+        next: chat
+      - text: Good night.
+        next: null
+  chat:
+    text: Ten to six, every night. The plaza is quiet, the pay has night differential, and nobody checks my thermos.
+    next: null

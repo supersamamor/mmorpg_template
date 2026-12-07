@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.company_id
+name: Company ID
+description: Your face on a lanyard, taken on your worst hair day. Wear it and the turnstile guard waves you through.
+kind: equip
+weight: 1
+# The lanyard of the turnstile check (T-1017, dialogue.gatekeeper_check: has_equipped). Ate Joy at the front desk hands it out for nothing; it has no stats and no price,
+# so no shop sells or buys it and a second one is worth nothing.
+icon_asset_key: icon.item.company_id
+ground_asset_key: model.prop.loot_bag
+equip:
+  slots: [accessory_1, accessory_2]
+  card_slots: 0

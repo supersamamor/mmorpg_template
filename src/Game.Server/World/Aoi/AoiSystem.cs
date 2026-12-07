@@ -180,6 +180,11 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         _subscribed.Subscribe<MovementStopped>(OnMovementStopped);
         _subscribed.Subscribe<EntityEnteredMap>(OnEnteredMap);
         _subscribed.Subscribe<DamageDealt>(OnDamageDealt);
+        // T-1017: a monster slain in a safe zone is shown as one hit from the map's guard, when one stands there (no guard: it just dies). Looks only.
+        _subscribed.Subscribe<Combat.MonsterSlain>(e =>
+        {
+            if (e.Guard is { } guard) _hits.Add(new HitView(guard, e.Monster, e.Hp, Game.Shared.Vocabulary.HitResults.Hit));
+        });
         _subscribed.Subscribe<SkillCastStarted>(e => _castStarts.Add(new CastView(e.Caster, e.SkillId, e.CastMs, null)));
         _subscribed.Subscribe<SkillCastEnded>(e => _castEnds.Add(new CastView(e.Caster, e.SkillId, 0, e.Result)));
         _subscribed.Subscribe<AttackStarted>(e => SetAttacking(e.Attacker, e.Target));

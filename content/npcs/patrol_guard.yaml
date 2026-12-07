@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+# The roving guard of Sinag Plaza (T-1017). The plaza's map names him as its safe zone's guard (maps/starter_meadow.yaml): a monster that enters the safe zone
+# dies, credited to no one, and he is shown dealing with it.
+id: npc.patrol_guard
+name: Kuya Dodong
+title: Roving Guard
+dialogue_id: dialogue.patrol_guard_intro
+model_asset_key: model.npc.guard
+portrait_asset_key: portrait.npc.trainer

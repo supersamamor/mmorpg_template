@@ -36,7 +36,10 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>schedule_inactive</c> (T-1014): the schedule <c>schedule_id</c> is not active now.</summary>
         public const string ScheduleInactive = "schedule_inactive";
 
+        /// <summary><c>has_equipped</c> (T-1017): the character wears the item <c>item_id</c>, or anything in the equipment slot <c>slot</c>, or that item in that slot.</summary>
+        public const string HasEquipped = "has_equipped";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(BaseLevel, JobLevel, JobIs, JobIsNot, HasItem, HasStatus, QuestState, QuestStep, OutOfCombat, ScheduleActive, ScheduleInactive);
+        public static readonly VocabularySet All = new VocabularySet(BaseLevel, JobLevel, JobIs, JobIsNot, HasItem, HasStatus, QuestState, QuestStep, OutOfCombat, ScheduleActive, ScheduleInactive, HasEquipped);
     }
 }

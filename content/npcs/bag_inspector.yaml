@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+# The bag inspector at the entrance of Basement Parking (T-1017): a look in the bag, and status.cleared_inspection for fifteen minutes.
+id: npc.bag_inspector
+name: Ate Mylene
+title: Bag Inspection
+dialogue_id: dialogue.bag_inspector_intro
+model_asset_key: model.npc.guard
+portrait_asset_key: portrait.npc.trainer

@@ -20,7 +20,7 @@ public sealed partial class AutoRun
     /// </summary>
     /// <remarks>
     /// T-1016: with <paramref name="choice"/>, a dialogue choice whose text contains it is picked where it is offered (the run's argument, so no dialogue text is in
-    /// this code); and when the server has sent a daily track, the run ends on the quest log's checklist page: it must fit the screen, and a milestone the
+    /// this code; T-1017: several, separated by ';', are picked in turn, waiting where a node makes the player wait); and when the server has sent a daily track, the run ends on the quest log's checklist page: it must fit the screen, and a milestone the
     /// server's points have reached is claimed with its button and comes back claimed.
     /// </remarks>
     private async Task OfficeRunAsync(string[] visits, string? choice = null)
@@ -79,14 +79,39 @@ public sealed partial class AutoRun
             Check(_main.Hud.FindProblems().Count == 0, "the dialogue fits the screen: " + string.Join(", ", _main.Hud.FindProblems().Take(3)));
             Print($"office: {panel.Text} [{string.Join(" | ", dialogue.Choices.Select(c => c.Text))}]");
             await ShotAsync("-office-" + id[(id.IndexOf('.') + 1)..] + "-talk");
-            if (!string.IsNullOrEmpty(choice) && panel.ChoiceButtons.Where(b => dialogue.Choices.Any(c => c.Index == b.Index && c.Text.Contains(choice, StringComparison.Ordinal)))
-                    .Select(b => b.Button).FirstOrDefault() is { } wanted)
+            // T-1017: several choices, separated by ';', are picked one after the other, each where the node on screen offers it. A node that makes the player wait
+            // (wait_ms) has its buttons off until the wait is over: the run waits with it. The server's answer is a quest change or the next node.
+            var picked = 0;
+            foreach (var part in (choice ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
+                if (!panel.Open) break;
+                await FramesAsync(2);
+                var wanted = panel.ChoiceButtons.Where(b => dialogue.Choices.Any(c => c.Index == b.Index && c.Text.Contains(part, StringComparison.Ordinal))).Select(b => b.Button).FirstOrDefault();
+                if (wanted is null) break;
+                if (panel.Waiting)
+                {
+                    Check(wanted.Disabled, "a node that waits keeps its buttons off");
+                    Check(_main.Hud.FindProblems().Count == 0, "the waiting node fits the screen: " + string.Join(", ", _main.Hud.FindProblems().Take(3)));
+                    await ShotAsync("-office-" + id[(id.IndexOf('.') + 1)..] + "-wait");
+                    var waited = Stopwatch.StartNew();
+                    await UntilAsync(() => !panel.Waiting, 70, "the node's wait ending");
+                    await FramesAsync(2);
+                    Check(!wanted.Disabled, "and turns them on when the wait is over");
+                    Print($"office: waited {waited.Elapsed.TotalSeconds:0.0} s at {name} for \"{part}\" (the server said {dialogue.WaitMs} ms)");
+                }
                 var quests = Session.Quests.Version;
+                var node = dialogue.Version;
                 Press(wanted);
-                await UntilAsync(() => Session.Quests.Version != quests, 10, $"the server answering \"{choice}\"");
+                await UntilAsync(() => Session.Quests.Version != quests || dialogue.Version != node, 10, $"the server answering \"{part}\"");
                 await SecondsAsync(1);
-                Print($"office: picked \"{choice}\" at {name}: {Session.Quests.Active.Count} active quest(s), {Session.Quests.Completed.Count} completed");
+                picked++;
+                Print($"office: picked \"{part}\" at {name}: {Session.Quests.Active.Count} active quest(s), {Session.Quests.Completed.Count} completed; " +
+                      $"wearing [{string.Join(", ", Own().Outfit.Select(o => o.Slot + ":" + o.Outfit))}]");
+            }
+            if (picked > 1)
+            {
+                Check(_main.Hud.FindProblems().Count == 0, "the last node fits the screen: " + string.Join(", ", _main.Hud.FindProblems().Take(3)));
+                await ShotAsync("-office-" + id[(id.IndexOf('.') + 1)..] + "-picked");
             }
             if (panel.Open) Press(panel.CloseButton);
             await UntilAsync(() => !dialogue.Open && !panel.Open, 10, "the dialogue closing");

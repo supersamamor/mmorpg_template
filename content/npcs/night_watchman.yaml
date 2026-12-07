@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+# The night watchman (T-1017): on the plaza only while schedule.night_shift is active (10 PM to 6 AM, Philippine time), with a thermos of cheap coffee and snacks.
+id: npc.night_watchman
+name: Mang Caloy
+title: Graveyard Watch
+dialogue_id: dialogue.night_watchman_intro
+schedule_id: schedule.night_shift
+model_asset_key: model.npc.guard
+portrait_asset_key: portrait.npc.trainer

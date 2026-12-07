@@ -117,6 +117,13 @@ namespace Game.Shared.Definitions
         /// </summary>
         public IReadOnlyList<AuraDef> Auras { get; init; } = Empty.List<AuraDef>();
 
+        /// <summary>
+        /// An outfit drawn on the bearer while the status lasts (<c>outfit.*</c>, T-1017): in the slots it covers it shows in place of the bearer's own choice, whether or not
+        /// the bearer owns it and even while its outfits are hidden. <b>Looks only</b>, through the wardrobe's shown rule (ARCHITECTURE §7.5.2): the wardrobe itself is not
+        /// changed, so the look is gone with the status. On players only; of two such statuses the one applied later shows. Null (default): none.
+        /// </summary>
+        public string? ShownOutfit { get; init; }
+
         /// <summary>UI icon (<c>icon.*</c>).</summary>
         public string? IconAssetKey { get; init; }
 

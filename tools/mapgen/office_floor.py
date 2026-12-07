@@ -138,6 +138,8 @@ carpet("MeetingBCarpet", 29, 23, 33, 28, pale("steel"))
 carpet("PantryCarpet", 36, 21, 46, 34, pale("leaf"))
 carpet("LiftFloor", 22, 33, 25, 34, "steel", 0.015)
 carpet("TimeClockSpot", 21, 29, 21, 29, "sun", 0.02)
+# T-1017: the turnstile lane, painted on the floor where the checkpoint zone is (look only: nobody is stopped by it).
+carpet("TurnstileLane", 22, 30, 27, 30, "amber", 0.02)
 # The Bundy clock (T-1016): a small box on the east end of the reception counter, beside the spot where its timekeeper stands. Look only: the counter blocks the cell already.
 box("BundyClock", 20.72, 0.92, 29.5, 0.4, 0.44, 0.5, "navy")
 box("BundyClockFace", 20.72, 0.98, 29.76, 0.26, 0.22, 0.04, "sun")
@@ -168,7 +170,10 @@ NPCS = [   # id, x, y, facing
     ("npc.billing_lead", 10, 25, "s"),
     ("npc.procurement_lead", 16, 24, "s"),
     ("npc.timekeeper", 21, 29, "s"),   # T-1016: at the Bundy clock, on the cell T-1032 kept for it
+    ("npc.gatekeeper", 26, 29, "s"),   # T-1017: the turnstile guard, behind the checkpoint lane in front of the lift, east of the main aisle (x 22..25), which stays free
 ]
+# T-1017: the checkpoint zone (x, y, w, h, dialogue, npc): the lane between the lift lobby and the floor. Whoever walks into it gets the guard's dialogue, once per entry.
+CHECKPOINT = (22, 30, 6, 1, "dialogue.gatekeeper_check", "npc.gatekeeper")
 WARPS = [(23, 34), (24, 34)]
 PLAZA = ("map.starter_meadow", 3, 10)
 ARRIVAL = (24, 31)
@@ -206,12 +211,15 @@ for (npc, x, y, _) in NPCS:
     assert (x, y) in seen, npc
 for cell in WARPS + [TIME_CLOCK, ARRIVAL]:
     assert cell in seen, cell
+for y in range(CHECKPOINT[1], CHECKPOINT[1] + CHECKPOINT[3]):
+    for x in range(CHECKPOINT[0], CHECKPOINT[0] + CHECKPOINT[2]):
+        assert (x, y) in seen and (x, y) != ARRIVAL and (x, y) not in WARPS, (x, y, "the checkpoint is walked into: not a wall, not the arrival cell, not a warp")
 unreached = [(x, y) for y in range(H) for x in range(W) if walkable(x, y) and (x, y) not in seen]
 assert not unreached, unreached
 
 sketch = [row[:] for row in grid]
 for i, (_, x, y, _) in enumerate(NPCS):
-    sketch[y][x] = "RNHPWSQDAFYBCt"[i]
+    sketch[y][x] = "RNHPWSQDAFYBCtG"[i]
 for x, y in WARPS:
     sketch[y][x] = "L"
 sketch[ARRIVAL[1]][ARRIVAL[0]] = "*"
@@ -327,6 +335,8 @@ for (npc, x, y, facing) in NPCS:
     a.append('[node name="Npc_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "npc"\nmetadata/map_npc_id = "%s"\nmetadata/map_facing = "%s"'
              % (npc.split(".")[1], t3(x + 0.5, 0, y + 0.5), npc, facing))
 a.append('[node name="Zone_safe" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "zone"\nmetadata/map_zone_kind = "safe"\nmetadata/map_w = %d\nmetadata/map_h = %d' % (t3(0.5, 0, 0.5), W, H))
+a.append('[node name="Zone_checkpoint" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "zone"\nmetadata/map_zone_kind = "checkpoint"\nmetadata/map_w = %d\nmetadata/map_h = %d\n'
+         'metadata/map_dialogue_id = "%s"\nmetadata/map_npc_id = "%s"' % (t3(CHECKPOINT[0] + 0.5, 0, CHECKPOINT[1] + 0.5), CHECKPOINT[2], CHECKPOINT[3], CHECKPOINT[4], CHECKPOINT[5]))
 with open(os.path.join(maps, "office_floor.authoring.tscn"), "w", newline="\n", encoding="utf-8") as out:
     out.write("\n\n".join(a) + "\n")
 print("pieces:", len(look["boxes"]) + len(look["planes"]) + len(look["cylinders"]), "in one mesh; collision shapes:", len(walls) + len(glass) + len(furniture) + len(tables))

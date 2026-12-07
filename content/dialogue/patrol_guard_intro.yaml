@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.patrol_guard_intro
+name: Kuya Dodong on his round
+start: greet
+# The plaza's roving guard (T-1017). He explains the map's rule (maps/starter_meadow.yaml, safe_zone_monsters: slay); the rule itself is the server's.
+nodes:
+  greet:
+    speaker_npc_id: npc.patrol_guard
+    text: Plaza rules. No vendors on the grass, no pests past the planters. Anything that follows you in here, I handle.
+    choices:
+      - text: What happens to them?
+        next: handle
+      - text: Carry on, Kuya.
+        next: null
+  handle:
+    text: One swing of the baton and it is gone. Nothing in it for you, though. No EXP, no loot, no credit. Fight them out on the field.
+    next: null

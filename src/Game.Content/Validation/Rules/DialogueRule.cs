@@ -22,6 +22,8 @@ public sealed class DialogueRule : IValidationRule
 
             foreach (var (key, node) in d.Nodes)
             {
+                if (node.MinMs < 0 || node.MinMs > DialogueNodeDef.MaxMinMs)   // T-1017: a wait nobody would sit through is a typo
+                    context.Error(d.Id, $"nodes.{key}.min_ms", ValidationCodes.DialogueInvalid, $"min_ms must be from 0 to {DialogueNodeDef.MaxMinMs} (got {node.MinMs})");
                 if (!string.IsNullOrEmpty(node.Next) && !d.Nodes.ContainsKey(node.Next!))
                     context.Error(d.Id, $"nodes.{key}.next", ValidationCodes.DialogueDangling, $"Node '{key}' leads to missing node '{node.Next}'");
                 for (var i = 0; i < node.Choices.Count; i++)
@@ -77,6 +79,12 @@ public sealed class DialogueRule : IValidationRule
                             break;
                         case HasItemCondition { Quantity: < 1 }:
                             context.Error(d.Id, cp + ".quantity", ValidationCodes.DialogueInvalid, "quantity must be at least 1");
+                            break;
+                        case HasEquippedCondition { ItemId: null or "", Slot: null or "" }:
+                            context.Error(d.Id, cp, ValidationCodes.DialogueInvalid, "give item_id, slot or both");
+                            break;
+                        case HasEquippedCondition { Slot: { Length: > 0 } slot } when !EquipSlots.All.Contains(slot):
+                            context.Error(d.Id, cp + ".slot", ValidationCodes.VocabUnknown, $"'{slot}' is not an equipment slot ({string.Join(", ", EquipSlots.All)})");
                             break;
                         case QuestStateCondition qs when !QuestStates.All.Contains(qs.State):
                             context.Error(d.Id, cp + ".state", ValidationCodes.VocabUnknown, $"'{qs.State}' is not a quest state ({string.Join(", ", QuestStates.All.Ordered)})");

@@ -37,6 +37,19 @@ namespace Game.Shared.Definitions
         /// the first warp of any map that arrives here, then to the <c>new_character</c> start (<c>balance.yaml</c>).
         /// </summary>
         public CellDef? Respawn { get; init; }
+
+        /// <summary>
+        /// What happens to a monster that enters a <c>safe</c> zone of this map (T-1017; a "Safe zone monster rules" term). <c>ignore</c> (default): nothing.
+        /// <c>slay</c>: it dies at once, credited to no one (no EXP, no drops, no quest credit), so nobody gains by leading monsters into the zone. A monster
+        /// summoned by a player is never slain. With <c>slay</c> no spawn area of the map may overlap a safe zone (validated at load).
+        /// </summary>
+        public string SafeZoneMonsters { get; init; } = SafeZoneMonsterRules.Ignore;
+
+        /// <summary>
+        /// The NPC that is shown dealing with a slain monster (<c>npc.*</c>, T-1017): the nearest one of this id standing on the map then. Looks only: the monster
+        /// dies with or without it. Null (default): nobody. It must be placed on this map and needs <c>safe_zone_monsters: slay</c> (validated at load).
+        /// </summary>
+        public string? SafeZoneGuardNpcId { get; init; }
     }
 }
 

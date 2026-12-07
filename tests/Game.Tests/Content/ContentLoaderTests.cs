@@ -51,13 +51,13 @@ public class ContentLoaderTests
         var db = result.Database!;
         db.Jobs.Count.ShouldBe(14);
         db.Skills.Count.ShouldBe(71);
-        db.Items.Count.ShouldBe(56);   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope
+        db.Items.Count.ShouldBe(60);   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
         db.Monsters.Count.ShouldBe(17);
-        db.Statuses.Count.ShouldBe(48);
+        db.Statuses.Count.ShouldBe(50);   // T-1017: Cleared Inspection and Visitor
         db.Quests.Count.ShouldBe(22);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests
-        db.Npcs.Count.ShouldBe(18);     // T-1016: the timekeeper
-        db.Dialogue.Count.ShouldBe(18);
-        db.Shops.Count.ShouldBe(2);
+        db.Npcs.Count.ShouldBe(22);     // T-1016: the timekeeper; T-1017: the four guards
+        db.Dialogue.Count.ShouldBe(22);  // T-1017: one for each guard
+        db.Shops.Count.ShouldBe(3);      // T-1017: the night watchman's thermos
         db.Schedules.Count.ShouldBe(4);
         db.LiveEvents.Count.ShouldBe(2);   // T-1015
         db.Tracks.Count.ShouldBe(1);       // T-1016

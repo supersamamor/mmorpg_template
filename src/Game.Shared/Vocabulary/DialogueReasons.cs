@@ -42,9 +42,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>cannot_afford</c> (T-818): the choice opens a service whose fee (<c>storage.open_fee</c>) is more than the bag's currency.</summary>
         public const string CannotAfford = "cannot_afford";
 
+        /// <summary><c>too_soon</c> (T-1017): the node's <c>min_ms</c> has not passed since it was shown; nothing is chosen or continued before it has.</summary>
+        public const string TooSoon = "too_soon";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
-            TargetGone, InvalidTarget, Dead, NoDialogue, Unreachable, Cancelled, InvalidChoice, Busy, MissingItem, InventoryFull, TooHeavy, CannotAfford);
+            TargetGone, InvalidTarget, Dead, NoDialogue, Unreachable, Cancelled, InvalidChoice, Busy, MissingItem, InventoryFull, TooHeavy, CannotAfford, TooSoon);
     }
 
     /// <summary>Why a dialogue (and the services it opened) ended: <c>dialogue_ended</c> and <c>DialogueEnded</c>. VOCABULARY.md: "Dialogue end reasons".</summary>

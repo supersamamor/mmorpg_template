@@ -29,6 +29,7 @@ public sealed class MapGridRule : IValidationRule
             }
             if (map.Respawn is { } respawn)
                 RequireWalkable(grid, new GridCell(respawn.X, respawn.Y), "respawn", "respawn", (path, code, message) => context.Error(map.Id, path, code, message));
+            CheckSafeZoneRule(context, map, grid);
             Check(context, db, file, grid);
         }
 
@@ -46,6 +47,39 @@ public sealed class MapGridRule : IValidationRule
             }
         }
     }
+
+    /// <summary>
+    /// T-1017, <c>safe_zone_monsters</c>: a known term; with <c>slay</c> no spawn area may overlap a safe zone (its monsters would die as they appear) and the
+    /// map needs a safe zone for the rule to mean anything; a <c>safe_zone_guard_npc_id</c> needs <c>slay</c> and an NPC of that id placed on the map (that the
+    /// id names an NPC at all is the reference rule's).
+    /// </summary>
+    private static void CheckSafeZoneRule(ValidationContext context, MapDef map, MapGrid grid)
+    {
+        if (!SafeZoneMonsterRules.All.Contains(map.SafeZoneMonsters))
+        {
+            context.Error(map.Id, "safe_zone_monsters", ValidationCodes.VocabUnknown,
+                $"'{map.SafeZoneMonsters}' is not a safe zone monster rule ({string.Join(", ", SafeZoneMonsterRules.All)})");
+            return;
+        }
+        var slay = map.SafeZoneMonsters == SafeZoneMonsterRules.Slay;
+        if (!string.IsNullOrEmpty(map.SafeZoneGuardNpcId))
+        {
+            if (!slay)
+                context.Error(map.Id, "safe_zone_guard_npc_id", ValidationCodes.MapRuleInvalid, $"safe_zone_guard_npc_id needs safe_zone_monsters: {SafeZoneMonsterRules.Slay}");
+            else if (!grid.Npcs.Any(n => string.Equals(n.NpcId, map.SafeZoneGuardNpcId, StringComparison.Ordinal)))
+                context.Error(map.Id, "safe_zone_guard_npc_id", ValidationCodes.MapRuleInvalid, $"'{map.SafeZoneGuardNpcId}' is not placed on {map.Id}: the guard of a map's safe zones stands on that map");
+        }
+        if (!slay) return;
+        var safe = grid.Zones.Where(z => z.Kind == ZoneKinds.Safe).ToList();
+        if (safe.Count == 0)
+            context.Error(map.Id, "safe_zone_monsters", ValidationCodes.MapRuleInvalid, $"{map.Id} has no safe zone, so safe_zone_monsters: {SafeZoneMonsterRules.Slay} does nothing");
+        for (var i = 0; i < grid.Spawns.Count; i++)
+            if (safe.Any(z => Overlap(z.Area, grid.Spawns[i].Area)))
+                context.Error(map.Id, "safe_zone_monsters", ValidationCodes.MapRuleInvalid,
+                    $"spawns[{i}] ({grid.Spawns[i].MonsterId}, {grid.Spawns[i].Area}) overlaps a safe zone of {map.Id}: with safe_zone_monsters: {SafeZoneMonsterRules.Slay} its monsters would die as they appear");
+    }
+
+    private static bool Overlap(GridRect a, GridRect b) => a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H;
 
     private static void Check(ValidationContext context, Registry.ContentDatabase db, string file, MapGrid grid)
     {
@@ -111,7 +145,31 @@ public sealed class MapGridRule : IValidationRule
                 Error(p + ".kind", ValidationCodes.VocabUnknown, $"zone kind '{z.Kind}' is not one of {string.Join(", ", ZoneKinds.All)}");
             if (!RectInBounds(grid, z.Area))
                 Error(p + ".area", ValidationCodes.GridRect, $"zone area {z.Area} is empty or outside the {grid.Width}x{grid.Height} grid");
+            CheckCheckpoint(db, grid, z, p, Error);
         }
+    }
+
+    /// <summary>
+    /// T-1017: a <c>checkpoint</c> zone names a dialogue that exists and an NPC that exists and is placed on this map; no other kind of zone carries either.
+    /// </summary>
+    private static void CheckCheckpoint(Registry.ContentDatabase db, MapGrid grid, GridZone z, string p, Action<string, string, string> error)
+    {
+        if (z.Kind != ZoneKinds.Checkpoint)
+        {
+            if (!string.IsNullOrEmpty(z.DialogueId)) error(p + ".dialogue_id", ValidationCodes.GridZoneInvalid, $"only a {ZoneKinds.Checkpoint} zone takes a dialogue_id (this one is '{z.Kind}')");
+            if (!string.IsNullOrEmpty(z.NpcId)) error(p + ".npc_id", ValidationCodes.GridZoneInvalid, $"only a {ZoneKinds.Checkpoint} zone takes an npc_id (this one is '{z.Kind}')");
+            return;
+        }
+        if (string.IsNullOrEmpty(z.DialogueId))
+            error(p + ".dialogue_id", ValidationCodes.GridZoneInvalid, "a checkpoint zone needs a dialogue_id: the dialogue that opens for a player who walks in");
+        else if (!db.Dialogue.Contains(z.DialogueId!))
+            error(p + ".dialogue_id", ValidationCodes.RefMissing, $"{grid.MapId} has a checkpoint with unknown dialogue '{z.DialogueId}'");
+        if (string.IsNullOrEmpty(z.NpcId))
+            error(p + ".npc_id", ValidationCodes.GridZoneInvalid, "a checkpoint zone needs an npc_id: the NPC of this map who speaks");
+        else if (!db.Npcs.Contains(z.NpcId!))
+            error(p + ".npc_id", ValidationCodes.RefMissing, $"{grid.MapId} has a checkpoint with unknown npc '{z.NpcId}'");
+        else if (!grid.Npcs.Any(n => string.Equals(n.NpcId, z.NpcId, StringComparison.Ordinal)))
+            error(p + ".npc_id", ValidationCodes.GridZoneInvalid, $"'{z.NpcId}' is not placed on {grid.MapId}: a checkpoint's NPC stands on its map");
     }
 
     private static void RequireWalkable(MapGrid grid, GridCell cell, string path, string what, Action<string, string, string> error)

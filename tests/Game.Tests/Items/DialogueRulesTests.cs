@@ -30,6 +30,26 @@ public class DialogueRulesTests
         public HashSet<string> ActiveSchedules { get; init; } = new();
 
         public bool ScheduleActive(string scheduleId) => ActiveSchedules.Contains(scheduleId);
+
+        /// <summary>T-1017: what is worn, slot → item.</summary>
+        public Dictionary<string, string> Worn { get; init; } = new();
+
+        public bool HasEquipped(string? itemId, string? slot) => Worn.Any(w => (slot is null || w.Key == slot) && (itemId is null || w.Value == itemId));
+    }
+
+    [Fact]
+    public void Has_equipped_asks_for_an_item_a_slot_or_that_item_in_that_slot_and_the_bag_does_not_count()
+    {
+        var player = new Player { Worn = { [EquipSlots.Accessory2] = "item.badge", [EquipSlots.Body] = "item.vest" }, Items = { ["item.cap"] = 1 } };
+
+        DialogueRules.Matches(new HasEquippedCondition { ItemId = "item.badge" }, player).ShouldBeTrue("worn in any slot");
+        DialogueRules.Matches(new HasEquippedCondition { Slot = EquipSlots.Body }, player).ShouldBeTrue("anything in the slot");
+        DialogueRules.Matches(new HasEquippedCondition { ItemId = "item.badge", Slot = EquipSlots.Accessory2 }, player).ShouldBeTrue();
+        DialogueRules.Matches(new HasEquippedCondition { ItemId = "item.badge", Slot = EquipSlots.Accessory1 }, player).ShouldBeFalse("that item is in the other slot");
+        DialogueRules.Matches(new HasEquippedCondition { Slot = EquipSlots.HeadTop }, player).ShouldBeFalse("nothing is worn there");
+        DialogueRules.Matches(new HasEquippedCondition { ItemId = "item.cap" }, player).ShouldBeFalse("in the bag is not worn: that is has_item");
+        DialogueRules.Matches(new HasEquippedCondition(), player).ShouldBeFalse("one that names neither never holds");
+        DialogueRules.Matches(new HasEquippedCondition { ItemId = "", Slot = "" }, player).ShouldBeFalse();
     }
 
     [Fact]

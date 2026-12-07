@@ -74,7 +74,8 @@ namespace Game.Shared.Definitions
             (DialogueConditionTypes.QuestStep, typeof(QuestStepCondition)),
             (DialogueConditionTypes.OutOfCombat, typeof(OutOfCombatCondition)),
             (DialogueConditionTypes.ScheduleActive, typeof(ScheduleActiveCondition)),
-            (DialogueConditionTypes.ScheduleInactive, typeof(ScheduleInactiveCondition)));
+            (DialogueConditionTypes.ScheduleInactive, typeof(ScheduleInactiveCondition)),
+            (DialogueConditionTypes.HasEquipped, typeof(HasEquippedCondition)));
 
         /// <summary><see cref="DialogueActionDef"/> subtypes by <see cref="DialogueActionTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> DialogueActions = Table(

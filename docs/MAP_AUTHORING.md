@@ -26,7 +26,15 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
    | `spawn` | `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds` |
    | `warp` | `map_target_map_id`, `map_target_x`, `map_target_y` |
    | `npc` | `map_npc_id`, `map_facing` (`n`, `ne`, `e`, ...) |
-   | `zone` | `map_zone_kind` (`safe`, `pvp`), `map_w`, `map_h` |
+   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`), `map_w`, `map_h` |
+   | `zone` with `map_zone_kind = "checkpoint"` (T-1017) | also `map_dialogue_id` (the `dialogue.*` that opens for a player who walks in) and `map_npc_id` (the `npc.*` of this map who speaks) |
+
+   A **checkpoint** opens its dialogue for whoever walks into the area from outside it, once per entry, and stops nobody (ARCHITECTURE §6.15). Put it where people walk
+   through, one row deep is enough; keep it off the cell a warp arrives on (arriving is not walking in, so a player who arrives inside the zone is never asked) and
+   off warps. Its NPC needs its own `npc` marker on the same map; the dialogue is not in the client bundle, so the export checks the NPC and
+   `validate` checks the dialogue and that the NPC stands on the map. A map with `safe_zone_monsters: slay` in its YAML (§6.15) may have no spawn area that overlaps a
+   `safe` zone: `validate` says which. Monsters wander up to `ai.wander_radius` cells (`balance.yaml`) from where they spawned, and one that strolls into the zone
+   is slain too: keep spawn areas farther than that from the zone, or accept it (the plaza's two nearest fields are two cells away, so its guard has something to do).
 
 7. **Press Export.** It saves the scene and writes `content/maps/<name>.grid.json` and the minimap picture `themes/default/maps/<name>.minimap.png` (T-812: drawn from the same cells, one colour per kind of
    cell, so the game never draws the map a second time). Problems show in the dock (a marker on a blocked cell, an unknown id); click one to select its node. Nothing is written while there is a problem.
@@ -49,7 +57,7 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
 ## A map without the editor (T-1032)
 
 Both scenes are text, so a blockout can be written by a script and exported headlessly; the office floor (`office_floor.tscn`) is made that way by
-`python tools/mapgen/office_floor.py <repo root> <godot console exe>`, whose plan (boxes on cells with a height and a palette colour, the markers) is the source to edit. (T-1016 added the timekeeper's marker on the cell kept for the time clock and the clock itself, three boxes on the reception counter's end, there: run the script, then `.\client\export-maps.ps1 -Map office_floor`.)
+`python tools/mapgen/office_floor.py <repo root> <godot console exe>`, whose plan (boxes on cells with a height and a palette colour, the markers) is the source to edit. (T-1016 added the timekeeper's marker on the cell kept for the time clock and the clock itself, three boxes on the reception counter's end, there: run the script, then `.\client\export-maps.ps1 -Map office_floor`. T-1017 added the turnstile guard's marker, the checkpoint zone marker (`CHECKPOINT` in the plan: its cells must be walkable and neither the arrival cell nor a warp, the script checks) and an amber strip of floor paint where the zone is.)
 What the export needs is the same as from the editor:
 - the look scene: a `StaticBody3D` for the ground with a `CollisionShape3D`, and one body per kind of obstacle (`map_walkable = false`, and `map_blocks_los = true` for
   walls) with a `CollisionShape3D` per obstacle. A cell is baked by one ray down its centre, so a shape must cover the centres of the cells it blocks;

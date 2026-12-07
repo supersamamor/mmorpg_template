@@ -68,6 +68,9 @@
   "icon.item.antidote": {
     "file": "icons/item/antidote.png"
   },
+  "icon.item.barako_cup": {
+    "file": "icons/item/barako_cup.png"
+  },
   "icon.item.beetle_shell": {
     "file": "icons/item/beetle_shell.png"
   },
@@ -77,8 +80,14 @@
   "icon.item.boar_tusk": {
     "file": "icons/item/boar_tusk.png"
   },
+  "icon.item.boiled_peanuts": {
+    "file": "icons/item/boiled_peanuts.png"
+  },
   "icon.item.bone_dirk": {
     "file": "icons/item/bone_dirk.png"
+  },
+  "icon.item.company_id": {
+    "file": "icons/item/company_id.png"
   },
   "icon.item.focus_tonic": {
     "file": "icons/item/focus_tonic.png"
@@ -100,6 +109,9 @@
   },
   "icon.item.mossy_fiber": {
     "file": "icons/item/mossy_fiber.png"
+  },
+  "icon.item.night_crackers": {
+    "file": "icons/item/night_crackers.png"
   },
   "icon.item.oak_staff": {
     "file": "icons/item/oak_staff.png"
@@ -280,6 +292,9 @@
   },
   "icon.outfit.rain_cloak": {
     "file": "icons/outfit/rain_cloak.png"
+  },
+  "icon.outfit.visitor_vest": {
+    "file": "icons/outfit/visitor_vest.png"
   },
   "icon.skill.call_seedling": {
     "file": "icons/skill/call_seedling.png"
@@ -464,6 +479,9 @@
   "icon.skill.redundant_routing": {
     "file": "icons/skill/redundant_routing.png"
   },
+  "icon.status.cleared_inspection": {
+    "file": "icons/status/cleared_inspection.png"
+  },
   "icon.status.iron_skin": {
     "file": "icons/status/iron_skin.png"
   },
@@ -514,6 +532,9 @@
   },
   "icon.status.thicker_skin": {
     "file": "icons/status/thicker_skin.png"
+  },
+  "icon.status.visitor_pass": {
+    "file": "icons/status/visitor_pass.png"
   },
   "icon.status.zero_variance": {
     "file": "icons/status/zero_variance.png"
@@ -893,6 +914,10 @@
     "scale": 1.8,
     "outline": "#f2c94c"
   },
+  "model.npc.guard": {
+    "variant_of": "model.npc.trainer",
+    "tint": "#8fa8d0"
+  },
   "model.npc.guide": {
     "file": "models/npc/guide.glb",
     "rig": "humanoid",
@@ -927,6 +952,10 @@
     "file": "models/outfit/rain_hood.glb",
     "attach": "head",
     "hides_hair": true
+  },
+  "model.outfit.visitor_vest": {
+    "file": "models/outfit/visitor_vest.glb",
+    "skinned": "humanoid"
   },
   "model.prop.loot_bag": {
     "file": "models/prop/loot_bag.glb"

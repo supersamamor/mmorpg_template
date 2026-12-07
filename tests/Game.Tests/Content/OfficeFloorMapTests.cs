@@ -165,7 +165,7 @@ public class OfficeFloorMapTests
         map.Name.ShouldBe("Sinag Tower, 12F");
         (Floor.Width, Floor.Height).ShouldBe((48, 36));
         Floor.Spawns.ShouldBeEmpty();
-        Floor.Zones.ShouldAllBe(z => z.Kind == ZoneKinds.Safe);
+        Floor.Zones.Where(z => z.Kind != ZoneKinds.Checkpoint).ShouldAllBe(z => z.Kind == ZoneKinds.Safe);   // T-1017: and the turnstile's checkpoint lane (GuardContentTests)
         for (var y = 0; y < Floor.Height; y++)
         for (var x = 0; x < Floor.Width; x++)
             if (Floor.IsWalkable(x, y)) Floor.Zones.ShouldContain(z => z.Area.Contains(x, y), $"({x}, {y}) is safe");
@@ -202,7 +202,7 @@ public class OfficeFloorMapTests
     [Fact]
     public void Every_team_has_a_desk_npc_that_faces_the_camera_and_can_be_walked_to_from_the_lift()
     {
-        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.DeveloperLead).Append(OfficeFloor.Receptionist).Append(OfficeFloor.Timekeeper).ToList();   // T-1016: and the timekeeper
+        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.DeveloperLead).Append(OfficeFloor.Receptionist).Append(OfficeFloor.Timekeeper).Append("npc.gatekeeper").ToList();   // T-1016: and the timekeeper; T-1017: and the turnstile guard
         Floor.Npcs.Select(n => n.NpcId).ShouldBe(expected, ignoreOrder: true);
         var talkRange = Db.Balance.Dialogue.TalkRange;
         var longest = 0;
@@ -230,7 +230,7 @@ public class OfficeFloorMapTests
         // No two NPCs share a cell or stand on a lift, and none of the plaza's people moved.
         Floor.Npcs.Select(n => n.Cell).Distinct().Count().ShouldBe(Floor.Npcs.Count);
         Floor.Npcs.ShouldNotContain(n => OfficeFloor.Lifts.Contains(n.Cell) || n.Cell.Equals(OfficeFloor.Arrival));
-        Db.GetGrid(OfficeFloor.Plaza).Npcs.Select(n => n.NpcId).ShouldBe(["npc.guide", "npc.trainer", "npc.smith", "npc.merchant"], ignoreOrder: true);
+        Db.GetGrid(OfficeFloor.Plaza).Npcs.Select(n => n.NpcId).ShouldBe(["npc.guide", "npc.trainer", "npc.smith", "npc.merchant", "npc.patrol_guard", "npc.night_watchman"], ignoreOrder: true);   // T-1017: and two guards
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public class OfficeFloorMapTests
         OfficeFloor.GoUp(rig, player);
         rig.Get(player).MapId.ShouldBe(OfficeFloor.Map);
         rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Monster).ShouldBe(0);
-        rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Npc).ShouldBe(14);   // T-1016: the thirteen of T-1032 and the timekeeper
+        rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Npc).ShouldBe(15);   // T-1016: the thirteen of T-1032 and the timekeeper; T-1017: the turnstile guard
 
         OfficeFloor.GoDown(rig, player);
         rig.Get(player).MapId.ShouldBe(OfficeFloor.Plaza);

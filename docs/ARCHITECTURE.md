@@ -306,7 +306,7 @@ A map has three parts that share its id:
   | `spawns[]` | object | `monster_id`, `area {x, y, w, h}`, `count` (≥ 1), `respawn_seconds` (≥ 0) |
   | `warps[]` | object | `cell {x, y}`, `target_map_id` (may be this map), `target_cell {x, y}` |
   | `npcs[]` | object | `npc_id`, `cell {x, y}`, `facing` (a `Directions` term) |
-  | `zones[]` | object | `kind` (a `ZoneKinds` term), `area {x, y, w, h}` |
+  | `zones[]` | object | `kind` (a `ZoneKinds` term), `area {x, y, w, h}`, and on a `checkpoint` zone (T-1017, §6.15) `dialogue_id` and `npc_id`, both left out on every other kind |
 
   Runtime access is the immutable `MapGrid` (`Game.Shared/World`), exposed by `ContentDatabase.GetGrid(mapId)`.
 - **Minimap picture** (T-812): the export also draws `themes/<theme>/maps/<name>.minimap.png` from the same cells as the grid (after the paint): one colour per kind of cell (walkable, blocked, blocks line
@@ -754,6 +754,8 @@ Dialogue graphs, NPCs and their services are T-601; quests are T-602. The sectio
   and since T-602 `quest_state` (`quest_id`, `state`), `quest_step` (`quest_id`, `step` from 1) and `out_of_combat` (row 253: no hit dealt or taken within `regen.out_of_combat_delay_ms`),
   and since T-1014 `schedule_active` / `schedule_inactive` (`schedule_id`: the calendar view of the tick, §6.12; `IDialoguePlayer.ScheduleActive`). When a schedule starts or ends,
   every open node's choices are checked again on the next tick and a node whose shown choices changed is sent again, as for a quest change.
+  Since T-1017 `has_equipped` (`item_id`, `slot`), checked again on an equip or unequip. T-1017 also added a node's wait (`min_ms`), checkpoint zones that open a
+  dialogue for whoever walks in, and NPCs that are there only while a schedule is active: §6.15.
   **The seam:** a condition is a record in `Discriminators.DialogueConditions`, a term in `DialogueConditionTypes`, a member on `IDialoguePlayer` and a case in `DialogueRules.Matches`. An unknown condition type hides its choice.
 - **Actions**, in order when a choice is picked: `start_quest` raises `QuestStartRequested` (the quest system's, T-602; it replaces the old `start_quest_id`), `set_save_point` (a cell of the NPC's map),
   `run_effects` (an effect list, `EffectSite.Service`: the player is caster and target, resets allowed), `take_item` / `give_item`, `open_service`. Systems talk by events (rule 7):
@@ -1450,6 +1452,69 @@ DTR (`track.dtr`): four daily tasks of 25 "KPI Points", chests at 25, 50, 75 and
   -OfficeChoice "Time in"`, windowed 1280x720 on the office floor: 50 draw calls with the HUD, 71 with the checklist open (budget: 100), 490 UI nodes with it open;
   the Bundy clock is three more boxes in the floor's one merged mesh (780 map triangles, no new draw call).
 
+### 6.15 Guard primitives (T-1017)
+
+The owner's brief asks for four security guards: a turnstile check with a lanyard, a five-second logbook and a visitor vest; a bag inspection that gives a buff; a
+patrol that deals with monsters led into a safe plaza; a watchman who is there at night with a cheap shop. None of them is a class (hard rule 2). The bag inspection
+needed nothing new (a dialogue choice with `run_effects` and `apply_status`). The others are five small primitives, each generic, each data:
+
+- **`has_equipped`**, a dialogue condition (§6.4.1): `item_id`, `slot` or both; true when the character wears that item (in any equipment slot), anything in that
+  slot, or that item in that slot. `IDialoguePlayer.HasEquipped` reads the bag's worn entries; an open node is sent again when an equip or unequip changed its choices.
+- **A node's wait.** `DialogueNodeDef.min_ms` (0 to 60,000): the server takes no continue and no choice of the node before it has been shown that long on the
+  instance's clock, and refuses a sooner one `too_soon`. The owner's `dialogue` message carries what is left as `wait_ms` (left out when 0); a node sent again
+  because its choices changed keeps the wait that is running. The client keeps the node's buttons off and shows the seconds left, with a 200 ms margin for the tick
+  the server counts in; a modified client gains nothing by pressing early. The quest autopilot does not wait (it never opens a node it did not ask for); keep
+  `min_ms` off nodes a quest's turn-in passes.
+- **Checkpoint zones.** A map zone of kind `checkpoint` (§5.3) carries `dialogue_id` and `npc_id`. `DialogueSystem` hears `CellReached` and, on its next tick, opens
+  the dialogue for a living player whose step went from outside the zone to inside it: once per entry, never while standing or walking inside, and not for an arrival
+  by warp or teleport. The dialogue is held with the nearest NPC of `npc_id` on the map (none there: nothing opens), so the wire needs nothing new. It is **not** a
+  talk: no `NpcTalked` (no quest objective counts it), and it never replaces what the player is doing: it opens nothing for a player in a dialogue, holding a
+  service, walking to an NPC to talk, or with the autopilot on. **Nobody is stopped**: the player keeps walking, and the dialogue ends like any other, except that it
+  lasts while the player is in the zone or within `dialogue.talk_range` of the NPC. A checkpoint is a courtesy the content writes consequences for (a status, an
+  item), not a wall; a wall is cells. Both ids are checked at load (`ref.missing`, `grid.zone_invalid`: missing, on another kind of zone, or an NPC that is not
+  placed on the map) and again at the map's first tick, like an unknown NPC placement.
+- **NPCs that keep a schedule.** `NpcDef.schedule_id` (a `schedule.*`, §6.12). `DialogueSystem`, which owns the NPC entities, keeps such a placement there exactly
+  while the calendar view says the schedule is active: it looks when the map's NPCs are placed (boot, a hot reload), on the tick after `ScheduleStarted` or
+  `ScheduleEnded`, and when the calendar becomes known; the view is the truth, the events only say when to look, so a server started at night has its night NPC with
+  no edge raised. While the calendar is unknown the NPC is not there. A dialogue or service open with it ends `npc_gone`, so a shop it opened closes with it and
+  `shop_buy` is refused as for any shop that is not open. The client bundle lists no placement of a scheduled NPC (the minimap marks placements); the entity
+  reaches the client through the AOI like any other.
+- **A status that shows an outfit.** `StatusDef.shown_outfit` (an `outfit.*`). `WardrobeRules.Shown(state, gender, statusIds)` is the wardrobe's shown rule with the
+  active statuses' outfits laid over it: each takes the slots it has a piece for on that gender, in place of the character's choice, needs not be owned and shows
+  while outfits are hidden (it is not the character's choice); of two the later applied wins. `OutfitSystem` works the look out again on `StatusApplied`,
+  `StatusExpired` and `StatusRemoved` and sets `Entity.Outfit`, the same view field (§7.5.2), so observers and the owner see it with no new message. The wardrobe is
+  never written: nothing is saved, and the look ends with the status. **Statuses end when their bearer changes map** (§6.3), so a status outfit, like any status,
+  lasts on the map it was given on.
+- **`safe_zone_monsters`**, a map rule (`MapDef`; "Safe zone monster rules"). `ignore` is the default and what every map did before. With `slay`, combat checks
+  every living monster that is not on the players' side once a tick (one array lookup each) and kills the ones standing in a safe zone, whatever brought them there:
+  `Entity.Dead`, every status ended, `EntityDied` with **no killer**, and `MonsterSlain`. No `MonsterKilled` is raised and no reward is worked out, so no EXP, no
+  drops and no quest credit, whoever damaged it before; nothing saves it (it is not damage: no shield, `immune` or `on_lethal` is asked). The spawner replaces it as
+  any dead monster. This closes leading monsters into a safe zone to park them or to shed them onto bystanders. `safe_zone_guard_npc_id` is looks: the AOI turns
+  `MonsterSlain` into one `hit` from the nearest NPC of that id, for the HP the monster had, to whoever sees either, which the client already draws as a swing, a
+  number and the death. No `DamageDealt` is published, so no trigger, threat or EXP share sees a hit. With `slay` a map must have a safe zone and no spawn area may
+  overlap one (`map.rule_invalid`). The rule does not ask why the monster is there: one that strolls in while wandering (`ai.wander_radius` cells from its spawn
+  cell) is slain like one that was led in, so a spawn area closer than that to a safe zone loses a monster now and then, in front of whoever is near (a dormant
+  monster does not wander).
+
+**The four guards as content** (ADR-005 has the names): `npc.gatekeeper` on `map.office_floor` behind a `checkpoint` lane in front of the lift
+(`dialogue.gatekeeper_check`: a worn `item.company_id` is waved through, the logbook node waits 5,000 ms and its choice applies `status.visitor_pass` for 600,000 ms,
+which shows `outfit.visitor_vest`); `npc.bag_inspector` at the entrance of `map.thistle_hollow` (`status.cleared_inspection`: `def` +5% for 900,000 ms);
+`npc.patrol_guard` in the safe zone of `map.starter_meadow`, which says `safe_zone_monsters: slay` and names him its guard; `npc.night_watchman` on the same map with
+`schedule_id: schedule.night_shift` and `shop.night_thermos`.
+
+**Restricted area.** `Net/**` gained one field: `wait_ms` on the owner's `dialogue` message (`ProtocolJson` writes it when above 0 and reads it; `Gateway` passes
+`DialogueShown.WaitMs`). Nothing in `Persistence/**`, `Admin/**` or `formulas.yaml`.
+
+**Client and budget** (§9). The only new drawing is one label in the dialogue panel (hidden unless a node waits; its text changes once a second) and the placeholder
+vest, one more piece in a character's one merged mesh. A slain monster costs nothing new: one hit record on the existing path. Measured on the desktop build, windowed 1280x720, as §9's
+other numbers of this branch (not on a phone): `run-e2e -Run office -OfficeNpcs npc.gatekeeper -OfficeChoice "sign the logbook;Done"` on the office floor: 51 draw
+calls at the arrival and 50 at the guard (50 before the task; budget 100), 67 with the dialogue panel open in the lane (`-Run tour -TourStops "lift@2,10;warp;lane@24,30"`),
+71 with the checklist open while wearing the vest (71 before); 495 UI nodes with the checklist open (490 before: the wait label and the dialogue's pooled choice buttons,
+of which this dialogue shows one more); 782 map triangles (780: the lane's paint), still one merged mesh. The waiting node passed the HUD's layout check and the
+buttons came on 5.0 to 5.2 s after the node arrived for a 5,000 ms wait. `-Run ui` (48 combinations per screen): 0 problems. On the server the slay check is one
+array lookup per monster and tick on a map that says `slay` and nothing elsewhere; the combat, monster and autopilot budget tests are unchanged and pass. The theme
+pack grew by 25 KB (the vest's model 17 KB, seven icons).
+
 ## 7. Client
 
 **Shape** (T-206). `client/Core` is the pure part, with no Godot namespace, and is compiled into `Game.Tests` too: settings, bundle reader, protocol parsing, the
@@ -1877,6 +1942,8 @@ Something a character owns and shows in place of its gear. **An outfit only ever
   slots; `hides_hair` counts for what is drawn (a hood hides the hair; a wreath over a cap that hides it lets it show). A piece takes the colours its outfit names through its `recolor` or the contract's paint,
   and is part of the `WornSet` key with them. Same merge, same cache, still one surface and one draw call. An outfit the bundle lacks, or with no piece for the slot and gender, is left out (one warning) and the
   gear shows. Measured: §9 "Outfits".
+- **A status's outfit** (T-1017, §6.15): `StatusDef.shown_outfit` lays an outfit over the choices while the status lasts, by the same shown rule and in the same `outfit` field, whether or not it is owned
+  and even while outfits are hidden. Still looks only, and never written to the wardrobe.
 
 ### 7.6 Animation
 Animation ids (VOCABULARY) are shared by every model on the same rig. Server events
@@ -2377,7 +2444,7 @@ bundle the client already has. Not run on a phone (ADR-002 row 112).
   | `inventory` | S→C (owner) | `rev`, `slots` (most entries), `weight`, `weight_limit`, `load` (a "Weight states" term), `currency` (T-602), `entries` (`[{id, item, quantity, slot?, cards?, refine?}]`, by id; `cards` and `refine` only when the equipment has any, and only ever to the owner). After every snapshot (join, resume, warp, resync); it replaces what the client had |
   | `inventory_changed` | S→C (owner) | `rev` (one more than the last), `cause` (an "Inventory changes" term), `item`, `weight`, `weight_limit`, `load`, `currency` (T-602), `entries` (added or changed, as they are now), `removed` (ids); empty lists left out. A client that sees a gap in `rev` keeps what it has until the next `inventory` |
   | `refine_result` | S→C (owner) | `entry`, `item`, `result` (a "Refine results" term: `success`, `keep`, `down`, `break`), `refine` (the level now; what it had when it broke) |
-  | `dialogue` | S→C (owner) | `npc` (entity id), `speaker` (an `npc.*` id: name, title and portrait are in the display bundle), `portrait` (a key overriding the speaker's, if any), `text`, `choices` (`[{index,text}]`, the shown ones), `more` (only with no choices: the dialogue goes on after this node) (T-601) |
+  | `dialogue` | S→C (owner) | `npc` (entity id), `speaker` (an `npc.*` id: name, title and portrait are in the display bundle), `portrait` (a key overriding the speaker's, if any), `text`, `choices` (`[{index,text}]`, the shown ones), `more` (only with no choices: the dialogue goes on after this node), `wait_ms` (T-1017, only when above 0: milliseconds before the server takes a choice or a continue of this node, §6.15) (T-601) |
   | `dialogue_ended` | S→C (owner) | `reason` (a "Dialogue end reasons" term) (T-601) |
   | `service_opened` | S→C (owner) | `service` (a "Service ids" term), `npc` (T-601) |
   | `shop` | S→C (owner) | `npc`, `shop` (the `shop.*` id), `max_quantity`, `stock` (`[{item, price}]`, in display order), `sell` (`[{item, price}]`: what a shop pays per unit for every item it buys). Sent right after `service_opened` for the `shop` service (T-603) |

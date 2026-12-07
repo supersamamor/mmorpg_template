@@ -33,6 +33,12 @@ public sealed class DialogueView
     /// <summary>With no choices: the dialogue goes on after this node.</summary>
     public bool More { get; private set; }
 
+    /// <summary>
+    /// T-1017: milliseconds, counted from when the node arrived, before the server takes a choice or a continue of it (the node's wait); 0 for none. The panel shows
+    /// the wait and keeps its buttons off until then; the server refuses an early one anyway.
+    /// </summary>
+    public int WaitMs { get; private set; }
+
     /// <summary>The NPC service the server last opened and has not closed (a <c>ServiceIds</c> term), or null.</summary>
     public string? Service { get; private set; }
 
@@ -46,6 +52,7 @@ public sealed class DialogueView
         Text = message.Text;
         Choices = message.Choices;
         More = message.More;
+        WaitMs = message.WaitMs > 0 ? message.WaitMs : 0;
         Version++;
     }
 
@@ -79,6 +86,7 @@ public sealed class DialogueView
     {
         Open = false;
         Service = null;
+        WaitMs = 0;
         Choices = Array.Empty<DialogueChoiceRecord>();
         Version++;
     }

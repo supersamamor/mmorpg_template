@@ -4,7 +4,7 @@
   "width": 20,
   "height": 14,
   "cells": "AgICAgICAgICAgICAgICAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQICAQEBAQEBAQEBAQEBAQICAQEBAgIBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQAAAAEBAQICAQEBAQEBAQEBAQEBAAAAAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAg==",
-  "source_scene_hash": "35e4994e80f57c1b303bcf16c93b21eb10abdd5bbbffa180b1532c3372fedc52",
+  "source_scene_hash": "0f4c68fff30c1ee40adb22552bcb421a3269d93c369bc48ada22e0994c1a16ac",
   "spawns": [
     {
       "monster_id": "monster.dewhare",
@@ -64,6 +64,15 @@
       }
     }
   ],
-  "npcs": [],
+  "npcs": [
+    {
+      "npc_id": "npc.bag_inspector",
+      "cell": {
+        "x": 3,
+        "y": 9
+      },
+      "facing": "s"
+    }
+  ],
   "zones": []
 }

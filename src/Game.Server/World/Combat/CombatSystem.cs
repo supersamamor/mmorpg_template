@@ -103,6 +103,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private CombatResolver? _resolver;
     private MapInstance? _instance;
     private bool[] _safe = [];
+    private bool _slay;              // T-1017: this map's safe_zone_monsters is slay
+    private string? _slayGuard;      // and the NPC shown dealing with the monster (safe_zone_guard_npc_id), or null
     private long _tick;
     private long _nowMs;
 
@@ -137,6 +139,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         _newCharacter = () => _progression.NewCharacter(startJob);
         _zoneRuns.Clear();   // T-1008: the zones of the old content are gone with it (the ground zone system dropped them)
         if (_instance is null) return;   // not set up yet: the first tick builds them from the new content
+        _slay = _content.SlayMaps.TryGetValue(_instance.MapId, out _slayGuard);
         _resolver = new CombatResolver(_content.Rules, _instance.Random);
         _host = new EffectHost(this);
         _runner = new EffectRunner(_content.Rules, _content.Effects, _host, _instance.Random);
@@ -199,6 +202,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             }
         }
         TickStatuses();
+        if (_slay) SlayInSafeZones(context);
         ResolveRequests(context);
         ResolveSkills(context);
         ResolveTriggers(context);
@@ -271,6 +275,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             for (var x = Math.Max(0, zone.Area.X); x < Math.Min(grid.Width, zone.Area.X + zone.Area.W); x++)
                 _safe[y * grid.Width + x] = true;
         }
+        _slay = _content.SlayMaps.TryGetValue(instance.MapId, out _slayGuard);
 
         var events = instance.Events;
         events.Subscribe<EntityEnteredMap>(OnEntered);
@@ -719,6 +724,45 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         }
         if (dead.Def is { } def) Reward(context, dead, def);
         ReleaseLog(dead);
+    }
+
+    /// <summary>
+    /// T-1017, <c>safe_zone_monsters: slay</c> (ARCHITECTURE §6.7): every living monster that is not on the players' side and stands in a safe zone dies now, whatever
+    /// brought it there (a chase, a knockback, a pull). It is credited to no one: its <see cref="EntityDied"/> has no killer, no <c>MonsterKilled</c> is raised (no
+    /// quest credit), no EXP is split and no drop is rolled, and nothing saves it (it is not damage: no <c>immune</c>, shield or <c>on_lethal</c> is asked). The
+    /// spawner replaces it like any dead monster. <see cref="MonsterSlain"/> tells who wants to show it. One bounds check per monster and tick; allocates only on a death.
+    /// </summary>
+    private void SlayInSafeZones(TickContext context)
+    {
+        for (var i = 0; i < _ordered.Count; i++)
+        {
+            var entity = _ordered[i].Entity;
+            if (entity.Kind != EntityKind.Monster || entity.Dead || entity.OnPlayerSide || !InSafeZone(entity.Cell)) continue;
+            var hp = entity.Vitals?.Hp ?? 0;
+            if (entity.Vitals is { } vitals) vitals.Hp = 0;
+            entity.Dead = true;
+            _runner!.EndAll(entity.Id.Value, StatusEndReasons.Died);
+            context.Publish(new EntityDied(entity.Id, null, entity.Kind, entity.DefinitionId, entity.Cell));
+            context.Publish(new MonsterSlain(entity.Id, entity.DefinitionId ?? string.Empty, entity.Cell, SlayGuard(entity.Cell), hp));
+            ReleaseLog(_ordered[i]);
+        }
+    }
+
+    /// <summary>The NPC entity of the map's <c>safe_zone_guard_npc_id</c> nearest to <paramref name="cell"/> (the lowest id of several), or null: none named, or none on the map now.</summary>
+    private EntityId? SlayGuard(GridCell cell)
+    {
+        if (_slayGuard is null) return null;
+        Entity? best = null;
+        var bestDistance = int.MaxValue;
+        var entities = _instance!.Entities;
+        for (var i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
+            if (entity.Kind != EntityKind.Npc || !string.Equals(entity.DefinitionId, _slayGuard, StringComparison.Ordinal)) continue;
+            var distance = GridDistance.Chebyshev(entity.Cell, cell);
+            if (distance < bestDistance || (distance == bestDistance && entity.Id.Value < best!.Id.Value)) (best, bestDistance) = (entity, distance);
+        }
+        return best?.Id;
     }
 
     /// <summary>The death penalty: <c>death.exp_penalty_percent</c> of the current level's requirement, never more than the EXP it has.</summary>

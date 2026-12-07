@@ -79,13 +79,27 @@ Keys of `audio.events` are "Events (event bus)" names.
 `walkable`, `blocks_los`
 
 ## Map object types
-`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`
+`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017)
+
+A **checkpoint** zone (T-1017, ARCHITECTURE §6.4.1) carries `dialogue_id` (a `dialogue.*`) and `npc_id` (an `npc.*` placed on the same map): the dialogue opens, held
+with the nearest NPC of that id on the map, for a living player who **walks into** the zone (a step from outside it to inside: once per entry, never again while
+standing or walking inside; arriving by a warp or a teleport is not walking in). It opens nothing for a player who is in a dialogue, holds a service, is walking to an
+NPC to talk or has the autopilot on, and nothing while no NPC of that id stands on the map. Nobody is stopped: it ends like any dialogue, but lasts while the player is
+in the zone or within `dialogue.talk_range` of the NPC. It is not a talk: no `NpcTalked`, so no quest counts it. Both ids are required on a checkpoint and refused on
+any other kind (`grid.zone_invalid`); in the grid file each is left out when null.
+
+## Safe zone monster rules
+`MapDef.safe_zone_monsters` (T-1017, ARCHITECTURE §6.7): `ignore` (the default: a monster in a `safe` zone just stands there), `slay` (it dies at once, credited to no
+one: an `EntityDied` without a killer, no `MonsterKilled`, so no EXP, no drops and no quest credit; a monster summoned by a player is never slain; announced by
+`MonsterSlain`). With `slay` the map needs a safe zone and no spawn area may overlap one (`map.rule_invalid`). `MapDef.safe_zone_guard_npc_id` (optional, an `npc.*`
+placed on the map, only with `slay`) names who is shown dealing with it: observers get one `hit` from the nearest NPC of that id for the HP the monster had. Looks
+only: the rule works with or without it.
 
 ## Map authoring metadata
 Names on nodes of a map's authoring scene (ARCHITECTURE §5.3, `MapMeta`).
 Root: `map_id`, `map_width`, `map_height`, `map_slope_limit_degrees`, `map_overrides`.
 Collision bodies: `map_walkable`, `map_blocks_los`.
-Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`.
+Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`, and for a `checkpoint` zone `map_dialogue_id` and `map_npc_id` (T-1017).
 Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 
 ## Attach points
@@ -669,7 +683,12 @@ The `type` of a choice's `conditions` entry (T-601); a choice is shown only when
 `has_status` (`status_id`), `quest_state` (`quest_id`, `state`: a "Quest states" term, T-602), `quest_step` (`quest_id`, `step`: the quest is active at this step, 1 being the first, T-602),
 `out_of_combat` (no hit dealt or taken within `regen.out_of_combat_delay_ms`, T-602),
 `schedule_active` (`schedule_id`: the schedule is active now, by the server's calendar, T-1014), `schedule_inactive` (`schedule_id`: it is not). A choice of an open node appears
-and disappears as its schedule starts and ends: the node is sent again
+and disappears as its schedule starts and ends: the node is sent again,
+`has_equipped` (T-1017; `item_id`, `slot`, at least one: the character wears that item in any equipment slot, or anything in that "Equipment slots" slot, or that item
+in that slot; the bag does not count, that is `has_item`). An open node is sent again when putting something on or taking it off changed its choices.
+
+**Node wait** (T-1017): a node's `min_ms` (0 to 60,000, default 0) is how long it must have been shown before the server takes a continue or a choice of it; sooner is
+refused `too_soon`. The `dialogue` message carries what is left as `wait_ms`, and a node sent again because its choices changed keeps the wait that is running.
 
 ## Dialogue action types
 The `type` of a choice's `actions` entry (T-601); they run in order when the choice is picked:
@@ -684,7 +703,8 @@ the account's personal storage; `storage_deposit` / `storage_withdraw` work whil
 In `DialogueRefused` and on the wire as `rejected` (`intent` `talk` or `dialogue_choice`); nothing changed (ARCHITECTURE §6.4):
 `target_gone`, `invalid_target` (not an NPC), `dead`, `no_dialogue` (the NPC has nothing to say, or the player is in no dialogue), `unreachable`, `cancelled` (another order while walking to the NPC),
 `invalid_choice` (no such choice, or its conditions do not hold), `busy` (the previous choice's items are still being applied), `missing_item`, `inventory_full`, `too_heavy` (an item action failed: nothing changed),
-`cannot_afford` (T-818: the choice opens a storage whose `storage.open_fee` is more than the bag's currency; nothing opened or was taken).
+`cannot_afford` (T-818: the choice opens a storage whose `storage.open_fee` is more than the bag's currency; nothing opened or was taken),
+`too_soon` (T-1017: the node's `min_ms` has not passed since it was shown).
 
 ## Dialogue end reasons
 In `DialogueEnded` and on the wire as `dialogue_ended`: `finished` (the graph reached its end; a service it opened stays open), `closed`, `moved_away`, `warped`, `died`, `replaced` (talking to another NPC), `npc_gone`, `disconnected`.
@@ -744,7 +764,9 @@ the new `events` list on either; the world's announcer says each change once
 Raised by the quest system once per character and day, at the `DailyReset` edge for a player online and on arrival for one who was away), `TrackChanged` (a character's daily
 tracks changed: the player and the whole `track` message its owner is sent), `TrackRefused` (a milestone claim or a voucher was refused: the player, the track, a "Track
 reasons" term; nothing changed). The track system raises the last two; a claim's items go through `QuestItemsRequested` / `QuestItemsResolved` and its other rewards through
-`QuestRewardsRequested`, as a quest's do
+`QuestRewardsRequested`, as a quest's do,
+`MonsterSlain` (T-1017: a monster stood in a safe zone of a map whose `safe_zone_monsters` is `slay` and died, credited to no one: the monster, its id, the cell, the
+NPC entity shown dealing with it or none, and the HP it had. Raised by combat with the monster's `EntityDied`, which has no killer; no `MonsterKilled` follows)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -972,6 +994,10 @@ least one part. The date parts are about a local calendar day; with a `time` tha
 the 13th). An optional `name` is for the client later; schedules are server only for now. **Game day**: a number that goes up by one at each `daily_reset` (the day number, days since
 1970-01-01, of the local date whose reset began it): the key of what resets daily. **Game week**: a number that goes up by one with the daily reset of each `week_starts` weekday.
 **Calendar view**: what a tick system reads (`TickContext.Calendar`): whether a schedule is active, the game day and week, as of the start of the tick.
+**Scheduled NPC** (T-1017): an NPC whose definition has `schedule_id` (a `schedule.*`). Its placements stand on their cells only while the schedule is active: the NPC
+is spawned and despawned on the tick after `ScheduleStarted` / `ScheduleEnded`, and when a map's NPCs are placed (boot, a hot reload) it is there or not by what the
+calendar view says then; while the calendar is unknown it is not there. A dialogue or service open with it ends `npc_gone` when it goes. The client bundle lists no
+placement of a scheduled NPC (a minimap would mark an empty cell); its name and model are there like any NPC's.
 
 ## Account terms
 **Account**: who signs in (a username and a password). **Session token**: proves a sign-in to the account endpoints and in `hello`; stored on the server as its SHA-256.
@@ -981,6 +1007,10 @@ entity id. **Slot**: a character's place in its account, from 0 (`characters.max
 ## Wardrobe terms
 (T-708, ARCHITECTURE §7.5.2.) **Outfit**: an `outfit.*` definition, looks only. **Owned**: in the character's wardrobe, each outfit once, saved with it. **Chosen**: what a slot shows of the owned outfits. **Hidden**: the switch that shows every
 outfit as nothing, keeping the choices. **Shown**: the choices that stand (owned, known to the content, with a piece for the slot and the character's gender), unless hidden; what others see.
+**Status outfit** (T-1017): `StatusDef.shown_outfit`, an `outfit.*` drawn on a player while the status lasts. In the slots it has a piece for (on the character's
+gender) it shows in place of the character's own choice, whether or not the character owns it and even while its outfits are hidden; of two such statuses the one
+applied later shows. It is worked out by the same shown rule and sent in the same `outfit` view field; the wardrobe (owned, chosen, hidden) is never changed, so
+nothing of it is saved and the look ends with the status (its time, a death, a warp to another map, a logout). Looks only, like every outfit.
 
 ## Saving terms
 (T-702, ARCHITECTURE §3 "Saving characters".) **Copy**: a character's whole state, taken on the tick thread. **Save**: a copy in the database, with a number that only goes up. **Claim**: which stay of a character may

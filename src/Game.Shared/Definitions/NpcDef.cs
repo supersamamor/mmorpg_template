@@ -20,6 +20,12 @@ namespace Game.Shared.Definitions
         /// <summary>Dialogue started when a player talks to the NPC (<c>dialogue.*</c>).</summary>
         public string? DialogueId { get; init; }
 
+        /// <summary>
+        /// The schedule the NPC keeps (<c>schedule.*</c>, T-1017): it stands on its map only while the schedule is active on the server's calendar (ARCHITECTURE §6.12), and
+        /// is gone otherwise, with whatever dialogue or shop a player had open with it. Null (default): always there.
+        /// </summary>
+        public string? ScheduleId { get; init; }
+
         /// <summary>3D model (<c>model.*</c>).</summary>
         public string? ModelAssetKey { get; init; }
 

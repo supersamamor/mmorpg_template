@@ -32,6 +32,17 @@ namespace Game.Server.World.Dialogue;
 /// the dialogue moves on. <c>run_effects</c> is an event combat runs (rule 7), so its effects apply one tick later, like a consumable's.</para>
 /// <para><b>Services.</b> <c>open_service</c> sets <see cref="Entity.OpenService"/>; it stays until the player leaves talking range, warps, dies, closes
 /// or talks to someone else, even after the graph has finished.</para>
+/// <para><b>NPCs with a schedule</b> (T-1017). An NPC whose definition has a <c>schedule_id</c> stands on its cell only while that schedule is active on the instance's
+/// calendar (<see cref="TickContext.Calendar"/>): it is spawned or despawned on the tick after <c>ScheduleStarted</c> / <c>ScheduleEnded</c>, and when the map's NPCs
+/// are placed (boot, a reload) it is there or not by what the calendar says then; while the calendar is unknown it is not there. A dialogue or service open with it
+/// ends <c>npc_gone</c> when it goes.</para>
+/// <para><b>Checkpoints</b> (T-1017). A <c>checkpoint</c> zone of the map opens its <c>dialogue_id</c> for a living player who <i>walks into</i> it: a step from a cell
+/// outside the zone to one inside, so once per entry and never again while it stands or walks inside. It is held with the nearest NPC of the zone's <c>npc_id</c> that
+/// is on the map (none: nothing opens). It does not open for a player who is in a dialogue, holds a service, is walking to an NPC to talk or has the autopilot on, and it
+/// neither stops the player nor raises <see cref="NpcTalked"/> (it is no talk: no quest counts it). It ends like any dialogue, except that it lasts while the player is
+/// in the zone or within talking range of the NPC. Arriving inside a zone by a warp or a teleport is not walking in.</para>
+/// <para><b>Waits</b> (T-1017). A node with <c>min_ms</c> takes no continue and no choice until it has been shown that long on the instance's clock: sooner is refused
+/// <c>too_soon</c>. <see cref="DialogueShown.WaitMs"/> says how long is left; showing the node again because its choices changed does not start the wait again.</para>
 /// </remarks>
 public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
 {
@@ -53,6 +64,11 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     private TickContext? _context;
     private long _nextToken = 1;
     private bool _scheduleChanged;   // T-1014: a schedule started or ended: every open node's choices are checked again
+    private readonly List<ScheduledNpc> _scheduled = new();   // T-1017: the placements of NPCs that keep a schedule, there or not
+    private bool _npcSchedulesDue;                             // a schedule changed, or the NPCs were placed: look again who should stand
+    private bool _calendarKnown;                               // what the calendar's Known was at the last look
+    private readonly List<Checkpoint> _checkpoints = new();   // T-1017: the map's checkpoint zones whose dialogue the content has
+    private readonly List<(long Player, int Checkpoint)> _entered = new();   // players who walked into one since the last tick, in step order
 
     /// <summary>
     /// Creates the dialogue system for one instance. <paramref name="savePoints"/> is shared by every instance; <paramref name="progressions"/> and
@@ -117,7 +133,9 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             }
         }
 
+        if (_scheduled.Count > 0 && (_npcSchedulesDue || _calendarKnown != context.Calendar.Known)) KeepSchedules(context);
         RunWalks();
+        OpenCheckpoints();
         CheckSessions();
         RefreshStale();
     }
@@ -140,8 +158,14 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<QuestAbandoned>(e => _stale.Add(e.Player.Value));
         events.Subscribe<PlayerProgressed>(e => _stale.Add(e.Player.Value));
         // And the calendar (T-1014): a schedule that starts or ends may show or hide a choice of any open node.
-        events.Subscribe<Calendar.ScheduleStarted>(_ => _scheduleChanged = true);
-        events.Subscribe<Calendar.ScheduleEnded>(_ => _scheduleChanged = true);
+        events.Subscribe<Calendar.ScheduleStarted>(_ => _scheduleChanged = _npcSchedulesDue = true);
+        events.Subscribe<Calendar.ScheduleEnded>(_ => _scheduleChanged = _npcSchedulesDue = true);
+        // What a has_equipped condition reads (T-1017): putting something on or taking it off shows the open node again when its choices changed.
+        events.Subscribe<InventoryChanged>(e =>
+        {
+            if (e.Cause is InventoryChanges.Equipped or InventoryChanges.Unequipped) _stale.Add(e.Player.Value);
+        });
+        events.Subscribe<CellReached>(OnCellReached);
 
         PlaceNpcs(context);
     }
@@ -150,15 +174,110 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     {
         _placeNpcs = false;
         NpcCount = 0;
+        _scheduled.Clear();
         // A placement of an NPC the content does not have is a boot error (hard rule 5); the validator reports it first.
         foreach (var placement in _instance!.Grid.Npcs)
         {
-            if (!_content.TryGetNpc(placement.NpcId, out _))
+            if (!_content.TryGetNpc(placement.NpcId, out var def))
                 throw new InvalidOperationException($"Map '{_instance.MapId}' places unknown npc '{placement.NpcId}'.");
+            if (def.ScheduleId is { Length: > 0 } scheduleId)
+            {
+                _scheduled.Add(new ScheduledNpc(placement, scheduleId));   // T-1017: there only while its schedule is active
+                continue;
+            }
             var npcId = placement.NpcId;
             context.Spawn(EntityKind.Npc, placement.Cell, placement.Facing, e => e.DefinitionId = npcId);
             NpcCount++;
         }
+        if (_scheduled.Count > 0) KeepSchedules(context);
+
+        _checkpoints.Clear();
+        _entered.Clear();
+        foreach (var zone in _instance.Grid.Zones)
+        {
+            if (zone.Kind != ZoneKinds.Checkpoint) continue;
+            // A checkpoint whose dialogue or NPC the content does not have is a boot error like an unknown NPC (hard rule 5); the validator reports it first.
+            if (zone.DialogueId is null || !_content.TryGetDialogue(zone.DialogueId, out var dialogue))
+                throw new InvalidOperationException($"Map '{_instance.MapId}' has a checkpoint with unknown dialogue '{zone.DialogueId}'.");
+            if (zone.NpcId is null || !_content.TryGetNpc(zone.NpcId, out var speaker))
+                throw new InvalidOperationException($"Map '{_instance.MapId}' has a checkpoint with unknown npc '{zone.NpcId}'.");
+            _checkpoints.Add(new Checkpoint(zone.Area, dialogue, speaker));
+        }
+    }
+
+    /// <summary>
+    /// T-1017: every NPC with a schedule stands on its cell exactly while the calendar says its schedule is active. Run when the NPCs are placed, on the tick after a
+    /// schedule started or ended, and when the calendar became known; the calendar view is the truth, the events only say when to look.
+    /// </summary>
+    private void KeepSchedules(TickContext context)
+    {
+        _npcSchedulesDue = false;
+        var calendar = context.Calendar;
+        _calendarKnown = calendar.Known;
+        foreach (var npc in _scheduled)
+        {
+            var due = calendar.IsActive(npc.ScheduleId);
+            if (due && npc.Entity is null)
+            {
+                var npcId = npc.Placement.NpcId;
+                npc.Entity = context.Spawn(EntityKind.Npc, npc.Placement.Cell, npc.Placement.Facing, e => e.DefinitionId = npcId);
+                NpcCount++;
+            }
+            else if (!due && npc.Entity is { } entity)
+            {
+                context.Despawn(entity);   // its open dialogues and services end npc_gone on the next tick
+                npc.Entity = null;
+                NpcCount--;
+            }
+        }
+    }
+
+    // ---- checkpoints (T-1017) -----------------------------------------------------------------------------------------------------------------
+
+    private void OnCellReached(CellReached e)
+    {
+        for (var i = 0; i < _checkpoints.Count; i++)
+        {
+            var area = _checkpoints[i].Area;
+            if (area.Contains(e.Cell.X, e.Cell.Y) && !area.Contains(e.From.X, e.From.Y)) _entered.Add((e.Entity.Value, i));
+        }
+    }
+
+    /// <summary>Opens the checkpoint's dialogue for each player who walked into one since the last tick and is free to talk (class remarks).</summary>
+    private void OpenCheckpoints()
+    {
+        if (_entered.Count == 0) return;
+        for (var i = 0; i < _entered.Count; i++)
+        {
+            var (playerId, index) = _entered[i];
+            if (index >= _checkpoints.Count) continue;   // the checkpoints changed with a reload
+            var checkpoint = _checkpoints[index];
+            if (!_instance!.TryGetEntity(new EntityId(playerId), out var player) || player.Kind != EntityKind.Player || player.Dead) continue;
+            if (!checkpoint.Area.Contains(player.Cell.X, player.Cell.Y)) continue;                       // already through
+            if (_sessions.ContainsKey(playerId) || _walks.ContainsKey(playerId)) continue;               // talking, shopping or on the way to a talk
+            if (player.Autopilot is { Active: true }) continue;                                          // the autopilot answers no questions it did not ask
+            if (NearestNpc(checkpoint.Npc.Id, player.Cell) is not { } npc) continue;                     // nobody on duty
+            var session = new Session(player, npc.Id, checkpoint.Npc, checkpoint.Dialogue) { Zone = checkpoint.Area };
+            _sessions[playerId] = session;
+            Show(session, checkpoint.Dialogue.Start);
+        }
+        _entered.Clear();
+    }
+
+    /// <summary>The NPC entity of <paramref name="npcId"/> nearest to <paramref name="cell"/> (Chebyshev; the lowest entity id of several), or null when none is on the map.</summary>
+    private Entity? NearestNpc(string npcId, GridCell cell)
+    {
+        Entity? best = null;
+        var bestDistance = int.MaxValue;
+        var entities = _instance!.Entities;
+        for (var i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
+            if (entity.Kind != EntityKind.Npc || !string.Equals(entity.DefinitionId, npcId, StringComparison.Ordinal)) continue;
+            var distance = GridDistance.Chebyshev(entity.Cell, cell);
+            if (distance < bestDistance || (distance == bestDistance && entity.Id.Value < best!.Id.Value)) (best, bestDistance) = (entity, distance);
+        }
+        return best;
     }
 
     // ---- talking ------------------------------------------------------------------------------------------------------------------------
@@ -243,17 +362,24 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
 
     // ---- the graph ----------------------------------------------------------------------------------------------------------------------
 
-    private void Show(Session session, string nodeKey)
+    /// <summary>
+    /// Sends the node. <paramref name="again"/>: the same node is sent again because its choices changed, so a wait (<c>min_ms</c>, T-1017) that is running goes on
+    /// from where it is instead of starting over.
+    /// </summary>
+    private void Show(Session session, string nodeKey, bool again = false)
     {
         session.NodeKey = nodeKey;
         var node = session.Dialogue.Nodes[nodeKey];
+        var now = _context!.SimTimeMs;
+        if (!again) session.ShownAtMs = now;
+        var wait = node.MinMs > 0 ? (int)Math.Clamp(session.ShownAtMs + node.MinMs - now, 0, node.MinMs) : 0;
         SetView(session.Player);
         var shown = new List<DialogueChoiceRecord>(node.Choices.Count);
         for (var i = 0; i < node.Choices.Count; i++)
             if (DialogueRules.Matches(node.Choices[i].Conditions, _view)) shown.Add(new DialogueChoiceRecord(i, node.Choices[i].Text));
         session.Shown = shown.Select(c => c.Index).ToArray();
         _context!.Publish(new DialogueShown(session.Player.Id, session.Npc, session.Dialogue.Id, nodeKey, node.SpeakerNpcId ?? session.NpcDef.Id,
-            node.PortraitAssetKey, node.Text, shown, More: node.Next is not null));
+            node.PortraitAssetKey, node.Text, shown, More: node.Next is not null, WaitMs: wait));
     }
 
     private void Choose(Entity player, int index)
@@ -270,6 +396,11 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         }
 
         var node = session.Dialogue.Nodes[session.NodeKey];
+        if (node.MinMs > 0 && _context!.SimTimeMs - session.ShownAtMs < node.MinMs)
+        {
+            Refuse(player, MessageTypes.DialogueChoice, DialogueReasons.TooSoon);   // T-1017: the node's wait has not passed
+            return;
+        }
         SetView(player);
         var anyShown = false;
         for (var i = 0; i < node.Choices.Count && !anyShown; i++) anyShown = DialogueRules.Matches(node.Choices[i].Conditions, _view);
@@ -393,7 +524,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             for (var i = 0; i < node.Choices.Count; i++)
                 if (DialogueRules.Matches(node.Choices[i].Conditions, _view)) shown.Add(i);
             if (session.Shown is { } before && before.SequenceEqual(shown)) continue;
-            Show(session, session.NodeKey);
+            Show(session, session.NodeKey, again: true);
         }
         _stale.Clear();
     }
@@ -428,7 +559,8 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             string? reason = null;
             if (session.Player.Dead) reason = DialogueEndReasons.Died;
             else if (!_instance!.TryGetEntity(session.Npc, out var npc)) reason = DialogueEndReasons.NpcGone;
-            else if (!InRange(session.Player, npc)) reason = DialogueEndReasons.MovedAway;
+            // A checkpoint's dialogue (T-1017) also lasts while the player stands in the zone it walked into.
+            else if (!InRange(session.Player, npc) && !(session.Zone is { } zone && zone.Contains(session.Player.Cell.X, session.Player.Cell.Y))) reason = DialogueEndReasons.MovedAway;
             if (reason is not null) End(session.Player.Id.Value, reason);
         }
         _scratch.Clear();
@@ -483,7 +615,20 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         public long Token;            // the item transaction being waited for, or 0
         public int ChoiceIndex;
         public int[]? Shown;          // the choice indices last sent for the current node (T-602: shown again when they change)
+        public long ShownAtMs;        // T-1017: when the current node was first shown, on the instance's clock (a node's min_ms counts from it)
+        public GridRect? Zone;        // T-1017: the checkpoint zone this dialogue opened in, or null for a talk
     }
+
+    /// <summary>T-1017: a placement of an NPC that keeps a schedule, and its entity while it stands there.</summary>
+    private sealed class ScheduledNpc(GridNpc placement, string scheduleId)
+    {
+        public readonly GridNpc Placement = placement;
+        public readonly string ScheduleId = scheduleId;
+        public EntityId? Entity;
+    }
+
+    /// <summary>T-1017: a checkpoint zone with its dialogue and the NPC who speaks.</summary>
+    private sealed record Checkpoint(GridRect Area, DialogueDef Dialogue, NpcDef Npc);
 
     private sealed class Walk(Entity player, EntityId npc, GridCell goal, long issuedTick)
     {
@@ -508,6 +653,18 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         private Calendar.ICalendarView? _calendar;
 
         public bool ScheduleActive(string scheduleId) => _calendar is not null && _calendar.IsActive(scheduleId);
+
+        public bool HasEquipped(string? itemId, string? slot)
+        {
+            if (_bag is null) return false;
+            foreach (var entry in _bag.Entries)
+            {
+                if (entry.Slot is null) continue;
+                if (slot is not null && !string.Equals(entry.Slot, slot, StringComparison.Ordinal)) continue;
+                if (itemId is null || string.Equals(entry.ItemId, itemId, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
 
         public void Set(Entity player, IPlayerProgressionStore? progressions, IInventoryStore? inventories, long nowMs, Calendar.ICalendarView? calendar)
         {

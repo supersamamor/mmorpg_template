@@ -188,7 +188,7 @@ public sealed class Gateway : IChatDirectory
             events.Subscribe<ItemRefined>(e => Owner(e.Player)?.Post(OwnInventory.Message(e)));
             events.Subscribe<ItemRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(e.Intent, e.Reason, null, e.Target, e.EntryId, e.Slot, Item: e.ItemId)));
             // Dialogue (T-601), owner only: the node the player is at, how it ended, a service that opened, and a refused talk or choice as rejected.
-            events.Subscribe<DialogueShown>(e => Owner(e.Player)?.Post(new DialogueMessage(e.Npc.Value, e.Speaker, e.Portrait, e.Text, e.Choices, e.More)));
+            events.Subscribe<DialogueShown>(e => Owner(e.Player)?.Post(new DialogueMessage(e.Npc.Value, e.Speaker, e.Portrait, e.Text, e.Choices, e.More, e.WaitMs)));
             events.Subscribe<DialogueEnded>(e => Owner(e.Player)?.Post(new DialogueEndedMessage(e.Reason)));
             events.Subscribe<ServiceOpened>(e =>
             {

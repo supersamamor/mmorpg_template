@@ -15,16 +15,16 @@ Read [`docs/VOCABULARY.md`](../docs/VOCABULARY.md) for ids, enums and formula va
 | `skills/` | `skill.schema.json` | `skill.*` — active and passive skills (including monster skills) |
 | `items/` | `item.schema.json` | `item.*` — consumables, equipment, cards, materials, quest items |
 | `monsters/` | `monster.schema.json` | `monster.*` — stats, AI, drop table links |
-| `statuses/` | `status.schema.json` | `status.*` — buffs and debuffs |
+| `statuses/` | `status.schema.json` | `status.*` — buffs and debuffs; `shown_outfit` (T-1017) draws an `outfit.*` on the bearer while it lasts, looks only |
 | `quests/` | `quest.schema.json` | `quest.*` — prerequisites, steps, rewards |
-| `npcs/` | `npc.schema.json` | `npc.*` |
-| `dialogue/` | `dialogue.schema.json` | `dialogue.*` — node graphs |
+| `npcs/` | `npc.schema.json` | `npc.*`; with `schedule_id` (T-1017) the NPC stands on its map only while that `schedule.*` is active |
+| `dialogue/` | `dialogue.schema.json` | `dialogue.*` — node graphs; a node's `min_ms` (T-1017) is a wait before its choices or its continue are taken |
 | `outfits/` | `outfit.schema.json` | `outfit.*` — what a character can show in place of its gear (T-708). Looks only: no stats, effects, requirements, prices or drops |
 | `schedules/` | `schedule.schema.json` | `schedule.*` — when something is on, by the server's calendar (T-1014): `windows` of local time, weekdays, days of the month, months and day-of-year ranges, in the time zone of `balance.yaml` `calendar`. Server only |
 | `events/` | `event.schema.json` | `event.*` — live events (T-1015): bonuses (`exp`, `job_exp`, `currency`, `drop_rate`, `affinity`, in percent) and announcements while a `schedule.*` is active; the sum per kind is cut at `balance.yaml` `events.max_bonus_percent`. Server only: a client is told the name and description of what is on |
 | `tracks/` | `track.schema.json` | `track.*` — daily tracks (T-1016): `entries` (a quest with `reset: daily` and the points it is worth that day), `milestones` (points and `rewards`, claimed once a day) and `catch_up` (vouchers a week and the most held). The day and the week are the calendar's (`balance.yaml` `calendar`). Server only: the owner is sent names, today's numbers and marks in the `track` message |
 | `drops/` | `drop_table.schema.json` | `drop.*` |
-| `maps/` | `map.schema.json`, `map-grid.schema.json` | `map.*` metadata, plus the logic grid `<name>.grid.json` named by its `grid_file` (format: ARCHITECTURE §5.3). Exported from the map's authoring scene: [docs/MAP_AUTHORING.md](../docs/MAP_AUTHORING.md) |
+| `maps/` | `map.schema.json`, `map-grid.schema.json` | `map.*` metadata, plus the logic grid `<name>.grid.json` named by its `grid_file` (format: ARCHITECTURE §5.3). Exported from the map's authoring scene: [docs/MAP_AUTHORING.md](../docs/MAP_AUTHORING.md). `safe_zone_monsters: slay` (T-1017, default `ignore`) kills a monster that enters a safe zone of the map, credited to no one; `safe_zone_guard_npc_id` names the NPC shown dealing with it |
 | `formulas.yaml` | `formula_set.schema.json` | derived stats, damage, hit and crit formulas |
 | `balance.yaml` | `balance.schema.json` | stat point awards and cost, stat range, damage and chance clamps |
 | `appearance.yaml` | `appearance.schema.json` | character-creation options: per gender (`male`, `female`) the body, faces and hairstyles; shared skin-tone and hair-colour palettes; defaults. Cosmetic only |

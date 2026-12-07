@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+# What the turnstile guard's logbook gives (T-1017, dialogue.gatekeeper_check): ten minutes of the orange vest. Looks only: the status has no effect, and
+# shown_outfit draws outfit.visitor_vest over the body slot whatever the wardrobe says, without the wardrobe owning it.
+id: status.visitor_pass
+name: Visitor
+description: Signed the logbook. The orange vest says so.
+debuff: false
+max_stacks: 1
+shown_outfit: outfit.visitor_vest
+icon_asset_key: icon.status.visitor_pass

@@ -10,3 +10,7 @@ grid_file: starter_meadow.grid.json
 respawn:
   x: 12
   y: 12
+# T-1017: a monster that enters the plaza's safe zone dies at once, credited to no one (no EXP, no drops, no quest credit), so nobody gains by leading monsters
+# in. Kuya Dodong, the roving guard who stands in the zone, is shown dealing with it.
+safe_zone_monsters: slay
+safe_zone_guard_npc_id: npc.patrol_guard

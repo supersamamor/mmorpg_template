@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.gatekeeper_check
+name: Manong Rey at the turnstile
+start: check
+# The lanyard check of 12F (T-1017). It opens by itself for a player who walks into the floor's checkpoint zone, in front of the lift, and when Manong Rey is talked
+# to. A worn Company ID (item.company_id, from Ate Joy at the front desk) is waved through; anyone else may sign the logbook, which takes five seconds (min_ms: the server
+# takes no answer sooner), and gets the orange VISITOR vest for ten minutes (status.visitor_pass shows outfit.visitor_vest: looks only). Nobody is stopped: walking
+# on ends the dialogue.
+nodes:
+  check:
+    speaker_npc_id: npc.gatekeeper
+    text: Good day po! ID check at the turnstile. Lanyard out, please, or sign the visitor logbook.
+    choices:
+      - text: Here is my company ID.
+        next: cleared
+        conditions:
+          - type: has_equipped
+            item_id: item.company_id
+      - text: I'll sign the logbook.
+        next: logbook
+      - text: Where do I get an ID?
+        next: where
+      - text: Just passing, Manong.
+        next: null
+  cleared:
+    text: Lanyard on, photo matches, more or less. Go ahead, and have a productive day!
+    next: null
+  logbook:
+    text: "Name, company, purpose, time in... and signature. Take your time, the pen is tied to the desk."
+    min_ms: 5000
+    choices:
+      - text: Done. Here you go.
+        next: vest
+        actions:
+          - type: run_effects
+            effects:
+              - type: apply_status
+                status_id: status.visitor_pass
+                duration_ms: "600000"
+  vest:
+    text: One VISITOR vest, bright orange so nobody loses you. It comes off by itself in ten minutes. Welcome to 12F!
+    next: null
+  where:
+    text: Ate Joy at the front desk, right behind you, prints them. Wear it as an accessory and I wave you through.
+    next: null

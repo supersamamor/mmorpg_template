@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/shop.schema.json
+id: shop.night_thermos
+name: Mang Caloy's Thermos
+# Open only at night (T-1017): its one seller, npc.night_watchman, is on the plaza only while schedule.night_shift is active. Every row uses the item's buy_price.
+stock:
+  - item_id: item.barako_cup
+  - item_id: item.boiled_peanuts
+  - item_id: item.night_crackers

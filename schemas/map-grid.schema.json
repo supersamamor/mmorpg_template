@@ -207,6 +207,22 @@
             },
             "additionalProperties": false,
             "description": "Cells covered."
+          },
+          "dialogue_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^dialogue\\.[a-z0-9_]+$",
+            "description": "A checkpoint zone's dialogue (dialogue.*, T-1017): it opens for a player who walks into the zone from outside it, once per entry. Required for a checkpoint, not allowed on another kind; left out of the file when null."
+          },
+          "npc_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^npc\\.[a-z0-9_]+$",
+            "description": "A checkpoint zone's NPC (npc.*, T-1017): who speaks. The dialogue is held with the nearest NPC of this id standing on the map, and does not open while none does. Required for a checkpoint, not allowed on another kind; left out of the file when null."
           }
         },
         "additionalProperties": false,
