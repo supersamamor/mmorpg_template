@@ -369,6 +369,18 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>ZoneEnded</c> (T-1008): a ground zone is gone, for a "Ground zone end reasons" term.</summary>
         public const string ZoneEnded = "ZoneEnded";
 
+        /// <summary><c>ScheduleStarted</c> (T-1014): a schedule became active on this instance's calendar view.</summary>
+        public const string ScheduleStarted = "ScheduleStarted";
+
+        /// <summary><c>ScheduleEnded</c> (T-1014): a schedule stopped being active.</summary>
+        public const string ScheduleEnded = "ScheduleEnded";
+
+        /// <summary><c>DailyReset</c> (T-1014): a new game day began (the calendar's <c>daily_reset</c> time passed).</summary>
+        public const string DailyReset = "DailyReset";
+
+        /// <summary><c>WeeklyReset</c> (T-1014): a new game week began (the first daily reset of <c>week_starts</c>).</summary>
+        public const string WeeklyReset = "WeeklyReset";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -485,6 +497,10 @@ namespace Game.Shared.Vocabulary
             ZonePlaced,
             ZoneArmed,
             ZoneTriggered,
-            ZoneEnded);
+            ZoneEnded,
+            ScheduleStarted,
+            ScheduleEnded,
+            DailyReset,
+            WeeklyReset);
     }
 }

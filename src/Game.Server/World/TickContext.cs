@@ -36,6 +36,12 @@ public sealed class TickContext
     /// <summary>The server log. For problems worth an operator's attention; never for per-tick chatter.</summary>
     public IServerLog Log => _instance.Log;
 
+    /// <summary>
+    /// T-1014: the calendar as this instance sees it during this tick: whether a schedule is active, the game day and the game week. Read-only and the same
+    /// for every system of the tick (the calendar system, first in the pipeline, moves it); unknown (nothing active) without that system or before the first wall time.
+    /// </summary>
+    public Game.Server.World.Calendar.ICalendarView Calendar => _instance.Calendar;
+
     /// <summary>The intents routed to the system currently running, in arrival order. Owning entities exist and are not dead
     /// (<see cref="IDeadEntityIntent"/>s excepted).</summary>
     public IReadOnlyList<IIntent> Intents { get; internal set; } = NoIntents;

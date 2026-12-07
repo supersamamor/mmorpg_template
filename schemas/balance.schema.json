@@ -834,6 +834,38 @@
       },
       "additionalProperties": false,
       "description": "Ground zones (T-1008, ARCHITECTURE §6.3): how many may lie on a map and how big and long-lived one may be."
+    },
+    "calendar": {
+      "type": "object",
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "description": "The time zone every schedule and reset is read in: an IANA id (Asia/Manila, Europe/Berlin) or UTC. An id the server's time zone data does not know is a load error, and so is a Windows-only name: the same content must load on Windows and Linux."
+        },
+        "daily_reset": {
+          "type": "string",
+          "description": "The local time of day at which a new game day begins, \"HH:MM\". What resets daily resets then."
+        },
+        "week_starts": {
+          "type": "string",
+          "enum": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "description": "The weekday (a \"Weekdays\" term) whose daily reset begins a new game week."
+        },
+        "check_interval_ms": {
+          "type": "integer",
+          "description": "How often the server looks at the wall clock for schedules and resets, in milliseconds: 100 to 60,000. A schedule's start and end and a reset are noticed at most this much (plus one tick) late."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The server's calendar (T-1014, ARCHITECTURE §6.12): its time zone, when a game day and a game week begin, and how often the wall clock is looked at."
     }
   },
   "additionalProperties": false,

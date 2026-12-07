@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/schedule.schema.json
+id: schedule.payday
+name: Sweldo Day
+# The 15th and the 30th, midnight to midnight. February has no 30th: there it is the month's last day (the 28th, or the 29th in a leap year).
+windows:
+  - days_of_month: [15, 30]

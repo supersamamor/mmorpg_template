@@ -241,6 +241,40 @@
                         },
                         "additionalProperties": false,
                         "description": "out_of_combat (T-602, ADR-002 row 253): the character has neither dealt nor taken a hit within regen.out_of_combat_delay_ms (the same window as progression.reset.refuse_in_combat)."
+                      },
+                      {
+                        "properties": {
+                          "type": {
+                            "const": "schedule_active"
+                          },
+                          "schedule_id": {
+                            "type": "string",
+                            "pattern": "^schedule\\.[a-z0-9_]+$",
+                            "description": "Schedule id (schedule.*)."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "schedule_active (T-1014): the schedule is active now, by the server's calendar (ARCHITECTURE §6.12).",
+                        "required": [
+                          "schedule_id"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "type": {
+                            "const": "schedule_inactive"
+                          },
+                          "schedule_id": {
+                            "type": "string",
+                            "pattern": "^schedule\\.[a-z0-9_]+$",
+                            "description": "Schedule id (schedule.*)."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "schedule_inactive (T-1014): the schedule is not active now.",
+                        "required": [
+                          "schedule_id"
+                        ]
                       }
                     ],
                     "description": "A test on the talking player that decides whether a choice is shown. In content each condition is a map whose type key selects the concrete record (DialogueConditions). T-602 added the quest conditions and out_of_combat."

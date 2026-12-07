@@ -30,7 +30,13 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>out_of_combat</c> (T-602): no hit dealt or taken within <c>regen.out_of_combat_delay_ms</c>.</summary>
         public const string OutOfCombat = "out_of_combat";
 
+        /// <summary><c>schedule_active</c> (T-1014): the schedule <c>schedule_id</c> is active now, by the server's calendar.</summary>
+        public const string ScheduleActive = "schedule_active";
+
+        /// <summary><c>schedule_inactive</c> (T-1014): the schedule <c>schedule_id</c> is not active now.</summary>
+        public const string ScheduleInactive = "schedule_inactive";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(BaseLevel, JobLevel, JobIs, JobIsNot, HasItem, HasStatus, QuestState, QuestStep, OutOfCombat);
+        public static readonly VocabularySet All = new VocabularySet(BaseLevel, JobLevel, JobIs, JobIsNot, HasItem, HasStatus, QuestState, QuestStep, OutOfCombat, ScheduleActive, ScheduleInactive);
     }
 }

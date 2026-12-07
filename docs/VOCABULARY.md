@@ -16,6 +16,7 @@ Add new terms here in the same change that introduces them.
 | `dialogue.`  | Dialogue graph        | `dialogue.guide_intro`  |
 | `shop.`      | Shop (T-603)          | `shop.meadow_goods`     |
 | `outfit.`    | Outfit, looks only (T-708) | `outfit.rain_cloak` |
+| `schedule.`  | Schedule: when something is on, by the server's calendar (T-1014) | `schedule.night_shift` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -658,7 +659,9 @@ Why an auto-battle start was refused, beside the "Autopilot reasons" it shares (
 The `type` of a choice's `conditions` entry (T-601); a choice is shown only when every condition holds (ARCHITECTURE §6.4).
 `base_level` (`min`, `max`: either may be left out), `job_level` (`min`, `max`), `job_is` (`job_id`), `job_is_not` (`job_id`), `has_item` (`item_id`, `quantity`, default 1; the bag, worn pieces excluded),
 `has_status` (`status_id`), `quest_state` (`quest_id`, `state`: a "Quest states" term, T-602), `quest_step` (`quest_id`, `step`: the quest is active at this step, 1 being the first, T-602),
-`out_of_combat` (no hit dealt or taken within `regen.out_of_combat_delay_ms`, T-602)
+`out_of_combat` (no hit dealt or taken within `regen.out_of_combat_delay_ms`, T-602),
+`schedule_active` (`schedule_id`: the schedule is active now, by the server's calendar, T-1014), `schedule_inactive` (`schedule_id`: it is not). A choice of an open node appears
+and disappears as its schedule starts and ends: the node is sent again
 
 ## Dialogue action types
 The `type` of a choice's `actions` entry (T-601); they run in order when the choice is picked:
@@ -719,7 +722,12 @@ Both stay on the server's bus,
 zone lies there: zone id, caster and its side, cell, radius, side, hidden, when it arms and ends, vfx key), `ZoneArmed` (its `arm_delay_ms` is over), `ZoneTriggered`
 (it acts: zone id, a "Ground zone phases" term, the entity for `enter` and `tick`; combat runs that list on its next tick), `ZoneEnded` (zone id and a "Ground zone end
 reasons" term). All five stay on the server's bus: nothing sends a ground zone to a client, and `ZonePlaced.MayBeShownTo` is the rule for whoever does. None of them
-is the map's `ZoneEntered`, which is about a map zone
+is the map's `ZoneEntered`, which is about a map zone,
+`ScheduleStarted` (T-1014: a schedule became active on this instance's calendar view: schedule id), `ScheduleEnded` (it stopped being active: schedule id), `DailyReset`
+(a new game day began: the game day), `WeeklyReset` (a new game week began: the game week; right after the `DailyReset` that began it). Raised by each instance's calendar
+system, first in its tick, in that order (resets, then ends, then starts, each by schedule id). They are **edges**: a schedule already active when an instance first sees the
+time raises none, and days that passed unseen raise one `DailyReset` with the newest day; the calendar view (`TickContext.Calendar`) is the truth. All four stay on the
+server's bus: nothing of the calendar is sent to a client
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -902,6 +910,21 @@ character, guild and personal storage from before T-819. **World name**: what pl
 **Server select**: the client's screen after sign-in and before the character list (T-820), where the player picks a world. **Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
 began on (`account_presence`); every other world ends the account's game there at its next heartbeat. Content keys (`balance.yaml` `worlds`): `default_name` (1 to 20 characters),
 `busy_percent` (1 to 99), `offline_after_ms` (2,000 to 600,000; `--world-heartbeat-ms` at most half of it).
+
+## Weekdays
+The `weekdays` of a schedule window and the calendar's `week_starts` (T-1014), Monday first: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`.
+
+## Schedule terms
+(T-1014, ARCHITECTURE §6.12.) **Calendar**: the server's notion of real-world time, read in one time zone. Content keys (`balance.yaml` `calendar`): `timezone` (an IANA id such as
+`Asia/Manila`, or `UTC`; the defaults are UTC, `00:00`, `mon`), `daily_reset` (a local time of day, `"HH:MM"`), `week_starts` (a "Weekdays" term), `check_interval_ms` (100 to 60,000: how often
+the server looks at the wall clock). **Wall clock**: real-world time (`IWallClock`, milliseconds since the Unix epoch), as opposed to the tick's simulated time and the monotonic `IClock`.
+**Schedule**: a `schedule.*` definition (`content/schedules/`), **active** while the local date and time match any of its **windows**. **Window**: a combination of optional parts that must all
+match: `time` (`from`, `to`, each `"HH:MM"`; `from` included, `to` not; a `to` earlier than `from` runs past midnight), `weekdays`, `days_of_month` (1 to 31; a day the month lacks means its last
+day, so `31` is every month's last day), `months` (1 to 12) and `dates` (`from`, `to`, each `"MM-DD"`, both included; a `to` earlier than `from` runs past the year's end). A window needs at
+least one part. The date parts are about a local calendar day; with a `time` that runs past midnight they are about the day the range **began** on (the night of the 12th includes 02:00 on
+the 13th). An optional `name` is for the client later; schedules are server only for now. **Game day**: a number that goes up by one at each `daily_reset` (the day number, days since
+1970-01-01, of the local date whose reset began it): the key of what resets daily. **Game week**: a number that goes up by one with the daily reset of each `week_starts` weekday.
+**Calendar view**: what a tick system reads (`TickContext.Calendar`): whether a schedule is active, the game day and week, as of the start of the tick.
 
 ## Account terms
 **Account**: who signs in (a username and a password). **Session token**: proves a sign-in to the account endpoints and in `hello`; stored on the server as its SHA-256.

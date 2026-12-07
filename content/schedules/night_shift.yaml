@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/schedule.schema.json
+id: schedule.night_shift
+name: Graveyard Shift
+# Every night from 10 PM to 6 AM, Philippine time (the calendar's time zone, balance.yaml `calendar`). `to` is not included: at 06:00:00 it is over.
+windows:
+  - time: { from: "22:00", to: "06:00" }

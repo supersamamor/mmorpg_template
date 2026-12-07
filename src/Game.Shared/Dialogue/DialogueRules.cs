@@ -33,6 +33,9 @@ namespace Game.Shared.Dialogue
 
         /// <summary>True while the player dealt or took a hit within <c>regen.out_of_combat_delay_ms</c> (T-602).</summary>
         bool InCombat { get; }
+
+        /// <summary>True while the schedule is active on the server's calendar (T-1014); false for a schedule the content does not have.</summary>
+        bool ScheduleActive(string scheduleId);
     }
 
     /// <summary>
@@ -66,6 +69,8 @@ namespace Game.Shared.Dialogue
                     var standing = player.Quest(step.QuestId);
                     return standing.State == Vocabulary.QuestStates.Active && standing.Step == step.Step;
                 case OutOfCombatCondition _: return !player.InCombat;
+                case ScheduleActiveCondition on: return player.ScheduleActive(on.ScheduleId);
+                case ScheduleInactiveCondition off: return !player.ScheduleActive(off.ScheduleId);
                 default: return false;
             }
         }

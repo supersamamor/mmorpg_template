@@ -40,6 +40,7 @@ public static class SchemaCheck
         ["npcs"] = "npc",
         ["dialogue"] = "dialogue",
         ["shops"] = "shop",
+        ["schedules"] = "schedule",
         ["drops"] = "drop_table",
         ["maps"] = "map",
     };

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScheduleDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^schedule\\.[a-z0-9_]+$",
+      "description": "Schedule id, e.g. schedule.night_shift."
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional display name, for the client later (not in the display bundle yet) and for whoever edits the content."
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The first minute of the range, \"HH:MM\"."
+              },
+              "to": {
+                "type": "string",
+                "description": "The minute the range ends before, \"HH:MM\"."
+              }
+            },
+            "additionalProperties": false,
+            "description": "A daily range of local time; left out, the whole day."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "description": "The days of the week it is on (\"Weekdays\" terms); empty, every day."
+          },
+          "days_of_month": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The days of the month it is on, each 1 to 31; empty, every day. A day the month does not have means the month's last day: 30 is the 28th (or 29th) in February, and 31 is the last day of every month."
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The months it is on, each 1 (January) to 12; empty, every month."
+          },
+          "dates": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The first day of the range, \"MM-DD\"."
+              },
+              "to": {
+                "type": "string",
+                "description": "The last day of the range, \"MM-DD\"."
+              }
+            },
+            "additionalProperties": false,
+            "description": "A range of days of the year; left out, the whole year."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One window of a schedule: a combination of optional parts that must all match the local date and time (a part left out always matches). At least one part. The date parts (Weekdays, DaysOfMonth, Months, Dates) are about a local calendar day, midnight to midnight. With a Time that runs past midnight they are about the day the time range began on: \"22:00 to 06:00 on the 12th\" is the night of the 12th, so it includes 02:00 on the 13th and not 02:00 on the 12th."
+      },
+      "description": "When the schedule is active: any one window matching is enough. At least one."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A schedule (T-1014, ARCHITECTURE §6.12): a named set of times by the server's calendar (balance.yamlcalendar: its time zone). It is active while \"now\" in that time zone matches any of its Windows. Content refers to it by id (a dialogue's schedule_active condition; later bonuses, events and night-only NPCs), so no hour or date of a game event is written in code. Server only: nothing of a schedule is in the client's display bundle.",
+  "required": [
+    "id"
+  ]
+}

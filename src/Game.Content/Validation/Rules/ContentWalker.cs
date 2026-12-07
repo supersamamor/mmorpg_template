@@ -4,7 +4,7 @@ using Game.Shared.Definitions;
 namespace Game.Content.Validation.Rules;
 
 /// <summary>The kind of definition an id is expected to point at.</summary>
-internal enum RefKind { Job, Skill, Item, Monster, Status, Quest, Npc, Dialogue, Shop, Outfit, Drop, Map, ExpTable }
+internal enum RefKind { Job, Skill, Item, Monster, Status, Quest, Npc, Dialogue, Shop, Outfit, Schedule, Drop, Map, ExpTable }
 
 /// <summary>An id used inside a definition. <see cref="Path"/> is in YAML key naming.</summary>
 internal readonly record struct IdRef(string Owner, string Path, string Id, RefKind Kind);
@@ -250,6 +250,8 @@ internal static class ContentWalker
                             case HasStatusCondition st: yield return new(d.Id, $"{p}.conditions[{c}].status_id", st.StatusId, RefKind.Status); break;
                             case QuestStateCondition qs: yield return new(d.Id, $"{p}.conditions[{c}].quest_id", qs.QuestId, RefKind.Quest); break;
                             case QuestStepCondition qp: yield return new(d.Id, $"{p}.conditions[{c}].quest_id", qp.QuestId, RefKind.Quest); break;
+                            case ScheduleActiveCondition on: yield return new(d.Id, $"{p}.conditions[{c}].schedule_id", on.ScheduleId, RefKind.Schedule); break;
+                            case ScheduleInactiveCondition off: yield return new(d.Id, $"{p}.conditions[{c}].schedule_id", off.ScheduleId, RefKind.Schedule); break;
                         }
                     for (var a = 0; a < choice.Actions.Count; a++)
                         switch (choice.Actions[a])

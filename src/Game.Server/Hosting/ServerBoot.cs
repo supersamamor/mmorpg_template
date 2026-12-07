@@ -21,7 +21,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
 {
     /// <summary>Usage text.</summary>
     public const string Usage =
-        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...] [--world-<name> <value> ...] [--public-address <address>]; the database connection string is the environment variable GAME_DB_CONNECTION";
+        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--calendar-now <UTC instant>] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...] [--world-<name> <value> ...] [--public-address <address>]; the database connection string is the environment variable GAME_DB_CONNECTION";
 
     /// <summary>The environment name that enables development mode (plain ws:// on loopback, the dev login).</summary>
     public const string DevelopmentName = "Development";
@@ -39,6 +39,16 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
 
     /// <summary><c>--hot-reload</c> (T-801): watch the content and swap a valid change in between ticks. Development, debug builds and a loopback gateway only (<see cref="HotReloadGate"/>).</summary>
     public bool HotReload { get; init; }
+
+    /// <summary>
+    /// <c>--calendar-now</c> (T-1014): the calendar's clock reads this instant at start and runs on from there, to try a schedule or a reset in local play
+    /// (<c>2026-12-15T13:59:00Z</c>). It moves only the calendar: accounts, chat and saves keep the real time. Development only (<see cref="CalendarClockProblems"/>).
+    /// </summary>
+    public DateTimeOffset? CalendarNow { get; init; }
+
+    /// <summary>Why <c>--calendar-now</c> is refused here, or nothing: outside development the calendar runs on the real clock, so the server does not start.</summary>
+    public IReadOnlyList<string> CalendarClockProblems(bool development) =>
+        CalendarNow is null || development ? NoArgs : [$"--calendar-now is for development servers only (--environment {DevelopmentName})"];
 
     /// <summary><c>--migrate</c>: apply the database migrations and exit. Development applies them at start; everywhere else this is how it is done (T-701).</summary>
     public bool Migrate { get; init; }
@@ -88,6 +98,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
         var legacyTimer = false;
         var migrate = false;
         var hotReload = false;
+        DateTimeOffset? calendarNow = null;
         var saveInterval = 60;
         var saveWait = 20;
         var eraseDays = 14;
@@ -116,6 +127,10 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
                     case "--legacy-timer": legacyTimer = true; break;
                     case "--migrate": migrate = true; break;
                     case "--hot-reload": hotReload = true; break;
+                    case "--calendar-now":
+                        calendarNow = DateTimeOffset.TryParse(Value(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var instant)
+                            ? instant : throw new FormatException($"{arg} takes an instant such as 2026-12-15T13:59:00Z");
+                        break;
                     case "--save-interval": saveInterval = Seconds(1, 3_600); break;
                     case "--account-erase-days":
                         eraseDays = int.TryParse(Value(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days) && days <= 90
@@ -168,6 +183,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
             LegacyTimer = legacyTimer,
             Migrate = migrate,
             HotReload = hotReload,
+            CalendarNow = calendarNow,
             SaveIntervalSeconds = saveInterval,
             SaveShutdownWaitSeconds = saveWait,
             AccountEraseDays = eraseDays,
@@ -196,7 +212,8 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
 public static class ServerPipeline
 {
     /// <summary>
-    /// Order: movement first, so later systems see this tick's positions. Then the monster spawner (fills and refills the map's spawn
+    /// Order: the calendar system (T-1014) is first: it moves the instance's calendar view to the world's wall time, so every system of the tick reads the same
+    /// schedules, game day and game week. Then movement, so later systems see this tick's positions. Then the monster spawner (fills and refills the map's spawn
     /// slots; new monsters appear in phase 3) and the monster AI, which decides from this tick's positions: its move intents apply in the
     /// next tick's movement, and its attack requests are events. Combat comes after the AI: it resolves the attack requests raised in the
     /// previous tick (events are dispatched in phase 4, so this tick's arrive for the next one) and this tick's player attacks against the
@@ -212,17 +229,18 @@ public static class ServerPipeline
     /// its work in phase 5 (outbound), after every system, so its place in the list only orders its intents; it is last.
     /// </summary>
     /// <remarks>Player progression and inventories live in in-memory stores shared by every instance; pass them in to read
-    /// them from elsewhere too (the gateway's own <c>exp</c> and <c>inventory</c> messages). <paramref name="clock"/> times item cooldowns. With a <paramref name="keeper"/> (T-702, over the
+    /// them from elsewhere too (the gateway's own <c>exp</c> and <c>inventory</c> messages). <paramref name="clock"/> times item cooldowns. <paramref name="worldTime"/> (T-1014) is the wall time the calendar service
+    /// writes; without one the calendar is never known and no schedule is active. With a <paramref name="keeper"/> (T-702, over the
     /// same stores) saved characters are copied for their saves in phase 5, after the AOI.</remarks>
     public static SystemPipeline Create(ContentDatabase content, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
-        int partyStatusTicks = 10) =>
-        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks);
+        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null) =>
+        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks, worldTime);
 
     /// <summary>As above, from content already built (T-801: the server keeps it to compare and swap on a hot reload).</summary>
     public static SystemPipeline Create(ServerContent built, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
-        int partyStatusTicks = 10)
+        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null)
     {
         // ServerContent.Build has run the boot checks (movement limits, AI timings, AOI, combat, inventory numbers).
         var balance = built.Balance;
@@ -239,7 +257,10 @@ public static class ServerPipeline
         var shops = built.Shops;
         var outfits = built.Outfits;     // T-708
         var autopilot = built.Autopilot; // with every journey it may have to make worked out
+        worldTime ??= new Game.Server.World.Calendar.WorldTime();   // T-1014: the calendar service writes it; without one no wall time is ever known
+        var calendar = built.Calendar;
         var pipeline = new SystemPipeline()
+            .Add(() => new Game.Server.World.Calendar.CalendarSystem(calendar, worldTime))   // T-1014: first, so every system of a tick reads one calendar view
             .Add(() => MovementSystem.Create(balance))
             .Add(() => new MonsterSpawnerSystem(monsters, balance.Death.CorpseMs))
             .Add(() => MonsterAiSystem.Create(monsters, balance))

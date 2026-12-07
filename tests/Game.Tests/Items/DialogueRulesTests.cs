@@ -26,6 +26,21 @@ public class DialogueRulesTests
         public QuestStanding Quest(string questId) => Quests.TryGetValue(questId, out var standing) ? standing : new QuestStanding(QuestStates.NotStarted, 0, false);
 
         public bool InCombat { get; init; }
+
+        public HashSet<string> ActiveSchedules { get; init; } = new();
+
+        public bool ScheduleActive(string scheduleId) => ActiveSchedules.Contains(scheduleId);
+    }
+
+    [Fact]
+    public void Schedule_conditions_read_the_calendar_and_an_unknown_schedule_is_not_active()
+    {
+        var player = new Player { ActiveSchedules = { "schedule.night" } };
+
+        DialogueRules.Matches(new ScheduleActiveCondition { ScheduleId = "schedule.night" }, player).ShouldBeTrue();
+        DialogueRules.Matches(new ScheduleInactiveCondition { ScheduleId = "schedule.night" }, player).ShouldBeFalse();
+        DialogueRules.Matches(new ScheduleActiveCondition { ScheduleId = "schedule.day" }, player).ShouldBeFalse();
+        DialogueRules.Matches(new ScheduleInactiveCondition { ScheduleId = "schedule.day" }, player).ShouldBeTrue();
     }
 
     [Fact]

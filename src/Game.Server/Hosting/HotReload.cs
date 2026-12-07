@@ -43,11 +43,12 @@ public static class HotReloadRules
     /// <summary>
     /// <c>balance.yaml</c> sections (YAML keys) read once at start by something outside the tick: the AOI grid of each instance (<c>aoi</c>), the accounts and
     /// the guild service (<c>characters</c>, <c>guild</c>), the party service (<c>party</c>), the gateway's own inventory messages (<c>inventory</c>) and new
-    /// characters' start (<c>new_character</c>, which every login must see the same). The gateway's own-player progress messages read the live content (T-801).
+    /// characters' start (<c>new_character</c>, which every login must see the same), and the calendar's time zone, reset time, week start and check interval
+    /// (<c>calendar</c>, T-1014: the calendar service reads the interval at start, and a game day that moved under a running server could go back). Schedules reload live. The gateway's own-player progress messages read the live content (T-801).
     /// </summary>
     public static readonly IReadOnlySet<string> RestartSections = new SortedSet<string>(StringComparer.Ordinal)
     {
-        "aoi", "characters", "guild", "inventory", "new_character", "party",
+        "aoi", "calendar", "characters", "guild", "inventory", "new_character", "party",
     };
 
     /// <summary>

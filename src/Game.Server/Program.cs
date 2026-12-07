@@ -114,6 +114,7 @@ if (options.Migrate) return 0;
 var netProblems = netOptions.Problems().Concat(chatOptions.Problems(netOptions.MaxMessageBytes).Select(p => "chat: " + p))
     .Concat(partyOptions.Problems().Select(p => "party: " + p)).Concat(tradeOptions.Problems().Select(p => "trade: " + p))
     .Concat(guildOptions.Problems(netOptions.MaxMessageBytes).Select(p => "guild: " + p)).ToList();
+netProblems.AddRange(options.CalendarClockProblems(development));   // T-1014
 if (options.HotReload) netProblems.AddRange(HotReloadGate.Problems(HotReloadGate.DebugBuild, development, netOptions.ListenAddress).Select(p => "--hot-reload: " + p));   // T-801
 if (netProblems.Count > 0)
 {
@@ -200,7 +201,11 @@ var inventories = new InMemoryInventoryStore(saves is null ? null : saves.NextIt
 var savePoints = new InMemorySavePointStore();
 var keeper = saves is null ? null : new CharacterKeeper(saves, progressions, inventories, savePoints, clock, TimeProvider.System);
 var parties = new Game.Server.World.Party.PartyRoster();   // T-902: the party service writes who is in which party; combat and every instance's party system read it
-var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
+// T-1014: the calendar. One wall time for the whole process, read off the tick threads; each instance works out schedules and resets from it at the start of its tick.
+var worldTime = new Game.Server.World.Calendar.WorldTime();
+var wallClock = options.CalendarNow is { } calendarNow ? Game.Server.Calendar.SystemWallClock.StartingAt(TimeProvider.System, calendarNow) : new Game.Server.Calendar.SystemWallClock(TimeProvider.System);
+await using var calendar = new Game.Server.Calendar.CalendarService(wallClock, worldTime, content.Balance.Calendar.CheckIntervalMs, log);
+var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
 var world = new GameWorld(content.Grids.Values, pipeline, seed, clock, log) { Keeper = keeper };
 var runners = world.Instances.Select(i => new InstanceRunner(i, clock, log, !options.LegacyTimer)).ToList();
 var contentHash = ClientBundleExporter.Hash(content); // the display bundle's hash: a client packed with another one must update (ARCHITECTURE §5.4)
@@ -321,6 +326,10 @@ using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, RequestS
 
 log.Info($"Starting {runners.Count} map instance(s) at {TickRate.Hz} Hz, seed {seed}, {pipeline.Count} system(s): " +
          string.Join(", ", world.Instances.Select(i => $"{i.MapId} {i.Grid.Width}x{i.Grid.Height}")));
+calendar.Start();   // before the first tick, so it has a wall time
+var localNow = built.Calendar.LocalAt(calendar.Sample());
+log.Info($"Calendar: {built.Calendar.Zone.Id}, local time {localNow.Year:0000}-{localNow.Month:00}-{localNow.Day:00} {localNow.Hour:00}:{localNow.Minute:00}, game day {built.Calendar.GameDay(calendar.Sample())}, " +
+         $"{built.Calendar.ScheduleCount} schedule(s){(options.CalendarNow is null ? "" : " (clock set by --calendar-now)")}");
 foreach (var runner in runners) runner.Start();
 reloader?.Start();
 gateway.Start();

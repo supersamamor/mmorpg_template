@@ -174,6 +174,26 @@ namespace Game.Shared.Definitions
         public override string Type => DialogueConditionTypes.OutOfCombat;
     }
 
+    /// <summary><c>schedule_active</c> (T-1014): the schedule is active now, by the server's calendar (ARCHITECTURE §6.12).</summary>
+    public sealed record ScheduleActiveCondition : DialogueConditionDef
+    {
+        /// <inheritdoc />
+        public override string Type => DialogueConditionTypes.ScheduleActive;
+
+        /// <summary>Schedule id (<c>schedule.*</c>).</summary>
+        public string ScheduleId { get; init; } = string.Empty;
+    }
+
+    /// <summary><c>schedule_inactive</c> (T-1014): the schedule is not active now.</summary>
+    public sealed record ScheduleInactiveCondition : DialogueConditionDef
+    {
+        /// <inheritdoc />
+        public override string Type => DialogueConditionTypes.ScheduleInactive;
+
+        /// <summary>Schedule id (<c>schedule.*</c>).</summary>
+        public string ScheduleId { get; init; } = string.Empty;
+    }
+
     /// <summary>
     /// Something that happens when a choice is picked. In content each action is a map whose <c>type</c> key selects the concrete record
     /// (<see cref="Discriminators.DialogueActions"/>). A choice's item actions apply as one transaction; see ARCHITECTURE §6.4.

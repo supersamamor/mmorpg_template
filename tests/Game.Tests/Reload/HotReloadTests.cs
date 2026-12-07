@@ -32,6 +32,7 @@ public sealed class ReloadRig : IDisposable
     public readonly InMemoryProgressionStore Progressions = new();
     public readonly InMemoryInventoryStore Inventories = new();
     public readonly List<(long Tick, IGameEvent Event)> Events = new();
+    public readonly Game.Server.World.Calendar.WorldTime Time = new();   // T-1014: never set unless a test sets it, so the calendar stays unknown
     public readonly GameWorld World;
     public readonly ContentReloader Reloader;
     public readonly ServerContent Boot;
@@ -42,7 +43,7 @@ public sealed class ReloadRig : IDisposable
         Copy(Path.Combine(TestGrids.RepoRoot(), "themes"), Path.Combine(Root, "themes"));
         var database = ContentBoot.Load(Content, "default", out var issues) ?? throw new InvalidOperationException(string.Join("\n", issues));
         Boot = ServerContent.Build(database);
-        World = new GameWorld(database.Grids.Values, ServerPipeline.Create(Boot, Progressions, Inventories, Clock), 801, Clock, Log);
+        World = new GameWorld(database.Grids.Values, ServerPipeline.Create(Boot, Progressions, Inventories, Clock, worldTime: Time), 801, Clock, Log);
         foreach (var instance in World.Instances) instance.Events.SubscribeAll(e => Events.Add((instance.TickNumber, e)));
         Reloader = new ContentReloader(Content, "default", World, Boot, Game.Content.ClientExport.ClientBundleExporter.Hash(database), next =>
         {

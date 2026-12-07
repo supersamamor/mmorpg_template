@@ -112,6 +112,12 @@ public sealed class MapInstance
     /// <summary>This instance's event bus.</summary>
     public EventBus Events { get; }
 
+    /// <summary>T-1014: this instance's calendar view (schedules, game day and week), as of the start of the current tick. Read from this instance's tick.</summary>
+    public Game.Server.World.Calendar.ICalendarView Calendar => CalendarState;
+
+    /// <summary>The view itself, for the calendar system that moves it forward.</summary>
+    internal Game.Server.World.Calendar.InstanceCalendar CalendarState { get; } = new();
+
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
 

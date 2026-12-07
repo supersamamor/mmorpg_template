@@ -23,6 +23,7 @@ namespace Game.Shared.Definitions
                 [typeof(DialogueDef)] = DialogueDef.IdPrefix,
                 [typeof(ShopDef)] = ShopDef.IdPrefix,
                 [typeof(OutfitDef)] = OutfitDef.IdPrefix,
+                [typeof(ScheduleDef)] = ScheduleDef.IdPrefix,
                 [typeof(DropTableDef)] = DropTableDef.IdPrefix,
                 [typeof(MapDef)] = MapDef.IdPrefix,
                 [typeof(ExpTableDef)] = ExpTableDef.IdPrefix,

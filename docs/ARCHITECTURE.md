@@ -90,6 +90,11 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   order), `on_tick` when the interval is due, then the end of its time. Each decision is a `ZoneTriggered`; combat hears it at the end of that tick and runs the list in
   the next one, after the aura statuses and before the consumables. So a zone acts two ticks after what set it off, at one fixed point of a tick, and draws no random
   number. An instance with no zone and no request costs two comparisons.
+- **The calendar in the tick** (T-1014, §6.12). The calendar system (`calendar`) is the first system of phase 2. The simulation still reads no clock: the world process's calendar
+  service reads the wall clock every `calendar.check_interval_ms`, off the tick threads, into one shared instant (`WorldTime`); the calendar system takes that instant at the start of a
+  tick and, when it moved, works out the game day, the game week and every schedule's state and raises the edges (`DailyReset`, `WeeklyReset`, each `ScheduleEnded`, each
+  `ScheduleStarted`). So every system of a tick reads one unchanging calendar view (`TickContext.Calendar`), the edges are delivered in phase 4 of the tick the view changed in, and
+  what a system does about them happens from the next tick. Instances see the same instants, at most one tick apart. A tick with no new instant costs one comparison.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -247,8 +252,12 @@ Any failure prevents startup and is reported with file + path.
 ### 5.2 Definition types (initial)
 `JobDef`, `SkillDef`, `ItemDef` (consumable | equip | card | etc), `MonsterDef`,
 `StatusDef` (buffs/debuffs), `QuestDef`, `NpcDef`, `DialogueDef`, `DropTableDef`,
-`MapDef` (metadata + grid reference), `ExpTableDef`, `ElementTableDef`.
-Singleton root files: `FormulaSetDef` (`formulas.yaml`), `BalanceDef` (`balance.yaml`: stat/skill point rules, stat range, damage and chance clamps, movement and path search limits, AOI bucket size and view radius, new-character start, monster AI timings). `AppearanceDef` (`appearance.yaml`: character-creation options, cosmetic only, §7.5.1). `OutfitDef` (`content/outfits/`, T-708: looks only, §7.5.2).
+`MapDef` (metadata + grid reference), `ExpTableDef`, `ElementTableDef`, `ScheduleDef` (`content/schedules/`, T-1014: when something is on, by the server's calendar, §6.12).
+Singleton root files: `FormulaSetDef` (`formulas.yaml`), `BalanceDef` (`balance.yaml`: stat/skill point rules, stat range, damage and chance clamps, movement and path search limits, AOI bucket size and view radius, new-character start, monster AI timings). `AppearanceDef` (`appearance.yaml`: character-creation options, cosmetic only, §7.5.1). `OutfitDef` (`content/outfits/`, T-708: looks only, §7.5.2). `BalanceDef` also holds the calendar's settings (`calendar`: time zone, daily reset, week start, T-1014).
+**Adding a definition type** (as `ScheduleDef` did): the record with its `IdPrefix` (`Game.Shared/Definitions`), the prefix in `IdPrefixes` and `DefinitionIdPrefixes`, the folder in
+`ContentLayout.Folders`, a `LoadFolder` line and a registry on `ContentDatabase`, the schema's stem in `SchemaGenerator.RootTypes` and `Game.Tools`' `SchemaCheck`, a `RefKind` with its
+registry and a `...Id` suffix in `SchemaRules.ReferenceSuffixes` for whatever refers to it, the references in `ContentWalker.Refs`, a validation rule, and the VOCABULARY row. The
+hot reload compares it without more code (`ContentDiff`).
 
 ### 5.3 Maps
 A map has three parts that share its id:
@@ -333,6 +342,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Appearance | genders (body model, faces, hairstyles, defaults), skin tones and hair colours: ids, names, asset keys, colours; the job a new character starts in (the creation preview wears its look, T-706) | — (cosmetic only) |
 | Elements, stats | element ids and stat ids, for labels | element multipliers, derived-stat formulas |
 | Balance | `currency_name` (the bag shows the balance with it, T-602) | every other number of `balance.yaml` |
+| Schedules (T-1014) | — | all of it: ids, names, windows; and the calendar's time zone and reset times |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -352,9 +362,11 @@ without a restart. How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
   logged as `validate` prints them and the running content stays. A set whose content is the same (a comment, white space) does nothing.
 - **What cannot reload (v1)** refuses the whole reload with a plain `NEEDS A RESTART` line naming it, so what runs is always one validated set, never a mix
   (`HotReloadRules`): map grids and map definitions (instances are built on them at start); removing an item, skill, job, quest or outfit (a playing character may
-  hold it, and only a load sets such things aside, §3 "Loading"); `appearance.yaml` and the `balance.yaml` sections `aoi`, `characters`, `guild`, `inventory`,
+  hold it, and only a load sets such things aside, §3 "Loading"); `appearance.yaml` and the `balance.yaml` sections `aoi`, `calendar`, `characters`, `guild`, `inventory`,
   `new_character` and `party` (read once at start outside the tick: the AOI grids, the account, guild and party services, the gateway's own inventory messages,
-  and the new characters' start, which every login must see the same).
+  the new characters' start, which every login must see the same, and the calendar's time zone, reset time, week start and check interval, T-1014: a game day that
+  moved under a running server could go back). **Schedules reload live**: each instance compares the new calendar with its view by schedule id, so a schedule whose
+  state the edit changed ends or starts once, one that is gone and was active ends, and a new one that is active starts.
 - **The gateway reads the live set** (`LiveContent`; scope widened by the lead on 2026-11-28): its own-player `exp`, `skills`, `stats`, `quest_log` and `wardrobe`
   messages (`OwnProgress`) and the stat sheets of logins (`NewCharacters`) take one snapshot of the content in effect per message or login, so jobs, skills,
   quests, EXP tables and outfits reload live and no answer mixes two sets.
@@ -723,7 +735,9 @@ Dialogue graphs, NPCs and their services are T-601; quests are T-602. The sectio
   (`invalid_choice`). A node without shown choices is a "continue": index 0 follows its `next`, and a null `next` ends the dialogue (`finished`) after the player has read the node.
   The client gets no graph, condition or action in its display bundle (format 5): only the NPCs' names, titles and portraits.
 - **Conditions** (`Game.Shared/Dialogue/DialogueRules`, pure over `IDialoguePlayer`): `base_level` / `job_level` (`min`, `max`), `job_is`, `job_is_not`, `has_item` (`item_id`, `quantity`), `has_status`,
-  and since T-602 `quest_state` (`quest_id`, `state`), `quest_step` (`quest_id`, `step` from 1) and `out_of_combat` (row 253: no hit dealt or taken within `regen.out_of_combat_delay_ms`).
+  and since T-602 `quest_state` (`quest_id`, `state`), `quest_step` (`quest_id`, `step` from 1) and `out_of_combat` (row 253: no hit dealt or taken within `regen.out_of_combat_delay_ms`),
+  and since T-1014 `schedule_active` / `schedule_inactive` (`schedule_id`: the calendar view of the tick, §6.12; `IDialoguePlayer.ScheduleActive`). When a schedule starts or ends,
+  every open node's choices are checked again on the next tick and a node whose shown choices changed is sent again, as for a quest change.
   **The seam:** a condition is a record in `Discriminators.DialogueConditions`, a term in `DialogueConditionTypes`, a member on `IDialoguePlayer` and a case in `DialogueRules.Matches`. An unknown condition type hides its choice.
 - **Actions**, in order when a choice is picked: `start_quest` raises `QuestStartRequested` (the quest system's, T-602; it replaces the old `start_quest_id`), `set_save_point` (a cell of the NPC's map),
   `run_effects` (an effect list, `EffectSite.Service`: the player is caster and target, resets allowed), `take_item` / `give_item`, `open_service`. Systems talk by events (rule 7):
@@ -1227,6 +1241,58 @@ and `GuildPanel`. Rules from `balance.yaml` `guild` (name lengths and separators
   members on its map instance when that list changed for it (`guild_tags`); the client shows the emblem beside a member's name in the target frame, and on the guild panel and its invite prompt.
   (Characters have no name plates over their heads: the target frame is where a name shows in the world.)
 - **No client authority**: the client hides the buttons a rank cannot use; the server checks every act in its database.
+
+### 6.12 Calendar (T-1014)
+The server's notion of real-world time, so content can say "between 22:00 and 06:00", "on the 15th" or "what resets at noon" without an hour or a date in code.
+Vocabulary: VOCABULARY "Schedule terms", "Weekdays". Nothing of it is sent to a client or saved.
+
+- **Three clocks.** The tick's simulated time (`TickContext.SimTimeMs`: tick count × 100 ms) drives the simulation. `IClock` is monotonic with no epoch (a stopwatch: tick pacing,
+  item cooldowns, slow-system warnings). The **wall clock** is `IWallClock` (`Game.Shared/Time`: `UtcNowMilliseconds`, since the Unix epoch), used by the calendar only; the server's
+  is `SystemWallClock` over `TimeProvider`, which accounts, chat and saves already use. `Game.Shared` reads none of them itself (hard rule 8).
+- **Settings** (`balance.yaml` `calendar`): `timezone`, `daily_reset`, `week_starts`, `check_interval_ms`. The C# defaults are neutral (UTC, `00:00`, `mon`, 1000); the sample
+  content sets Manila, noon and Monday.
+- **Time zone.** `timezone` is an IANA id or `UTC`. `Game.Content`'s `TimeZoneResolver` asks the platform (`TimeZoneInfo`: tzdata on Linux, ICU on Windows) once at load and turns
+  the zone into plain data, a `TimeZoneTable`: every change of offset from 1970 to 2200, found to the millisecond (after that the last offset stays). Only ids that load everywhere
+  are taken: an id the machine does not know, a Windows-only name (`Singapore Standard Time`) and a misspelt case (`asia/manila`, which Windows alone would accept) are load errors
+  (`calendar.invalid`). `Game.Shared` never touches the platform's zone data, so the calendar is the same pure arithmetic on every target. A server without IANA data (invariant
+  globalization on Windows) refuses every zone but `UTC`.
+- **Schedules** (`content/schedules/*.yaml`, `ScheduleDef`, `schedule.*`): a schedule is **active** while the local date and time match any of its `windows`. A window combines optional
+  parts that must all match, and needs at least one: `time { from, to }` (`"HH:MM"`, `from` included, `to` not; `to` earlier than `from` runs past midnight; equal is an error),
+  `weekdays`, `days_of_month`, `months`, `dates { from, to }` (`"MM-DD"`, both ends included, may run past the year's end; `02-29` is allowed).
+  - **Month ends.** A listed day the month does not have means its last day: `30` is February's 28th or 29th, `31` is every month's last day. There is no `last` word: `31` says it.
+  - **"The night of the 12th".** Date parts are about a local calendar day, midnight to midnight. With a `time` that runs past midnight they are about the day the range **began** on:
+    `22:00` to `06:00` with `days_of_month: [12]` is on from the 12th at 22:00 to the 13th at 06:00, so it includes 02:00 on the 13th and not 02:00 on the 12th. The same holds for
+    `weekdays`, `months` and `dates`.
+  - **Daylight saving.** The local clock decides. A local hour the clocks skip does not happen that day (a window inside it is not on; a night across it is an hour shorter); an hour
+    they show twice counts both times.
+  - The sample set: `schedule.night_shift` (22:00 to 06:00), `schedule.danger_days` (the 12th to 14th and 27th to 29th), `schedule.payday` (the 15th and the 30th),
+    `schedule.december`.
+- **The pure calendar** (`Game.Shared/Calendar/GameCalendar`, built by `CalendarCompiler` from the settings, the table and the schedules; immutable, no query allocates). Given an
+  instant it answers `LocalAt` (date, time, weekday), `IsActive(schedule)`, `NextChange(schedule)` (the next start or end to the millisecond, or `Never` when nothing changes within
+  nine years: it walks the local midnights, the schedule's own time bounds and the zone's transitions, the only instants a state can change at), `GameDay`, `GameWeek`,
+  `NextDailyReset`, `NextWeeklyReset`.
+  - **Game day** `n` begins at the first instant the local clock reads `daily_reset` or later on local date `n` (its day number: days since 1970-01-01). So a reset time the clocks
+    skip happens at the jump, one they show twice happens the first time, and the game day never goes back. With the sample settings a game day runs from noon to noon in Manila.
+  - **Game week** `w` begins with the game day whose date is the `week_starts` weekday (Monday noon in the sample).
+- **Load checks** (`CalendarRule`, over `CalendarRules` in `Game.Shared`, so the server's calendar refuses exactly what `validate` reports): `schedule.invalid` with file and path for
+  an empty `windows`, a window with no part, a time or a day of the year that does not exist, an empty time range, a weekday, day or month out of range or listed twice;
+  `calendar.invalid` in `balance.yaml` for the settings; `ref.missing` for a `schedule_id` that names no schedule. A misspelt key is the loader's `yaml.unknown_key`.
+- **On the server.** `CalendarService` (`Game.Server/Calendar`, one per world process, started before the first tick) only samples the wall clock into `WorldTime`
+  (`Game.Server/World/Calendar`), every `check_interval_ms`. `WorldTime` never goes back: a clock set backwards holds the calendar still until real time has caught up, so no
+  schedule un-starts and no game day is lived twice. Each instance's `CalendarSystem` does the rest on the tick (§3 "The calendar in the tick"), on the instance's own content, so a
+  hot reload swaps an instance's schedules together with everything else it runs.
+  - **The view** (`TickContext.Calendar`, `ICalendarView`): `IsActive(scheduleId)`, `GameDay`, `GameWeek`, `UtcNowMs`, and the `GameCalendar` for questions about other instants.
+    It is read-only, the same for every system of a tick, and **the truth**. No system calls the service or another system (hard rule 7). `Known` is false until the instance has
+    seen an instant (a pipeline without the calendar system, or a server whose service never ran): then nothing is active and the day and week are 0.
+  - **The events are edges**: `DailyReset(gameDay)`, `WeeklyReset(gameWeek)`, `ScheduleEnded(scheduleId)`, `ScheduleStarted(scheduleId)`, in that order, schedules by id. The first
+    look raises nothing, so a server that boots at night raises no `ScheduleStarted` for the night: whoever needs the state at start, or joins late, reads the view; whoever applies
+    something on an edge must be able to find it already applied. Days that passed unseen (a suspended process) raise one `DailyReset`, carrying the newest day; consumers compare
+    the day they stored with the view's. An edge is noticed at most `check_interval_ms` plus one tick late.
+- **Development.** `Game.Server --calendar-now <instant>` (`2026-12-15T13:59:00Z`) makes the calendar's clock read that instant at start and run on from there; it moves only the
+  calendar (accounts, chat and saves keep the real time) and is refused outside `--environment Development` (the server does not start). Tests use a fake `IWallClock` and call
+  `CalendarService.Sample()` by hand. There is no admin command for the clock.
+- **Measured** (debug build, this machine): sampling Europe/Berlin's 230 years for its table (460 transitions) took about 10 ms, once per process and zone; a calendar query allocates nothing (test), and a
+  tick without a new instant allocates nothing (test).
 
 ## 7. Client
 

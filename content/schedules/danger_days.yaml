@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/schedule.schema.json
+id: schedule.danger_days
+name: Petsa de Peligro
+# The lean days before each payday: the 12th to the 14th and the 27th to the 29th, midnight to midnight. In a February of 28 days the 29th has no day of its own
+# (a listed day the month lacks means its last day, and the 28th is already listed).
+windows:
+  - days_of_month: [12, 13, 14, 27, 28, 29]

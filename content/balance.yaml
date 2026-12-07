@@ -325,3 +325,14 @@ zones:
   max_radius: 6
   # A zone stays at most a minute once armed, and waits at most a minute to arm. A constant over it is a load error; a formula over it is clamped.
   max_duration_ms: 60000
+calendar:
+  # T-1014: the server's calendar. Every schedule (content/schedules/) and both resets are read in this time zone: an IANA id, or UTC. Manila has no daylight saving,
+  # so a local day is always 24 hours here; the engine is right for zones that have it too.
+  timezone: Asia/Manila
+  # A new game day begins at noon, Philippine time: what resets daily resets then. Noon is fair to both the day shift and the graveyard shift: nobody's reset falls
+  # in the middle of their working hours' play, and nobody has to stay up for it.
+  daily_reset: "12:00"
+  # A new game week begins with Monday's daily reset (Monday noon): what resets weekly resets then.
+  week_starts: mon
+  # The server looks at the wall clock once a second: a schedule's start or end and a reset are noticed at most a second and a tick late. Nothing here needs finer.
+  check_interval_ms: 1000

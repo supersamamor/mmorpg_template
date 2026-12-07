@@ -27,6 +27,8 @@ internal static class SchemaRules
         ["Facing"] = Directions.All,
         ["Failure"] = RefineFailures.All,
         ["TakesColors"] = AppearanceColorRoles.All,
+        ["Weekdays"] = Weekdays.All,     // a schedule window's days of the week (T-1014)
+        ["WeekStarts"] = Weekdays.All,   // and the calendar's first day of the game week
     };
 
     /// <summary>The vocabulary of a string member: by the member itself where its name means something else there (an outfit's slot is no equipment slot, T-708), else by name.</summary>
@@ -56,6 +58,7 @@ internal static class SchemaRules
         ("DialogueId", IdPrefixes.Dialogue),
         ("ShopId", IdPrefixes.Shop),
         ("OutfitId", IdPrefixes.Outfit),
+        ("ScheduleId", IdPrefixes.Schedule),
         ("MonsterId", IdPrefixes.Monster),
         ("StatusId", IdPrefixes.Status),
         ("SkillId", IdPrefixes.Skill),

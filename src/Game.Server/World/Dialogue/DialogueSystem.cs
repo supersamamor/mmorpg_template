@@ -52,6 +52,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     private MapInstance? _instance;
     private TickContext? _context;
     private long _nextToken = 1;
+    private bool _scheduleChanged;   // T-1014: a schedule started or ended: every open node's choices are checked again
 
     /// <summary>
     /// Creates the dialogue system for one instance. <paramref name="savePoints"/> is shared by every instance; <paramref name="progressions"/> and
@@ -138,6 +139,9 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<QuestCompleted>(e => _stale.Add(e.Player.Value));
         events.Subscribe<QuestAbandoned>(e => _stale.Add(e.Player.Value));
         events.Subscribe<PlayerProgressed>(e => _stale.Add(e.Player.Value));
+        // And the calendar (T-1014): a schedule that starts or ends may show or hide a choice of any open node.
+        events.Subscribe<Calendar.ScheduleStarted>(_ => _scheduleChanged = true);
+        events.Subscribe<Calendar.ScheduleEnded>(_ => _scheduleChanged = true);
 
         PlaceNpcs(context);
     }
@@ -374,6 +378,11 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     /// </summary>
     private void RefreshStale()
     {
+        if (_scheduleChanged)
+        {
+            _scheduleChanged = false;
+            foreach (var id in _sessions.Keys) _stale.Add(id);
+        }
         if (_stale.Count == 0) return;
         foreach (var id in _stale)
         {
@@ -389,7 +398,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         _stale.Clear();
     }
 
-    private void SetView(Entity player) => _view.Set(player, _progressions, _inventories, _context?.SimTimeMs ?? 0);
+    private void SetView(Entity player) => _view.Set(player, _progressions, _inventories, _context?.SimTimeMs ?? 0, _context?.Calendar);
 
     private void Close(Entity player)
     {
@@ -496,9 +505,13 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         private Game.Shared.Progression.ProgressionState? _progression;
         private Game.Shared.Items.InventoryState? _bag;
         private long _nowMs;
+        private Calendar.ICalendarView? _calendar;
 
-        public void Set(Entity player, IPlayerProgressionStore? progressions, IInventoryStore? inventories, long nowMs)
+        public bool ScheduleActive(string scheduleId) => _calendar is not null && _calendar.IsActive(scheduleId);
+
+        public void Set(Entity player, IPlayerProgressionStore? progressions, IInventoryStore? inventories, long nowMs, Calendar.ICalendarView? calendar)
         {
+            _calendar = calendar;
             _entity = player;
             _progression = progressions is not null && progressions.TryGet(player.Id, out var p) ? p : null;
             _bag = inventories is not null && inventories.TryGet(player.Id, out var b) ? b : null;

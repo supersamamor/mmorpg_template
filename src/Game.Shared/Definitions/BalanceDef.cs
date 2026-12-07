@@ -90,6 +90,9 @@ namespace Game.Shared.Definitions
 
         /// <summary>Ground zones (T-1008, ARCHITECTURE §6.3): how many may lie on a map and how big and long-lived one may be.</summary>
         public ZoneBalanceDef Zones { get; init; } = new ZoneBalanceDef();
+
+        /// <summary>The server's calendar (T-1014, ARCHITECTURE §6.12): its time zone, when a game day and a game week begin, and how often the wall clock is looked at.</summary>
+        public CalendarBalanceDef Calendar { get; init; } = new CalendarBalanceDef();
     }
 
     /// <summary>

@@ -33,6 +33,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>outfit.</c>: Outfit (<c>outfit.rain_cloak</c>), cosmetic only, T-708.</summary>
         public const string Outfit = "outfit.";
 
+        /// <summary><c>schedule.</c>: Schedule (<c>schedule.night_shift</c>): when something is on, by the server's calendar, T-1014.</summary>
+        public const string Schedule = "schedule.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -54,6 +57,7 @@ namespace Game.Shared.Vocabulary
             Dialogue,
             Shop,
             Outfit,
+            Schedule,
             Map,
             Drop,
             Exp);

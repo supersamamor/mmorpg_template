@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/schedule.schema.json
+id: schedule.december
+name: 13th Month Pay Season
+# All of December, from the 1st at midnight to the end of the 31st.
+windows:
+  - months: [12]

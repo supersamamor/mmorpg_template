@@ -21,6 +21,7 @@ public static class ContentLayout
         ["dialogue"] = typeof(DialogueDef),
         ["shops"] = typeof(ShopDef),
         ["outfits"] = typeof(OutfitDef),
+        ["schedules"] = typeof(ScheduleDef),
         ["drops"] = typeof(DropTableDef),
         ["maps"] = typeof(MapDef),
     };

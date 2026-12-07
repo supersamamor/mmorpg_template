@@ -37,6 +37,7 @@ public sealed class ReferenceRule : IValidationRule
         RefKind.Dialogue => db.Dialogue,
         RefKind.Shop => db.Shops,
         RefKind.Outfit => db.Outfits,
+        RefKind.Schedule => db.Schedules,
         RefKind.Drop => db.Drops,
         RefKind.Map => db.Maps,
         RefKind.ExpTable => db.ExpTables,
