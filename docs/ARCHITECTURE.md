@@ -2312,6 +2312,23 @@ change of the server's list or of the selection), and 240 refreshes of the open 
 icons are the theme's `icon.*` textures the skill rows already use (loaded once per key). No 3D draw and no network cost: the list is drawn from the `skills` message and the
 bundle the client already has. Not run on a phone (ADR-002 row 112).
 
+**Chibi hand-painted look (ADR-006, T-1037): targets, not measured.** The game's own theme uses a hand-painted texture on every model (THEMES.md §1.12), so textures
+enter the budget for the first time: the placeholder theme has none. The figures below are the proposals of the concept sheets ADR-006 was decided from. They are
+**targets pending measurement on a reference phone in T-1036**, not requirements; the requirements stay the table at the top of this section and the per-model limits
+`validate` checks (§8, THEMES.md §1).
+
+| Model | Triangles: target (hard limit) | Texture: target (hard limit) |
+|---|---|---|
+| Player, dressed | 4,500 near, 1,800 far (5,000 and 2,000) | A share of one 1,024² character image: about 256² for a job's pieces, 128² a face, 128 × 256 a hairstyle (one image of at most 1,024² for all of a character's parts) |
+| Weapon or other worn piece | 500 (1,000) | On the character image |
+| Monster with one level of detail | 800 to 1,800 (2,000 without a far mesh) | 256²; 512² where a face blurs close up (1,024²) |
+| Static prop | 500 (2,000) | 128²; 256² where needed (1,024²) |
+
+Expected, and to be measured: a character stays one surface while every part uses the one image with the same settings (THEMES.md §1.9); a second character image is
+one more draw call for every character, 40 more with 40 on screen. A textured prop cannot join an untextured merged map mesh such as the office floor's, so it costs
+one draw call of its own there. A 256² image is about 0.26 MB and a 1,024² one 4 MB uncompressed; textures are VRAM-compressed on import (§8), so the memory on a
+phone is not these figures. The game's theme pack gets a size budget of its own after that measurement; the placeholder theme's 3 MB test budget is unchanged.
+
 ## 10. Networking on mobile
 
 - **TLS required:** `wss://` everywhere except local dev. Cleartext `ws://` is allowed only in

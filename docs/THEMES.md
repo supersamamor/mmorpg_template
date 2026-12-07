@@ -166,6 +166,34 @@ Sounds are reached only by asset key (`sfx.*`, `ambience.*`, `music.*`); a theme
 that every key content uses is listed. **Every audio file in a theme folder needs a line in the theme's licence record, `audio/licences.json`** — **checked** (`theme.audio_licence`), for every file
 there (`.ogg`, `.wav`, `.mp3` and other audio types), whether a manifest entry names it or not, since every file ships. §5 says how sounds are made and what the record holds.
 
+### 1.12 A game theme in the chibi hand-painted look (ADR-006, T-1037)
+
+ADR-006 replaces ADR-003's storybook toon for the game on the branch `extend/job-based-mmorpg`. Its theme is a folder of its own beside `default`. **Nothing in §1.1 to
+§1.11 changes for `default`**, which stays untextured, vertex-coloured, cel-shaded and outlined, and every **checked** rule above holds for a theme in the new look as
+it stands. What differs is this:
+
+| Point | `default` (ADR-003) | A theme following ADR-006 |
+|-------|---------------------|---------------------------|
+| Texture | None: vertex colours only | **Allowed and expected:** one hand-painted base colour image a model, at most 1,024 × 1,024, one material (§1.1). No normal, emission, occlusion or metallic-roughness map |
+| Shading | Three cel steps from the client's toon material (§1.6) | Painted into the texture. Models are exported **unlit** (`KHR_materials_unlit`): §1.6 leaves unshaded materials alone, so no toon ramp is drawn over the paint |
+| Outline | The client's, on the nearest 6 living models within 10 cells (§1.6) | Off: the theme's own `mat.outline` (§1.6), or `"outline": false` on a whole model (§2; not on worn pieces or appearance parts, which merge into their character) |
+| Proportions (§1.2, *by eye*) | Chibi-leaning, head about a third of the height | Super-deformed, head about half the height, a tiny body, mitten hands. The scale rule of §1.1 (a living model 0.1 to 8 units tall) is unchanged |
+| Faces | Modelled parts | Painted flat on the texture. A player's face is still a part of §1.7; it shows one cell of the character image |
+| Palette (*by eye*) | The theme's palette, bright and slightly saturated | One pastel, warm family; the darkest colour a plum, the lightest a cream (ADR-006 point 5) |
+| Words and marks | None | None: no words, letters, numbers, logos, real brands or protected emblems on a model or in a texture (ADR-005 point 4) |
+
+- **Characters stay modular and stay one draw call.** The rules of §1.3, §1.7, §1.8 and §1.9 apply as written: one `humanoid` rig with the same bone names, one
+  character image shared by every body, face, hairstyle, job piece, outfit piece and worn equipment, and **the same material settings on all of them, so all unlit or
+  none** (§1.9: "the same ... shading (unlit or not)"). Skin, hair and cloth are painted white or grey in the image and coloured by vertex colour (§1.7).
+- **A softly lit look instead of an unlit one** is a theme `mat.toon` of its own (§1.6), with the models exported lit. The models, textures and budgets are the same.
+- **Unlit means no scene light and no shadow on the model.** Check the read at the default zoom on a phone-sized view (ADR-003 point 7, which ADR-006 keeps): without
+  the outline, the darker painted edges and the shadow under a character have to separate it from the ground.
+- **Not yet confirmed in the client** (ADR-006, "Consequences"): that an unlit model draws without the outline, as §1.6 says, and that an unlit whole model shows its
+  vertex colours. Until T-1036 has checked both, turn the outline off with the switches in the table and put a whole model's colour in its texture.
+- **Budgets:** the hard limits of §1.1, §1.2, §1.7 and §1.8 are unchanged and **checked**. ADR-006's smaller per-model figures are targets pending a phone measurement
+  (ARCHITECTURE §9, "Chibi hand-painted look").
+- **Outline directions** (§1.2, a warning): only the outline uses them. A model that never draws an outline still gets them from `themeimport`, which costs nothing.
+
 ## 2. Variants
 
 One model can serve several keys. A variant entry names another entry's key in `variant_of` and draws that model, optionally changed:

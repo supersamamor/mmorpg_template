@@ -489,7 +489,8 @@ All are children of `job.wanderer` (Trainee).
 6. The payday calendar (T-1014) and its first two events, the night differential and the side-hustle surge (T-1015).
 7. The daily track (DTR) with its first four tasks, its chests and the PTO Vouchers: T-1016.
 8. The security guards, as data over six small primitives: T-1017.
-9. After that, each as its own task: more events of the calendar, bosses, the duo bond, the instanced 5-player dungeons, and the
+9. The art direction of the game's own theme, on record before any model is made: T-1037 (ADR-006).
+10. After that, each as its own task: more events of the calendar, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences
@@ -498,5 +499,7 @@ All are children of `job.wanderer` (Trainee).
 - The placeholder theme is unchanged: a Coffee Spill is still drawn as the placeholder blob and the Sinag Plaza as the placeholder meadow until the game has its own theme
   (FORKING §1). No art, icon or sound was added or renamed. T-1032's office floor is a blockout in the same placeholder look, and so is T-1033's skywalk,
   whose monsters are recoloured placeholder models and whose nine icons are the generator's coloured squares.
+  **The art direction of the game's own theme is [ADR-006](ADR-006-chibi-hand-painted-art.md)** (T-1037): chibi, hand-painted, replacing ADR-003's storybook toon for the game. Point 4's
+  naming rules hold for art too: no words, logos, real brands or protected emblems on a model.
 - Tests and the scripted client runs that assert a display string name the new one; those that use ids are unchanged.
 - A string of the old setting that lives outside content stays generic on purpose: `BalanceDef.CurrencyName`'s default in C# is used only by a content set without `currency_name`.

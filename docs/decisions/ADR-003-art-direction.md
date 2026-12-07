@@ -1,5 +1,7 @@
 # ADR-003 — Art direction: storybook toon
 
+> Superseded by [ADR-006](ADR-006-chibi-hand-painted-art.md) for the game on the branch `extend/job-based-mmorpg`; the template's placeholder theme `default` still follows this ADR.
+
 | Field | Value |
 |-------|-------|
 | Status | Accepted |
