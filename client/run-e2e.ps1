@@ -20,6 +20,9 @@
 #   .\client\run-e2e.ps1 -Run office                      T-1032: the nearest warp (the plaza's lift) to the office floor, which is safe all over; walk to the NPCs named by -OfficeNpcs
 #                                                         (the receptionist and two team leads by default), talk to each, and ride back down (real content; with -Windowed -Screenshot x.png
 #                                                         a picture at the arrival and at each desk, and the frame's draw calls and triangles in the log)
+#   .\client\run-e2e.ps1 -Run tour -TourStops "a@12,12;warp;b@3,3"   T-1034: walk to each named cell in order ('warp' takes the nearest warp of the map the character is on) and, windowed
+#                                                         with -Screenshot x.png, take a picture and the frame's draw calls and triangles at each: a look at a map's dressing from the
+#                                                         game's camera (content copy: weak monsters, so the walk survives the fields; not part of -Run all)
 #   .\client\run-e2e.ps1 -Run stats                       spend the new character's stat points through the stats panel (the server's costs, derived stats following), use the stat reset
 #                                                         from the bag after its confirmation and see the points and stats come back; the skill reset has nothing to take back and is refused
 #                                                         (T-503; real content: new characters start with 10 stat points, a Realign Tonic and a Blank Page; below level 10 a reset keeps the item)
@@ -72,9 +75,10 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
+    [string] $TourStops = "",        # tour: the stops in order, label@x,y cells and 'warp', separated by ';' (cells are data of the run, so they are an argument)
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
     [string] $Screenshot = "",
@@ -940,6 +944,13 @@ function Invoke-Scenario([string] $Name) {
                 $server = Start-GameServer
                 $run = Start-GodotClient (Get-RunClientArgs @("--e2e-office", $OfficeNpcs) @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 300).Code
+            }
+            "tour" {
+                # T-1034. Weak monsters, so the walk through the fields does not end at the respawn cell.
+                if (-not $TourStops) { throw "-Run tour needs -TourStops, for example 'start@12,12;warp;arrival@2,7'" }
+                $server = Start-GameServer -Easy
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-tour", $TourStops) @()) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 900).Code
             }
             "resume_failed" {
                 # The server forgets a dropped character after 2 s; the client's first retry comes after 5 s.

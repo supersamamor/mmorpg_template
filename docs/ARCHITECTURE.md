@@ -2030,6 +2030,32 @@ measured 53 to 63 draw calls at the same stops (1,008 triangles): up to 13 more 
 97 a crowd of 37 already costs (above). Ground heights: 1,307 rays in about 5 ms once per load. Not run on a phone (ADR-002 row 112), and not measured with a crowd
 on it: the crowd figures above are the plaza's.
 
+**Plaza and basement re-dressed (T-1034, §5.3), measured** on the same machine, windowed 1280x720 off the screen (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`,
+the weak-monster copy), one second at each stop, the same stops before and after. Before, each wall, pond piece, pad and hill piece was its own `MeshInstance3D` (21 on the
+plaza, 8 in the basement); after, each map is **2 draw calls**: the tiled ground and one vertex-coloured mesh for everything else (`tools/mapgen/redress.py`).
+
+| Stop (cell) | Before: draw calls avg (entities on screen) | After |
+|---|---|---|
+| Plaza, start cell (12,12) | 50.0 (5) | 50.0 (5) |
+| Plaza, store (12,11) | 50.0 (5) | 50.0 (5) |
+| Plaza, tower entrance (3,10) | 49.0 (2) | 47.0 (2) |
+| Plaza, south of the pool (14,27) | 56.0 (3) | 49.3 (3) |
+| Plaza, cafe terrace by the deck (20,18) | 60.0 (6) | 51.0 (6) |
+| Plaza, pocket park (24,8) | 57.0 (7) | 51.0 (6) |
+| Plaza, fountain (40,12) | 54.0 (5) | 54.0 (8) |
+| Plaza, vacant lot (37,24) | 54.0 (6) | 51.0 (4) |
+| Plaza, basement ramp (44,16) | 51.3 (3) | 51.7 (7) |
+| Basement, arrival (2,7) | 53.0 (4) | 50.0 (4) |
+| Basement, among the monsters (9,5) | 57.0 (8) | 54.0 (8) |
+| Basement, far end (17,11) | 50.0 (2) | 48.0 (2) |
+
+The start cell had only the ground and the safe zone's patch in view before, so it stays at 50; where walls, water or the hill were in view the map now costs up to 9 draw
+calls less (the monsters on screen differ from run to run, which is the rest of the difference). The maps' own meshes are 1,750 triangles (the plaza; 192 before) and 539 (the
+basement; 76 before); the frame's peak was 26.4k at the start cell (24.6k before), 23k at most elsewhere. No light, texture or material was added: one white material with vertex
+colours per map, lamps and signs as glowing vertices (§7.9), a lamp's light as paint on the floor. The two scenes are 88 KB and 26 KB of text (11 KB and 5 KB before), which
+leaves the theme pack about 40 KB under its 3 MB test budget on a checkout that has Godot's `.import` files (they are counted): the next thing added to the default theme has
+to make room first. Ground heights: 1,312 and 206 rays, as before. Not run on a phone (ADR-002 row 112), and not measured with a crowd on it.
+
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
 (13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The

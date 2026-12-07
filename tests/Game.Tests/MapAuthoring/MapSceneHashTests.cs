@@ -349,7 +349,9 @@ public class MapSceneHashTests : IDisposable
     public void A_new_material_colour_does_not_fail()
     {
         var (content, themes) = CopyRepo();
-        Edit(Path.Combine(themes, "default", "maps", "thistle_hollow.tscn"), "albedo_color = Color(0.62, 0.6, 0.57, 1)", "albedo_color = Color(0.7, 0.6, 0.57, 1)");
+        // The ground's tile colour and the one material of the map's look (T-1034: the rock material this test used to recolour went with the old look).
+        Edit(Path.Combine(themes, "default", "maps", "thistle_hollow.tscn"), "source_color = vec3(0.335, 0.345, 0.385)", "source_color = vec3(0.4, 0.345, 0.385)");
+        Edit(Path.Combine(themes, "default", "maps", "thistle_hollow.tscn"), "vertex_color_use_as_albedo = true\nmetallic_specular = 0.0", "vertex_color_use_as_albedo = true\nalbedo_color = Color(0.7, 0.6, 0.57, 1)\nmetallic_specular = 0.0");
 
         Check(content, themes).ShouldBeEmpty();
     }

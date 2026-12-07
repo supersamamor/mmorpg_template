@@ -66,3 +66,24 @@ Three things a map author needs to know about the look:
   desks are 0.7, its south wall a 0.4 sill), put tall pieces against the north wall or against other blocked cells, and face NPCs south so their faces show.
 - **A warp is taken by walking onto its cell**, also in passing. Put one at an edge, off the straight lines between places, and let the cell it arrives on be
   walkable and no warp. `balance.yaml` `movement.max_nodes_expanded` should stay above the cell count of the largest map (the floor is 1,728 of 2,048).
+
+## A new look for a map that exists (T-1034)
+
+`python tools/mapgen/redress.py <repo root> <godot console exe> [plaza|basement]` gives Sinag Plaza (`starter_meadow.tscn`) and Basement Parking (`thistle_hollow.tscn`) their
+look. It is the case "a change to meshes, materials or lights does not count" above, done by a script:
+- **It copies the collision and writes only the look.** Every `StaticBody3D` and `CollisionShape3D` with its shape, transform and `map_*` metadata is kept text for text; every
+  `MeshInstance3D` and the `Decoration` node are replaced by the tiled ground and one merged mesh. The authoring scene is not touched. So the scene hash, the grid and the minimap
+  picture stay what they are: run `.\client\export-maps.ps1 -Check` afterwards and do **not** export. A test compares each scene's hash with its committed grid's.
+- **The plan reads the grid** (`content/maps/<name>.grid.json`) and stops if the look disagrees with it: a piece that stands up from the ground (higher than 0.2, starting below
+  2.0) must be on blocked cells, outside the map, or on the cell of an NPC, whose stall it is. Flat paint is free, and so is what hangs above head height, but a canopy hides
+  whoever stands north of it under it: keep one over blocked cells or small.
+- **What the camera never sees costs bytes.** The scene is text and the theme pack has a size budget, so a box gets only the faces that can be seen (never the north one; `faces`
+  in the plan), stripes are paint on one box, round paint is a fan with shared corners, and the mesh is saved with compressed attributes (`"compress": true`). `merge_look.gd`
+  also takes free polygons (ramps, arrows) and `"glow": true` for a piece drawn unlit at its full colour (lamps, a warp's mat). The office floor's plan uses none of these and its
+  scene comes out byte for byte as before.
+- **Readability rules that came out of the pictures:** the lit ground draws about a tenth brighter than its colour, so pale paving stops well short of white; choose a field's
+  ground against its monsters' colours (mint plants were lost on a lawn, yellow spills on terracotta); at the top of the screen only what is lower than about `4.7 - 0.7 d` is seen
+  `d` cells north of the player, so a sign above an NPC is read from two cells away and not from six; what is outside the map (roads, buildings, the dark behind a basement's
+  walls) is worth drawing, because the camera sees up to 9 cells past an edge.
+- **Looking at it:** `.\client\run-e2e.ps1 -Run tour -Windowed -Screenshot shots\map.png -TourStops "start@12,12;ramp@44,16;warp;arrival@2,7"` walks a new character to each
+  cell (`warp` takes the nearest warp), and at each saves `map-<label>.png` and prints the frame's draw calls and triangles.
