@@ -17,6 +17,7 @@ Add new terms here in the same change that introduces them.
 | `shop.`      | Shop (T-603)          | `shop.meadow_goods`     |
 | `outfit.`    | Outfit, looks only (T-708) | `outfit.rain_cloak` |
 | `schedule.`  | Schedule: when something is on, by the server's calendar (T-1014) | `schedule.night_shift` |
+| `event.`     | Live event: bonuses and announcements while a schedule is active (T-1015) | `event.night_differential` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -728,6 +729,10 @@ is the map's `ZoneEntered`, which is about a map zone,
 system, first in its tick, in that order (resets, then ends, then starts, each by schedule id). They are **edges**: a schedule already active when an instance first sees the
 time raises none, and days that passed unseen raise one `DailyReset` with the newest day; the calendar view (`TickContext.Calendar`) is the truth. All four stay on the
 server's bus: nothing of the calendar is sent to a client
+`LiveEventStarted` (T-1015: a live event became active on this instance: event id, its start announcement or nothing), `LiveEventEnded` (it stopped being active: event id, its
+end announcement or nothing). Raised by each instance's live event system, second in its tick, the tick after the schedule's own edge: ends first, then starts, each by event
+id. Edges like the calendar's: an event already on when the instance first looks raises none, and `TickContext.Bonuses` is the truth. The gateway sends the instance's players
+the new `events` list on either; the world's announcer says each change once
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -855,7 +860,7 @@ Functions: `min`, `max`, `floor`, `ceil`, `round`, `clamp`, `pow`, `sqrt`
 ## Message types (wire protocol)
 Every message is a JSON object whose `type` field is one of these (shapes in ARCHITECTURE §10; constants in `Game.Shared/Protocol`).
 Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`
-Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
+Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
 Party (T-902): client → server `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`; server → client `party`, `party_members`, `party_invited`, `party_notice`,
 `party_refused`. Only to the members: `party`, `party_members`; only to the invited: `party_invited`; own only: `party_refused`.
 Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`; server → client `trade_asked`,
@@ -865,7 +870,7 @@ Guild (T-904): client → server `guild_found`, `guild_invite`, `guild_answer`, 
 `guild_tags`. Storage (T-905): client → server `guild_storage_open`, `guild_deposit`, `guild_withdraw`; server → client, own only: `guild_storage`.
 Personal storage (T-818): client → server `storage_deposit`, `storage_withdraw` (while a `storage` service is open); server → client, own only: `storage` (a refusal is a `rejected` with a
 "Storage reasons" term).
-Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`; and (T-901) `chat_refused`, `chat_state`, `chat_reported`. A `chat_line` goes to everyone the line reaches, its sender included.
+Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`; and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
 In `bye` (the server's last message before it closes the connection): `timeout`, `bad_version`, `malformed`, `unknown_type`,
@@ -910,6 +915,20 @@ character, guild and personal storage from before T-819. **World name**: what pl
 **Server select**: the client's screen after sign-in and before the character list (T-820), where the player picks a world. **Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
 began on (`account_presence`); every other world ends the account's game there at its next heartbeat. Content keys (`balance.yaml` `worlds`): `default_name` (1 to 20 characters),
 `busy_percent` (1 to 99), `offline_after_ms` (2,000 to 600,000; `--world-heartbeat-ms` at most half of it).
+
+## Bonus kinds
+The `kind` of a live event's `bonuses` entry (T-1015, ARCHITECTURE §6.13); `percent` is in percent points (20 is +20%), 1 to 1000:
+`exp` (base EXP of a kill's share and of a quest's reward), `job_exp` (job EXP likewise), `currency` (the currency of a quest's reward; not a shop's prices),
+`drop_rate` (the chance of every drop table entry, never above 1), `affinity` (the duo bond's affinity: declared and validated, read by nothing until the duo bond exists, T-1019).
+
+## Live event terms
+(T-1015, ARCHITECTURE §6.13.) **Live event**: an `event.*` definition (`content/events/`): `schedule_id` (the schedule it is on with), `name` and `description` (shown to players
+while it is on), `bonuses` (each a "Bonus kinds" `kind` and a `percent`; no kind twice; may be empty), `start_announcement` and `end_announcement` (one line each, at most 80
+characters; left out, nothing is said). It is **on** while its schedule is active. **Active bonuses**: what a tick system reads (`TickContext.Bonuses`): per kind, the percent of
+every event that is on added up and cut at **the cap**, `balance.yaml` `events.max_bonus_percent` (0 to 1000; the C# default is 0, so no bonus counts until a game sets it; the
+sample sets 100). An amount with a bonus is rounded down (7 at +20% is 8); with no event on every number is what it was. What is only *available* during an event (a quest, a
+shop, a dialogue line) is not part of the definition: it is a dialogue choice with a `schedule_active` condition on the same schedule. **Event mark**: the client's HUD mark of
+an event that is on (its first letter on a gold tile and the time it has left; up to three), from the `events` message; the client computes no bonus.
 
 ## Weekdays
 The `weekdays` of a schedule window and the calendar's `week_starts` (T-1014), Monday first: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`.
@@ -978,7 +997,8 @@ A request that came in through support (T-806, `support_requests`): `deletion` (
 `open`, `done`, `cancelled`.
 
 ## Announcement kinds
-The `kind` of an `announcement` (T-806): `staff` (staff's words in `text`, at most 80 characters), `maintenance` (every game here ends, saved, in `in` seconds).
+The `kind` of an `announcement` (T-806): `staff` (staff's words in `text`, at most 80 characters), `maintenance` (every game here ends, saved, in `in` seconds),
+`event` (T-1015: a live event started or ended; the event's own `start_announcement` or `end_announcement` in `text`, at most 80 characters).
 
 ## Chat channels
 Where a chat line goes (T-901, ARCHITECTURE §10 "Chat"): `map` (every playing character on the sender's map instance), `whisper` (one playing character, named by the sender), `party` (T-902: the

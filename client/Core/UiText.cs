@@ -958,6 +958,22 @@ public static class UiText
     public static string StatusLeft(int stacks, int seconds) =>
         (stacks > 1 ? "x" + stacks.ToString(CultureInfo.InvariantCulture) + " " : string.Empty) + seconds.ToString(CultureInfo.InvariantCulture) + "s";
 
+    /// <summary>The chat log's line for a live event that was already on at login (T-1015): its name and what it gives.</summary>
+    public static string EventOn(string name, string? text) => string.IsNullOrEmpty(text) ? "Event on now: " + name : "Event on now: " + name + ". " + text;
+
+    /// <summary>
+    /// How long a live event has left, under its mark on the HUD (T-1015), in its largest whole unit, rounded up: "3d", "7h", "45m"; empty when no end is known
+    /// or it is over. The seconds come from the server's end time and its own time (<c>EventBook.SecondsLeft</c>): a read-out, nothing is decided by it.
+    /// </summary>
+    public static string EventLeft(double? seconds)
+    {
+        if (seconds is not { } left || left <= 0) return string.Empty;
+        var whole = (long)Math.Ceiling(left);
+        if (whole >= 86_400) return ((whole + 86_399) / 86_400).ToString(CultureInfo.InvariantCulture) + "d";
+        if (whole >= 3_600) return ((whole + 3_599) / 3_600).ToString(CultureInfo.InvariantCulture) + "h";
+        return Math.Max(1, (whole + 59) / 60).ToString(CultureInfo.InvariantCulture) + "m";
+    }
+
     /// <summary>The letter drawn for a status whose icon the theme does not have (§7.7 fallback): the first letter of its name.</summary>
     public static string StatusLetter(string name) => name.Length > 0 ? name.Substring(0, 1).ToUpperInvariant() : "?";
 

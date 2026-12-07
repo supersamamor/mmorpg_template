@@ -233,6 +233,9 @@ internal static class ContentWalker
         foreach (var n in db.Npcs.All)
             if (!string.IsNullOrEmpty(n.DialogueId)) yield return new(n.Id, "dialogue_id", n.DialogueId!, RefKind.Dialogue);
 
+        foreach (var e in db.LiveEvents.All)   // T-1015: an event names the schedule it is on with
+            yield return new(e.Id, "schedule_id", e.ScheduleId, RefKind.Schedule);
+
         foreach (var d in db.Dialogue.All)
             foreach (var (key, node) in d.Nodes)
             {

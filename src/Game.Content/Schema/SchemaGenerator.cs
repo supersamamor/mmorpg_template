@@ -28,6 +28,7 @@ public sealed class SchemaGenerator
         ("shop", typeof(ShopDef)),
         ("outfit", typeof(OutfitDef)),
         ("schedule", typeof(ScheduleDef)),
+        ("event", typeof(LiveEventDef)),
         ("drop_table", typeof(DropTableDef)),
         ("map", typeof(MapDef)),
         ("map-grid", typeof(MapGridFile)),

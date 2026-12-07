@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LiveEventDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^event\\.[a-z0-9_]+$",
+      "description": "Event id, e.g. event.night_differential."
+    },
+    "schedule_id": {
+      "type": "string",
+      "pattern": "^schedule\\.[a-z0-9_]+$",
+      "description": "The schedule (schedule.*) the event is on with."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name, shown to players while the event is on."
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Display description: what the event gives, in the game's words. Shown to players with the name."
+    },
+    "bonuses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exp",
+              "job_exp",
+              "currency",
+              "drop_rate",
+              "affinity"
+            ],
+            "description": "A \"Bonus kinds\" term: exp, job_exp, currency, drop_rate or affinity."
+          },
+          "percent": {
+            "type": "integer",
+            "description": "Percent points added: 20 is +20%. From 1 to MaxPercent."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One bonus of a live event: Percent more of what Kind names, while the event is on.",
+        "required": [
+          "kind"
+        ]
+      },
+      "description": "What the event raises while it is on. May be empty (an event that only opens quests or shops); no kind twice."
+    },
+    "start_announcement": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Said to everyone playing when the event starts; left out, nothing is said."
+    },
+    "end_announcement": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Said to everyone playing when the event ends; left out, nothing is said."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A live event (T-1015, ARCHITECTURE §6.13): something that is on while a schedule (schedule.*, §6.12) is active. It gives its Bonuses to everyone playing, is announced when it starts and ends, and is listed to the players while it is on. What is only available during an event (a quest, a shop, a dialogue line) is not written here: it is a dialogue choice with a schedule_active condition on the same schedule. Server only: a client is told the name and the description of the events that are on, never a number.",
+  "required": [
+    "id",
+    "schedule_id",
+    "name"
+  ]
+}

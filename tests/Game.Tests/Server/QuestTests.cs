@@ -34,18 +34,20 @@ public sealed class QuestRig
     private readonly InventoryContent _items = InventoryContent.From(TestGrids.SampleContent);
     private readonly Game.Server.World.Monsters.MonsterCatalog _monsters = Game.Server.World.Monsters.MonsterCatalog.From(TestGrids.SampleContent);
 
-    public QuestRig(Game.Server.World.Party.PartyRoster? parties = null)
+    /// <param name="parties">The party roster, or none.</param>
+    /// <param name="worldTime">T-1015: the wall time the calendar reads; without one the calendar stays unknown, so no schedule and no live event is ever on.</param>
+    public QuestRig(Game.Server.World.Party.PartyRoster? parties = null, Game.Server.World.Calendar.WorldTime? worldTime = null)
     {
         var content = TestGrids.SampleContent;
-        World = new GameWorld(content.Grids.Values, ServerPipeline.Create(content, Progressions, Inventories, Clock, parties: parties, partyStatusTicks: 1), 602, Clock, Log);
+        World = new GameWorld(content.Grids.Values, ServerPipeline.Create(content, Progressions, Inventories, Clock, parties: parties, partyStatusTicks: 1, worldTime: worldTime), 602, Clock, Log);
         foreach (var instance in World.Instances) instance.Events.SubscribeAll(e => Events.Add((instance.TickNumber, e)));
     }
 
     public MapInstance Instance => World.GetInstance(Meadow);
 
-    public EntityId Join(GridCell? at = null)
+    public EntityId Join(GridCell? at = null, string mapId = Meadow)
     {
-        var id = World.Spawn(EntityKind.Player, Meadow, at ?? Start, Directions.S, e =>
+        var id = World.Spawn(EntityKind.Player, mapId, at ?? Start, Directions.S, e =>
         {
             e.Stats = _start.CreateStats();
             e.DefinitionId = _start.JobId;

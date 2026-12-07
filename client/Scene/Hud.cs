@@ -64,6 +64,19 @@ public sealed partial class Hud
     private int _statusSecond = -1;
     private float _statusIconPx = 22;
     private Func<string, Texture2D?>? _iconLoader;
+    // T-1015: the live events that are on, as marks at the head of the status row (it is where what affects the character shows, and the left column gets no new
+    // line): the event's first letter on a gold tile, and under it how long it has left. Made when an event is first shown; redrawn when the list changes or a minute passes.
+    // On a short screen at a large scale (the compact centre's case, T-811) the left column has no row to spare: a status row pushes the tracker into the Skills button
+    // there. So there the marks are tiles only, at the right end of the HP line, where the read-out (which stops growing at scale 1, T-408) leaves the column's width free.
+    private readonly List<EventSlot> _eventSlots = new();
+    private readonly HBoxContainer _eventStrip = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+    private bool _eventsInline;
+    private float _eventTilePx = 22;
+    private readonly StyleBoxFlat _eventTile = new() { BgColor = new Color(0.95f, 0.78f, 0.25f) };
+    private static readonly Color EventLetterColor = new(0.15f, 0.1f, 0f);
+    private int _eventVersion = -1;
+    private long _eventMinute = -1;
+    private bool _eventSamples;
     private readonly Label _banner = Wrapped(HorizontalAlignment.Center);
     private readonly PanelContainer _targetFrame = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Label _target = Wrapped(HorizontalAlignment.Center);
@@ -227,6 +240,13 @@ public sealed partial class Hud
         _left.AddChild(_spBar);
         _left.AddChild(_expBar);
         _left.AddChild(_statusRow);
+        _hpText.AddChild(_eventStrip);   // T-1015: over the HP line's free right end; it takes no room in the column
+        _eventStrip.AnchorLeft = 1;
+        _eventStrip.AnchorRight = 1;
+        _eventStrip.AnchorTop = 0;
+        _eventStrip.AnchorBottom = 1;
+        _eventStrip.GrowHorizontal = Control.GrowDirection.Begin;
+        _eventStrip.OffsetLeft = _eventStrip.OffsetRight = _eventStrip.OffsetTop = _eventStrip.OffsetBottom = 0;
         _left.AddChild(_trackerRow);   // T-901: the Chat button beside the tracker, so it takes no row of its own
         _trackerRow.AddChild(_tracker);
         _tracker.Pressed += () => { Tap(); _questPanel?.SetOpen(!_questPanel.Open); };
@@ -457,6 +477,7 @@ public sealed partial class Hud
         // online one (no banner, the paused indicator). The refresh is held so it does not undo a sample: before T-811 the next refresh hid the sampled indicator (no run on),
         // so the layout check never saw it.
         _sampleLongName = longName;
+        ShowEventSamples();
         _autopilot.Visible = false;
         HoldAutopilotRefresh();
         if (SampleChatLines)   // T-901: the last chat lines in the flash line's place, which they take only while no flash or announcement shows
@@ -515,6 +536,8 @@ public sealed partial class Hud
         _hotbarVersion = -1;
         _questVersion = -1;
         _autopilotVersion = -1;
+        _eventVersion = -1;
+        _eventSamples = false;
         _slotText.Clear(); // a new scale: every slot fits its font again
         _shownTarget = -1;
     }
@@ -797,6 +820,9 @@ public sealed partial class Hud
         _statusRow.AddThemeConstantOverride("h_separation", Mathf.RoundToInt(Dp(3)));
         _statusRow.AddThemeConstantOverride("v_separation", Mathf.RoundToInt(Dp(2)));
         _statusVersion = -1;
+        _eventVersion = -1;
+        var corner = Mathf.RoundToInt(Dp(4));
+        _eventTile.CornerRadiusTopLeft = _eventTile.CornerRadiusTopRight = _eventTile.CornerRadiusBottomLeft = _eventTile.CornerRadiusBottomRight = corner;
         _targetBar.CustomMinimumSize = new Vector2(0, Dp(8));
 
         var buttonHeight = Target(ButtonDp);
@@ -836,6 +862,7 @@ public sealed partial class Hud
         // Compact, and never wider than the centre column (a wider minimum would push the right column off the safe area).
         var column = (float)safe.Width - 4 * margin - Dp(LeftColumnDp) - Dp(RightColumnDp);
         _compactCentre = safe.Height / unit / scale < CompactCentreDp;
+        PlaceEventSlots(_compactCentre, _compactCentre ? (float)(BodyFontDp * Math.Min(scale, 1.0) * unit) : _statusIconPx, Dp(3));
         var indicatorHeight = _compactCentre ? (float)(TouchTargetRules.MinTarget(metrics.Platform) * unit) : buttonHeight;
         _indicatorCramped = _compactCentre && column < Dp(NarrowCentreDp);
         _autopilot.CustomMinimumSize = new Vector2(Mathf.Clamp(column, 0, Dp(AutopilotMaxWidthDp)), indicatorHeight);
@@ -969,6 +996,7 @@ public sealed partial class Hud
         }
 
         RefreshStatuses(world);
+        RefreshEvents();
         TickDrag();
         TickRowDrag();
         if (_hotbarModel is not null && (_hotbarVersion != _hotbarModel.Version || _pendingShown != ui.PendingSkill)) RefreshHotbar();
@@ -1239,6 +1267,119 @@ public sealed partial class Hud
             slot.Box.Visible = true;
         }
         for (var i = count; i < _statusSlots.Count; i++) _statusSlots[i].Box.Visible = false;
+    }
+
+    /// <summary>The live events' marks shown now, as "letter left" each (for the scripted run and the layout check).</summary>
+    public IReadOnlyList<string> EventTexts
+    {
+        get
+        {
+            var texts = new List<string>();
+            foreach (var slot in _eventSlots)
+                if (slot.Box.Visible) texts.Add((slot.Letter.Text + " " + slot.Left.Text).TrimEnd());
+            return texts;
+        }
+    }
+
+    /// <summary>
+    /// The live events that are on (T-1015), at the head of the status row: one mark each, up to <see cref="Game.Client.Core.Events.EventBook.MaxShown"/>. The server
+    /// sends the list, its own time and the end times; the time left is a read-out counted down from the message's arrival. A frame with nothing new costs two comparisons.
+    /// </summary>
+    private void RefreshEvents()
+    {
+        if (_session is null || _eventSamples) return;
+        var book = _session.Events;
+        var now = book.Active.Count > 0 ? Clocks.Wall() : 0;
+        var minute = (long)(now / 60);
+        if (_eventVersion == book.Version && _eventMinute == minute) return;
+        _eventVersion = book.Version;
+        _eventMinute = minute;
+        var count = Math.Min(book.Active.Count, Game.Client.Core.Events.EventBook.MaxShown);
+        for (var i = 0; i < count; i++)
+        {
+            var live = book.Active[i];
+            ShowEventSlot(i, UiText.StatusLetter(live.Name), UiText.EventLeft(book.SecondsLeft(live, now)));
+        }
+        for (var i = count; i < _eventSlots.Count; i++) _eventSlots[i].Box.Visible = false;
+    }
+
+    /// <summary>For the layout check: as many marks as the HUD ever shows, each with the widest time left.</summary>
+    private void ShowEventSamples()
+    {
+        _eventSamples = true;
+        for (var i = 0; i < Game.Client.Core.Events.EventBook.MaxShown; i++) ShowEventSlot(i, "W", UiText.EventLeft(30 * 86_400.0));
+    }
+
+    /// <summary>Puts the marks where this layout has room for them: the status row, or (inline) the right end of the HP line, tiles only.</summary>
+    private void PlaceEventSlots(bool inline, float tilePx, float gapPx)
+    {
+        _eventTilePx = tilePx;
+        _eventStrip.AddThemeConstantOverride("separation", Mathf.RoundToInt(gapPx));
+        _eventVersion = -1;
+        if (inline == _eventsInline) return;
+        _eventsInline = inline;
+        for (var i = 0; i < _eventSlots.Count; i++)
+        {
+            var box = _eventSlots[i].Box;
+            box.GetParent()?.RemoveChild(box);
+            if (inline) _eventStrip.AddChild(box);
+            else
+            {
+                _statusRow.AddChild(box);
+                _statusRow.MoveChild(box, i);   // before the statuses
+            }
+        }
+    }
+
+    /// <summary>True when the marks are on the HP line (the compact layout), for the layout check.</summary>
+    public bool EventsInline => _eventsInline;
+
+    /// <summary>What the marks on the HP line lie over (T-1015): the HP text itself, when the two do not fit side by side. The layout check wants none. Empty elsewhere.</summary>
+    public List<string> EventOverlaps()
+    {
+        var found = new List<string>();
+        if (!_eventsInline || !_eventStrip.IsVisibleInTree()) return found;
+        var text = _hpText.GetThemeFont("font").GetStringSize(_hpText.Text, HorizontalAlignment.Left, -1, _hpText.GetThemeFontSize("font_size")).X;
+        var free = _hpText.Size.X - text;
+        if (_eventStrip.Size.X > free + 0.6f) found.Add($"the event marks ({_eventStrip.Size.X:0} wide) cover the HP text \"{_hpText.Text}\" ({text:0} of {_hpText.Size.X:0})");
+        if (_eventStrip.Size.Y > _hpText.Size.Y + 0.6f) found.Add($"the event marks ({_eventStrip.Size.Y:0} tall) are taller than the HP line ({_hpText.Size.Y:0})");
+        return found;
+    }
+
+    private void ShowEventSlot(int index, string letter, string left)
+    {
+        if (index == _eventSlots.Count)
+        {
+            var box = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            var tile = new Label { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+            tile.AddThemeStyleboxOverride("normal", _eventTile);
+            tile.AddThemeColorOverride("font_color", EventLetterColor);
+            var text = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+            box.AddChild(tile);
+            box.AddChild(text);
+            if (_eventsInline) _eventStrip.AddChild(box);
+            else
+            {
+                _statusRow.AddChild(box);
+                _statusRow.MoveChild(box, index);   // before the statuses
+            }
+            _eventSlots.Add(new EventSlot(box, tile, text));
+        }
+        var slot = _eventSlots[index];
+        slot.Letter.CustomMinimumSize = new Vector2(_eventTilePx, _eventTilePx);
+        slot.Letter.AddThemeFontSizeOverride("font_size", Mathf.Max(8, Mathf.RoundToInt(_eventTilePx * 0.6f)));
+        slot.Left.AddThemeFontSizeOverride("font_size", Mathf.Max(8, Mathf.RoundToInt(_eventTilePx * 0.5f)));
+        slot.Letter.Text = letter;
+        slot.Left.Text = left;
+        slot.Left.Visible = !_eventsInline;   // the HP line has one line's height: the time left is in the status row's marks only
+        slot.Box.Visible = true;
+    }
+
+    private sealed class EventSlot(VBoxContainer box, Label letter, Label left)
+    {
+        public readonly VBoxContainer Box = box;
+        public readonly Label Letter = letter;
+        public readonly Label Left = left;
     }
 
     private StatusSlot NewStatusSlot()

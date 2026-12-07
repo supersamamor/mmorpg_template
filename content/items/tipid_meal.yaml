@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.tipid_meal
+name: Tipid Meal
+description: Rice, one fishball and plenty of sauce. Busog for five minutes when the wallet is empty.
+kind: consumable
+weight: 2
+max_stack: 20
+# No buy_price and no sell_price: only shop.street_food sells it, at the row's own price of 1 (T-1015), and no shop buys it back.
+icon_asset_key: icon.item.tipid_meal
+ground_asset_key: model.prop.loot_bag
+use_sfx: sfx.item.use.potion
+consumable:
+  cooldown_ms: 2000
+  consumed: true
+  effects:
+    - type: apply_status
+      status_id: status.busog
+      duration_ms: "300000"

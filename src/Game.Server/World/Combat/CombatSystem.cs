@@ -866,8 +866,15 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         _jobShares = new long[size];
     }
 
+    /// <summary>
+    /// Gives one player its share of a kill. The live events' <c>exp</c> and <c>job_exp</c> bonuses (T-1015, <see cref="TickContext.Bonuses"/>) are added here, to the share,
+    /// rounded down: the one place every kill's EXP passes, alone or in a party. With no event on the share is unchanged.
+    /// </summary>
     private void Grant(TickContext context, Entity player, Entity monster, MonsterDef def, long damage, long baseExp, long jobExp)
     {
+        var bonuses = context.Bonuses;
+        baseExp = Game.Shared.LiveEvents.LiveEventRules.Apply(baseExp, bonuses.Exp);
+        jobExp = Game.Shared.LiveEvents.LiveEventRules.Apply(jobExp, bonuses.JobExp);
         var state = _progressions.GetOrCreate(player.Id, _newCharacter);
         var jobLevel = state.JobLevel;
         var baseResult = _progression.GainBaseExp(state, baseExp);
@@ -898,13 +905,16 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         player.Vitals?.Sync(sheet);
     }
 
-    /// <summary>Rolls every drop table of the monster and puts each drop on a walkable cell near the death cell.</summary>
+    /// <summary>
+    /// Rolls every drop table of the monster and puts each drop on a walkable cell near the death cell. The live events' <c>drop_rate</c> bonus (T-1015) raises
+    /// every entry's chance for the roll.
+    /// </summary>
     private void DropLoot(TickContext context, Entity monster, MonsterDef def, EntityId? owner)
     {
         _rolled.Clear();
         var tables = def.DropTableIds;
         for (var i = 0; i < tables.Count; i++)
-            if (_content.TryGetDropTable(tables[i], out var table)) DropRoller.Roll(table, context.Random, _rolled);
+            if (_content.TryGetDropTable(tables[i], out var table)) DropRoller.Roll(table, context.Random, _rolled, context.Bonuses.DropRate);
         if (_rolled.Count == 0) return;
 
         var loot = _content.Balance.Loot;

@@ -289,7 +289,8 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         var last = _rules.IsLastStep(progress);
         var rewards = last ? _rules.Rewards(progress.QuestId) : null;
         var gives = rewards?.Items ?? [];
-        var currency = rewards?.Currency ?? 0;
+        // T-1015: the live events' currency bonus, as it stands when the turn-in is asked. The bag pays a turn-in once (its number), whatever a later ask would say.
+        var currency = Game.Shared.LiveEvents.LiveEventRules.Apply(rewards?.Currency ?? 0, _context!.Bonuses.Currency);
         if (takes.Count == 0 && gives.Count == 0 && currency == 0)
         {
             Advance(player.Id, state, progress, rewards);
@@ -338,7 +339,10 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
                 || rewards.Outfits.Count > 0)
             {
                 // Owed from this step on, so nothing between completing and paying can lose or repeat them (T-702); the event only tells combat to pay.
-                state.OwedRewards.Add(new OwedQuestRewards(progress.QuestId, rewards.BaseExp, rewards.JobExp, rewards.StatPoints, rewards.SkillPoints, rewards.UnlockJobs.ToArray(),
+                // T-1015: the live events' EXP bonuses as they stand at completion are in what is owed, so paying later (another map, after a save) changes nothing.
+                var bonuses = _context!.Bonuses;
+                state.OwedRewards.Add(new OwedQuestRewards(progress.QuestId, Game.Shared.LiveEvents.LiveEventRules.Apply(rewards.BaseExp, bonuses.Exp),
+                    Game.Shared.LiveEvents.LiveEventRules.Apply(rewards.JobExp, bonuses.JobExp), rewards.StatPoints, rewards.SkillPoints, rewards.UnlockJobs.ToArray(),
                     rewards.StatusRewards.Select(i => QuestRules.RewardKey(progress.QuestId, i)).ToArray(),
                     rewards.Outfits.Count > 0 ? rewards.Outfits.ToArray() : null));
                 _context!.Publish(new QuestRewardsRequested(id, progress.QuestId));

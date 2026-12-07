@@ -51,13 +51,15 @@ public class ContentLoaderTests
         var db = result.Database!;
         db.Jobs.Count.ShouldBe(14);
         db.Skills.Count.ShouldBe(71);
-        db.Items.Count.ShouldBe(53);
+        db.Items.Count.ShouldBe(56);   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope
         db.Monsters.Count.ShouldBe(17);
-        db.Statuses.Count.ShouldBe(47);
-        db.Quests.Count.ShouldBe(15);
+        db.Statuses.Count.ShouldBe(48);
+        db.Quests.Count.ShouldBe(18);   // T-1015: three raket bounties
         db.Npcs.Count.ShouldBe(17);
         db.Dialogue.Count.ShouldBe(17);
-        db.Shops.Count.ShouldBe(1);
+        db.Shops.Count.ShouldBe(2);
+        db.Schedules.Count.ShouldBe(4);
+        db.LiveEvents.Count.ShouldBe(2);   // T-1015
         db.Drops.Count.ShouldBe(19);
         db.Maps.Count.ShouldBe(4);
         db.ExpTables.Count.ShouldBe(3);

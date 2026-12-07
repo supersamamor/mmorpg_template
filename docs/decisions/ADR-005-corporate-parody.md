@@ -362,6 +362,31 @@ cable is the one that reads oddly; a status of the monsters' own is a later choi
 (`tools/mapgen/skywalk.py`), and the eight monsters are the placeholder models recoloured and rescaled (`variant_of` in the theme's manifest): a pigeon is
 still the wasp's body and an escalator a four-legged beast until the game has its own art. Music and ambience are the plaza's keys, as on the office floor.
 
+### The payday calendar's events (T-1015)
+
+The owner's brief: "Graveyard Shift Buff (10 PM - 6 AM): +20% Night Differential EXP/Gold" and "Petsa de Peligro: Side-Hustle Surge ... Raket bounty quests, 1-Gold
+Tipid Meal street-food buffs, free map teleports, +50% Duo Affinity, and Sweldo IOU Tokens redeemable on the 15th & 30th". The schedules are T-1014's
+(`schedule.night_shift` "Graveyard Shift", `schedule.danger_days` "Petsa de Peligro", `schedule.payday` "Sweldo Day"); these are the things that are on with them
+(ARCHITECTURE §6.13). Names follow point 6; an event's two announcements are one line of at most 80 characters each.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `event.night_differential` | Night Differential | On the night shift: +20% EXP and job EXP (kills and quest rewards) and +20% quest pay. "Gold" is pesos here, and monsters drop none, so the pay is a quest's currency reward |
+| `event.side_hustle_surge` | Side-Hustle Surge | On the danger days: Kuya Ben's raket bounties and Tipid Meals, and +50% affinity, which nothing reads until the duo bond exists (T-1019) |
+| `quest.raket_mop_shift` | Raket: Mop Shift | Repeatable bounty: 8 Coffee Spills, then tell Kuya Ben. 1 Sweldo IOU |
+| `quest.raket_bug_spray` | Raket: Bug Spray | Repeatable bounty from base level 4: 8 Plaza Mosquitoes. 2 Sweldo IOUs |
+| `quest.raket_pigeon_patrol` | Raket: Pigeon Patrol | Repeatable bounty from base level 12: 6 Rush-Hour Pigeons on the skywalk. 3 Sweldo IOUs |
+| `shop.street_food` | Kuya Ben's Tipid Tray | His second shop, open on the danger days only: the Tipid Meal at 1 peso |
+| `item.tipid_meal` | Tipid Meal | Rice, one fishball and plenty of sauce: Busog for five minutes. No shop buys it back |
+| `status.busog` | Busog | Full on a budget: HP regeneration +25% |
+| `item.sweldo_iou` | Sweldo IOU | What a bounty pays, signed in pencil. Worth nothing at a shop until payday; it can be traded like any item, so a player short this week may sell it to one who can wait |
+| `item.sweldo_envelope` | Sweldo Envelope | What Ma'am Cora (Accounts Payable, 12F) gives for an IOU on Sweldo Day, one or five at a time. Any store buys it for 80 pesos |
+
+No NPC and no map cell was added: the bounties and the tray are behind one more choice of Kuya Ben at Suki Corner ("What's on for Petsa de Peligro?"), the redemption
+three more of Ma'am Cora. "Free map
+teleports" is left out: the game has no paid teleport (its warps are doors, lifts and stairs, and they cost nothing), so there is nothing to make free; it comes back
+with whatever task adds a paid one. The four new icons are the generator's coloured squares, like every icon so far.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -404,7 +429,8 @@ All are children of `job.wanderer` (Trainee).
 3. The 13 jobs and their skills as YAML: T-1011 to T-1013. `job.warden` becomes Customer Service and `job.spellbinder` Software Developer; eleven jobs are new.
 4. The first map of the game's own, the office floor with a desk per team: T-1032; the two template maps dressed as a plaza and a car park: T-1034.
 5. The first hunting ground above level 12, the skywalk with its eight commute monsters: T-1033.
-6. After that, each as its own task: the payday calendar and its events, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
+6. The payday calendar (T-1014) and its first two events, the night differential and the side-hustle surge (T-1015).
+7. After that, each as its own task: more events of the calendar, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences

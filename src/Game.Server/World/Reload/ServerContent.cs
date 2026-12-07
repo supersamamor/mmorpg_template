@@ -35,6 +35,7 @@ public sealed class ServerContent
         Outfits = new Game.Shared.Wardrobe.WardrobeRules(database.Outfits.All);
         Autopilot = AutopilotContent.From(database);
         Calendar = Game.Content.Calendar.CalendarCompiler.Compile(database);   // fails now if the time zone or a schedule is unusable (T-1014)
+        LiveEvents = Game.Server.World.LiveEvents.LiveEventContent.From(database);   // and if an event or the bonus cap is (T-1015)
     }
 
     /// <summary>Builds the systems' content; throws (<see cref="ArgumentException"/>, <see cref="InvalidOperationException"/>, ...) when a number is unusable.</summary>
@@ -73,6 +74,9 @@ public sealed class ServerContent
 
     /// <summary>The calendar settings and every schedule, compiled (T-1014).</summary>
     public Game.Shared.Calendar.GameCalendar Calendar { get; }
+
+    /// <summary>The live events and the cap of their bonuses (T-1015).</summary>
+    public Game.Server.World.LiveEvents.LiveEventContent LiveEvents { get; }
 
     /// <summary>Autopilot numbers and journeys.</summary>
     public AutopilotContent Autopilot { get; }

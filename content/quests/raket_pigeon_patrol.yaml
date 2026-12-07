@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.raket_pigeon_patrol
+name: "Raket: Pigeon Patrol"
+description: A side job for Kuya Ben. Shoo the skywalk pigeons, get three IOUs.
+# A raket bounty (T-1015); see quest.raket_mop_shift.
+repeatable: true
+prerequisites:
+  min_base_level: 12
+steps:
+  - description: Shoo 6 Rush-Hour Pigeons on the skywalk, then tell Kuya Ben.
+    objectives:
+      - { type: kill, monster_id: monster.rush_pigeon, count: 6 }
+      - { type: talk, npc_id: npc.merchant }
+rewards:
+  - { type: exp, base: 280, job: 180 }
+  - { type: item, item_id: item.sweldo_iou, count: 3 }

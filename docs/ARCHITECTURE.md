@@ -95,6 +95,9 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   tick and, when it moved, works out the game day, the game week and every schedule's state and raises the edges (`DailyReset`, `WeeklyReset`, each `ScheduleEnded`, each
   `ScheduleStarted`). So every system of a tick reads one unchanging calendar view (`TickContext.Calendar`), the edges are delivered in phase 4 of the tick the view changed in, and
   what a system does about them happens from the next tick. Instances see the same instants, at most one tick apart. A tick with no new instant costs one comparison.
+- **Live events in the tick** (T-1015, §6.13). The live event system (`live_events`) is the second system of phase 2, right after the calendar system. It hears the calendar's
+  `ScheduleStarted` and `ScheduleEnded` on the bus, so the tick after a schedule's edge it reads the calendar view, sets the instance's active bonuses (`TickContext.Bonuses`) and
+  raises `LiveEventEnded` and `LiveEventStarted`. Every system of a tick reads one unchanging set of bonuses. A tick with no edge costs two comparisons and allocates nothing.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -252,7 +255,8 @@ Any failure prevents startup and is reported with file + path.
 ### 5.2 Definition types (initial)
 `JobDef`, `SkillDef`, `ItemDef` (consumable | equip | card | etc), `MonsterDef`,
 `StatusDef` (buffs/debuffs), `QuestDef`, `NpcDef`, `DialogueDef`, `DropTableDef`,
-`MapDef` (metadata + grid reference), `ExpTableDef`, `ElementTableDef`, `ScheduleDef` (`content/schedules/`, T-1014: when something is on, by the server's calendar, §6.12).
+`MapDef` (metadata + grid reference), `ExpTableDef`, `ElementTableDef`, `ScheduleDef` (`content/schedules/`, T-1014: when something is on, by the server's calendar, §6.12),
+`LiveEventDef` (`content/events/`, `event.*`, T-1015: bonuses and announcements while a schedule is active, §6.13).
 Singleton root files: `FormulaSetDef` (`formulas.yaml`), `BalanceDef` (`balance.yaml`: stat/skill point rules, stat range, damage and chance clamps, movement and path search limits, AOI bucket size and view radius, new-character start, monster AI timings). `AppearanceDef` (`appearance.yaml`: character-creation options, cosmetic only, §7.5.1). `OutfitDef` (`content/outfits/`, T-708: looks only, §7.5.2). `BalanceDef` also holds the calendar's settings (`calendar`: time zone, daily reset, week start, T-1014).
 **Adding a definition type** (as `ScheduleDef` did): the record with its `IdPrefix` (`Game.Shared/Definitions`), the prefix in `IdPrefixes` and `DefinitionIdPrefixes`, the folder in
 `ContentLayout.Folders`, a `LoadFolder` line and a registry on `ContentDatabase`, the schema's stem in `SchemaGenerator.RootTypes` and `Game.Tools`' `SchemaCheck`, a `RefKind` with its
@@ -343,6 +347,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Elements, stats | element ids and stat ids, for labels | element multipliers, derived-stat formulas |
 | Balance | `currency_name` (the bag shows the balance with it, T-602) | every other number of `balance.yaml` |
 | Schedules (T-1014) | — | all of it: ids, names, windows; and the calendar's time zone and reset times |
+| Live events (T-1015) | — (the name, description and end time of the events that are on arrive in the `events` message, §6.13) | all of it: ids, schedules, bonus kinds and percents, the cap, announcements |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -1293,6 +1298,64 @@ Vocabulary: VOCABULARY "Schedule terms", "Weekdays". Nothing of it is sent to a 
   `CalendarService.Sample()` by hand. There is no admin command for the clock.
 - **Measured** (debug build, this machine): sampling Europe/Berlin's 230 years for its table (460 transitions) took about 10 ms, once per process and zone; a calendar query allocates nothing (test), and a
   tick without a new instant allocates nothing (test).
+
+### 6.13 Live events (T-1015)
+What is on while a schedule (§6.12) is active: bonuses for everyone playing, an announcement at the start and at the end, and a list the client shows. Vocabulary: VOCABULARY
+"Bonus kinds", "Live event terms". Nothing of it is saved, and no number of it reaches a client.
+
+- **Definitions** (`content/events/*.yaml`, `LiveEventDef`, `event.*`): `schedule_id`, `name`, `description`, `bonuses` (`kind`, `percent`), `start_announcement`,
+  `end_announcement`. The sample set: `event.night_differential` (+20% `exp`, `job_exp` and `currency` during `schedule.night_shift`) and `event.side_hustle_surge` (+50%
+  `affinity` during `schedule.danger_days`).
+- **Only available during an event** is not a field of the definition. A quest, a shop or a line that exists only then is a dialogue choice with a `schedule_active` condition on
+  the event's schedule (§6.4.1): the server checks it when the choice is picked, and an open node is sent again when the schedule starts or ends. Nothing new was needed for it.
+  The sample: Kuya Ben (`dialogue.merchant_intro`) offers three repeatable raket bounties (`quest.raket_*`, no `giver_npc_id`, so no offer marker on other days) and opens
+  `shop.street_food` (the 1-peso `item.tipid_meal`) on the danger days; a bounty pays `item.sweldo_iou`, which Ma'am Cora (`dialogue.payables_lead_intro`) changes for
+  `item.sweldo_envelope` on `schedule.payday` (`take_item` and `give_item`, one transaction), and any shop buys the envelope. A bounty taken before the days end is turned in on
+  any day; a shop already open when its schedule ends stays open until the player leaves it (as every service does).
+- **Bonus kinds and where each is applied.** One read of `TickContext.Bonuses` at each place the server already computes the number; no system calls another (hard rule 7).
+
+  | kind | applied in | to |
+  |------|------------|----|
+  | `exp`, `job_exp` | `CombatSystem.Grant` | each player's share of a kill's base and job EXP, after the damage and party split |
+  | `exp`, `job_exp` | `QuestSystem.Advance` | a completed quest's EXP reward, as it is written into what is owed (`OwedQuestRewards`), so paying later changes nothing |
+  | `currency` | `QuestSystem.Evaluate` | a quest's currency reward, as the turn-in is asked (the bag pays a turn-in once, by its number) |
+  | `drop_rate` | `DropRoller.Roll` (from `CombatSystem.DropLoot`) | every drop table entry's chance for that roll, never above 1; the number of random draws does not change |
+  | `affinity` | nothing yet | the duo bond's affinity (T-1019): declared and validated so content can say it now |
+
+  Monsters drop no currency, so there is none to raise on a kill. Shop prices are left alone on purpose: a bonus on selling would let a round trip through a shop make
+  currency (the arbitrage guard of T-1009 knows nothing of events). Dialogue exchanges give items, not currency.
+- **The arithmetic** (`Game.Shared/LiveEvents/LiveEventRules`, pure): an amount with `p` percent is `amount + floor(amount * p / 100)`, stopping at the largest number instead of
+  wrapping; a chance is `min(1, chance * (100 + p) / 100)`. At 0 both return their input unchanged (a chance bit for bit), so with no event on every number, every roll and
+  every golden value is what it was.
+- **Stacking and the cap.** The bonuses of every event that is on add up per kind, and each sum is cut at `balance.yaml` `events.max_bonus_percent` (0 to 1000; the C# default
+  0 means no bonus counts; the sample sets 100, so nothing is ever more than doubled).
+- **On the server.** `LiveEventContent` (the events in id order and the cap; built with the rest of `ServerContent`, so events and the cap hot-reload live, §5.5).
+  `LiveEventSystem` (`Game.Server/World/LiveEvents`) is fed by the calendar over the bus and keeps the instance's `InstanceBonuses` (§3 "Live events in the tick").
+  - **Edges.** `LiveEventEnded(eventId, announcement)` then `LiveEventStarted(eventId, announcement)`, each in event id order, one tick after the schedule's own edge. The first
+    look at a known calendar raises nothing (a server that boots at night raises no start): `TickContext.Bonuses` is the truth, the events are its edges. Without the calendar
+    service (most tests) the calendar is never known and nothing is ever on.
+  - **The announcement.** `LiveEventAnnouncer` (`Game.Server/Calendar`, one per world process) listens to every instance and says each change of an event once, through the
+    gateway's existing `Announce` (an `announcement` of kind `event`, T-806's message): whichever instance raises the edge first speaks, the others find it said. An event that
+    was already on at boot is still announced when it ends. An event without a text for an edge says nothing.
+- **What a client is told** (the only `Net/**` change): one message, `events`, `{"type":"events","now":...,"events":[{"id","name","text","ends_at"}]}`: the events that are on, in id
+  order, each with its display name, its description and when its schedule next changes (Unix milliseconds, UTC; left out when unknown), and the calendar's own time `now` as
+  the list was made (left out while the calendar is unknown). It is sent with every fresh view (join,
+  resume, warp: beside `exp`, `quest_log` and the rest) and to every player of an instance when that instance's list changes. It carries no percent, kind or schedule: the client
+  shows it and computes nothing (hard rules 1 and 11).
+- **The client** (`client/Core/Events/EventBook`, `Hud`): an **event mark** per event that is on, at the head of the status row under the bars (up to three): the first letter of
+  the name on a gold tile and, under it, the time left in its largest unit (`7h`, `45m`, `2d`): `ends_at` less the message's `now`, counted down from the message's arrival and
+  redrawn once a minute, so a device with a wrong date (or a server started with `--calendar-now`) still shows the right time. On a short screen at a
+  large UI scale (the compact centre's case, §7.4: 360 dp tall at 1.5x) the left column has no row to spare, so there the marks are the tiles alone, on the HP line beside its
+  text (the read-outs stop growing at scale 1, which leaves the column's right end free). The events that were already on at login are also written to the chat log ("Event on
+  now: Night Differential. ..."); a start or an end during play arrives as the announcement, on the announcement line and in the log. The marks take no touches.
+- **Development.** `Game.Server --calendar-now 2026-12-08T15:00:00Z` starts the calendar at 23:00 in Manila, in the night shift (§6.12); `run-e2e.ps1 -ServerArgs` passes it to a
+  scripted run's server (`-Run tour -TourStops "plaza@14,13" -ServerArgs "--calendar-now","2026-12-08T15:00:00Z"` prints the events that are on and the HUD's marks). A
+  scripted run without it uses the real clock, so one started at night in Manila plays with the night differential on; no run asserts an exact EXP or currency amount.
+- **Measured** (§9; this machine, debug builds). Server: a tick without an edge allocates nothing (test); the system does its work only on the tick after a schedule's edge.
+  Network: one `events` message per fresh view and per change of the list (about 30 bytes with nothing on, about 200 with the night differential). Client, `run-e2e.ps1 -Run ui`
+  (headless, 48 screens x scales, three marks sampled on every one): no layout problem, the marks on the HP line at the four 360 dp x 1.5 combinations and in the status row
+  elsewhere; 987 UI nodes with the marks (3 nodes a mark, made when first shown); the frame path allocated 288 and 672 bytes in about 100 frames with no message in two runs (3 to 6 bytes a frame, HUD included; the
+  marks' own refresh is two comparisons and no allocation while the list is unchanged); a redraw only when the list changes or a minute passes. Draw calls, windowed 1280x720 on the plaza (`-Run tour`): 51 with no event, 55 with one mark and its log line, 58 with two (budget: 100).
 
 ## 7. Client
 

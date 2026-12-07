@@ -88,6 +88,7 @@ param(
     [switch] $EasyMonsters,          # play: run the warp leg too, on a temporary content copy where a new character wins every fight
     [string] $Resolution = "1280x720",
     [string[]] $ClientArgs = @(),    # more arguments for the client, e.g. --set grace_seconds=30
+    [string[]] $ServerArgs = @(),    # more arguments for the server, e.g. --calendar-now 2026-12-08T15:00:00Z (T-1015: the calendar at 23:00 Manila, the night shift)
     [string] $Godot = "",            # the Godot .NET console binary; default: $env:GODOT, then the winget install
     [int] $Repeat = 1,               # run each scenario this many times and print the count of each exit code (T-218)
     [string] $KeepLogs = "",         # keep each client run's stdout and stderr in this folder
@@ -298,7 +299,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Jobs) { $arguments += (Get-JobsContent) }
     elseif ($Skills) { $arguments += (Get-SkillsContent) }
     elseif ($Easy) { $arguments += (Get-EasyContent) }
-    $arguments += @("--seed", "$Seed", "--net-port", "$(if ($NetPort) { $NetPort } else { $Port })") + $Extra
+    $arguments += @("--seed", "$Seed", "--net-port", "$(if ($NetPort) { $NetPort } else { $Port })") + $Extra + $ServerArgs
     $process = Start-Process dotnet -PassThru -NoNewWindow -WorkingDirectory $root -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $arguments
     $null = $process.Handle
     $deadline = (Get-Date).AddSeconds(60)

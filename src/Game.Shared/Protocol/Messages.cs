@@ -1039,6 +1039,27 @@ namespace Game.Shared.Protocol
     }
 
     /// <summary>
+    /// <c>events</c> (T-1015): the live events that are on now, in event id order; an empty list when none is. Sent with every fresh view (join, resume, warp) and
+    /// whenever the list changes. <c>{"type":"events","now":1796482800000,"events":[{"id":"event.night_differential","name":"Night Differential","text":"+20% EXP ...","ends_at":1796508000000}]}</c>.
+    /// Display only: no bonus number is in it, and the client computes nothing from it but how long an event has left (<c>ends_at</c> less <c>now</c>, counted down from the
+    /// moment the message came: the device's own date plays no part).
+    /// </summary>
+    /// <param name="Events">The events that are on.</param>
+    /// <param name="Now">The server calendar's time as the list was made, in milliseconds since the Unix epoch (UTC); 0 when the calendar is not known (then nothing is on).</param>
+    public sealed record EventsMessage(IReadOnlyList<ActiveEventRecord> Events, long Now = 0) : ServerMessage
+    {
+        /// <inheritdoc />
+        public override string Type => MessageTypes.Events;
+    }
+
+    /// <summary>One live event that is on, in an <see cref="EventsMessage"/>.</summary>
+    /// <param name="Id">The event's id (<c>event.*</c>).</param>
+    /// <param name="Name">Its display name.</param>
+    /// <param name="Text">What it gives, in words; null when the content says nothing.</param>
+    /// <param name="EndsAt">When it ends, in milliseconds since the Unix epoch (UTC); null when no end is known.</param>
+    public sealed record ActiveEventRecord(string Id, string Name, string? Text, long? EndsAt);
+
+    /// <summary>
     /// <c>chat_line</c> (T-901): a line the server accepted. <c>{"type":"chat_line","line":812,"channel":"map","from":42,"name":"Ada","text":"hello"}</c>; a whisper adds
     /// <c>"to":"Bo"</c>, and its sender gets the same message. The text is the server's cleaned copy; the name is the character's, which the client draws apart from the text.
     /// </summary>

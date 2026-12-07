@@ -16,15 +16,16 @@ public static class DropRoller
     /// Rolls one table into <paramref name="into"/>: every entry independently, in table order, with one <see cref="IRandom.NextDouble"/>
     /// against <c>chance</c> (so 1 always drops and 0 never does), then, when it dropped and <c>max</c> is above <c>min</c>, one
     /// <see cref="IRandom.Next"/> for a quantity uniform in <c>min..max</c>. A quantity below 1 is raised to 1. Allocates nothing once
-    /// <paramref name="into"/> has grown.
+    /// <paramref name="into"/> has grown. <paramref name="chanceBonusPercent"/> (T-1015: the live events' <c>drop_rate</c> bonus) raises every chance by that many
+    /// percent of itself, never above 1; at 0 the chances are the table's own and the same seed rolls the same drops as before. The number of random draws never depends on it.
     /// </summary>
-    public static void Roll(DropTableDef table, IRandom random, List<RolledDrop> into)
+    public static void Roll(DropTableDef table, IRandom random, List<RolledDrop> into, int chanceBonusPercent = 0)
     {
         var entries = table.Entries;
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
-            if (!(random.NextDouble() < entry.Chance)) continue;
+            if (!(random.NextDouble() < Game.Shared.LiveEvents.LiveEventRules.ApplyChance(entry.Chance, chanceBonusPercent))) continue;
             var min = Math.Max(1, entry.Min);
             var max = Math.Max(min, entry.Max);
             var quantity = max > min ? min + random.Next(max - min + 1) : min;

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.raket_bug_spray
+name: "Raket: Bug Spray"
+description: A side job for Kuya Ben. Clear the mosquitoes, get two IOUs.
+# A raket bounty (T-1015); see quest.raket_mop_shift.
+repeatable: true
+prerequisites:
+  min_base_level: 4
+steps:
+  - description: Swat 8 Plaza Mosquitoes, then tell Kuya Ben.
+    objectives:
+      - { type: kill, monster_id: monster.sting_wasp, count: 8 }
+      - { type: talk, npc_id: npc.merchant }
+rewards:
+  - { type: exp, base: 90, job: 60 }
+  - { type: item, item_id: item.sweldo_iou, count: 2 }

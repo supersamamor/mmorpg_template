@@ -412,6 +412,7 @@ public sealed class UiRuns
         var combinations = 0;
         var failures = new List<string>();
         var corners = new List<string>();
+        var inlineMarks = new List<string>();   // T-1015: where the live events' marks are on the HP line
         var dragStates = 0;
         foreach (var screen in Screens)
             foreach (var notch in new[] { false, true })
@@ -428,6 +429,10 @@ public sealed class UiRuns
                     foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {problem}");
                     // T-812: the corner map lies over no other part of the HUD, and where it shows is printed once (the "playing" pass).
                     foreach (var name in Hud.MinimapOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the corner map covers {name}");
+                    // T-1015: the live events' marks (three sampled) are in the status row, or where the left column has no row to spare, on the HP line beside its text.
+                    foreach (var name in Hud.EventOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {name}");
+                    if (Hud.EventTexts.Count != Game.Client.Core.Events.EventBook.MaxShown) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {Hud.EventTexts.Count} event marks shown");
+                    if (what == "playing" && Hud.EventsInline) inlineMarks.Add($"{screen.Name} notch {(notch ? "on" : "off")} {scale}");
                     if (what == "playing")
                         corners.Add($"{screen.Name} notch {(notch ? "on" : "off")} {scale}: " +
                             (Hud.Minimap is { CornerShown: true } m ? $"{m.Corner.Size.X / unitsPerDp:0} dp" : "Map button"));
@@ -521,6 +526,9 @@ public sealed class UiRuns
                     Hud.Tracker.Text = longText;
                 }
         if (corners.Count > 0) Print("layout: the corner map (T-812): " + string.Join("; ", corners));
+        if (what == "playing")
+            Print($"layout: live event marks (T-1015): {Game.Client.Core.Events.EventBook.MaxShown} sampled on every screen, in the status row; on the HP line at " +
+                  (inlineMarks.Count > 0 ? string.Join("; ", inlineMarks) : "none") + $"; {Hud.NodeCount} UI nodes with them");
         if (dragStates > 0) Print($"layout: {what}: {dragStates} skill bar drag states (T-815: over the first and last slot and past the bar's end; T-816: over the remove target, and lifted from the Skills panel over the panel, the first and last slot and the remove target)");
         Print($"layout: {what}: {combinations} combinations ({Screens.Length} screens x notch on/off x {scales.Count} scales), {failures.Count} problems");
         foreach (var line in failures.Take(12)) Print("layout: PROBLEM " + line);

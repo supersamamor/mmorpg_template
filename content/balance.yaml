@@ -336,3 +336,7 @@ calendar:
   week_starts: mon
   # The server looks at the wall clock once a second: a schedule's start or end and a reset are noticed at most a second and a tick late. Nothing here needs finer.
   check_interval_ms: 1000
+events:
+  # T-1015: live events (content/events/). The bonuses of every event that is on add up per kind (EXP, job EXP, currency, drop rate, affinity), and the sum is cut
+  # here: however many events overlap, nothing is ever more than doubled.
+  max_bonus_percent: 100

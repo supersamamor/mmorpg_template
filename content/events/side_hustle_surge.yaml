@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/event.schema.json
+id: event.side_hustle_surge
+schedule_id: schedule.danger_days
+name: Side-Hustle Surge
+description: Raket bounties and 1-peso Tipid Meals at Suki Corner until payday.
+# The owner's "Petsa de Peligro: Side-Hustle Surge". What is only available on these days is not listed here: Kuya Ben's raket bounties and his Tipid Meals are
+# dialogue choices with a schedule_active condition on schedule.danger_days (dialogue.merchant_intro), and the Sweldo IOUs the bounties pay are redeemed with
+# Ma'am Cora on schedule.payday (dialogue.payables_lead_intro). The affinity bonus is the duo bond's, which does not exist yet (T-1019): it is declared and
+# validated, and nothing reads it until then.
+bonuses:
+  - { kind: affinity, percent: 50 }
+start_announcement: "Petsa de Peligro! Raket bounties and 1-peso Tipid Meals at Suki Corner."
+end_announcement: Petsa de Peligro is over. Bring your Sweldo IOUs to Ma'am Cora on payday.

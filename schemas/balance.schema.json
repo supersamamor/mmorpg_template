@@ -866,6 +866,17 @@
       },
       "additionalProperties": false,
       "description": "The server's calendar (T-1014, ARCHITECTURE §6.12): its time zone, when a game day and a game week begin, and how often the wall clock is looked at."
+    },
+    "events": {
+      "type": "object",
+      "properties": {
+        "max_bonus_percent": {
+          "type": "integer",
+          "description": "The most the bonuses of every event active at once add up to, per kind, in percent points: 0 to MaxPercent. Bonuses of the same kind add up, and the sum is cut here. Default 0: without it in balance.yaml no event bonus counts."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Live events (T-1015, ARCHITECTURE §6.13): how much the bonuses of the events active at once may add up to."
     }
   },
   "additionalProperties": false,

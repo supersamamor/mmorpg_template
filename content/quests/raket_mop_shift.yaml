@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.raket_mop_shift
+name: "Raket: Mop Shift"
+description: A side job for Kuya Ben. Mop up the plaza, get a Sweldo IOU.
+# A raket bounty (T-1015): repeatable, and offered only on Petsa de Peligro (the choice in dialogue.merchant_intro has a schedule_active condition on
+# schedule.danger_days). No giver_npc_id, so Kuya Ben gets no offer marker on days he offers nothing. One taken before the days end can be turned in any day.
+repeatable: true
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Mop up 8 Coffee Spills, then tell Kuya Ben.
+    objectives:
+      - { type: kill, monster_id: monster.gel_slime, count: 8 }
+      - { type: talk, npc_id: npc.merchant }
+rewards:
+  - { type: exp, base: 30, job: 20 }
+  - { type: item, item_id: item.sweldo_iou, count: 1 }

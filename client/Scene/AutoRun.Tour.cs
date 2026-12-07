@@ -55,6 +55,8 @@ public sealed partial class AutoRun
             }
             await SecondsAsync(0.5);
             Print($"tour: {label} at {cell} on {map.Id} \"{map.Name}\", {_main.Map!.Triangles} map triangles; {await RenderCostAsync()}");
+            // T-1015: the live events the server says are on (a server started with --calendar-now in a schedule), as the HUD marks them.
+            Print($"tour: live events on: {(Session.Events.Active.Count == 0 ? "none" : string.Join(", ", Session.Events.Active.Select(e => e.Id)))}; HUD marks: [{string.Join(", ", _main.Hud!.EventTexts)}]");
             await ShotAsync("-" + label);
         }
         Print($"tour: {stops.Length} stops");

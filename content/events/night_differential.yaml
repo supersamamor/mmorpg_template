@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/event.schema.json
+id: event.night_differential
+schedule_id: schedule.night_shift
+name: Night Differential
+description: +20% EXP, job EXP and quest pay on the graveyard shift.
+# The owner's "Graveyard Shift Buff (10 PM - 6 AM): +20% Night Differential EXP/Gold". EXP and job EXP: every kill and every quest reward. Currency: quest rewards
+# (monsters drop no currency, and a shop's prices are left alone: a bonus on selling would let a round trip through a shop make pesos).
+bonuses:
+  - { kind: exp, percent: 20 }
+  - { kind: job_exp, percent: 20 }
+  - { kind: currency, percent: 20 }
+start_announcement: "The graveyard shift is on: +20% Night Differential until 6 AM."
+end_announcement: The graveyard shift is over. Night Differential ends.

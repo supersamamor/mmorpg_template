@@ -118,6 +118,12 @@ public sealed class MapInstance
     /// <summary>The view itself, for the calendar system that moves it forward.</summary>
     internal Game.Server.World.Calendar.InstanceCalendar CalendarState { get; } = new();
 
+    /// <summary>T-1015: the live events that are on and their bonuses, as of the start of the current tick. Read from this instance's tick.</summary>
+    public Game.Server.World.LiveEvents.IActiveBonuses Bonuses => BonusState;
+
+    /// <summary>The state itself, for the live event system that sets it (and the gateway, which lists it to a client on this instance's tick).</summary>
+    internal Game.Server.World.LiveEvents.InstanceBonuses BonusState { get; } = new();
+
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
 

@@ -87,6 +87,8 @@ public sealed class BalanceRule : IValidationRule
         if (balance.Shop.MaxBuyQuantity < 1)
             Range(context, "shop.max_buy_quantity", "must be at least 1.");
         ShopMods(context, balance.Shop);
+        if (balance.Events.MaxBonusPercent is < 0 or > Game.Shared.LiveEvents.LiveEventRules.MaxPercent)   // T-1015
+            Range(context, "events.max_bonus_percent", $"must be from 0 to {Game.Shared.LiveEvents.LiveEventRules.MaxPercent}.");
         StartItems(context, balance.NewCharacter);
         Characters(context, balance.Characters);
         Autopilot(context, balance);

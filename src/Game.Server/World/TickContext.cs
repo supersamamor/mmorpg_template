@@ -42,6 +42,12 @@ public sealed class TickContext
     /// </summary>
     public Game.Server.World.Calendar.ICalendarView Calendar => _instance.Calendar;
 
+    /// <summary>
+    /// T-1015: the bonuses of the live events that are on (EXP, job EXP, currency, drop chance), in percent points. Read-only and the same for every system of
+    /// the tick (the live event system, second in the pipeline, sets it); all 0 without that system or while no event is on.
+    /// </summary>
+    public Game.Server.World.LiveEvents.IActiveBonuses Bonuses => _instance.Bonuses;
+
     /// <summary>The intents routed to the system currently running, in arrival order. Owning entities exist and are not dead
     /// (<see cref="IDeadEntityIntent"/>s excepted).</summary>
     public IReadOnlyList<IIntent> Intents { get; internal set; } = NoIntents;

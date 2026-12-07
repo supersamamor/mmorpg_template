@@ -213,7 +213,7 @@ public static class ServerPipeline
 {
     /// <summary>
     /// Order: the calendar system (T-1014) is first: it moves the instance's calendar view to the world's wall time, so every system of the tick reads the same
-    /// schedules, game day and game week. Then movement, so later systems see this tick's positions. Then the monster spawner (fills and refills the map's spawn
+    /// schedules, game day and game week. The live event system (T-1015) is second: it sets the bonuses of the events whose schedule is on. Then movement, so later systems see this tick's positions. Then the monster spawner (fills and refills the map's spawn
     /// slots; new monsters appear in phase 3) and the monster AI, which decides from this tick's positions: its move intents apply in the
     /// next tick's movement, and its attack requests are events. Combat comes after the AI: it resolves the attack requests raised in the
     /// previous tick (events are dispatched in phase 4, so this tick's arrive for the next one) and this tick's player attacks against the
@@ -259,8 +259,10 @@ public static class ServerPipeline
         var autopilot = built.Autopilot; // with every journey it may have to make worked out
         worldTime ??= new Game.Server.World.Calendar.WorldTime();   // T-1014: the calendar service writes it; without one no wall time is ever known
         var calendar = built.Calendar;
+        var liveEvents = built.LiveEvents;
         var pipeline = new SystemPipeline()
             .Add(() => new Game.Server.World.Calendar.CalendarSystem(calendar, worldTime))   // T-1014: first, so every system of a tick reads one calendar view
+            .Add(() => new Game.Server.World.LiveEvents.LiveEventSystem(liveEvents))        // T-1015: second, so every system of a tick reads one set of bonuses
             .Add(() => MovementSystem.Create(balance))
             .Add(() => new MonsterSpawnerSystem(monsters, balance.Death.CorpseMs))
             .Add(() => MonsterAiSystem.Create(monsters, balance))

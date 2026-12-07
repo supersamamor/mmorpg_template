@@ -22,8 +22,9 @@ public sealed class ContentDatabase
         FormulaSetDef formulas, ElementTableDef elements, BalanceDef balance, AppearanceDef appearance,
         IReadOnlyDictionary<string, SourceLocation>? sources = null,
         IReadOnlyDictionary<string, MapGrid>? grids = null, RefineDef? refine = null, Registry<ShopDef>? shops = null, Registry<OutfitDef>? outfits = null,
-        Registry<ScheduleDef>? schedules = null)
+        Registry<ScheduleDef>? schedules = null, Registry<LiveEventDef>? liveEvents = null)
     {
+        LiveEvents = liveEvents ?? Registry<LiveEventDef>.Empty();
         Schedules = schedules ?? Registry<ScheduleDef>.Empty();
         Outfits = outfits ?? Registry<OutfitDef>.Empty();
         Shops = shops ?? Registry<ShopDef>.Empty();
@@ -32,7 +33,7 @@ public sealed class ContentDatabase
         Formulas = formulas; Elements = elements; Balance = balance; Appearance = appearance; Refine = refine ?? new RefineDef();
         _sources = sources ?? new Dictionary<string, SourceLocation>();
         Grids = grids ?? new Dictionary<string, MapGrid>();
-        _registries = new IRegistry[] { jobs, skills, items, monsters, statuses, quests, npcs, dialogue, drops, maps, expTables, Shops, Outfits, Schedules };
+        _registries = new IRegistry[] { jobs, skills, items, monsters, statuses, quests, npcs, dialogue, drops, maps, expTables, Shops, Outfits, Schedules, LiveEvents };
     }
 
     /// <summary>Jobs (<c>content/jobs/</c>).</summary>
@@ -57,6 +58,8 @@ public sealed class ContentDatabase
     public Registry<OutfitDef> Outfits { get; }
     /// <summary>Schedules (<c>content/schedules/</c>, T-1014): when something is on, by the server's calendar.</summary>
     public Registry<ScheduleDef> Schedules { get; }
+    /// <summary>Live events (<c>content/events/</c>, T-1015): bonuses and announcements while a schedule is active.</summary>
+    public Registry<LiveEventDef> LiveEvents { get; }
     /// <summary>Drop tables (<c>content/drops/</c>).</summary>
     public Registry<DropTableDef> Drops { get; }
     /// <summary>Maps (<c>content/maps/*.yaml</c>).</summary>

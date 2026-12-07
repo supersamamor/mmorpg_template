@@ -636,6 +636,20 @@ public static class ProtocolJson
             case ContentChangedMessage changed:   // T-801
                 w.WriteString("content", changed.Content);
                 break;
+            case EventsMessage live:   // T-1015
+                if (live.Now > 0) w.WriteNumber("now", live.Now);
+                w.WriteStartArray("events");
+                foreach (var e in live.Events)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("id", e.Id);
+                    w.WriteString("name", e.Name);
+                    if (e.Text is not null) w.WriteString("text", e.Text);
+                    if (e.EndsAt is { } endsAt) w.WriteNumber("ends_at", endsAt);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                break;
             case AnnouncementMessage announcement:
                 w.WriteString("kind", announcement.Kind);
                 if (announcement.Text is { } said) w.WriteString("text", said);
@@ -963,6 +977,8 @@ public static class ProtocolJson
             long? npc = null;
             bool more = false;
             List<DialogueChoiceRecord>? choices = null;
+            List<ActiveEventRecord>? liveEvents = null;   // T-1015
+            long liveNow = 0;
             string? quest = null, change = null, mode = null, doing = null;
             long currency = 0;
             string? shopId = null;
@@ -1070,6 +1086,8 @@ public static class ProtocolJson
                     case "mode": mode = String(ref reader); break;
                     case "doing": doing = String(ref reader); break;
                     case "state": questState = ReadQuestEntry(ref reader); break;
+                    case "events": liveEvents = ReadActiveEvents(ref reader); break;
+                    case "now": liveNow = reader.TokenType == JsonTokenType.Number ? reader.GetInt64() : throw Bad(); break;
                     case "active":
                         if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
                         questsActive = new List<QuestEntryRecord>();
@@ -1150,6 +1168,7 @@ public static class ProtocolJson
                 MessageTypes.Wardrobe => new WardrobeMessage((IReadOnlyList<string>?)owned ?? Array.Empty<string>(), (IReadOnlyList<ShownOutfit>?)chosen ?? Array.Empty<ShownOutfit>(), hidden),
                 MessageTypes.Pong => new PongMessage(seq),
                 MessageTypes.Announcement => kind is null ? null : new AnnouncementMessage(kind, text, inSeconds),
+                MessageTypes.Events => liveEvents is null ? null : new EventsMessage(liveEvents, liveNow),   // T-1015
                 MessageTypes.ContentChanged => content is null ? null : new ContentChangedMessage(content),   // T-801
                 MessageTypes.ChatLine => line is null || channel is null || from is null || name is null || text is null ? null
                     : new ChatLineMessage(line.Value, channel, from.Value, name, text, to),
@@ -1325,6 +1344,35 @@ public static class ProtocolJson
     }
 
     /// <summary>What <see cref="WriteOutfit"/> writes; a value that is not a string is left out (the client then draws the gear there).</summary>
+    /// <summary><c>"events":[{"id":..,"name":..,"text":..,"ends_at":..},...]</c> (T-1015); <c>text</c> and <c>ends_at</c> may be left out. An entry without an id or a name is malformed.</summary>
+    private static List<ActiveEventRecord> ReadActiveEvents(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        var list = new List<ActiveEventRecord>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+            string? id = null, name = null, text = null;
+            long? endsAt = null;
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var key = reader.GetString();
+                reader.Read();
+                switch (key)
+                {
+                    case "id": id = String(ref reader); break;
+                    case "name": name = String(ref reader); break;
+                    case "text": text = String(ref reader); break;
+                    case "ends_at": endsAt = reader.TokenType == JsonTokenType.Number ? reader.GetInt64() : throw Bad(); break;
+                    default: reader.Skip(); break;
+                }
+            }
+            if (id is null || name is null) throw Bad();
+            list.Add(new ActiveEventRecord(id, name, text, endsAt));
+        }
+        return list;
+    }
+
     private static List<ShownOutfit> ReadOutfit(ref Utf8JsonReader reader)
     {
         if (reader.TokenType != JsonTokenType.StartObject) throw Bad();

@@ -226,6 +226,9 @@ public sealed class Gateway : IChatDirectory
             });
             events.Subscribe<Game.Server.World.Trade.TradeClosed>(e => Owner(e.Player)?.Post(new TradeClosedMessage(e.Reason, NameOf(e.Partner), e.Own)));
             events.Subscribe<Game.Server.World.Trade.TradeRefused>(e => Owner(e.Player)?.Post(new TradeRefusedMessage(e.Intent, e.Reason)));
+            // T-1015: the list of live events changed on this instance: every session playing on it gets the new list.
+            events.Subscribe<Game.Server.World.LiveEvents.LiveEventStarted>(_ => PostEvents(instance));
+            events.Subscribe<Game.Server.World.LiveEvents.LiveEventEnded>(_ => PostEvents(instance));
             events.Subscribe<QuestRewarded>(e =>
             {
                 PostExp(e.Player);
@@ -882,6 +885,21 @@ public sealed class Gateway : IChatDirectory
     internal void PostQuests(EntityId player)
     {
         if (Progress?.QuestsFor(player) is { } quests) Owner(player)?.Post(quests);
+    }
+
+    /// <summary>Tick thread of the player's instance: the live events that are on there (T-1015), with every fresh view. Display data only.</summary>
+    internal void PostEvents(string mapId, EntityId player)
+    {
+        if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance)) session.Post(instance.BonusState.ToMessage(instance.Calendar));
+    }
+
+    /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>
+    private void PostEvents(MapInstance instance)
+    {
+        var players = instance.Players;
+        if (players.Count == 0) return;
+        var message = instance.BonusState.ToMessage(instance.Calendar);
+        for (var i = 0; i < players.Count; i++) Owner(players[i].Id)?.Post(message);
     }
 
     /// <summary>Tick thread of the player's instance: the status of the character's last autopilot run (T-604), if it has had one.</summary>

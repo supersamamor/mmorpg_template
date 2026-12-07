@@ -18,5 +18,52 @@ nodes:
         actions:
           - type: open_service
             service: storage
+      # Petsa de Peligro only (T-1015, event.side_hustle_surge): the raket bounties and the 1-peso Tipid Meal, behind one more choice. Every choice is checked by the
+      # server against the calendar, and an open dialogue is shown again when the schedule starts or ends.
+      - text: What's on for Petsa de Peligro?
+        next: raket
+        conditions:
+          - type: schedule_active
+            schedule_id: schedule.danger_days
       - text: Another time.
         next: null
+  raket:
+    text: Tipid Meals for a peso, and raket for anyone short this week. Finish a job, tell me, and I sign a Sweldo IOU. Ma'am Cora pays them on the 15th and the 30th.
+    choices:
+      - text: One Tipid Meal, please.
+        next: null
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.danger_days }
+        actions:
+          - type: open_service
+            service: shop
+            shop_id: shop.street_food
+      - text: "Mop Shift: 8 Coffee Spills."
+        next: raket_taken
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.danger_days }
+          - { type: quest_state, quest_id: quest.raket_mop_shift, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.raket_mop_shift
+      - text: "Bug Spray: 8 Plaza Mosquitoes."
+        next: raket_taken
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.danger_days }
+          - { type: quest_state, quest_id: quest.raket_bug_spray, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.raket_bug_spray
+      - text: "Pigeon Patrol: 6 skywalk pigeons."
+        next: raket_taken
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.danger_days }
+          - { type: quest_state, quest_id: quest.raket_pigeon_patrol, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.raket_pigeon_patrol
+      - text: Maybe later.
+        next: null
+  raket_taken:
+    text: Good. Your quest log keeps count. Come back and tell me when it is done; a finished job gets its IOU on any day.
+    next: null

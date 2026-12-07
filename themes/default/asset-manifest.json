@@ -224,6 +224,15 @@
   "icon.item.escalator_step": {
     "file": "icons/item/escalator_step.png"
   },
+  "icon.item.sweldo_envelope": {
+    "file": "icons/item/sweldo_envelope.png"
+  },
+  "icon.item.sweldo_iou": {
+    "file": "icons/item/sweldo_iou.png"
+  },
+  "icon.item.tipid_meal": {
+    "file": "icons/item/tipid_meal.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -562,6 +571,9 @@
   },
   "icon.status.accrued_interest": {
     "file": "icons/status/accrued_interest.png"
+  },
+  "icon.status.busog": {
+    "file": "icons/status/busog.png"
   },
   "icon.status.notice_served": {
     "file": "icons/status/notice_served.png"

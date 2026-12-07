@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/shop.schema.json
+id: shop.street_food
+name: Kuya Ben's Tipid Tray
+# Open only on Petsa de Peligro (T-1015): the choice that opens it in dialogue.merchant_intro has a schedule_active condition on schedule.danger_days.
+stock:
+  - item_id: item.tipid_meal
+    price: 1

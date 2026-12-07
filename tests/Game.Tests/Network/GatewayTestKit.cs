@@ -31,6 +31,7 @@ public sealed class GatewayRig : IAsyncDisposable
     public readonly ManualClock Clock = new();
     public readonly ListLog Log = new();
     public readonly GameWorld World;
+    public readonly Game.Server.World.Calendar.WorldTime Time = new();   // T-1015: never set unless a test sets it, so the calendar stays unknown and no live event is on
     public readonly Gateway Gateway;
     public readonly NewCharacters Start;
     private readonly List<InstanceRunner> _runners;
@@ -54,7 +55,7 @@ public sealed class GatewayRig : IAsyncDisposable
             Inventories = new InMemoryInventoryStore(Saves.NextItemId);
             keeper = new CharacterKeeper(Saves, progressions, Inventories, SavePoints, clock, accounts.Time);
         }
-        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper), 1, clock, Log) { Keeper = keeper };
+        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper, worldTime: Time), 1, clock, Log) { Keeper = keeper };
         Start = new NewCharacters(Content);
         ILoginService? login = null;
         var tokens = new ResumeTokens();

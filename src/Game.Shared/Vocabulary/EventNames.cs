@@ -381,6 +381,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>WeeklyReset</c> (T-1014): a new game week began (the first daily reset of <c>week_starts</c>).</summary>
         public const string WeeklyReset = "WeeklyReset";
 
+        /// <summary><c>LiveEventStarted</c> (T-1015): a live event (<c>event.*</c>) became active on this instance: its schedule started.</summary>
+        public const string LiveEventStarted = "LiveEventStarted";
+
+        /// <summary><c>LiveEventEnded</c> (T-1015): a live event stopped being active on this instance.</summary>
+        public const string LiveEventEnded = "LiveEventEnded";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -501,6 +507,8 @@ namespace Game.Shared.Vocabulary
             ScheduleStarted,
             ScheduleEnded,
             DailyReset,
-            WeeklyReset);
+            WeeklyReset,
+            LiveEventStarted,
+            LiveEventEnded);
     }
 }

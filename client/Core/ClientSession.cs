@@ -42,6 +42,7 @@ public sealed class ClientSession
         Skills = new SkillBook(bundle, config.HotbarSlots);
         Stats = new StatBook();
         Wardrobe = new WardrobeBook(bundle);
+        Events = new Game.Client.Core.Events.EventBook();
         Hotbar = new HotbarModel(config.HotbarSlots);
         var activator = new SkillActivator(this);
         Hotbar.Bind(Skills, activator, activator);
@@ -102,6 +103,11 @@ public sealed class ClientSession
 
     /// <summary>The player's own outfits and what shows of them (T-708).</summary>
     public WardrobeBook Wardrobe { get; }
+
+    /// <summary>The live events that are on (T-1015), for the HUD's marks.</summary>
+    public Game.Client.Core.Events.EventBook Events { get; }
+
+    private readonly List<ActiveEventRecord> _foundEvents = new List<ActiveEventRecord>();
 
     /// <summary>The chat of this session (T-901): in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Chat.ChatBook Chat { get; } = new Game.Client.Core.Chat.ChatBook();
@@ -225,6 +231,7 @@ public sealed class ClientSession
         _barStored = Skills.BarVersion;
         Stats.Reset();
         Wardrobe.Reset();
+        Events.Reset();
         Chat.Clear();
         Party.Clear();
         Guild.Clear();
@@ -548,6 +555,10 @@ public sealed class ClientSession
             case WardrobeMessage wardrobe:
                 Wardrobe.Apply(wardrobe, _gainedOutfits);
                 foreach (var outfit in _gainedOutfits) Ui.OnOutfitGained(outfit, viewNow);
+                break;
+            case EventsMessage live:   // T-1015
+                Events.Apply(live, _foundEvents, wallNow);
+                foreach (var found in _foundEvents) Chat.Announcement(UiText.EventOn(found.Name, found.Text));   // on before this login: the log says what the marks stand for
                 break;
             case CooldownMessage cooldown:
                 Skills.ApplyCooldown(cooldown, viewNow);

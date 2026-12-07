@@ -68,6 +68,8 @@ public static class ValidationCodes
     public const string ScheduleInvalid = "schedule.invalid";
     /// <summary>The <c>calendar</c> section of <c>balance.yaml</c> (T-1014) is unusable: an unknown time zone, a reset time or week start that does not exist, a check interval out of range.</summary>
     public const string CalendarInvalid = "calendar.invalid";
+    /// <summary>A live event (T-1015) is unusable: no name, a bonus of an unknown kind, a kind twice, a percent out of range, an announcement that is empty, too long or not one line.</summary>
+    public const string EventInvalid = "event.invalid";
     /// <summary>An outfit (T-708) is unusable: no pieces, two pieces for one slot and gender, or a key of the wrong kind.</summary>
     public const string OutfitInvalid = "outfit.invalid";
     /// <summary>A quest with no steps or objectives, or a count, level, radius or reward amount out of range, or prerequisites that loop (T-602).</summary>

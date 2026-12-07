@@ -322,6 +322,10 @@ public class ProtocolJsonTests
         { "bye banned", new ByeMessage("banned", 3600), """{"type":"bye","reason":"banned","retry_after":3600}""" },
         { "announcement", new AnnouncementMessage("staff", "Noon.", null), """{"type":"announcement","kind":"staff","text":"Noon."}""" },
         { "announcement maintenance", new AnnouncementMessage("maintenance", null, 300), """{"type":"announcement","kind":"maintenance","in":300}""" },
+        { "events", new EventsMessage([new ActiveEventRecord("event.night", "Night Differential", "20% more EXP.", 1796508000000), new ActiveEventRecord("event.plain", "Plain", null, null)], 1796482800000),
+            """{"type":"events","now":1796482800000,"events":[{"id":"event.night","name":"Night Differential","text":"20% more EXP.","ends_at":1796508000000},{"id":"event.plain","name":"Plain"}]}""" },   // T-1015
+        { "events none", new EventsMessage([]), """{"type":"events","events":[]}""" },
+        { "announcement event", new AnnouncementMessage("event", "The graveyard shift is on.", null), """{"type":"announcement","kind":"event","text":"The graveyard shift is on."}""" },
         { "content_changed", new ContentChangedMessage("f5579e66c2db05f8"), """{"type":"content_changed","content":"f5579e66c2db05f8"}""" },   // T-801
         { "chat_line", new ChatLineMessage(812, "map", 42, "Ada", "hello"), """{"type":"chat_line","line":812,"channel":"map","from":42,"name":"Ada","text":"hello"}""" },
         { "chat_line whisper", new ChatLineMessage(813, "whisper", 42, "Ada", "psst", "Bo"), """{"type":"chat_line","line":813,"channel":"whisper","from":42,"name":"Ada","to":"Bo","text":"psst"}""" },

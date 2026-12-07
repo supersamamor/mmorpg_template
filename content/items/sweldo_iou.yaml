@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.sweldo_iou
+name: Sweldo IOU
+description: A promise of pay, signed in pencil by Kuya Ben. Ma'am Cora honors it on payday, the 15th and the 30th.
+kind: material
+weight: 0
+max_stack: 999
+icon_asset_key: icon.item.sweldo_iou
+ground_asset_key: model.prop.loot_bag

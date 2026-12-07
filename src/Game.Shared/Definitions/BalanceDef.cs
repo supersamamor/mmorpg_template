@@ -93,6 +93,9 @@ namespace Game.Shared.Definitions
 
         /// <summary>The server's calendar (T-1014, ARCHITECTURE §6.12): its time zone, when a game day and a game week begin, and how often the wall clock is looked at.</summary>
         public CalendarBalanceDef Calendar { get; init; } = new CalendarBalanceDef();
+
+        /// <summary>Live events (T-1015, ARCHITECTURE §6.13): how much the bonuses of the events active at once may add up to.</summary>
+        public LiveEventBalanceDef Events { get; init; } = new LiveEventBalanceDef();
     }
 
     /// <summary>

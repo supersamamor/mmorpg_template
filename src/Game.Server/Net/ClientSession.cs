@@ -155,6 +155,7 @@ public sealed class ClientSession : IViewSink, IChatSink
         _gateway.PostStats(snapshot.MapId, snapshot.Observer); // and the own stats, stat points and derived stats (T-503)
         _gateway.PostQuests(snapshot.Observer); // and the own quest log and NPC markers (T-602)
         _gateway.PostWardrobe(snapshot.MapId, snapshot.Observer); // and the own outfits (T-708)
+        _gateway.PostEvents(snapshot.MapId, snapshot.Observer); // and the live events that are on (T-1015)
         if (!_autopilotTold)
         {
             _autopilotTold = true;

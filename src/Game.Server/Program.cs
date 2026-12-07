@@ -225,6 +225,7 @@ if (accounts is not null && checks is not null) accounts.BanOf = checks.BanOfAsy
 var chatStore = database is null ? null : new PostgresChatStore(database);
 await using var chat = new ChatService(chatOptions, gateway, chatStore, checks is null ? null : checks.SpeakAsync, TimeProvider.System, log, chatStore);
 gateway.Chat = chat;
+_ = new Game.Server.Calendar.LiveEventAnnouncer(world, gateway.Announce);   // T-1015: a live event's start and end, said once to everyone playing
 // T-902: parties, in this process's memory only; the party channel goes through chat's seam.
 await using var party = new PartyService(content.Balance.Party, partyOptions, parties, new GatewayPartyDirectory(gateway, chat), TimeProvider.System, log);
 chat.Register(Game.Shared.Vocabulary.ChatChannels.Party, party);

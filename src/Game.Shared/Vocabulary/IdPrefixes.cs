@@ -36,6 +36,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>schedule.</c>: Schedule (<c>schedule.night_shift</c>): when something is on, by the server's calendar, T-1014.</summary>
         public const string Schedule = "schedule.";
 
+        /// <summary><c>event.</c>: Live event (<c>event.night_differential</c>): bonuses and announcements while a schedule is active, T-1015.</summary>
+        public const string Event = "event.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -58,6 +61,7 @@ namespace Game.Shared.Vocabulary
             Shop,
             Outfit,
             Schedule,
+            Event,
             Map,
             Drop,
             Exp);

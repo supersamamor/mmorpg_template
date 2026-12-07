@@ -55,8 +55,37 @@ nodes:
             job_id: job.wanderer
           - type: job_is_not
             job_id: job.accounts_payable
+      # Sweldo IOUs (T-1015): the raket bounties of Petsa de Peligro pay them, and they are redeemed here on Sweldo Day only (schedule.payday). Each exchange is
+      # one transaction: the IOUs go and the envelopes come, or nothing changes.
+      - text: Redeem a Sweldo IOU.
+        next: paid
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.payday }
+          - { type: has_item, item_id: item.sweldo_iou, quantity: 1 }
+        actions:
+          - { type: take_item, item_id: item.sweldo_iou, quantity: 1 }
+          - { type: give_item, item_id: item.sweldo_envelope, quantity: 1 }
+      - text: Redeem five Sweldo IOUs.
+        next: paid
+        conditions:
+          - { type: schedule_active, schedule_id: schedule.payday }
+          - { type: has_item, item_id: item.sweldo_iou, quantity: 5 }
+        actions:
+          - { type: take_item, item_id: item.sweldo_iou, quantity: 5 }
+          - { type: give_item, item_id: item.sweldo_envelope, quantity: 5 }
+      - text: About my Sweldo IOUs...
+        next: not_payday
+        conditions:
+          - { type: schedule_inactive, schedule_id: schedule.payday }
+          - { type: has_item, item_id: item.sweldo_iou, quantity: 1 }
       - text: Maybe later.
         next: null
+  paid:
+    text: Signed, stamped, released. A Sweldo Envelope for each IOU; any store will change it for pesos. Keep the receipt.
+    next: null
+  not_payday:
+    text: "IOUs are honored on Sweldo Day only: the 15th and the 30th. No exceptions, not even for me."
+    next: null
   brief:
     text: Reach level ten and check the team's tab with Kuya Ben at Suki Corner, down on the plaza. Then report to me and payables takes you.
     next: null
