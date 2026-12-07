@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.billing_lead_intro
+name: Kuya Dindo, Billing and Collection
+start: greet
+# The regularization quest of job.billing_collection (T-1032; given by npc.trainer before): offered to a starting-job character of base level 5 or more; talking to
+# Kuya Dindo with the last step's other objectives done turns it in (the quest's talk objective) and unlocks the job. Each choice shows in one state only.
+nodes:
+  greet:
+    speaker_npc_id: npc.billing_lead
+    text: "Friendly reminder: everything is due. How can I help?"
+    choices:
+      - text: I always collect. Billing?
+        next: brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.billing_regularization
+      - text: What does it take to join?
+        next: requirements
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: not_started
+          - type: base_level
+            max: 4
+      - text: About my regularization...
+        next: progress
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: active
+      - text: What happens now?
+        next: signed
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: completed
+          - type: job_is_not
+            job_id: job.billing_collection
+      - text: Who is past due this week, Kuya?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.billing_collection
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: quest_state
+            quest_id: quest.billing_regularization
+            state: not_started
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.billing_collection
+      - text: Maybe later.
+        next: null
+  brief:
+    text: Reach level ten and collect three coffee grounds the plaza still owes us. Coffee spills carry them. Then billing takes you.
+    next: null
+  progress:
+    text: Level ten, and three coffee grounds the plaza still owes us. The coffee spills carry them.
+    next: null
+  requirements:
+    text: "Regularization is for trainees: base level five to apply, level ten to finish. Come back when you have grown a little."
+    next: null
+  signed:
+    text: Your papers are signed. Open your skills and change job whenever you are ready; your desk is waiting.
+    next: null
+  colleague:
+    text: Everyone, a little. Send the reminder with a smile first. The final demand can wait until Friday.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. Regularization packets are for trainees, so visit us any time instead.
+    next: null

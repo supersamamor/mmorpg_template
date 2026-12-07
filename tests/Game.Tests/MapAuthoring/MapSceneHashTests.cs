@@ -280,11 +280,10 @@ public class MapSceneHashTests : IDisposable
         var content = Path.Combine(_temp, "content");
         var themes = Path.Combine(_temp, "themes");
         Copy(Path.Combine(RepoRoot(), "content"), content);
-        foreach (var file in new[] { "starter_meadow.tscn", "starter_meadow.authoring.tscn", "thistle_hollow.tscn", "thistle_hollow.authoring.tscn" })
-        {
-            Directory.CreateDirectory(Path.Combine(themes, "default", "maps"));
-            File.Copy(Path.Combine(RepoRoot(), "themes", "default", "maps", file), Path.Combine(themes, "default", "maps", file));
-        }
+        // Every map's two scenes, whichever maps the content has (T-1032 added a third).
+        Directory.CreateDirectory(Path.Combine(themes, "default", "maps"));
+        foreach (var file in Directory.GetFiles(Path.Combine(RepoRoot(), "themes", "default", "maps"), "*.tscn"))
+            File.Copy(file, Path.Combine(themes, "default", "maps", Path.GetFileName(file)));
         File.Copy(Path.Combine(RepoRoot(), "themes", "default", "asset-manifest.json"), Path.Combine(themes, "default", "asset-manifest.json"));
         return (content, themes);
     }

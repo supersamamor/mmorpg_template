@@ -2,7 +2,7 @@
 id: quest.manager_regularization
 name: PMO Regularization
 description: Earn a regular post in the project management office.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.pmo_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -14,10 +14,10 @@ steps:
   - description: Do a site walk to the plaza fountain.
     objectives:
       - { type: reach, map_id: map.starter_meadow, x: 40, y: 12, radius: 2 }
-  - description: Clear 4 Desk Plants off the path, then report to TL Carmela.
+  - description: Clear 4 Desk Plants off the path, then report to Ma'am Trish.
     objectives:
       - { type: kill, monster_id: monster.mossling, count: 4 }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.pmo_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.blueprint_tube }

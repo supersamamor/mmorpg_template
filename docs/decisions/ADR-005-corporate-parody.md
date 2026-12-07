@@ -61,7 +61,7 @@ setting is, the rules for names, and what of the request was declined or put off
 | `npc.guide` | Odalys, Vale Guide | Ate Liza, Onboarding Buddy | First quests, save point, free resets |
 | `npc.merchant` | Brannoc, Meadow Merchant | Kuya Ben, Store Clerk | Shop and storage |
 | `npc.smith` | Tamsin, Vale Smith | Jopet, IT Asset Desk | Refining |
-| `npc.trainer` | Captain Brannoc, Warden Trainer | TL Carmela, CS Team Lead | The job quest of `job.warden` |
+| `npc.trainer` | Captain Brannoc, Warden Trainer | TL Carmela, CS Team Lead | The job quest of `job.warden`; points to the lift for every other team (T-1032) |
 | `shop.meadow_goods` | Meadow Goods | Suki Corner | The convenience store |
 | `currency_name` | crowns | pesos | |
 | `worlds.default_name` | Greenhollow | Sinag Central | The name of a server started without `--world-name` |
@@ -167,7 +167,7 @@ shortened; the id keeps the brief's words. "Biogesic" in the brief is a real bra
 | `quest.accountant_regularization` | Finance Regularization | | Unlocks `job.project_accountant` |
 | `quest.manager_regularization` | PMO Regularization | | Unlocks `job.project_manager` |
 
-The three quests are given by `npc.trainer` (TL Carmela) for now: a new NPC needs a marker in the map's authoring scene and a map export (docs/MAP_AUTHORING.md).
+The three quests were given by `npc.trainer` (TL Carmela) until T-1032 gave each team a desk on `map.office_floor` (below).
 
 ### The game's own ids (T-1012: Sales and Marketing, Quality Assurance, Accounts Payable, Procurement)
 
@@ -222,7 +222,7 @@ The four damage jobs, by the same rules. Seven of the brief's skill names are sh
 | `quest.payables_regularization` | Payables Regularization | | Unlocks `job.accounts_payable` |
 | `quest.procurement_regularization` | Supply Regularization | | Unlocks `job.procurement` |
 
-These four quests are given by `npc.trainer` too, one step further into the same dialogue ("Any other teams?"), so no list of choices gets long.
+These four quests were given by `npc.trainer` too until T-1032 (below).
 
 ### The game's own ids (T-1013: Software Developer, Billing and Collection, Human Resource, Business Analyst, Network Engineer)
 
@@ -288,7 +288,36 @@ its id, its requirements (base level 5, job level 5, no quest) and its four temp
 | `quest.analyst_regularization` | Analyst Regularization | | Unlocks `job.business_analyst` |
 | `quest.network_regularization` | Network Regularization | | Unlocks `job.network_engineer` |
 
-These four quests are given by `npc.trainer` as well, one more step into the same dialogue ("Is that every team?").
+These four quests were given by `npc.trainer` as well until T-1032.
+
+### The office floor and its people (T-1032)
+
+The owner asked (2026-12-07) for map work that fits "corporate jobs in the real world". `map.office_floor` is the first map of the game's own: one open-plan floor,
+a safe hub with no monsters, reached by a lift from the west edge of Sinag Plaza (the plaza's warp at cell 1,10; the floor's two lift cells at 23,34 and 24,34). Each
+team has a desk there, and its lead gives and takes the team's regularization quest; TL Carmela keeps Customer Service on the plaza and points to the lift.
+
+| Id | Name on this branch | Where on the floor (cell) | What it is |
+|----|---------------------|---------------------------|------------|
+| `map.office_floor` | Sinag Tower, 12F | | The office hub: 48 x 36 cells, all of it a safe zone; a character sent back to it stands in the lift lobby (24,31) |
+| `npc.receptionist` | Ate Joy, Front Desk | Reception counter in the lift lobby (20,28) | Says where each team sits and where the lift is |
+| `npc.clinic_nurse` | Nurse Tessa, Company Clinic | Clinic, north-west corner (4,4) | `quest.nurse_regularization` |
+| `npc.hr_officer` | Ma'am Luz, Human Resource | HR office, north wall (15,3) | `quest.hr_regularization` |
+| `npc.pmo_lead` | Ma'am Trish, PMO Lead | PMO desk at the north end of the main aisle (23,3) | `quest.manager_regularization` |
+| `npc.network_lead` | Kuya Jun, Network Team | Server racks, north-east corner (41,3) | `quest.network_regularization` |
+| `npc.sales_lead` | Sir Migs, Sales and Marketing | First pod from the west (5,16) | `quest.sales_regularization` |
+| `npc.qa_lead` | TL Bea, Quality Assurance | Second pod from the west (15,16) | `quest.qa_regularization` |
+| `npc.dev_lead` | TL Paolo, Software Development | First pod east of the main aisle (31,16) | Explains `job.spellbinder`'s requirements (base 5, job 5); it has no quest |
+| `npc.analyst_lead` | Ate Sheila, Business Analysis | Easternmost pod (41,16) | `quest.analyst_regularization` |
+| `npc.finance_lead` | Sir Arnel, Project Accounting | Finance counter, south-west corner (4,25) | `quest.accountant_regularization` |
+| `npc.payables_lead` | Ma'am Cora, Accounts Payable | Finance counter (7,25) | `quest.payables_regularization` |
+| `npc.billing_lead` | Kuya Dindo, Billing and Collection | Finance counter (10,25) | `quest.billing_regularization` |
+| `npc.procurement_lead` | Kuya Rodel, Procurement | Supply pallets beside finance (16,24) | `quest.procurement_regularization` |
+
+Each has a dialogue `dialogue.<npc>_intro`. The floor also has two glass meeting rooms, an IT asset counter by the server racks (nobody stands at it: Jopet works
+the plaza), a pantry with three tables in the south-east, and a free cell beside the reception counter (21,29) kept for the time clock of a later task. The floor is a
+blockout of boxes in palette colours (`tools/mapgen/office_floor.py`); its people reuse the two placeholder NPC models, so half of them still wear the template's
+helm. Music and ambience are the plaza's keys for now: the theme's sound budget (8 MB, `themes/default/audio/sounds.yaml`) has room for one more music loop, and which
+map gets it is the owner's choice.
 
 ### The thirteen jobs
 
@@ -330,13 +359,14 @@ All are children of `job.wanderer` (Trainee).
 1. Engine primitives, generic and data-driven: T-1001 to T-1009 (done, in review).
 2. The setting: T-1010 (this ADR and the re-themed base content).
 3. The 13 jobs and their skills as YAML: T-1011 to T-1013. `job.warden` becomes Customer Service and `job.spellbinder` Software Developer; eleven jobs are new.
-4. After that, each as its own task: the payday calendar and its events, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
+4. The first map of the game's own, the office floor with a desk per team: T-1032.
+5. After that, each as its own task: the payday calendar and its events, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct
   for `main` and are read by id on this branch; FORKING §2 says so.
 - The placeholder theme is unchanged: a Coffee Spill is still drawn as the placeholder blob and the Sinag Plaza as the placeholder meadow until the game has its own theme
-  (FORKING §1). No art, icon or sound was added or renamed.
+  (FORKING §1). No art, icon or sound was added or renamed. T-1032's office floor is a blockout in the same placeholder look.
 - Tests and the scripted client runs that assert a display string name the new one; those that use ids are unchanged.
 - A string of the old setting that lives outside content stays generic on purpose: `BalanceDef.CurrencyName`'s default in C# is used only by a content set without `currency_name`.

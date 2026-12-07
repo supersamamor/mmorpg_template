@@ -2,7 +2,7 @@
 id: quest.nurse_regularization
 name: Clinic Regularization
 description: Earn a regular post at the company clinic.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.clinic_nurse
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -12,10 +12,10 @@ steps:
     objectives:
       - { type: level, base_level: 10 }
   # The balm is taken at the turn-in, in the transaction that pays the rewards.
-  - description: Bring 3 Menthol Balms for the clinic to TL Carmela.
+  - description: Bring 3 Menthol Balms for the clinic to Nurse Tessa.
     objectives:
       - { type: collect, item_id: item.antidote, count: 3, consume: true }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.clinic_nurse }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.giant_thermometer }

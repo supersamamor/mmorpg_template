@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+id: npc.dev_lead
+name: TL Paolo
+title: Software Development
+dialogue_id: dialogue.dev_lead_intro
+model_asset_key: model.npc.trainer
+portrait_asset_key: portrait.npc.trainer

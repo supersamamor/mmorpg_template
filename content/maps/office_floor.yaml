@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.office_floor
+name: Sinag Tower, 12F
+scene_asset_key: scene.map.office_floor
+# The plaza's music and ambience for now (a map names its sounds by key, and two maps may name the same one): the theme's 8 MB sound budget has room for one more music loop, and which
+# map gets it is the owner's choice. A warp between the two maps then changes no sound.
+music_asset_key: music.map.starter_meadow
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/office_floor.authoring.tscn (docs/MAP_AUTHORING.md).
+grid_file: office_floor.grid.json
+# The whole floor is a safe zone, so nobody dies here; a character sent back to this map stands in the lift lobby, where the lift from the plaza arrives.
+respawn:
+  x: 24
+  y: 31

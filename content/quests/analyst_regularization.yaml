@@ -2,7 +2,7 @@
 id: quest.analyst_regularization
 name: Analyst Regularization
 description: Earn a regular post as a business analyst.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.analyst_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -14,9 +14,9 @@ steps:
   - description: Gather requirements from Jopet at the IT Asset Desk.
     objectives:
       - { type: talk, npc_id: npc.smith }
-  - description: Report to TL Carmela.
+  - description: Report to Ate Sheila at the analysts' pod, upstairs.
     objectives:
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.analyst_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.process_flowchart }

@@ -54,7 +54,16 @@ public sealed class QuestRig
         return id;
     }
 
-    public Entity Get(EntityId id) => Instance.TryGetEntity(id, out var e) ? e : throw new InvalidOperationException($"{id} is gone");
+    /// <summary>The entity, on whichever map it is now (a player may have taken a warp, T-1032).</summary>
+    public Entity Get(EntityId id)
+    {
+        foreach (var instance in World.Instances)
+            if (instance.TryGetEntity(id, out var e)) return e;
+        throw new InvalidOperationException($"{id} is gone");
+    }
+
+    /// <summary>The instance of the map the entity is on now.</summary>
+    public MapInstance InstanceOf(EntityId id) => World.GetInstance(Get(id).MapId);
 
     public ProgressionState Progress(EntityId id) => Progressions.TryGet(id, out var s) ? s : throw new InvalidOperationException("no progression");
 
@@ -84,7 +93,7 @@ public sealed class QuestRig
     public void Owe(EntityId player, long baseExp, long jobExp)
     {
         Progress(player).OwedRewards.Add(new OwedQuestRewards("test.setup", baseExp, jobExp, 0, 0, [], []));
-        Publish(new QuestRewardsRequested(player, "test.setup"));
+        InstanceOf(player).Events.Publish(new QuestRewardsRequested(player, "test.setup"));
     }
 
     public void Ticks(int n = 1)
@@ -101,14 +110,14 @@ public sealed class QuestRig
 
     public List<T> Of<T>() where T : IGameEvent => Events.Select(e => e.Event).OfType<T>().ToList();
 
-    public EntityId Npc(string npcId) => Instance.Entities.First(e => e.Kind == EntityKind.Npc && e.DefinitionId == npcId).Id;
+    public EntityId Npc(string npcId) => World.Instances.SelectMany(i => i.Entities).First(e => e.Kind == EntityKind.Npc && e.DefinitionId == npcId).Id;
 
-    /// <summary>Talks to the NPC and waits for its first node.</summary>
-    public DialogueShown Talk(EntityId player, string npcId)
+    /// <summary>Talks to the NPC and waits for its first node; <paramref name="ticks"/> is how long the walk up to it may take.</summary>
+    public DialogueShown Talk(EntityId player, string npcId, int ticks = 50)
     {
         var before = Of<DialogueShown>().Count(e => e.Player == player);
         Send(new TalkTo(player, Npc(npcId)));
-        TickUntil(() => Of<DialogueShown>().Count(e => e.Player == player) > before, 50, "a dialogue node");
+        TickUntil(() => Of<DialogueShown>().Count(e => e.Player == player) > before, ticks, "a dialogue node");
         return Of<DialogueShown>().Last(e => e.Player == player);
     }
 
@@ -166,7 +175,7 @@ public sealed class QuestRig
     {
         var cell = Get(player).Cell;
         var item = new GroundItem(itemId, quantity, default, null, 0, 0, long.MaxValue);
-        var ground = World.Spawn(EntityKind.Item, Meadow, cell, Directions.S, e =>
+        var ground = World.Spawn(EntityKind.Item, Get(player).MapId, cell, Directions.S, e =>
         {
             e.DefinitionId = itemId;
             e.GroundItem = item;
@@ -174,6 +183,14 @@ public sealed class QuestRig
         Ticks();
         Send(new PickUp(player, ground));
         TickUntil(() => Of<ItemAcquired>().Any(a => a.Player == player && a.Source == ground), 30, "the pick-up");
+    }
+
+    /// <summary>Walks the player onto a warp cell of the map it is on and waits until it stands on <paramref name="mapId"/> (T-1032).</summary>
+    public void TakeWarp(EntityId player, GridCell warp, string mapId)
+    {
+        Send(new MoveTo(player, warp));
+        TickUntil(() => World.GetInstance(mapId).TryGetEntity(player, out _), 400, "the warp to " + mapId);   // between the two maps it is on neither
+        Ticks(2);
     }
 
     public QuestProgressed? LastProgress(EntityId player, string questId) => Of<QuestProgressed>().LastOrDefault(e => e.Player == player && e.QuestId == questId);

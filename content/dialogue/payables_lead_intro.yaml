@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.payables_lead_intro
+name: Ma'am Cora, Accounts Payable
+start: greet
+# The regularization quest of job.accounts_payable (T-1032; given by npc.trainer before): offered to a starting-job character of base level 5 or more; talking to
+# Ma'am Cora with the last step's other objectives done turns it in (the quest's talk objective) and unlocks the job. Each choice shows in one state only.
+nodes:
+  greet:
+    speaker_npc_id: npc.payables_lead
+    text: No receipt, no reimbursement. Now, what do you need?
+    choices:
+      - text: I love a good receipt. Payables?
+        next: brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.payables_regularization
+      - text: What does it take to join?
+        next: requirements
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: not_started
+          - type: base_level
+            max: 4
+      - text: About my regularization...
+        next: progress
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: active
+      - text: What happens now?
+        next: signed
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: completed
+          - type: job_is_not
+            job_id: job.accounts_payable
+      - text: Any payment runs today, Ma'am?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.accounts_payable
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: quest_state
+            quest_id: quest.payables_regularization
+            state: not_started
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.accounts_payable
+      - text: Maybe later.
+        next: null
+  brief:
+    text: Reach level ten and check the team's tab with Kuya Ben at Suki Corner, down on the plaza. Then report to me and payables takes you.
+    next: null
+  progress:
+    text: Level ten, then check our tab with Kuya Ben at Suki Corner on the plaza. Report to me after.
+    next: null
+  requirements:
+    text: "Regularization is for trainees: base level five to apply, level ten to finish. Come back when you have grown a little."
+    next: null
+  signed:
+    text: Your papers are signed. Open your skills and change job whenever you are ready; your desk is waiting.
+    next: null
+  colleague:
+    text: Every day is a payment run when you file your receipts on time. Stamp it, sign it, and keep the original.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. Regularization packets are for trainees, so visit us any time instead.
+    next: null

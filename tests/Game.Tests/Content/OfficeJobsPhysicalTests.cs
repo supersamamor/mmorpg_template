@@ -331,31 +331,20 @@ public class OfficeJobsPhysicalTests
 
     [Theory]
     [MemberData(nameof(Jobs))]
-    public void A_trainee_earns_the_job_through_its_regularization_quest_given_by_the_team_lead(string jobId)
+    public void A_trainee_earns_the_job_through_its_regularization_quest_at_its_team_s_desk_on_the_office_floor(string jobId)
     {
         var quest = ChangeQuests[jobId];
         var rig = new QuestRig();
         var player = rig.Join();
         var state = rig.Progress(player);
 
-        // Below base level 5 the team lead does not even mention the four packets.
-        rig.Talk(player, "npc.trainer");
-        rig.Choose(player, "other teams");
-        rig.Of<Game.Server.World.Dialogue.DialogueShown>().Last(e => e.Player == player).Choices.Select(c => c.Text).ShouldBe(["Not today."]);
-        rig.Close(player);
-        rig.Owe(player, 1400, 0);
-        rig.TickUntil(() => state.BaseLevel >= 5, 10, "base level 5");
-
-        rig.Talk(player, "npc.trainer");
-        rig.Choose(player, "other teams");
-        rig.Choose(player, "Any other teams");
-        rig.Choose(player, jobId switch { Sales => "Sales.", Qa => "QA.", Payables => "Payables.", _ => "Procurement." });
-        rig.Close(player);
-        rig.TickUntil(() => state.ActiveQuests.ContainsKey(quest), 10, "the quest");
-
+        // T-1032: up the lift to the team's lead; below base level 5 the lead only says what it takes, at 5 the application starts the quest.
+        OfficeFloor.Apply(rig, player, jobId, quest);
         rig.Owe(player, 100_000, 100_000);
         rig.TickUntil(() => state.ActiveQuests[quest].Step == 1, 10, "the level step");
 
+        // The work is on the plaza: down the lift.
+        OfficeFloor.GoDown(rig, player);
         switch (jobId)
         {
             case Sales or Qa:
@@ -363,11 +352,9 @@ public class OfficeJobsPhysicalTests
                 rig.Send(new MoveTo(player, QuestRig.Field));   // outside the safe zone: attacks work there
                 rig.TickUntil(() => rig.Get(player).Cell.Equals(QuestRig.Field), 400, "the walk out");
                 for (var i = 0; i < (jobId == Sales ? 5 : 3); i++) rig.Kill(player, jobId == Sales ? "monster.gel_slime" : "monster.rock_beetle");
-                rig.Send(new MoveTo(player, QuestRig.Start));
-                rig.TickUntil(() => rig.Get(player).Cell.Equals(QuestRig.Start), 400, "the walk back");
                 break;
             case Payables:
-                rig.Talk(player, "npc.merchant");
+                rig.Talk(player, "npc.merchant", OfficeFloor.WalkTicks);
                 rig.Close(player);
                 rig.TickUntil(() => state.ActiveQuests[quest].Step == 2, 10, "the visit to the store");
                 break;
@@ -377,14 +364,8 @@ public class OfficeJobsPhysicalTests
         }
         rig.Ticks(3);
 
-        rig.Send(new ChangeJob(player, jobId));
-        rig.Ticks(2);
-        rig.Of<JobChangeRefused>().Last().Reason.ShouldBe(SkillReasons.QuestNotCompleted);
-
-        rig.Talk(player, "npc.trainer");
-        rig.TickUntil(() => rig.Of<QuestCompleted>().Any(c => c.QuestId == quest), 10, "the completion");
-        rig.Ticks(3);
-        state.UnlockedJobs.ShouldContain(jobId);
+        // Back up: the job is refused until the lead has been seen, and the talk at the desk turns the quest in.
+        OfficeFloor.TurnIn(rig, player, jobId, quest);
         rig.Count(player, Gear[jobId].Item).ShouldBe(1);
         rig.Count(player, "item.focus_tonic").ShouldBe(0);
 

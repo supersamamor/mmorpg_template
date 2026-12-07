@@ -1,6 +1,7 @@
 # Scripted client runs against a real local server (docs/MOBILE_BUILD.md §8). Exit code 0 means every run passed. Works in Windows PowerShell 5.1 and PowerShell 7 (Linux in CI).
 #   .\client\run-e2e.ps1                                  play: login, map, walk, kill, drop, dropped socket, resume, background, logout (real content, headless)
-#   .\client\run-e2e.ps1 -Run warp                        the warp to the second map, on a temporary content copy with weak monsters (real content kills a new character on the way)
+#   .\client\run-e2e.ps1 -Run warp                        the warp to the second map (the farthest from the start: the nearest is the lift of -Run office), on a temporary content copy
+#                                                         with weak monsters (real content kills a new character on the way)
 #   .\client\run-e2e.ps1 -Run hill                        taps a raised cell on the sample hill; the server must walk the character to exactly that cell
 #   .\client\run-e2e.ps1 -Run ui                        the UI shell: layouts for every screen shape and UI scale, gestures, hotbar, cost (more: -Windowed -Screenshot x.png -Resolution 1560x720 -ClientArgs "--set","debug_notch=1")
 #   .\client\run-e2e.ps1 -Run bye                      the four live bye runs: resume_failed, replaced, shutdown, grace_expiry (each can be named alone)
@@ -16,6 +17,9 @@
 #   .\client\run-e2e.ps1 -Run jobs                        the skill panel's job list (T-1031): every job that follows the starter job is listed, closed at first; fight until the server opens
 #                                                         them all, see every row open and reachable by scrolling, then change to the last one through Change job and its confirmation
 #                                                         (content copy: the skills run's, and no job asks for a quest; pictures with -Windowed -Screenshot x.png)
+#   .\client\run-e2e.ps1 -Run office                      T-1032: the nearest warp (the plaza's lift) to the office floor, which is safe all over; walk to the NPCs named by -OfficeNpcs
+#                                                         (the receptionist and two team leads by default), talk to each, and ride back down (real content; with -Windowed -Screenshot x.png
+#                                                         a picture at the arrival and at each desk, and the frame's draw calls and triangles in the log)
 #   .\client\run-e2e.ps1 -Run stats                       spend the new character's stat points through the stats panel (the server's costs, derived stats following), use the stat reset
 #                                                         from the bag after its confirmation and see the points and stats come back; the skill reset has nothing to take back and is refused
 #                                                         (T-503; real content: new characters start with 10 stat points, a Realign Tonic and a Blank Page; below level 10 a reset keeps the item)
@@ -62,14 +66,15 @@
 #   .\client\run-e2e.ps1 -Run reload                      a development server with --hot-reload on its own content copy (weak monsters); the client plays, the script changes a
 #                                                         monster's display name in the copy, the server swaps the content in between ticks and says content_changed; the client shows
 #                                                         "Content changed on the server. Restart the game to see it." and still plays (T-801)
-#   .\client\run-e2e.ps1 -Run all                         play, warp, hill, ui, items, statuses, skills, jobs, stats, dialogue, quests, autopilot, battle, account, saving, appearance, wardrobe, kick, moderation, textured, chat, bye, release (account,
+#   .\client\run-e2e.ps1 -Run all                         play, warp, hill, ui, items, statuses, skills, jobs, office, stats, dialogue, quests, autopilot, battle, account, saving, appearance, wardrobe, kick, moderation, textured, chat, bye, release (account,
 #                                                         saving, appearance, wardrobe, kick and moderation are skipped, and said so, when no database is configured)
 #   .\client\run-e2e.ps1 -Run death -Monster monster.x    gets killed, drops the socket while dead, sees the death screen again, respawns
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
+    [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
     [string] $Screenshot = "",
@@ -427,7 +432,8 @@ function Invoke-Scenario([string] $Name) {
         switch ($Name) {
             "play" {
                 $server = Start-GameServer -Easy:$EasyMonsters
-                $extra = @(); if (-not $EasyMonsters) { $extra += "--e2e-skip-warp" }
+                # The warp leg goes to the next hunting map, across the field: the farthest warp, not the lift beside the start (T-1032).
+                $extra = @("--e2e-warp-far"); if (-not $EasyMonsters) { $extra += "--e2e-skip-warp" }
                 $run = Start-GodotClient (Get-RunClientArgs "--e2e" $extra) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 600).Code
             }
@@ -926,7 +932,13 @@ function Invoke-Scenario([string] $Name) {
             }
             "warp" {
                 $server = Start-GameServer -Easy
-                $run = Start-GodotClient (Get-RunClientArgs "--e2e-warp" @()) -EngineArgs $engineArgs
+                $run = Start-GodotClient (Get-RunClientArgs "--e2e-warp" @("--e2e-warp-far")) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 300).Code
+            }
+            "office" {
+                # Real content: the lift is the warp nearest to where a new character starts, and the way to it and the floor itself have nothing to fight.
+                $server = Start-GameServer
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-office", $OfficeNpcs) @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 300).Code
             }
             "resume_failed" {
@@ -1044,7 +1056,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.

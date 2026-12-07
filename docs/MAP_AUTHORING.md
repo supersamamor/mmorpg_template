@@ -45,3 +45,24 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
   every map again. A painted picture instead: THEMES.md §1.10. The dock's buttons run this same process, so a grid never depends on the editor's camera or selection.
 - **Instanced art:** an instanced `.tscn` in a theme is read too. A `.glb` or `.res` counts by its file content, so replacing one calls for a new export even if only its look changed. Map scenes themselves must be `.tscn`, because `validate` reads them as text.
 - **A theme that re-skins a map** keeps the layout: use the same collision and markers, and the hash stays the same (§5.3).
+
+## A map without the editor (T-1032)
+
+Both scenes are text, so a blockout can be written by a script and exported headlessly; the office floor (`office_floor.tscn`) is made that way by
+`python tools/mapgen/office_floor.py <repo root> <godot console exe>`, whose plan (boxes on cells with a height and a palette colour, the markers) is the source to edit.
+What the export needs is the same as from the editor:
+- the look scene: a `StaticBody3D` for the ground with a `CollisionShape3D`, and one body per kind of obstacle (`map_walkable = false`, and `map_blocks_los = true` for
+  walls) with a `CollisionShape3D` per obstacle. A cell is baked by one ray down its centre, so a shape must cover the centres of the cells it blocks;
+- the authoring scene: the root's `map_id`, `map_width`, `map_height` and `map_slope_limit_degrees`, the look scene instanced as `Visual`, and the `Marker3D` nodes
+  under `Markers`, each at its cell's centre (`x + 0.5, 0, y + 0.5`);
+- the order of step 8 still holds: an NPC a marker names must be in the client bundle before the export, and the map's YAML is written after its first export.
+
+Three things a map author needs to know about the look:
+- **One `MeshInstance3D` is one draw call**, and §9 leaves a map few of them once a crowd stands on it. The office floor's 76 pieces are one mesh with the colours as
+  vertex colours (linear, on a white material with `vertex_color_use_as_albedo`; the toon material reads them): 3 draw calls for the whole map. `merge_look.gd` builds
+  that mesh in a headless Godot and the script pastes it into the scene as a text sub-resource. The ground's shader must include `../render/toon_light.gdshaderinc`
+  (a test checks every map scene for it).
+- **The camera looks north, 50° down** (§7.2): a piece `h` high hides about `0.84 h` cells north of it. Keep what stands south of a walkable cell low (the floor's
+  desks are 0.7, its south wall a 0.4 sill), put tall pieces against the north wall or against other blocked cells, and face NPCs south so their faces show.
+- **A warp is taken by walking onto its cell**, also in passing. Put one at an edge, off the straight lines between places, and let the cell it arrives on be
+  walkable and no warp. `balance.yaml` `movement.max_nodes_expanded` should stay above the cell count of the largest map (the floor is 1,728 of 2,048).

@@ -55,11 +55,11 @@ public class ContentLoaderTests
         db.Monsters.Count.ShouldBe(9);
         db.Statuses.Count.ShouldBe(46);
         db.Quests.Count.ShouldBe(15);
-        db.Npcs.Count.ShouldBe(4);
-        db.Dialogue.Count.ShouldBe(4);
+        db.Npcs.Count.ShouldBe(17);
+        db.Dialogue.Count.ShouldBe(17);
         db.Shops.Count.ShouldBe(1);
         db.Drops.Count.ShouldBe(11);
-        db.Maps.Count.ShouldBe(2);
+        db.Maps.Count.ShouldBe(3);
         db.ExpTables.Count.ShouldBe(3);
         db.Refine.MaxLevel.ShouldBe(db.Refine.Levels.Count);
         db.Refine.Levels.ShouldNotBeEmpty();

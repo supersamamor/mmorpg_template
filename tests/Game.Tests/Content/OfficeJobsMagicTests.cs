@@ -443,27 +443,20 @@ public class OfficeJobsMagicTests
 
     [Theory]
     [MemberData(nameof(NewJobs))]
-    public void A_trainee_earns_the_job_through_its_regularization_quest_given_by_the_team_lead(string jobId)
+    public void A_trainee_earns_the_job_through_its_regularization_quest_at_its_team_s_desk_on_the_office_floor(string jobId)
     {
         var quest = ChangeQuests[jobId];
         var rig = new QuestRig();
         var player = rig.Join();
         var state = rig.Progress(player);
-        rig.Owe(player, 1400, 0);
-        rig.TickUntil(() => state.BaseLevel >= 5, 10, "base level 5");
 
-        // The last four packets are one step further than T-1012's: "other teams", "any other teams", "is that every team".
-        rig.Talk(player, "npc.trainer");
-        rig.Choose(player, "other teams");
-        rig.Choose(player, "Any other teams");
-        rig.Choose(player, "Is that every team");
-        rig.Choose(player, jobId switch { Billing => "Billing.", Hr => "HR.", Analyst => "Business analysis.", _ => "Network." });
-        rig.Close(player);
-        rig.TickUntil(() => state.ActiveQuests.ContainsKey(quest), 10, "the quest");
-
+        // T-1032: up the lift to the team's lead; below base level 5 the lead only says what it takes, at 5 the application starts the quest.
+        OfficeFloor.Apply(rig, player, jobId, quest);
         rig.Owe(player, 100_000, 100_000);
         rig.TickUntil(() => state.ActiveQuests[quest].Step == 1, 10, "the level step");
 
+        // The work is on the plaza: down the lift.
+        OfficeFloor.GoDown(rig, player);
         var collected = jobId switch { Billing => "item.gel_glob", Network => "item.mossy_fiber", _ => null };
         if (collected is not null)
         {
@@ -471,20 +464,14 @@ public class OfficeJobsMagicTests
         }
         else
         {
-            rig.Talk(player, jobId == Hr ? "npc.guide" : "npc.smith");
+            rig.Talk(player, jobId == Hr ? "npc.guide" : "npc.smith", OfficeFloor.WalkTicks);
             rig.Close(player);
             rig.TickUntil(() => state.ActiveQuests[quest].Step == 2, 10, "the visit");
         }
         rig.Ticks(3);
 
-        rig.Send(new ChangeJob(player, jobId));
-        rig.Ticks(2);
-        rig.Of<JobChangeRefused>().Last().Reason.ShouldBe(SkillReasons.QuestNotCompleted);
-
-        rig.Talk(player, "npc.trainer");
-        rig.TickUntil(() => rig.Of<QuestCompleted>().Any(c => c.QuestId == quest), 10, "the completion");
-        rig.Ticks(3);
-        state.UnlockedJobs.ShouldContain(jobId);
+        // Back up: the job is refused until the lead has been seen, and the talk at the desk turns the quest in.
+        OfficeFloor.TurnIn(rig, player, jobId, quest);
         rig.Count(player, Gear[jobId].Item).ShouldBe(1);
         if (collected is not null) rig.Count(player, collected).ShouldBe(0);
 

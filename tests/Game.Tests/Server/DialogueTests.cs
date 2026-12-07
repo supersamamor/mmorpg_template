@@ -798,7 +798,7 @@ public class DialogueTests
     public void The_real_content_has_guide_trainer_and_smith_placed_and_the_smith_opens_refining()
     {
         var db = TestGrids.SampleContent;
-        var placed = db.Grids.Values.SelectMany(g => g.Npcs).Select(n => n.NpcId).ToList();
+        var placed = db.GetGrid("map.starter_meadow").Npcs.Select(n => n.NpcId).ToList();   // the plaza's people; the office floor has its own (T-1032, OfficeFloorMapTests)
 
         placed.ShouldBe(["npc.guide", "npc.trainer", "npc.smith", "npc.merchant"], ignoreOrder: true);
         db.Balance.Dialogue.RefineNeedsService.ShouldBeTrue();

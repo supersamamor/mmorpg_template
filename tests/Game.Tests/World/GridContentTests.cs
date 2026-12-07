@@ -100,7 +100,8 @@ public class GridContentTests : IDisposable
         meadow.Width.ShouldBe(48);
         meadow.Height.ShouldBe(32);
         meadow.Spawns.ShouldNotBeEmpty();
-        meadow.Npcs.Count.ShouldBe(db.Npcs.All.Count());
+        db.Grids.Values.Sum(g => g.Npcs.Count).ShouldBe(db.Npcs.All.Count());   // every NPC stands on one map, once (T-1032: no longer all on the meadow)
+        meadow.Npcs.ShouldNotBeEmpty();
         meadow.Zones.ShouldContain(z => z.Kind == ZoneKinds.Safe);
         meadow.Warps.ShouldNotBeEmpty();
     }
@@ -318,9 +319,10 @@ public class GridContentTests : IDisposable
     [Fact]
     public void Warp_target_on_a_non_walkable_cell_of_the_other_map()
     {
-        EditGrid(g => g with { Warps = Replace(g.Warps, 0, w => w with { TargetCell = new GridCell(0, 0) }) });
+        // The meadow's warps in the file's order (by cell): [0] the lift to the office floor (T-1032), [1] the warp to the hollow.
+        EditGrid(g => g with { Warps = Replace(g.Warps, 1, w => w with { TargetCell = new GridCell(0, 0) }) });
 
-        ExpectIssue(ValidationCodes.GridCellBlocked, "warps[0].target_cell", "map.thistle_hollow");
+        ExpectIssue(ValidationCodes.GridCellBlocked, "warps[1].target_cell", "map.thistle_hollow");
     }
 
     [Fact]
@@ -336,7 +338,7 @@ public class GridContentTests : IDisposable
     {
         EditGrid(g => g with { Warps = g.Warps.Concat(new[] { g.Warps[0] }).ToList() });
 
-        ExpectIssue(ValidationCodes.GridWarpDuplicate, "warps[1].cell", "warps[0]");
+        ExpectIssue(ValidationCodes.GridWarpDuplicate, "warps[2].cell", "warps[0]");   // the copy comes after the meadow's two warps (T-1032 added the lift)
     }
 
     [Fact]

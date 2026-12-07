@@ -2,7 +2,7 @@
 id: quest.hr_regularization
 name: HR Regularization
 description: Earn a regular post in human resource.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.hr_officer
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -14,9 +14,9 @@ steps:
   - description: Ask Ate Liza how she onboards a new hire.
     objectives:
       - { type: talk, npc_id: npc.guide }
-  - description: Report to TL Carmela.
+  - description: Report to Ma'am Luz at the HR office, upstairs.
     objectives:
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.hr_officer }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.employee_handbook }

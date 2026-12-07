@@ -532,11 +532,13 @@ public class CombatPolishTests
         var own = CombatContent.RespawnPoints(content.Maps.All, content.Grids);
         own["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(12, 12)));
         own["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(2, 7)));
+        own["map.office_floor"].ShouldBe(("map.office_floor", new GridCell(24, 31)));
 
         // With the maps' own cells removed, each map falls back to where the first warp onto it arrives.
         var stripped = CombatContent.RespawnPoints(content.Maps.All.Select(m => m with { Respawn = null }).ToList(), content.Grids);
         stripped["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(2, 7)));     // the meadow's warp 46,16 -> hollow 2,7
-        stripped["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(45, 16)));   // the hollow's warp 1,7 -> meadow 45,16
+        stripped["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(3, 10)));    // the first warp onto it, by map id: the office floor's lift 23,34 -> meadow 3,10 (T-1032; before it the hollow's 1,7 -> 45,16)
+        stripped["map.office_floor"].ShouldBe(("map.office_floor", new GridCell(24, 31)));       // the meadow's lift 1,10 -> floor 24,31
 
         // A map nothing leads to uses the new_character start.
         var combat = TestCombat.Content(TestMonsters.Catalog(), TestCombat.Balance());

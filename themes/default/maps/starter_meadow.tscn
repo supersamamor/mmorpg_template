@@ -291,6 +291,10 @@ mesh = SubResource("deco_mesh_1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.5, 0.015, 16.5)
 mesh = SubResource("deco_mesh_2")
 
+[node name="LiftPad" type="MeshInstance3D" parent="Decoration"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.015, 10.5)
+mesh = SubResource("deco_mesh_2")
+
 [node name="SafeGround" type="MeshInstance3D" parent="Decoration"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.01, 10.5)
 mesh = SubResource("deco_mesh_3")

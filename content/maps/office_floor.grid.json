@@ -1,0 +1,150 @@
+{
+  "format_version": 1,
+  "map_id": "map.office_floor",
+  "width": 48,
+  "height": 36,
+  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgABAAEBAgICAgICAgEBAQEBAAAAAgAAAAAAAQEBAQEBAQIBAQICAgICAgICAgECAgABAAEBAQEBAgEBAQEBAQEBAQEBAgEBAQEAAQEBAQEBAQIBAQEBAQEBAQEBAQECAgEBAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEAAQEAAAABAQIBAQEBAQEBAQEBAQECAgEBAQEBAQEBAgEBAQAAAAAAAQEBAgEBAQEAAQEBAQEBAQIBAQEBAQEBAQEBAQECAgEBAAAAAAEBAgEBAQEBAQEBAQEBAgEBAQEAAQEBAQEBAQIBAQEBAQEBAQAAAAECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAQAAAAIBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAAAAAAAAAQEBAQAAAAAAAAEBAQEBAQEBAQEAAAAAAAABAQEBAAAAAAAAAQECAgEBAAAAAAAAAQEBAQAAAAAAAAEBAQEBAQEBAQEAAAAAAAABAQEBAAAAAAAAAQECAgEBAAAAAAAAAQEBAQAAAAAAAAEBAQEBAQEBAQEAAAAAAAABAQEBAAAAAAAAAQECAgEBAAAAAAAAAQEBAQAAAAAAAAEBAQEBAQEBAQEAAAAAAAABAQEBAAAAAAAAAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgIBAAAAAQEAAAABAQEAAAAAAAEBAQEBAQEBAQAAAAEAAAABAQEBAQEBAQEBAQICAgIBAQEBAQEBAQEBAQEAAAAAAAEBAQEBAQEBAQABAQEBAQABAQEBAQEBAQEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQABAQEBAQABAQEAAAEBAQEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQABAAAAAQABAQEAAAEBAQEBAQACAgIBAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQABAAAAAQABAQEBAQEBAQEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQABAQEBAQABAQEBAQEBAQEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQABAQEBAQABAQEBAQEAAAEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAAAAAQEBAQEBAQAAAAAAAAABAQEBAQEAAAEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQACAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAQEBAQEBAQECAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAQEBAQEBAQECAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC",
+  "source_scene_hash": "fd0db5d99481fc0a3b33d9f44bf9a67c798374b12fa38b01a51a199c83767deb",
+  "spawns": [],
+  "warps": [
+    {
+      "cell": {
+        "x": 23,
+        "y": 34
+      },
+      "target_map_id": "map.starter_meadow",
+      "target_cell": {
+        "x": 3,
+        "y": 10
+      }
+    },
+    {
+      "cell": {
+        "x": 24,
+        "y": 34
+      },
+      "target_map_id": "map.starter_meadow",
+      "target_cell": {
+        "x": 3,
+        "y": 10
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "npc_id": "npc.analyst_lead",
+      "cell": {
+        "x": 41,
+        "y": 16
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.billing_lead",
+      "cell": {
+        "x": 10,
+        "y": 25
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.clinic_nurse",
+      "cell": {
+        "x": 4,
+        "y": 4
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.dev_lead",
+      "cell": {
+        "x": 31,
+        "y": 16
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.finance_lead",
+      "cell": {
+        "x": 4,
+        "y": 25
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.hr_officer",
+      "cell": {
+        "x": 15,
+        "y": 3
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.network_lead",
+      "cell": {
+        "x": 41,
+        "y": 3
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.payables_lead",
+      "cell": {
+        "x": 7,
+        "y": 25
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.pmo_lead",
+      "cell": {
+        "x": 23,
+        "y": 3
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.procurement_lead",
+      "cell": {
+        "x": 16,
+        "y": 24
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.qa_lead",
+      "cell": {
+        "x": 15,
+        "y": 16
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.receptionist",
+      "cell": {
+        "x": 20,
+        "y": 28
+      },
+      "facing": "s"
+    },
+    {
+      "npc_id": "npc.sales_lead",
+      "cell": {
+        "x": 5,
+        "y": 16
+      },
+      "facing": "s"
+    }
+  ],
+  "zones": [
+    {
+      "kind": "safe",
+      "area": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 36
+      }
+    }
+  ]
+}

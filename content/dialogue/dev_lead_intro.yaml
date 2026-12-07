@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.dev_lead_intro
+name: TL Paolo, Software Development
+start: greet
+# job.spellbinder (Software Developer) asks for no quest: base level 5 and job level 5 as a trainee (content/jobs/spellbinder.yaml). TL Paolo says so (T-1032).
+nodes:
+  greet:
+    speaker_npc_id: npc.dev_lead
+    text: It works on my machine. What's up?
+    choices:
+      - text: What does it take to be a developer?
+        next: requirements
+        conditions:
+          - type: job_is
+            job_id: job.wanderer
+      - text: How is the sprint, TL?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.spellbinder
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.spellbinder
+      - text: Maybe later.
+        next: null
+  requirements:
+    text: No packet for us. Reach base level five and job level five as a trainee, then open your skills and change job. Bring your own keyboard.
+    next: null
+  colleague:
+    text: Two tickets closed, three opened, so we are winning slowly. Commit early, and never deploy on a Friday.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. We take trainees, so come by for the coffee and the code reviews instead.
+    next: null

@@ -2,7 +2,7 @@
 id: quest.billing_regularization
 name: Billing Regularization
 description: Earn a regular post in billing and collection.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.billing_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -12,10 +12,10 @@ steps:
     objectives:
       - { type: level, base_level: 10 }
   # The grounds are taken at the turn-in, in the transaction that pays the rewards.
-  - description: Collect 3 Coffee Grounds the plaza owes, then see TL Carmela.
+  - description: Collect 3 Coffee Grounds the plaza owes, then see Kuya Dindo.
     objectives:
       - { type: collect, item_id: item.gel_glob, count: 3, consume: true }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.billing_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.invoice_chains }

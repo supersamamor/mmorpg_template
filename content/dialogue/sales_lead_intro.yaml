@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.sales_lead_intro
+name: Sir Migs, Sales and Marketing
+start: greet
+# The regularization quest of job.sales_marketing (T-1032; given by npc.trainer before): offered to a starting-job character of base level 5 or more; talking to
+# Sir Migs with the last step's other objectives done turns it in (the quest's talk objective) and unlocks the job. Each choice shows in one state only.
+nodes:
+  greet:
+    speaker_npc_id: npc.sales_lead
+    text: Great timing! We're one deal away from quota. Aren't we always?
+    choices:
+      - text: I can sell anything. Sales?
+        next: brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.sales_regularization
+      - text: What does it take to join?
+        next: requirements
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: not_started
+          - type: base_level
+            max: 4
+      - text: About my regularization...
+        next: progress
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: active
+      - text: What happens now?
+        next: signed
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: completed
+          - type: job_is_not
+            job_id: job.sales_marketing
+      - text: How is the pipeline, Sir?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.sales_marketing
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: quest_state
+            quest_id: quest.sales_regularization
+            state: not_started
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.sales_marketing
+      - text: Maybe later.
+        next: null
+  brief:
+    text: Reach level ten and mop up five coffee spills before the client demo. Then report to me and sales takes you.
+    next: null
+  progress:
+    text: Level ten, and five coffee spills mopped up before the client demo. Then report to me.
+    next: null
+  requirements:
+    text: "Regularization is for trainees: base level five to apply, level ten to finish. Come back when you have grown a little."
+    next: null
+  signed:
+    text: Your papers are signed. Open your skills and change job whenever you are ready; your desk is waiting.
+    next: null
+  colleague:
+    text: Full of maybes, which is the best kind of full. Smile, follow up, and never promise a Friday delivery.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. Regularization packets are for trainees, so visit us any time instead.
+    next: null

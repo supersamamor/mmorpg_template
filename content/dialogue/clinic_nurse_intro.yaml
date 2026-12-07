@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.clinic_nurse_intro
+name: Nurse Tessa, Company Clinic
+start: greet
+# The regularization quest of job.company_nurse (T-1032; given by npc.trainer before): offered to a starting-job character of base level 5 or more; talking to
+# Nurse Tessa with the last step's other objectives done turns it in (the quest's talk objective) and unlocks the job. Each choice shows in one state only.
+nodes:
+  greet:
+    speaker_npc_id: npc.clinic_nurse
+    text: Clinic's open. Headache, paper cut, or are you here about the regular post?
+    choices:
+      - text: I want to work at the clinic.
+        next: brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.nurse_regularization
+      - text: What does it take to join?
+        next: requirements
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: not_started
+          - type: base_level
+            max: 4
+      - text: About my regularization...
+        next: progress
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: active
+      - text: What happens now?
+        next: signed
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: completed
+          - type: job_is_not
+            job_id: job.company_nurse
+      - text: Any advice for the shift, Nurse?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.company_nurse
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: quest_state
+            quest_id: quest.nurse_regularization
+            state: not_started
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.company_nurse
+      - text: Maybe later.
+        next: null
+  brief:
+    text: Reach level ten and bring me three menthol balms for the clinic shelf. Then the nurse's post is yours to take.
+    next: null
+  progress:
+    text: Level ten, and three menthol balms for the shelf. Suki Corner on the plaza sells them.
+    next: null
+  requirements:
+    text: "Regularization is for trainees: base level five to apply, level ten to finish. Come back when you have grown a little."
+    next: null
+  signed:
+    text: Your papers are signed. Open your skills and change job whenever you are ready; your desk is waiting.
+    next: null
+  colleague:
+    text: Drink water, stretch your wrists, and keep the balm close. We look after everyone who looks after the queue.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. Regularization packets are for trainees, so visit us any time instead.
+    next: null

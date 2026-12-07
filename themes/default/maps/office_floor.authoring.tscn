@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://themes/default/maps/office_floor.tscn" id="1_visual"]
+
+[node name="OfficeFloorAuthoring" type="Node3D"]
+metadata/map_id = "map.office_floor"
+metadata/map_width = 48
+metadata/map_height = 36
+metadata/map_slope_limit_degrees = 40.0
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Warp_starter_meadow_1" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 0, 34.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.starter_meadow"
+metadata/map_target_x = 3
+metadata/map_target_y = 10
+
+[node name="Warp_starter_meadow_2" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, 34.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.starter_meadow"
+metadata/map_target_x = 3
+metadata/map_target_y = 10
+
+[node name="Npc_receptionist" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 28.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.receptionist"
+metadata/map_facing = "s"
+
+[node name="Npc_clinic_nurse" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 4.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.clinic_nurse"
+metadata/map_facing = "s"
+
+[node name="Npc_hr_officer" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0, 3.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.hr_officer"
+metadata/map_facing = "s"
+
+[node name="Npc_pmo_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 0, 3.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.pmo_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_network_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 0, 3.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.network_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_sales_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, 16.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.sales_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_qa_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0, 16.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.qa_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_dev_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 16.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.dev_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_analyst_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 0, 16.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.analyst_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_finance_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 25.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.finance_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_payables_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 25.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.payables_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_billing_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 25.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.billing_lead"
+metadata/map_facing = "s"
+
+[node name="Npc_procurement_lead" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 24.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.procurement_lead"
+metadata/map_facing = "s"
+
+[node name="Zone_safe" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "safe"
+metadata/map_w = 48
+metadata/map_h = 36

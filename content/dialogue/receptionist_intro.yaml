@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.receptionist_intro
+name: Ate Joy, Front Desk
+start: greet
+# The floor's directory (T-1032): where each team sits on map.office_floor, by landmark and side, in three short lines.
+nodes:
+  greet:
+    speaker_npc_id: npc.receptionist
+    text: Good day! Welcome to Sinag Tower, twelfth floor. Looking for someone?
+    choices:
+      - text: Where does each team sit?
+        next: north
+      - text: How do I get back to the plaza?
+        next: lift
+      - text: Thanks, Ate Joy.
+        next: null
+  north:
+    text: "Along the far wall, left to right: the clinic in the corner, HR, the PMO at the end of this main aisle, a meeting room, and the network team by the servers."
+    next: middle
+  middle:
+    text: "In the middle, the pods: Sales and QA on the left, the developers and the analysts on the right. Each lead stands in front of the pod."
+    next: south
+  south:
+    text: "Down here: finance at the long counter in the corner to your left, procurement by the crates beside it, and the pantry far to the right."
+    next: null
+  lift:
+    text: The lift is right behind you, at the purple mat. It takes you down to the west side of Sinag Plaza.
+    next: null

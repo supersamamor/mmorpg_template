@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.qa_lead_intro
+name: TL Bea, Quality Assurance
+start: greet
+# The regularization quest of job.quality_assurance (T-1032; given by npc.trainer before): offered to a starting-job character of base level 5 or more; talking to
+# TL Bea with the last step's other objectives done turns it in (the quest's talk objective) and unlocks the job. Each choice shows in one state only.
+nodes:
+  greet:
+    speaker_npc_id: npc.qa_lead
+    text: I found three typos in the memo by the lift. What did you find today?
+    choices:
+      - text: I spot every mistake. QA?
+        next: brief
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.qa_regularization
+      - text: What does it take to join?
+        next: requirements
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: not_started
+          - type: base_level
+            max: 4
+      - text: About my regularization...
+        next: progress
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: active
+      - text: What happens now?
+        next: signed
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: completed
+          - type: job_is_not
+            job_id: job.quality_assurance
+      - text: Anything to calibrate today, TL?
+        next: colleague
+        conditions:
+          - type: job_is
+            job_id: job.quality_assurance
+      - text: Can I transfer to your team?
+        next: transfer
+        conditions:
+          - type: quest_state
+            quest_id: quest.qa_regularization
+            state: not_started
+          - type: job_is_not
+            job_id: job.wanderer
+          - type: job_is_not
+            job_id: job.quality_assurance
+      - text: Maybe later.
+        next: null
+  brief:
+    text: Reach level ten and fail three jammed printers at inspection, the hard way. Then report to me and QA takes you.
+    next: null
+  progress:
+    text: Level ten, and three jammed printers failed at inspection. Then report to me.
+    next: null
+  requirements:
+    text: "Regularization is for trainees: base level five to apply, level ten to finish. Come back when you have grown a little."
+    next: null
+  signed:
+    text: Your papers are signed. Open your skills and change job whenever you are ready; your desk is waiting.
+    next: null
+  colleague:
+    text: Always. Check twice, score once, and write the feedback you would want to read yourself.
+    next: null
+  transfer:
+    text: You already have a team, and a good one. Regularization packets are for trainees, so visit us any time instead.
+    next: null

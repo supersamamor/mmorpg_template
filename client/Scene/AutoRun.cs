@@ -44,7 +44,7 @@ public sealed partial class AutoRun
     /// <summary>True if the command line asks for a scripted run.</summary>
     public static bool Wanted(string[] args) =>
         Array.IndexOf(args, "--e2e") >= 0 || Array.IndexOf(args, "--e2e-death") >= 0 || Array.IndexOf(args, "--e2e-warp") >= 0 || Array.IndexOf(args, "--e2e-hill") >= 0 ||
-        Array.IndexOf(args, "--e2e-bye") >= 0 || Array.IndexOf(args, "--e2e-ui") >= 0 || Array.IndexOf(args, "--e2e-items") >= 0 || Array.IndexOf(args, "--e2e-statuses") >= 0 || Array.IndexOf(args, "--e2e-skills") >= 0 || Array.IndexOf(args, "--e2e-jobs") >= 0 || Array.IndexOf(args, "--e2e-stats") >= 0 || Array.IndexOf(args, "--e2e-dialogue") >= 0 || Array.IndexOf(args, "--e2e-quests") >= 0 || Array.IndexOf(args, "--e2e-autopilot") >= 0 || Array.IndexOf(args, "--e2e-battle") >= 0 || Array.IndexOf(args, "--e2e-account") >= 0 || Array.IndexOf(args, "--e2e-saving") >= 0 || Array.IndexOf(args, "--e2e-appearance") >= 0 || Array.IndexOf(args, "--e2e-appearance-watch") >= 0 ||
+        Array.IndexOf(args, "--e2e-bye") >= 0 || Array.IndexOf(args, "--e2e-ui") >= 0 || Array.IndexOf(args, "--e2e-items") >= 0 || Array.IndexOf(args, "--e2e-statuses") >= 0 || Array.IndexOf(args, "--e2e-skills") >= 0 || Array.IndexOf(args, "--e2e-jobs") >= 0 || Array.IndexOf(args, "--e2e-office") >= 0 || Array.IndexOf(args, "--e2e-stats") >= 0 || Array.IndexOf(args, "--e2e-dialogue") >= 0 || Array.IndexOf(args, "--e2e-quests") >= 0 || Array.IndexOf(args, "--e2e-autopilot") >= 0 || Array.IndexOf(args, "--e2e-battle") >= 0 || Array.IndexOf(args, "--e2e-account") >= 0 || Array.IndexOf(args, "--e2e-saving") >= 0 || Array.IndexOf(args, "--e2e-appearance") >= 0 || Array.IndexOf(args, "--e2e-appearance-watch") >= 0 ||
         Array.IndexOf(args, "--e2e-wardrobe") >= 0 || Array.IndexOf(args, "--e2e-wardrobe-watch") >= 0 || Array.IndexOf(args, "--e2e-kick") >= 0 || Array.IndexOf(args, "--e2e-moderation") >= 0 || Array.IndexOf(args, "--e2e-textured") >= 0 ||
         Array.IndexOf(args, "--e2e-chat") >= 0 || Array.IndexOf(args, "--e2e-chat-listen") >= 0 ||
         Array.IndexOf(args, "--e2e-party") >= 0 || Array.IndexOf(args, "--e2e-party-join") >= 0 ||
@@ -93,6 +93,7 @@ public sealed partial class AutoRun
             else if (Array.IndexOf(_args, "--e2e-statuses") >= 0) await StatusesRunAsync();
             else if (Array.IndexOf(_args, "--e2e-skills") >= 0) await SkillsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-jobs") >= 0) await JobsRunAsync();
+            else if (Value("--e2e-office") is { } visits) await OfficeRunAsync(visits.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));   // T-1032
             else if (Array.IndexOf(_args, "--e2e-stats") >= 0) await StatsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-dialogue") >= 0) await DialogueRunAsync();
             else if (Array.IndexOf(_args, "--e2e-quests") >= 0) await QuestsRunAsync();
@@ -2548,9 +2549,11 @@ public sealed partial class AutoRun
         }
         var crossfades = _main.Audio!.Director.Stats.Crossfades;
         var own = Own().Cell;
+        // The nearest warp, or with --e2e-warp-far the farthest (T-1032: a map may have a hub's warp close by and the next hunting map's across the field).
+        var far = Array.IndexOf(_args, "--e2e-warp-far") >= 0;
         var warp = map.Warps[0];
         foreach (var candidate in map.Warps)
-            if (GridDistanceSquared(candidate, own) < GridDistanceSquared(warp, own)) warp = candidate;
+            if (far ? GridDistanceSquared(candidate, own) > GridDistanceSquared(warp, own) : GridDistanceSquared(candidate, own) < GridDistanceSquared(warp, own)) warp = candidate;
         Print($"warp: walking from {own} to the warp at {warp} on {map.Id}");
         var clock = Stopwatch.StartNew();
         var triangles = _main.Map!.Triangles;
@@ -2577,10 +2580,13 @@ public sealed partial class AutoRun
         var crossfadesBefore = crossfades;
         Print($"warp: now on {next.Id} \"{next.Name}\" {next.Width}x{next.Height}, ground rebuilt ({triangles} -> {_main.Map.Triangles} triangles), {World.Entities.Count} entities, own at {Own().Cell}");
         await SecondsAsync(Config.AudioCrossfadeSeconds + 0.5);
-        Check(audio.Director.Stats.Crossfades >= crossfadesBefore + 2, "the warp crossfaded the music and the ambience");
+        // A sound two maps share plays on (T-1032: the office floor has the plaza's until it gets its own); only a key that changes is crossfaded.
+        var changes = (next.MusicKey != map.MusicKey ? 1 : 0) + (next.AmbienceKey != map.AmbienceKey ? 1 : 0);
+        Check(audio.Director.Stats.Crossfades >= crossfadesBefore + changes, $"the warp crossfaded the {changes} of music and ambience that change");
+        Check(changes > 0 || audio.Director.Stats.Crossfades == crossfadesBefore, "maps that share their music and ambience change no sound");
         Check(audio.Director.Playing(AudioDirector.MusicChannel) == next.MusicKey, "the new map's music is the one playing");
         Check(audio.Director.FadingOut(AudioDirector.MusicChannel) is null, "the old music has faded out and let go");
-        Print($"warp: audio crossfaded to {next.MusicKey} and {next.AmbienceKey}; {audio.Director.Stats.Crossfades} crossfades so far");
+        Print($"warp: audio {(changes > 0 ? "crossfaded to" : "stays")} {next.MusicKey} and {next.AmbienceKey}; {audio.Director.Stats.Crossfades} crossfades so far");
     }
 
     private ClientConfig Config => _main.Config;

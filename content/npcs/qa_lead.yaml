@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+id: npc.qa_lead
+name: TL Bea
+title: Quality Assurance
+dialogue_id: dialogue.qa_lead_intro
+model_asset_key: model.npc.guide
+portrait_asset_key: portrait.npc.guide

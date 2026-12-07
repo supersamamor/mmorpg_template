@@ -2,7 +2,7 @@
 id: quest.procurement_regularization
 name: Supply Regularization
 description: Earn a regular post in procurement.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.procurement_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -12,10 +12,10 @@ steps:
     objectives:
       - { type: level, base_level: 10 }
   # The coffee is taken at the turn-in, in the transaction that pays the rewards.
-  - description: Bring 3 packs of 3-in-1 Coffee for the pantry to TL Carmela.
+  - description: Bring 3 packs of 3-in-1 Coffee for the pantry to Kuya Rodel.
     objectives:
       - { type: collect, item_id: item.focus_tonic, count: 3, consume: true }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.procurement_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.purchase_order_cannon }

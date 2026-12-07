@@ -2022,6 +2022,14 @@ and past the bar's end at every screen, notch and scale. Not run on a phone (ADR
 adds, at every screen, notch and scale, a bar drag over the remove target and a lift from the panel over the panel, the first and last slot and the remove target, with
 the same rules and no allowance.
 
+**Office floor (T-1032, §5.3), measured** on the same machine, windowed 1280x720 (`run-e2e.ps1 -Run office -Windowed`), one second at each stop with 2 to 4 entities on
+screen: **47 to 49 draw calls** at the arrival and at twelve desks all over the floor, against 50 on the plaza's safe zone in the same run (5 entities on screen); the
+map's own meshes are 750 triangles (the plaza's 192), the frame's peak 21.5k. The map is 3 draw calls: the ground, one mesh for all 76 pieces of walls, furniture,
+carpets and signs (vertex colours on one material), and the lift's mat. The first version, with one `MeshInstance3D` per piece as the two template maps have them,
+measured 53 to 63 draw calls at the same stops (1,008 triangles): up to 13 more than the plaza before anyone else stands there, which a hub cannot afford next to the
+97 a crowd of 37 already costs (above). Ground heights: 1,307 rays in about 5 ms once per load. Not run on a phone (ADR-002 row 112), and not measured with a crowd
+on it: the crowd figures above are the plaza's.
+
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
 (13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The

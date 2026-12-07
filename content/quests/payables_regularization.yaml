@@ -2,7 +2,7 @@
 id: quest.payables_regularization
 name: Payables Regularization
 description: Earn a regular post in accounts payable.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.payables_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -14,9 +14,9 @@ steps:
   - description: Check the team's tab with Kuya Ben at Suki Corner.
     objectives:
       - { type: talk, npc_id: npc.merchant }
-  - description: Report to TL Carmela.
+  - description: Report to Ma'am Cora in finance, upstairs.
     objectives:
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.payables_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.rubber_stamp_hammer }

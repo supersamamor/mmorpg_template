@@ -2,7 +2,7 @@
 id: quest.sales_regularization
 name: Sales Regularization
 description: Earn a regular post in sales and marketing.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.sales_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -11,10 +11,10 @@ steps:
   - description: Reach base level 10.
     objectives:
       - { type: level, base_level: 10 }
-  - description: Mop up 5 Coffee Spills, then report to TL Carmela.
+  - description: Mop up 5 Coffee Spills, then report to Sir Migs.
     objectives:
       - { type: kill, monster_id: monster.gel_slime, count: 5 }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.sales_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.ring_light_daggers }

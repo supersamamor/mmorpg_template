@@ -2,7 +2,7 @@
 id: quest.qa_regularization
 name: QA Regularization
 description: Earn a regular post in quality assurance.
-giver_npc_id: npc.trainer
+giver_npc_id: npc.qa_lead
 repeatable: false
 prerequisites:
   min_base_level: 5
@@ -11,10 +11,10 @@ steps:
   - description: Reach base level 10.
     objectives:
       - { type: level, base_level: 10 }
-  - description: Fail 3 Jammed Printers at inspection, then report to TL Carmela.
+  - description: Fail 3 Jammed Printers at inspection, then report to TL Bea.
     objectives:
       - { type: kill, monster_id: monster.rock_beetle, count: 3 }
-      - { type: talk, npc_id: npc.trainer }
+      - { type: talk, npc_id: npc.qa_lead }
 rewards:
   - { type: exp, base: 300, job: 150 }
   - { type: item, item_id: item.laser_crossbow }
