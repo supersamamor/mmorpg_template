@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.rush_pigeon
+name: Rush-Hour Pigeon drops
+entries:
+  - { item_id: item.pigeon_feather, chance: 0.45 }

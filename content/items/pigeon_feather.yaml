@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.pigeon_feather
+name: Pigeon Feather
+description: Grey, a little oily, and somehow always on your shoulder after the skywalk.
+kind: material
+weight: 1
+sell_price: 28
+max_stack: 999
+icon_asset_key: icon.item.pigeon_feather
+ground_asset_key: model.prop.loot_bag

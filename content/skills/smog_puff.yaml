@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.smog_puff
+name: Smog Puff
+description: Monster skill. A puff of hot exhaust from a few steps away. It may leave a burn.
+max_level: 3
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1000"
+cooldown_ms: "6000"
+effects:
+  - type: damage
+    multiplier: "1.2"
+    element: fire
+  # The burn of Canvass & Bid (tag `burn`), at this skill's level.
+  - type: apply_status
+    status_id: status.scalded
+    chance: "0.6"
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

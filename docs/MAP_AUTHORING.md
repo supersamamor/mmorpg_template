@@ -87,3 +87,26 @@ look. It is the case "a change to meshes, materials or lights does not count" ab
   walls) is worth drawing, because the camera sees up to 9 cells past an edge.
 - **Looking at it:** `.\client\run-e2e.ps1 -Run tour -Windowed -Screenshot shots\map.png -TourStops "start@12,12;ramp@44,16;warp;arrival@2,7"` walks a new character to each
   cell (`warp` takes the nearest warp), and at each saves `map-<label>.png` and prints the frame's draw calls and triangles.
+
+## A hunting map with holes in it (T-1033)
+
+`python tools/mapgen/skywalk.py <repo root> <godot console exe>` writes the Sinag Skywalk's two scenes (`skywalk.tscn`, `skywalk.authoring.tscn`) from a plan of
+cells: deck, open air, walls, furniture, and the spawn, warp and zone markers. It uses the pieces and the check of `redress.py` (what stands up from the deck
+stands on cells that cannot be walked) and the mesh of `merge_look.gd`. What is new for the next map of this kind:
+- **A cell nobody can walk on that is not a wall.** The bake's ray needs to meet something on a body with `map_walkable = false`: over the open air there is a
+  thin collision box just above the deck's height, on a body without `map_blocks_los`, so a railing stops nobody's look or shot across a gap. Only the walls'
+  body blocks the line of sight. Runs of cells are joined into rectangles, so 775 blocked cells are 36 shapes.
+- **A ground with holes is part of the mesh.** A `PlaneMesh` cannot have holes, so the deck is flat pieces of the one mesh, and the scene's tiled plane (every map
+  scene has it, with the toon ramp's include) is the street, six units below. Still 2 draw calls.
+- **Depth is read from what slides.** A point `d` below the deck is seen where the deck `0.84 d` south of it would be, so the street under a lane shows in the
+  gap south of it and moves against the deck as the camera does. In a still picture, cars four units down read as stalls beside the catwalk: they went to six
+  units down and were dulled toward the road's colour; the road's paint is dim, so the deck is the brightest thing in view. Cars the deck hides are not built.
+- **South of a lane, one bar.** A railing south of walkable cells is a thin bar on a post every three cells; a parapet, lamps and everything tall go on the north
+  side. A sign on a post south of a landing stood between the camera and the players: what says where a stair goes is paint on the landing.
+- **A tint multiplies.** A variant's `tint` (THEMES.md §2) darkens its base model's colours, it cannot replace them: a yellow blob tinted grey is olive. Pick the
+  base model by its colours, or give the monster a model of its own.
+- **A warp one step off the floor.** Each stair head is a single cell south of its landing with open air on its other sides: nobody takes it in passing, and
+  it needs no room on the landing.
+- **Long maps and one tap.** A path longer than `movement.max_path_length` (64 cells) is refused, and the walk from one end of this map to the other is about 55 to
+  60: a tap from end to end still works, a longer map would need stops. The autopilot walks in legs of 24 and is not affected. Order of work as for any new map
+  (step 8 above): export the new map first (its warps name maps that exist), write its YAML, then add the warps that lead to it on the other maps and export all.

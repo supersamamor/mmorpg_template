@@ -45,3 +45,10 @@ metadata/map_marker = "warp"
 metadata/map_target_map_id = "map.starter_meadow"
 metadata/map_target_x = 45
 metadata/map_target_y = 16
+
+[node name="Warp_skywalk" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 11.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.skywalk"
+metadata/map_target_x = 61
+metadata/map_target_y = 13

@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.cable_tangle
+name: Cable Tangle
+level: 19
+race: formless
+size: medium
+element: neutral
+# Earphones, chargers and one mystery cable (T-1033). Its snag roots (tag `root`: the Manager's Clear Blocker) and scratches (tag `bleed`: the Nurse's Gamot Bless),
+# which on the catwalk means standing still while the exhaust drifts over.
+stats: { str: 24, agi: 18, vit: 18, int: 6, dex: 26, luk: 8, max_hp: 380, atk: 30, def: 8, mdef: 8, move_speed: 3 }
+attack_range: 1
+base_exp: 3300
+job_exp: 2145
+drop_table_ids: [drop.cable_tangle, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 12
+  skills:
+    - skill_id: skill.cable_snag
+      level: 3
+      chance: 0.35
+# Placeholder: the sprout rig, dark, with a pale outline.
+model_asset_key: model.monster.cable_tangle
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

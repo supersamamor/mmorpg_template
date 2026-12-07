@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.tangled_earphones
+name: Tangled Earphones
+description: Left alone in a pocket for one ride. Someone patient will pay for these.
+kind: material
+weight: 1
+sell_price: 85
+max_stack: 999
+icon_asset_key: icon.item.tangled_earphones
+ground_asset_key: model.prop.loot_bag

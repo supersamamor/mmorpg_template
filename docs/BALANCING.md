@@ -184,3 +184,75 @@ monsters the map is for. The meadow keeps its slimes for the first fights, and `
 Duskwing Moth 3 in x 9-16, y 7-11, 20 s. The two aggressive ones are at least 10 cells from the warp arrival at (2, 7).
 
 T-404's time to level 10 is unchanged (65.3 minutes): the best monster at levels 1-9 is still from the meadow.
+
+
+## 7. The Sinag Skywalk's monsters (T-1033, the game's branch)
+
+The first hunting ground above level 12 (`map.skywalk`, ADR-005): eight monsters for levels 12 to 22, tuned through the same seeded duel as section 6 (2,000 fights,
+seed 1, skills by the duel rotation) and pinned by `tests/Game.Tests/Golden/SkywalkBalanceTests.cs`. Two on-level characters stand for the map's players, in what the
+first two maps drop and the store sells (Aircon Jacket +3, Company Cap), job level = base level - 6 as in section 6, one skill point a job level spent down the list:
+
+- **Customer Service** (`job.warden`, the tank): Steel Ruler +3, Noise-Cancel Headset, points `str=2,vit=1`, Follow-Up, then Night Shift, then Thick Skin;
+- **Sales and Marketing** (`job.sales_marketing`, a damage job): Ring-Light Daggers +3, Megaphone, points `str=2,agi=1,vit=1`, Cold Call, then Quota Driven, then Big Promise.
+
+For example: `dotnet run --project src/Game.Tools -- stats --job job.warden --level 17 --job-level 11 --spend str=2,vit=1 --weapon item.iron_blade --refine 3
+--gear item.padded_vest:3,item.leather_cap,item.noise_headset --skills skill.twin_strike=5,skill.tough_body=5 --duel monster.runaway_trolley --fights 2000`.
+
+**What a character's numbers do between 12 and 22.** Its HP doubles (150 to 312 for the tank) while its damage per hit stays about the same (the formulas give
+ATK a point every few levels, and a monster's DEF takes it back). So a monster's HP times its damage can only double over these ten levels: the ladder is gentle on
+purpose, and what grows is the EXP per kill and what a monster *does*. Time to kill is the tool's `expected_seconds` (auto-attacks only, exact); the win rates are
+the simulation's, with skills.
+
+| Monster | Lv | HP / ATK / DEF | EXP (job) | Customer Service: seconds to kill, win rate, HP left on a win | Sales and Marketing | Role |
+|---|---|---|---|---|---|---|
+| Stray Umbrella | 12 | 150 / 28 / 3 (AGI 34: half the hits miss) | 1,750 (1,140) | 6.3 s, **68.1%**, 44% | 7.4 s, **60.7%**, 56% | Fast, low HP, passive |
+| Rush-Hour Pigeon | 13 | 100 / 13 / 3 | 600 (390) | 3.3 s, 100%, 83% | 4.4 s, 100%, 88% | Weak alone; met three at a time |
+| Wet Floor Sign | 15 | 380 / 30 / 10 | 2,500 (1,625) | 10.5 s, **84.7%**, 24% | 11.3 s, **55.1%**, 21% | Sturdy, passive; slows |
+| Exhaust Cloud | 16 | 300 / 37 / 4 | 2,300 (1,495) | 7.2 s, **82.1%**, 33% | 7.2 s, **63.1%**, 32% | Ranged, burns; fire |
+| Runaway Trolley | 17 | 380 / 31 / 9 | 2,900 (1,885) | 11.8 s, **70.4%**, 25% | 11.3 s, **50.1%**, 20% | Charge: x1.7 and a knockback |
+| Cable Tangle | 19 | 380 / 30 / 8 | 3,300 (2,145) | 11.0 s, **79.7%**, 30% | 11.9 s, **44.3%**, 19% | Roots and bleeds |
+| Broken Turnstile | 20 | 420 / 34 / 30 | 4,400 (2,860) | 15.0 s, **72.5%**, 16% | 14.6 s, **44.7%**, 16% | Armoured, immovable |
+| Stuck Escalator | 22 | 900 / 38 / 16 | 6,000 (3,900) | 24.4 s, **0%** | 24.7 s, **0%** | The elite: a shield and a slam |
+
+Targets: the tank wins 60 to 85% of on-level fights and a won fight costs it more than 40% of its HP; the damage job wins 40 to 65% and always fewer than the tank.
+All six solo monsters are inside them. No potion is drunk and nobody steps back in a duel, so a player does better than this.
+
+**EXP per minute** by the T-404 cost of a kill (section 5), the tank at the monster's level, against the level it stands at:
+
+| Monster | Lv | EXP per minute (tank / damage job) | EXP to the next level | Minutes for that level |
+|---|---|---|---|---|
+| Lamp Moth (the Hollow's best, for comparison) | 12 | 718 / 661 | 6,397 | 8.9 |
+| Stray Umbrella | 12 | 777 / 831 | 6,397 | 8.2 |
+| Wet Floor Sign | 15 | 1,041 / 712 | 10,268 | 9.9 |
+| Exhaust Cloud | 16 | 1,131 / 794 | 11,783 | 10.4 |
+| Runaway Trolley | 17 | 1,229 / 794 | 13,412 | 10.9 |
+| Cable Tangle | 19 | 1,436 / 857 | 17,022 | 11.9 |
+| Broken Turnstile | 20 | 1,513 / 1,081 | 19,005 | 12.6 |
+
+Moving up from the basement pays from the first monster (8% more per minute at level 12), every step pays the tank more than the one before, and a level takes
+a little longer each time (8 to 13 minutes), never a wall. A pigeon alone gives 828 a minute at level 13, which is not how it is met.
+
+**What the duel cannot show, and what was done instead.**
+- *The pigeon's pack.* A duel is one monster. Three pigeons together hit for about what one Runaway Trolley does to the same character (the test holds the
+  ratio between 0.9 and 1.5), and six share one 11 x 6 stretch of the west lane with an aggro range of 5: that is the fight. It is not simulated.
+- *The elite.* No on-level character wins it alone (0 of 2,000 for the tank, the damage job and a Company Nurse with its heals, who would need 72 s of hitting).
+  Two characters at once are outside the tool. Its stand-in: two attackers halve the fight, so the tank is put against a copy with half the HP while still
+  taking every hit: 78.2% (the damage job 46.5%, the nurse 0%). The taunt that holds it on the tank (`taunt_resist` 0.2), the slam landing on both, heals, potions,
+  an interrupt and the strip of its shield are not in that number; the server tests run the interrupt and the strip with the real content.
+- *Slows, roots and knockbacks* do nothing in a duel (nobody moves in one), and a ranged monster is fought as if it stood beside the character.
+  `SkywalkMapTests` runs each on the real combat pipeline: the slow slows by 30% and Clear Blocker ends it, the burn ticks every second until Gamot Bless, the root
+  holds through a move order, NTE ends the trolley's wind-up and an unanswered charge throws its target three cells, Whip Lash does not move the turnstile, Req
+  Gathering strips the escalator's shield.
+
+**Cast times.** A monster's cast is the skill's `cast_time_ms` times its own `cast_time_mod` (`formulas.yaml`: shorter with DEX), so the numbers in the skills are
+higher than what a player sees: Wet Floor 1,000 (893 ms on the sign), Smog Puff 1,000 (840), Trolley Charge 1,200 (1,040), Cable Snag 1,100 (909), Arm Spin 1,000
+(853), Step Slam 2,000 (1,600). A test holds every one of them at 800 ms or more.
+
+**Drops.** One material per monster (26 to 220 pesos, rising with the level, in no shop and with no use yet), the shared `drop.tier3_supplies` (pandesal, coffee,
+energy drink, the Upgrade Chip at 8%), and a little more of the Upgrade Chip from the sign (4%), the trolley (5%), the turnstile (8%) and the escalator (25%, one
+or two). No equipment: a tier above the level-10 job gear is its own task.
+
+**Spawns** (`tools/mapgen/skywalk.py`, exported by `client/export-maps.ps1`): 41 monsters on 633 cells of deck (the plaza: 26 on 1,312), respawning in 12 to 20
+seconds, the one escalator in 120. Every monster that attacks on sight spawns beyond its aggro range of both arrival cells.
+
+No change to `formulas.yaml`, `balance.yaml`, jobs, player skills or any earlier monster; sections 5 and 6 and their tests are as they were.

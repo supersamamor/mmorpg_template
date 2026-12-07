@@ -1,0 +1,176 @@
+{
+  "format_version": 1,
+  "map_id": "map.skywalk",
+  "width": 64,
+  "height": 22,
+  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAABAQEBAQEBAQECAgEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAICAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAACAgAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAgIAAAAAAAAAAAAAAAABAQEBAgEBAQEBAQEBAQECAQEBAQEBAQEBAQEBAQIBAQEBAQEBAgEBAQEBAAAAAAAAAAICAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAACAgAAAAAAAAACAgICAgEBAQEBAQEBAQEBAAABAQEBAQEBAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEAAgICAgIAAgIAAAAAAAAAAAEBAQABAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAABAQABAQEBAQEBAQEBAQEBAAEBAAABAQEAAAICAAAAAAAAAAABAQEAAAABAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQAAAAAAAAAAAQEBAAACAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgABAAAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAABAQAAAAAAAAAAAAAAAAAAAAAAAAEAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "source_scene_hash": "202799d1bb5d3a020ac50c0bbfcea897070eacc17dc7c7dc2323b6c81d43a6e0",
+  "spawns": [
+    {
+      "monster_id": "monster.broken_turnstile",
+      "area": {
+        "x": 24,
+        "y": 1,
+        "w": 9,
+        "h": 2
+      },
+      "count": 3,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.cable_tangle",
+      "area": {
+        "x": 37,
+        "y": 1,
+        "w": 11,
+        "h": 7
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.cable_tangle",
+      "area": {
+        "x": 23,
+        "y": 18,
+        "w": 18,
+        "h": 2
+      },
+      "count": 3,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.exhaust_cloud",
+      "area": {
+        "x": 40,
+        "y": 9,
+        "w": 9,
+        "h": 6
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.exhaust_cloud",
+      "area": {
+        "x": 26,
+        "y": 18,
+        "w": 12,
+        "h": 2
+      },
+      "count": 2,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.runaway_trolley",
+      "area": {
+        "x": 22,
+        "y": 3,
+        "w": 11,
+        "h": 5
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.rush_pigeon",
+      "area": {
+        "x": 13,
+        "y": 9,
+        "w": 11,
+        "h": 6
+      },
+      "count": 6,
+      "respawn_seconds": 12
+    },
+    {
+      "monster_id": "monster.stray_umbrella",
+      "area": {
+        "x": 7,
+        "y": 9,
+        "w": 12,
+        "h": 6
+      },
+      "count": 5,
+      "respawn_seconds": 12
+    },
+    {
+      "monster_id": "monster.stray_umbrella",
+      "area": {
+        "x": 49,
+        "y": 9,
+        "w": 8,
+        "h": 6
+      },
+      "count": 4,
+      "respawn_seconds": 12
+    },
+    {
+      "monster_id": "monster.stuck_escalator",
+      "area": {
+        "x": 49,
+        "y": 1,
+        "w": 6,
+        "h": 3
+      },
+      "count": 1,
+      "respawn_seconds": 120
+    },
+    {
+      "monster_id": "monster.wet_floor_sign",
+      "area": {
+        "x": 13,
+        "y": 2,
+        "w": 10,
+        "h": 6
+      },
+      "count": 5,
+      "respawn_seconds": 15
+    }
+  ],
+  "warps": [
+    {
+      "cell": {
+        "x": 2,
+        "y": 15
+      },
+      "target_map_id": "map.starter_meadow",
+      "target_cell": {
+        "x": 3,
+        "y": 19
+      }
+    },
+    {
+      "cell": {
+        "x": 61,
+        "y": 15
+      },
+      "target_map_id": "map.thistle_hollow",
+      "target_cell": {
+        "x": 3,
+        "y": 11
+      }
+    }
+  ],
+  "npcs": [],
+  "zones": [
+    {
+      "kind": "safe",
+      "area": {
+        "x": 1,
+        "y": 9,
+        "w": 6,
+        "h": 6
+      }
+    },
+    {
+      "kind": "safe",
+      "area": {
+        "x": 57,
+        "y": 9,
+        "w": 6,
+        "h": 6
+      }
+    }
+  ]
+}

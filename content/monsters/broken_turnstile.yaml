@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.broken_turnstile
+name: Broken Turnstile
+level: 20
+race: formless
+size: large
+element: earth
+# Bolted to the floor (T-1033): no pull and no knockback moves it, and its plating shrugs off plain hits. Armour shred (Audit Trail) and hits that ignore DEF
+# (Zero Tolerance, Petty Cash) are what it is for. It only hits back.
+immovable: true
+stats: { str: 30, agi: 2, vit: 40, int: 2, dex: 22, luk: 4, max_hp: 420, atk: 34, def: 30, mdef: 10, move_speed: 1.5 }
+attack_range: 1
+base_exp: 4400
+job_exp: 2860
+drop_table_ids: [drop.broken_turnstile, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  skills:
+    - skill_id: skill.turnstile_spin
+      level: 1
+      chance: 0.3
+# Placeholder: the armoured insect, bigger and steel grey.
+model_asset_key: model.monster.broken_turnstile
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

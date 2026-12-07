@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.sooty_filter
+name: Sooty Air Filter
+description: It was white once. The repair shops under the skywalk pay for the frame.
+kind: material
+weight: 2
+sell_price: 62
+max_stack: 999
+icon_asset_key: icon.item.sooty_filter
+ground_asset_key: model.prop.loot_bag

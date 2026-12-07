@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.mop_head
+name: Soggy Mop Head
+description: What made the floor wet in the first place. The janitors pay to get theirs back.
+kind: material
+weight: 6
+sell_price: 55
+max_stack: 999
+icon_asset_key: icon.item.mop_head
+ground_asset_key: model.prop.loot_bag

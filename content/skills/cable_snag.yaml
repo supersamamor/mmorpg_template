@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.cable_snag
+name: Cable Snag
+description: Monster skill. A loop of cable round the ankle. It holds the target and scratches.
+max_level: 3
+target: { range: 2, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1100"
+cooldown_ms: "9000"
+effects:
+  - type: damage
+    multiplier: "1.1"
+  # The root of Ping Spike (tag `root`) and the bleed of Canvass & Bid (tag `bleed`, at this skill's level).
+  - type: apply_status
+    status_id: status.packet_loss
+    duration_ms: "2500"
+  - type: apply_status
+    status_id: status.paper_cut
+    chance: "0.7"
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

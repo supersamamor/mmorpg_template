@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.broken_turnstile
+name: Broken Turnstile drops
+entries:
+  - { item_id: item.turnstile_arm, chance: 0.5 }
+  - { item_id: item.temper_shard, chance: 0.08 }

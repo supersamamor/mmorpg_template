@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.runaway_trolley
+name: Runaway Trolley
+level: 17
+race: formless
+size: large
+element: neutral
+# Somebody let go of it at the top of the ramp (T-1033). Its charge has a wind-up that an interrupt stops; if it lands, it throws the target three cells back.
+stats: { str: 28, agi: 14, vit: 20, int: 2, dex: 20, luk: 6, max_hp: 380, atk: 31, def: 9, mdef: 5, move_speed: 3.5 }
+attack_range: 1
+base_exp: 2900
+job_exp: 1885
+drop_table_ids: [drop.runaway_trolley, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 7
+  chase_range: 14
+  skills:
+    - skill_id: skill.trolley_charge
+      level: 1
+      chance: 0.4
+# Placeholder: the quadruped in steel grey.
+model_asset_key: model.monster.runaway_trolley
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

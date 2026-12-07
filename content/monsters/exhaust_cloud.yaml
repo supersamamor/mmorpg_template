@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.exhaust_cloud
+name: Exhaust Cloud
+level: 16
+race: formless
+size: medium
+element: fire
+# Drifts up from the street (T-1033) and attacks from three cells away. Its puff leaves a burn (tag `burn`) that the Nurse's Gamot Bless cures. Hot air: water hurts it most.
+stats: { str: 10, agi: 12, vit: 10, int: 20, dex: 24, luk: 5, max_hp: 300, atk: 37, def: 4, mdef: 12, move_speed: 2.5 }
+attack_range: 3
+base_exp: 2300
+job_exp: 1495
+drop_table_ids: [drop.exhaust_cloud, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 12
+  skills:
+    - skill_id: skill.smog_puff
+      level: 3
+      chance: 0.4
+# Placeholder: the blob, bigger and soot grey.
+model_asset_key: model.monster.exhaust_cloud
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.slime
+  die: sfx.monster.die.slime

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.wet_floor_splash
+name: Wet Floor
+description: Monster skill. A splash of mop water. Whoever it hits walks slower for a while.
+max_level: 3
+target: { range: 1, ground: false, friendly: false }
+sp_cost: "0"
+# Every monster skill of the skywalk that a player should answer has a cast of at least 800 ms (T-1033): time for an interrupt, or a step away.
+cast_time_ms: "1000"
+cooldown_ms: "7000"
+effects:
+  - type: damage
+    multiplier: "1.1"
+    element: water
+  # The slow of Canvass & Bid (tag `slow`), at this skill's level: 30% at level 3.
+  - type: apply_status
+    status_id: status.sticky_floor
+    chance: "0.6"
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

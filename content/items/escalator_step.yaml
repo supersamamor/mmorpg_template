@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.escalator_step
+name: Escalator Step
+description: One ridged step, out of service like the rest. Worth more than it looks.
+kind: material
+weight: 12
+sell_price: 220
+max_stack: 999
+icon_asset_key: icon.item.escalator_step
+ground_asset_key: model.prop.loot_bag

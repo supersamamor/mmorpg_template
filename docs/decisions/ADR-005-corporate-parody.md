@@ -319,6 +319,49 @@ blockout of boxes in palette colours (`tools/mapgen/office_floor.py`); its peopl
 helm. Music and ambience are the plaza's keys for now: the theme's sound budget (8 MB, `themes/default/audio/sounds.yaml`) has room for one more music loop, and which
 map gets it is the owner's choice.
 
+### The skywalk and its commuters (T-1033)
+
+The second map of the game's own, and its first hunting ground above level 12: `map.skywalk`, the elevated walkway between the tower, the station and the mall at
+rush hour. It is reached by stairs from the west edge of Sinag Plaza (the plaza's warp at cell 1,19, beside the tower's annex) and by a stairwell in the west
+wall of Basement Parking (1,11). The middle of the walkway is closed for repairs, so the way from one lane to the other is through the station concourse and the
+mall bridge, or over a narrow maintenance catwalk under the hole. What is fought there is what a commute throws at people: things and pests, never commuters.
+Each monster gives one of the thirteen jobs' tools something to do.
+
+| Id | Name on this branch | Level | What it is |
+|----|---------------------|-------|------------|
+| `map.skywalk` | Sinag Skywalk | | The hunting map for levels 12 to 22: 64 x 22 cells, a safe landing at each end; a character sent back to it stands on the west landing (4,11) |
+| `monster.stray_umbrella` | Stray Umbrella | 12 | Blown about by the wind: fast, hard to hit, folds after a few hits; minds its own business |
+| `monster.rush_pigeon` | Rush-Hour Pigeon | 13 | Weak alone and never alone: six share a stretch of the lane and attack on sight (area skills) |
+| `monster.wet_floor_sign` | Wet Floor Sign | 15 | Nobody mopped. Only hits back; its Wet Floor slows (the Manager's Clear Blocker) |
+| `monster.exhaust_cloud` | Exhaust Cloud | 16 | Drifts up from the street and attacks from three cells away; its Smog Puff burns (the Nurse's Gamot Bless); water hurts it most |
+| `monster.runaway_trolley` | Runaway Trolley | 17 | Its Trolley Charge winds up for a second and throws the target three cells back (HR's NTE stops the wind-up) |
+| `monster.cable_tangle` | Cable Tangle | 19 | Earphones, chargers and one mystery cable; its Cable Snag roots (Clear Blocker) and scratches (Gamot Bless) |
+| `monster.broken_turnstile` | Broken Turnstile | 20 | Bolted to the floor and plated: no pull or push moves it, plain hits bounce (Audit Trail, Zero Tolerance, Petty Cash) |
+| `monster.stuck_escalator` | Stuck Escalator | 22 | The map's elite, a party fight and not a boss: Safety Cover soaks hits (the Analyst's Req Gathering strips it), Step Slam has a long wind-up (NTE) |
+| `skill.wet_floor_splash` (monster) | Wet Floor | | The sign's splash: water damage and `status.sticky_floor` |
+| `skill.smog_puff` (monster) | Smog Puff | | The cloud's puff, four cells: fire damage and `status.scalded` |
+| `skill.trolley_charge` (monster) | Trolley Charge | | The trolley's ram: a hit and a knockback of three cells |
+| `skill.cable_snag` (monster) | Cable Snag | | The tangle's loop, two cells: `status.packet_loss` and `status.paper_cut` |
+| `skill.turnstile_spin` (monster) | Arm Spin | | The turnstile's arms, on everyone beside it |
+| `skill.step_slam` (monster) | Step Slam | | The escalator's slam, two cells around it; may stun |
+| `skill.safety_cover` (monster) | Safety Cover | | The escalator's shield on itself |
+| `status.safety_cover` | Safety Cover | | A shield of 12% of the bearer's max HP for 10 seconds; a buff, so a buff strip removes it |
+| `item.umbrella_rib` | Bent Umbrella Rib | | The umbrella's material (every one of these eight is a material to sell, in no shop) |
+| `item.pigeon_feather` | Pigeon Feather | | The pigeon's |
+| `item.mop_head` | Soggy Mop Head | | The sign's |
+| `item.sooty_filter` | Sooty Air Filter | | The cloud's |
+| `item.trolley_caster` | Trolley Caster | | The trolley's |
+| `item.tangled_earphones` | Tangled Earphones | | The tangle's |
+| `item.turnstile_arm` | Turnstile Arm | | The turnstile's |
+| `item.escalator_step` | Escalator Step | | The escalator's |
+
+The slow, the burn, the bleed and the root are the statuses the jobs of T-1012 and T-1013 already apply (`status.sticky_floor`, `status.scalded`,
+`status.paper_cut`, `status.packet_loss`): a cleanse works by tag, so a monster's use of them needed nothing new. Their names are the players' ("Paper Cut" from a
+cable is the one that reads oddly; a status of the monsters' own is a later choice). Each monster also drops from the shared supply table of the Hollow's
+(`drop.tier3_supplies`), and four of them the Upgrade Chip a little more often; no new equipment. The map is a blockout in palette colours over a dim street
+(`tools/mapgen/skywalk.py`), and the eight monsters are the placeholder models recoloured and rescaled (`variant_of` in the theme's manifest): a pigeon is
+still the wasp's body and an escalator a four-legged beast until the game has its own art. Music and ambience are the plaza's keys, as on the office floor.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -359,14 +402,16 @@ All are children of `job.wanderer` (Trainee).
 1. Engine primitives, generic and data-driven: T-1001 to T-1009 (done, in review).
 2. The setting: T-1010 (this ADR and the re-themed base content).
 3. The 13 jobs and their skills as YAML: T-1011 to T-1013. `job.warden` becomes Customer Service and `job.spellbinder` Software Developer; eleven jobs are new.
-4. The first map of the game's own, the office floor with a desk per team: T-1032.
-5. After that, each as its own task: the payday calendar and its events, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
+4. The first map of the game's own, the office floor with a desk per team: T-1032; the two template maps dressed as a plaza and a car park: T-1034.
+5. The first hunting ground above level 12, the skywalk with its eight commute monsters: T-1033.
+6. After that, each as its own task: the payday calendar and its events, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct
   for `main` and are read by id on this branch; FORKING §2 says so.
 - The placeholder theme is unchanged: a Coffee Spill is still drawn as the placeholder blob and the Sinag Plaza as the placeholder meadow until the game has its own theme
-  (FORKING §1). No art, icon or sound was added or renamed. T-1032's office floor is a blockout in the same placeholder look.
+  (FORKING §1). No art, icon or sound was added or renamed. T-1032's office floor is a blockout in the same placeholder look, and so is T-1033's skywalk,
+  whose monsters are recoloured placeholder models and whose nine icons are the generator's coloured squares.
 - Tests and the scripted client runs that assert a display string name the new one; those that use ids are unchanged.
 - A string of the old setting that lives outside content stays generic on purpose: `BalanceDef.CurrencyName`'s default in C# is used only by a content set without `currency_name`.

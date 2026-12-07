@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.umbrella_rib
+name: Bent Umbrella Rib
+description: One spoke of an umbrella that lost to the wind. Repair stalls buy them by the bundle.
+kind: material
+weight: 2
+sell_price: 26
+max_stack: 999
+icon_asset_key: icon.item.umbrella_rib
+ground_asset_key: model.prop.loot_bag

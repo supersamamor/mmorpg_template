@@ -81,6 +81,22 @@ To give the merchant or the smith a model of its own, add a key (a model or a va
 | `model.monster.duskwing_moth` | `monster.duskwing_moth` | Thistle Hollow | 12 | `insect` | medium | yes | Large flyer, the Hollow's hardest |
 | `model.monster.gel_slime_elite` | (none yet) | — | — | variant of `gel_slime` | — | — | The variant example: a bigger, warmer slime for a fork's elite |
 
+On the game's branch (ADR-005) a third hunting map, the Sinag Skywalk (`map.skywalk`, T-1033), adds eight monsters without a model file of their own: each key is a
+**variant** (§1, THEMES.md §2) of a model above, tinted and scaled. A pack that redraws the base redraws them too, so they are the first to give models of their own.
+
+| Model key | Monster id | Level | Variant of | Size | Attacks first | Role |
+|-----------|------------|-------|------------|------|---------------|------|
+| `model.monster.stray_umbrella` | `monster.stray_umbrella` | 12 | `thistle_burr` (sprout) | small | no | Fast and hard to hit, low HP: the skywalk's first step |
+| `model.monster.rush_pigeon` | `monster.rush_pigeon` | 13 | `sting_wasp` (insect) | small | yes | Weak alone, six to a pack: what area skills are for |
+| `model.monster.wet_floor_sign` | `monster.wet_floor_sign` | 15 | `gel_slime` (blob) | medium | no | Sturdy; its skill slows |
+| `model.monster.exhaust_cloud` | `monster.exhaust_cloud` | 16 | `gel_slime` | medium | yes | Ranged (3 cells); its skill burns; fire element |
+| `model.monster.runaway_trolley` | `monster.runaway_trolley` | 17 | `thornback_boar` (quadruped) | large | yes | A charge with a wind-up that knocks back |
+| `model.monster.cable_tangle` | `monster.cable_tangle` | 19 | `mossling` (sprout) | medium | yes | Roots and bleeds |
+| `model.monster.broken_turnstile` | `monster.broken_turnstile` | 20 | `rock_beetle` (insect) | large | no | Armoured, slow, `immovable` |
+| `model.monster.stuck_escalator` | `monster.stuck_escalator` | 22 | `dewhare` (quadruped) | large | yes | The elite: a shield, a slam, `immovable`, not a boss |
+
+Its balance test is `tests/Game.Tests/Golden/SkywalkBalanceTests.cs` (docs/BALANCING.md §7), beside the four of §3; its map and mechanics are in `SkywalkMapTests`.
+
 Rig names are the placeholders' and are theme-internal: a pack's quadruped may have any bones, as long as its models and its library agree. The required clips
 are the same for every rig (THEMES.md §1.5).
 

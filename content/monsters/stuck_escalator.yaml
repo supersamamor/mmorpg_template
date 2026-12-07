@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.stuck_escalator
+name: Stuck Escalator
+level: 22
+race: formless
+size: large
+element: neutral
+# The skywalk's elite (T-1033), not a boss: auto-battle fights it like anything else within its level limit. A party fight: a tank holds it (a taunt
+# fails one time in five), an interrupt stops its Step Slam during the two-second wind-up, and a buff strip takes its Safety Cover off.
+boss: false
+immovable: true
+stats: { str: 40, agi: 8, vit: 50, int: 6, dex: 30, luk: 8, max_hp: 900, atk: 38, def: 16, mdef: 12, move_speed: 2 }
+attack_range: 1
+base_exp: 6000
+job_exp: 3900
+drop_table_ids: [drop.stuck_escalator, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 8
+  taunt_resist: 0.2
+  skills:
+    - skill_id: skill.safety_cover
+      level: 1
+      chance: 1
+    - skill_id: skill.step_slam
+      level: 1
+      chance: 0.5
+# Placeholder: the quadruped, much bigger and dark.
+model_asset_key: model.monster.stuck_escalator
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

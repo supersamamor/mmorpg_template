@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.safety_cover
+name: Safety Cover
+description: Monster skill. The escalator shuts its service panels and soaks hits for a while.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "800"
+cooldown_ms: "20000"
+effects:
+  - type: apply_status
+    status_id: status.safety_cover
+    duration_ms: "10000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

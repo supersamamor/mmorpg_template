@@ -533,10 +533,12 @@ public class CombatPolishTests
         own["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(12, 12)));
         own["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(2, 7)));
         own["map.office_floor"].ShouldBe(("map.office_floor", new GridCell(24, 31)));
+        own["map.skywalk"].ShouldBe(("map.skywalk", new GridCell(4, 11)));
 
         // With the maps' own cells removed, each map falls back to where the first warp onto it arrives.
         var stripped = CombatContent.RespawnPoints(content.Maps.All.Select(m => m with { Respawn = null }).ToList(), content.Grids);
-        stripped["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(2, 7)));     // the meadow's warp 46,16 -> hollow 2,7
+        stripped["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(3, 11)));    // the first warp onto it, by map id: the skywalk's east stairs 61,15 -> hollow 3,11 (T-1033; before it the meadow's 46,16 -> 2,7)
+        stripped["map.skywalk"].ShouldBe(("map.skywalk", new GridCell(2, 13)));                  // the meadow's stairs 1,19 -> skywalk 2,13 (the meadow comes before the hollow by map id)
         stripped["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(3, 10)));    // the first warp onto it, by map id: the office floor's lift 23,34 -> meadow 3,10 (T-1032; before it the hollow's 1,7 -> 45,16)
         stripped["map.office_floor"].ShouldBe(("map.office_floor", new GridCell(24, 31)));       // the meadow's lift 1,10 -> floor 24,31
 

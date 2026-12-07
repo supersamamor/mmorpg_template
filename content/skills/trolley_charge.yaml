@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.trolley_charge
+name: Trolley Charge
+description: Monster skill. A run-up, then a ram that throws the target back. Stop the wind-up.
+max_level: 1
+target: { range: 1, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1200"
+cooldown_ms: "8000"
+effects:
+  - type: damage
+    multiplier: "1.7"
+  - type: knockback
+    cells: 3
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

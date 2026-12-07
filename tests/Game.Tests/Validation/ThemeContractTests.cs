@@ -41,9 +41,12 @@ public class ThemeContractTests : IDisposable
     {
         var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(_themes, "default", "asset-manifest.json")))!;
         var variants = manifest.AsObject().Where(p => p.Value?["variant_of"] is not null).ToList();
-        variants.Count.ShouldBe(1, "the placeholder theme has at most one variant example (T-224)");
+        // The one example (T-224), and since T-1033 the eight monsters of the game's skywalk, which have no model file of their own.
+        variants.Count.ShouldBe(9);
+        variants.Select(v => v.Key).ShouldContain("model.monster.gel_slime_elite");
         var keys = (AssetKeySet)AssetManifest.LoadKeys(Path.Combine(_themes, "default", "asset-manifest.json"));
-        keys.InfoOf(variants[0].Key)!.Rig.ShouldBe(keys.InfoOf(variants[0].Value!["variant_of"]!.GetValue<string>())!.Rig);
+        foreach (var variant in variants)
+            keys.InfoOf(variant.Key)!.Rig.ShouldBe(keys.InfoOf(variant.Value!["variant_of"]!.GetValue<string>())!.Rig, variant.Key);
     }
 
     [Theory]

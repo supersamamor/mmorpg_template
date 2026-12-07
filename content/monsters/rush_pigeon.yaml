@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.rush_pigeon
+name: Rush-Hour Pigeon
+level: 13
+race: beast
+size: small
+element: wind
+# Weak alone, and never alone (T-1033): six share one stretch of the lane and all of them come for whoever walks in. Area skills are the answer.
+stats: { str: 12, agi: 22, vit: 6, int: 3, dex: 18, luk: 6, max_hp: 100, atk: 13, def: 3, mdef: 3, move_speed: 4 }
+attack_range: 1
+base_exp: 600
+job_exp: 390
+drop_table_ids: [drop.rush_pigeon, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 12
+# Placeholder: the insect rig (a body and wings) in grey.
+model_asset_key: model.monster.rush_pigeon
+sounds:
+  aggro: sfx.monster.aggro.wasp
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

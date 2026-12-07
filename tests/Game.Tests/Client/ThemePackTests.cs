@@ -66,6 +66,9 @@ public class ThemePackTests
         foreach (var key in keys)
         {
             if (!manifest.TryGetProperty(key, out var entry)) { problems.Add($"{key}: not in the manifest"); continue; }
+            // A variant (THEMES.md §2) has no file of its own: it draws its base's, which must be there (T-1033: the first content that uses variants).
+            for (var depth = 0; depth < 4 && entry.TryGetProperty("variant_of", out var of); depth++)
+                if (!manifest.TryGetProperty(of.GetString()!, out entry)) { problems.Add($"{key}: its base {of.GetString()} is not in the manifest"); break; }
             var files = FilesOf(entry).ToList();
             if (files.Count == 0) problems.Add($"{key}: names no file");
             foreach (var file in files)
@@ -173,7 +176,11 @@ public class ThemePackTests
             width.ShouldBeInRange(1, 1024, file);
             height.ShouldBeInRange(1, 1024, file);
         }
-        var total = Directory.EnumerateFiles(Themes, "*", SearchOption.AllDirectories).Where(Shipped).Sum(f => new FileInfo(f).Length);
+        // Godot writes a ".import" sidecar beside every asset it has imported. They are the editor's, made again on every checkout, and git ignores them
+        // (.gitignore: /themes/**/*.import): a checkout that has opened the project has about 300 KB of them and a fresh clone or CI has none, so counting them
+        // made this budget depend on whether the editor had run. T-1033: they are left out; the budget is for the files the pack itself holds.
+        var total = Directory.EnumerateFiles(Themes, "*", SearchOption.AllDirectories).Where(Shipped).Where(f => !f.EndsWith(".import", StringComparison.Ordinal))
+            .Sum(f => new FileInfo(f).Length);
         total.ShouldBeLessThan(3L * 1024 * 1024, "the generated pack is a few hundred KB of the 200 MB install budget");
     }
 

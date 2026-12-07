@@ -2056,6 +2056,29 @@ colours per map, lamps and signs as glowing vertices (§7.9), a lamp's light as 
 leaves the theme pack about 40 KB under its 3 MB test budget on a checkout that has Godot's `.import` files (they are counted): the next thing added to the default theme has
 to make room first. Ground heights: 1,312 and 206 rays, as before. Not run on a phone (ADR-002 row 112), and not measured with a crowd on it.
 
+**Sinag Skywalk (T-1033, §5.3), measured** on the same machine, windowed 1280x720 off the screen (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`, the
+weak-monster copy), one second at each stop. The map is **2 draw calls**: the tiled plane (the street, six units under the deck) and one vertex-coloured mesh for
+everything else, the deck itself included (`tools/mapgen/skywalk.py`); its own meshes are **1,712 triangles** (the plaza's 1,821).
+
+| Stop (cell) | Draw calls avg (entities on screen) | Triangles peak |
+|---|---|---|
+| West landing (4,11) | 46.9 (1) | 13.0k |
+| West lane among umbrellas and pigeons (16,12) | 58.8 (12) | 22.3k |
+| Station concourse (22,5) | 56.3 (7) | 21.9k |
+| The link between the platforms (34,4) | 52.0 (5) | 22.0k |
+| Mall bridge (45,4) | 51.0 (5) | 17.7k |
+| Beside the elite (51,3) | 50.0 (5) | 18.0k |
+| East lane (46,12) | 54.9 (8) | 20.0k |
+| Catwalk (32,18) | 52.0 (6) | 18.9k |
+| The closed span's edge (23,12) | 57.0 (8) | 22.4k |
+| East landing (59,11) | 49.0 (3) | 16.6k |
+
+An empty view is 46 to 47 draw calls, as on the plaza (46 at its new stairs, 3,19) and the basement (49 at its stairwell with 4 entities); every entity on screen
+adds about one, so the densest stop, twelve monsters in view, is 59 of the 100. The map has more monsters per cell than the plaza (41 on 633 cells of deck), which is
+where a crowd of players will cost: not measured with one. The scene is 94 KB of text. With it and nine icons the theme pack holds 2.86 MB of its 3 MB test budget
+(146 KB left): `ThemePackTests` no longer counts Godot's `.import` sidecars, which are the editor's and are not in the repository (the 40 KB above was with
+about 300 KB of them counted). Ground heights: 633 rays in under 3 ms. Not run on a phone (ADR-002 row 112).
+
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
 (13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The

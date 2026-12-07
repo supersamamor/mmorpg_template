@@ -319,7 +319,7 @@ public class GridContentTests : IDisposable
     [Fact]
     public void Warp_target_on_a_non_walkable_cell_of_the_other_map()
     {
-        // The meadow's warps in the file's order (by cell): [0] the lift to the office floor (T-1032), [1] the warp to the hollow.
+        // The meadow's warps in the file's order (by cell): [0] the lift to the office floor (T-1032), [1] the warp to the hollow, [2] the stairs to the skywalk (T-1033).
         EditGrid(g => g with { Warps = Replace(g.Warps, 1, w => w with { TargetCell = new GridCell(0, 0) }) });
 
         ExpectIssue(ValidationCodes.GridCellBlocked, "warps[1].target_cell", "map.thistle_hollow");
@@ -338,7 +338,7 @@ public class GridContentTests : IDisposable
     {
         EditGrid(g => g with { Warps = g.Warps.Concat(new[] { g.Warps[0] }).ToList() });
 
-        ExpectIssue(ValidationCodes.GridWarpDuplicate, "warps[2].cell", "warps[0]");   // the copy comes after the meadow's two warps (T-1032 added the lift)
+        ExpectIssue(ValidationCodes.GridWarpDuplicate, "warps[3].cell", "warps[0]");   // the copy comes after the meadow's three warps (T-1032 added the lift, T-1033 the skywalk's stairs)
     }
 
     [Fact]

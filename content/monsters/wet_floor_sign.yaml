@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.wet_floor_sign
+name: Wet Floor Sign
+level: 15
+race: formless
+size: medium
+element: water
+# Nobody mopped, and it has been standing there since Monday (T-1033). It only hits back, and its splash leaves a slow (tag `slow`) that the Manager's Clear Blocker removes.
+stats: { str: 18, agi: 6, vit: 22, int: 2, dex: 16, luk: 4, max_hp: 380, atk: 30, def: 10, mdef: 6, move_speed: 2 }
+attack_range: 1
+base_exp: 2500
+job_exp: 1625
+drop_table_ids: [drop.wet_floor_sign, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  skills:
+    - skill_id: skill.wet_floor_splash
+      level: 3
+      chance: 0.35
+# Placeholder: the yellow blob, bigger and outlined.
+model_asset_key: model.monster.wet_floor_sign
+sounds:
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

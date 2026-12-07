@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.step_slam
+name: Step Slam
+description: Monster skill. Every step drops at once on all within two cells. A long wind-up.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+# Two seconds: the longest wind-up on the map, so that an interrupt (HR's NTE) or two steps back answer it.
+cast_time_ms: "2000"
+cooldown_ms: "9000"
+effects:
+  - type: area
+    radius: 2
+    effects:
+      - type: damage
+        multiplier: "2.2"
+      - type: apply_status
+        status_id: status.stun
+        chance: "0.5"
+        duration_ms: "1000"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

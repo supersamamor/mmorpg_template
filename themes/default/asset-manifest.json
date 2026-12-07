@@ -200,6 +200,30 @@
   "icon.item.router_shield": {
     "file": "icons/item/router_shield.png"
   },
+  "icon.item.umbrella_rib": {
+    "file": "icons/item/umbrella_rib.png"
+  },
+  "icon.item.pigeon_feather": {
+    "file": "icons/item/pigeon_feather.png"
+  },
+  "icon.item.mop_head": {
+    "file": "icons/item/mop_head.png"
+  },
+  "icon.item.sooty_filter": {
+    "file": "icons/item/sooty_filter.png"
+  },
+  "icon.item.trolley_caster": {
+    "file": "icons/item/trolley_caster.png"
+  },
+  "icon.item.tangled_earphones": {
+    "file": "icons/item/tangled_earphones.png"
+  },
+  "icon.item.turnstile_arm": {
+    "file": "icons/item/turnstile_arm.png"
+  },
+  "icon.item.escalator_step": {
+    "file": "icons/item/escalator_step.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -569,6 +593,9 @@
   "icon.status.failover": {
     "file": "icons/status/failover.png"
   },
+  "icon.status.safety_cover": {
+    "file": "icons/status/safety_cover.png"
+  },
   "icon.emblem.oak": {
     "file": "icons/emblem/oak.png"
   },
@@ -597,6 +624,9 @@
   },
   "minimap.map.office_floor": {
     "file": "maps/office_floor.minimap.png"
+  },
+  "minimap.map.skywalk": {
+    "file": "maps/skywalk.minimap.png"
   },
   "model.char.spellbinder": {
     "file": "models/char/spellbinder.glb",
@@ -806,6 +836,51 @@
     "rig": "quadruped",
     "anims": "anim.quadruped"
   },
+  "model.monster.stray_umbrella": {
+    "variant_of": "model.monster.thistle_burr",
+    "tint": "#ff9ab0",
+    "scale": 1.25
+  },
+  "model.monster.rush_pigeon": {
+    "variant_of": "model.monster.sting_wasp",
+    "tint": "#d0d0dc",
+    "scale": 1.2
+  },
+  "model.monster.wet_floor_sign": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#ffd9a0",
+    "scale": 1.3,
+    "outline": "#c8501e"
+  },
+  "model.monster.exhaust_cloud": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#55555f",
+    "scale": 1.7,
+    "outline": "#2a2226"
+  },
+  "model.monster.runaway_trolley": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#c0c8d0",
+    "scale": 1.05
+  },
+  "model.monster.cable_tangle": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#6a6074",
+    "scale": 1.2,
+    "outline": "#efe3c8"
+  },
+  "model.monster.broken_turnstile": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#b0b8c8",
+    "scale": 1.4,
+    "outline": "#3e4a5c"
+  },
+  "model.monster.stuck_escalator": {
+    "variant_of": "model.monster.dewhare",
+    "tint": "#6b7c99",
+    "scale": 1.8,
+    "outline": "#f2c94c"
+  },
   "model.npc.guide": {
     "file": "models/npc/guide.glb",
     "rig": "humanoid",
@@ -871,6 +946,9 @@
   },
   "scene.map.office_floor": {
     "file": "maps/office_floor.tscn"
+  },
+  "scene.map.skywalk": {
+    "file": "maps/skywalk.tscn"
   },
   "sfx.skill.buff": {
     "file": "audio/silence.ogg"

@@ -969,12 +969,14 @@ public class ValidatorTests : IDisposable
     [Fact]
     public void Immovable_is_server_only_the_client_bundle_is_the_same_with_and_without_it()
     {
-        var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
+        var loaded = ContentLoader.Load(_temp).Database!;
+        var immovable = loaded.Monsters.All.Count(m => m.Immovable);   // the content's own (T-1033: the skywalk's turnstile and escalator)
+        var before = Game.Content.ClientExport.ClientBundleExporter.Export(loaded);
         Edit("monsters/gel_slime.yaml", SlimeLevel, SlimeLevel + "immovable: true\n");
         var load = ContentLoader.Load(_temp);
         load.Errors.ShouldBeEmpty();
         load.Database!.Monsters.Get("monster.gel_slime").Immovable.ShouldBeTrue();
-        load.Database.Monsters.All.Count(m => m.Immovable).ShouldBe(1, "the default is false");
+        load.Database.Monsters.All.Count(m => m.Immovable).ShouldBe(immovable + 1, "the default is false");
 
         var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database);
 

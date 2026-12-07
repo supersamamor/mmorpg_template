@@ -102,8 +102,9 @@ def linear(c):
 class Look:
     """The pieces of one map's mesh, and the check that what stands up stands on blocked cells."""
 
-    def __init__(self, name):
-        grid = json.load(open(os.path.join(ROOT, "content", "maps", name + ".grid.json"), encoding="utf-8"))
+    def __init__(self, name, grid=None):
+        # grid: the exported grid's fields, for a map whose plan is where its grid comes from (skywalk.py, T-1033); else the committed file is read.
+        grid = grid or json.load(open(os.path.join(ROOT, "content", "maps", name + ".grid.json"), encoding="utf-8"))
         self.w, self.h = grid["width"], grid["height"]
         cells = base64.b64decode(grid["cells"])
         self.walkable = [[cells[y * self.w + x] & 1 == 1 for x in range(self.w)] for y in range(self.h)]
@@ -294,8 +295,26 @@ def plaza():
     L.sunburst(0.45, 10.5, 0.8, 2.21, "sun", "gold")
     L.box(0, 0, 11.7, 1, 2.2, 15, "navy", "tse")
     L.box(1, 0.5, 12.1, 1.04, 1.7, 14.6, "glass", "e")
-    L.box(-12, 0, 15, 0, 1.8, 33.3, "cream", "tse")           # the tower's low annex, behind a planter wall with lamps
-    L.hedge(0, 15, 1, 32, faces="tse")
+    # The tower's low annex, behind a planter wall with lamps. Between its two halves the stairs up to the skywalk (T-1033; the warp at 1,19) rise west from
+    # the warp's cell over the wall's own cells to a footbridge into the tower, under a blue sign with the stairs on it.
+    L.box(-12, 0, 15, 0, 1.8, 18.3, "cream", "tse")
+    L.box(-12, 0, 20.7, 0, 1.8, 33.3, "cream", "tse")
+    L.box(-12, 0, 18.3, -7, 1.8, 20.7, "cream", "ts")
+    L.hedge(0, 15, 1, 18.3, faces="tse")
+    L.hedge(0, 20.7, 1, 32, faces="tse")
+    L.poly([(1, 0, 18.5), (-7, 3.0, 18.5), (-7, 3.0, 20.5), (1, 0, 20.5)], (0.35, 0.94, 0), "concrete")
+    for i in range(1, 8):
+        x = 1 - i
+        y = i * 3.0 / 8
+        L.poly([(x, y + 0.02, 18.5), (x - 0.16, y + 0.08, 18.5), (x - 0.16, y + 0.08, 20.5), (x, y + 0.02, 20.5)], (0.35, 0.94, 0), "concrete_deep")
+    L.poly([(1, 0, 20.5), (-7, 0, 20.5), (-7, 3.0, 20.5)], (0, 0, 1), "concrete_deep")
+    L.poly([(1, 0.5, 20.5), (1, 0.56, 20.5), (-7, 3.56, 20.5), (-7, 3.5, 20.5)], (0, 0, 1), "steel")
+    L.box(-9.5, 2.8, 15, -7, 3.0, 20.7, "concrete", "tse")
+    L.box(-7.06, 3.5, 15, -7, 3.56, 18.5, "steel", "te")
+    L.post(0.5, 18.4, 1.0, 2.2, "navy", 0.05)
+    L.box(0.02, 2.2, 18.36, 0.98, 2.95, 18.44, "lumen_blue", "tse")
+    for i in range(3):   # the sign: three steps going up
+        L.box(0.2 + i * 0.2, 2.32, 18.44, 0.8, 2.47 + i * 0.16, 18.46 + i * 0.001, "white", "s")
     for z in (17.5, 23.5, 29.5):
         L.lamp_post(0.5, z, 1.0)
 
@@ -506,6 +525,14 @@ def basement():
         L.chevron(x, 7.5, 0.7, "mint", east=False)
     L.box(0.2, 1.0, 5.4, 0.8, 1.3, 5.9, "mint", glow=True)     # the exit light on the wall beside the opening
 
+    # The stairwell up to the skywalk (T-1033; the warp at 1,11): a door in the west wall with a lit frame, and the same green marks on the floor.
+    L.box(1, 0, 10.6, 1.03, 0.92, 11.4, "tunnel", "e")
+    L.box(1, 0.92, 10.5, 1.06, 1.1, 11.5, "mint", "tse", glow=True)
+    for i in range(3):
+        L.box(1.03, 0.1 + i * 0.26, 10.7, 1.05, 0.2 + i * 0.26, 11.3, "b_wall", "e")
+    for x in (2.6, 3.5):
+        L.chevron(x, 11.5, 0.7, "mint", east=False)
+
     # ---- the floor's paint: bays along the north and south walls, the driving lane between them ----
     for x in (1, 3.5, 6, 8.5, 11, 13.5, 16, 18.5):
         L.flat(x - 0.04, 1.1, x + 0.04, 3.0, "b_paint", 0.02)
@@ -639,6 +666,7 @@ def write(name, look, ground):
           % (name, look.count(), look.vertices, look.overhead, len(kept_subs) + len(kept_nodes), os.path.getsize(path)))
 
 
-for (key, name, build) in (("plaza", "starter_meadow", plaza), ("basement", "thistle_hollow", basement)):
-    if ONLY in ("", key):
-        write(name, *build())
+if __name__ == "__main__":   # skywalk.py (T-1033) imports the pieces above
+    for (key, name, build) in (("plaza", "starter_meadow", plaza), ("basement", "thistle_hollow", basement)):
+        if ONLY in ("", key):
+            write(name, *build())

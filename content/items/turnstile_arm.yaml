@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.turnstile_arm
+name: Turnstile Arm
+description: A steel bar that has refused a great many valid tickets. Scrap dealers love it.
+kind: material
+weight: 9
+sell_price: 100
+max_stack: 999
+icon_asset_key: icon.item.turnstile_arm
+ground_asset_key: model.prop.loot_bag

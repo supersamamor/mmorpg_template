@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://themes/default/maps/skywalk.tscn" id="1_visual"]
+
+[node name="SkywalkAuthoring" type="Node3D"]
+metadata/map_id = "map.skywalk"
+metadata/map_width = 64
+metadata/map_height = 22
+metadata/map_slope_limit_degrees = 40.0
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Spawn_umbrella_west" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 9.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.stray_umbrella"
+metadata/map_w = 12
+metadata/map_h = 6
+metadata/map_count = 5
+metadata/map_respawn_seconds = 12.0
+
+[node name="Spawn_pigeon" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 9.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.rush_pigeon"
+metadata/map_w = 11
+metadata/map_h = 6
+metadata/map_count = 6
+metadata/map_respawn_seconds = 12.0
+
+[node name="Spawn_sign" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.wet_floor_sign"
+metadata/map_w = 10
+metadata/map_h = 6
+metadata/map_count = 5
+metadata/map_respawn_seconds = 15.0
+
+[node name="Spawn_trolley" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 3.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.runaway_trolley"
+metadata/map_w = 11
+metadata/map_h = 5
+metadata/map_count = 4
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_turnstile" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, 1.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.broken_turnstile"
+metadata/map_w = 9
+metadata/map_h = 2
+metadata/map_count = 3
+metadata/map_respawn_seconds = 20.0
+
+[node name="Spawn_cable_mall" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 1.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.cable_tangle"
+metadata/map_w = 11
+metadata/map_h = 7
+metadata/map_count = 4
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_escalator" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 1.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.stuck_escalator"
+metadata/map_w = 6
+metadata/map_h = 3
+metadata/map_count = 1
+metadata/map_respawn_seconds = 120.0
+
+[node name="Spawn_exhaust_east" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.5, 0, 9.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.exhaust_cloud"
+metadata/map_w = 9
+metadata/map_h = 6
+metadata/map_count = 4
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_umbrella_east" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 9.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.stray_umbrella"
+metadata/map_w = 8
+metadata/map_h = 6
+metadata/map_count = 4
+metadata/map_respawn_seconds = 12.0
+
+[node name="Spawn_cable_catwalk" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 0, 18.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.cable_tangle"
+metadata/map_w = 18
+metadata/map_h = 2
+metadata/map_count = 3
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_exhaust_catwalk" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 0, 18.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.exhaust_cloud"
+metadata/map_w = 12
+metadata/map_h = 2
+metadata/map_count = 2
+metadata/map_respawn_seconds = 18.0
+
+[node name="Warp_starter_meadow" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 15.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.starter_meadow"
+metadata/map_target_x = 3
+metadata/map_target_y = 19
+
+[node name="Warp_thistle_hollow" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 0, 15.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.thistle_hollow"
+metadata/map_target_x = 3
+metadata/map_target_y = 11
+
+[node name="Zone_safe_west" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 9.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "safe"
+metadata/map_w = 6
+metadata/map_h = 6
+
+[node name="Zone_safe_east" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.5, 0, 9.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "safe"
+metadata/map_w = 6
+metadata/map_h = 6

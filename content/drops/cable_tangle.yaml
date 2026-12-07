@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.cable_tangle
+name: Cable Tangle drops
+entries:
+  - { item_id: item.tangled_earphones, chance: 0.45 }
+  - { item_id: item.focus_tonic, chance: 0.08 }

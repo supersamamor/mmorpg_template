@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.wet_floor_sign
+name: Wet Floor Sign drops
+entries:
+  - { item_id: item.mop_head, chance: 0.5 }
+  - { item_id: item.temper_shard, chance: 0.04 }

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.stray_umbrella
+name: Stray Umbrella
+level: 12
+race: formless
+size: small
+element: wind
+# The skywalk's first step (T-1033): blown about by the wind, so it is fast and hard to hit, and it folds after a few hits. It minds its own business.
+stats: { str: 12, agi: 34, vit: 6, int: 2, dex: 18, luk: 10, max_hp: 150, atk: 28, def: 3, mdef: 4, move_speed: 4.5 }
+attack_range: 1
+base_exp: 1750
+job_exp: 1140
+drop_table_ids: [drop.stray_umbrella, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 12
+# Placeholder: the sprout rig (a stem and two leaves) in another colour, until the game has its own art (ADR-005).
+model_asset_key: model.monster.stray_umbrella
+sounds:
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic
