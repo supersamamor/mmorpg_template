@@ -24,6 +24,11 @@ namespace Game.Server.World.Monsters;
 /// one is created like a spawned monster (stats from the catalog, <see cref="EntitySpawned"/> with spawn index -1, so the AI runs it from its cell as
 /// home) on a random walkable cell within one cell of the requested one, with <see cref="Entity.Owner"/> set (<see cref="MonsterSummoned"/>). It is
 /// never respawned: it is despawned when its <c>duration_ms</c> is over, or as a corpse after <c>death.corpse_ms</c> when it dies.</para>
+/// <para><b>Monsters with a schedule</b> (T-1018). An entry whose monster has a <c>schedule_id</c> is filled only while that schedule is active on the
+/// instance's calendar (<see cref="TickContext.Calendar"/>; unknown counts as not active): its slots wait, and no random number is drawn for them.
+/// When the schedule ends, its living monsters are despawned (their slots are freed as for any monster that leaves the map) and those in a fight are
+/// gone with them; nothing is dropped and nobody is credited. When it starts, every slot that is due is filled on that tick: the whole pack at once.
+/// The calendar view is read each tick, one lookup per such entry.</para>
 /// <para>Respawn timers run whether or not anyone is near; the spawner's per-tick cost is one comparison per waiting slot. Allocation after
 /// warm-up: only the entity, its stat sheet and the event when a monster (re)spawns.</para>
 /// </remarks>
@@ -135,8 +140,15 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
         var now = context.SimTimeMs;
         _lastTickMs = now;
         foreach (var entry in _entries)
-        foreach (var slot in entry.Slots)
-            if (slot.Entity is null && slot.DueMs <= now) Fill(context, entry, slot);
+        {
+            if (entry.Def.ScheduleId is { Length: > 0 } schedule && !context.Calendar.IsActive(schedule))
+            {
+                Dismiss(context, entry);   // T-1018: out of season
+                continue;
+            }
+            foreach (var slot in entry.Slots)
+                if (slot.Entity is null && slot.DueMs <= now) Fill(context, entry, slot);
+        }
         ExpireSummons(context, now);
         for (var i = 0; i < _summonRequests.Count; i++) Summon(context, _summonRequests[i], now);
         _summonRequests.Clear();
@@ -254,12 +266,25 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
         context.Publish(new EntitySpawned(id, EntityKind.Monster, def.Id, cell, entry.Index));
     }
 
+    /// <summary>T-1018: the schedule of the entry's monster is not active: its living monsters leave (the slots are freed when they are seen gone).</summary>
+    private static void Dismiss(TickContext context, SpawnEntry entry)
+    {
+        foreach (var slot in entry.Slots)
+        {
+            if (slot.Entity is not { } id || slot.Dismissed) continue;
+            slot.Dismissed = true;   // asked once: the despawn takes effect when the tick ends
+            if (context.Instance.TryGetEntity(id, out _)) context.Despawn(id);
+        }
+    }
+
     /// <summary>Empties a slot; it refills <c>respawn_seconds</c> after the tick the loss was seen in.</summary>
     private void Free(Slot slot)
     {
         _byEntity.Remove(slot.Entity!.Value.Value);
         slot.Entity = null;
-        slot.DueMs = _lastTickMs + slot.Entry.RespawnMs;
+        // T-1018: a monster sent away with its schedule left no respawn time behind: its slot is due the moment the schedule is on again.
+        slot.DueMs = slot.Dismissed ? long.MinValue : _lastTickMs + slot.Entry.RespawnMs;
+        slot.Dismissed = false;
     }
 
     private static GridCell[] WalkableCells(MapGrid grid, GridRect area)
@@ -287,5 +312,6 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
         public readonly SpawnEntry Entry = entry;
         public EntityId? Entity;
         public long DueMs;
+        public bool Dismissed;   // T-1018: its monster was sent away with its schedule; cleared when the slot is freed
     }
 }

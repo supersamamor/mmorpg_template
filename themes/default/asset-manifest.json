@@ -236,6 +236,36 @@
   "icon.item.escalator_step": {
     "file": "icons/item/escalator_step.png"
   },
+  "icon.item.unsent_resignation": {
+    "file": "icons/item/unsent_resignation.png"
+  },
+  "icon.item.chipped_royal_mug": {
+    "file": "icons/item/chipped_royal_mug.png"
+  },
+  "icon.item.broken_mute_button": {
+    "file": "icons/item/broken_mute_button.png"
+  },
+  "icon.item.one_star_survey": {
+    "file": "icons/item/one_star_survey.png"
+  },
+  "icon.item.printed_email_thread": {
+    "file": "icons/item/printed_email_thread.png"
+  },
+  "icon.item.final_v9_printout": {
+    "file": "icons/item/final_v9_printout.png"
+  },
+  "icon.item.signed_change_order": {
+    "file": "icons/item/signed_change_order.png"
+  },
+  "icon.item.bent_license_plate": {
+    "file": "icons/item/bent_license_plate.png"
+  },
+  "icon.item.official_receipt_scale": {
+    "file": "icons/item/official_receipt_scale.png"
+  },
+  "icon.item.thank_you_drawing": {
+    "file": "icons/item/thank_you_drawing.png"
+  },
   "icon.item.sweldo_envelope": {
     "file": "icons/item/sweldo_envelope.png"
   },
@@ -629,6 +659,42 @@
   "icon.status.safety_cover": {
     "file": "icons/status/safety_cover.png"
   },
+  "icon.status.left_on_read": {
+    "file": "icons/status/left_on_read.png"
+  },
+  "icon.status.burning_ears": {
+    "file": "icons/status/burning_ears.png"
+  },
+  "icon.status.hovering": {
+    "file": "icons/status/hovering.png"
+  },
+  "icon.status.watched": {
+    "file": "icons/status/watched.png"
+  },
+  "icon.status.micromanaged": {
+    "file": "icons/status/micromanaged.png"
+  },
+  "icon.status.escalated": {
+    "file": "icons/status/escalated.png"
+  },
+  "icon.status.final_final": {
+    "file": "icons/status/final_final.png"
+  },
+  "icon.status.scope_grown": {
+    "file": "icons/status/scope_grown.png"
+  },
+  "icon.status.red_tape": {
+    "file": "icons/status/red_tape.png"
+  },
+  "icon.status.surcharge": {
+    "file": "icons/status/surcharge.png"
+  },
+  "icon.status.deadline_fury": {
+    "file": "icons/status/deadline_fury.png"
+  },
+  "icon.status.kulit": {
+    "file": "icons/status/kulit.png"
+  },
   "icon.emblem.oak": {
     "file": "icons/emblem/oak.png"
   },
@@ -913,6 +979,80 @@
     "tint": "#6b7c99",
     "scale": 1.8,
     "outline": "#f2c94c"
+  },
+  "model.monster.ghosting_trainee": {
+    "variant_of": "model.npc.guide",
+    "tint": "#c8d8e8",
+    "scale": 1.3,
+    "outline": "#7fb4ff"
+  },
+  "model.monster.marites": {
+    "variant_of": "model.npc.guide",
+    "tint": "#ff9ec8",
+    "scale": 1.4,
+    "outline": "#b03070"
+  },
+  "model.monster.loose_rumor": {
+    "variant_of": "model.monster.sting_wasp",
+    "tint": "#ffb0d8",
+    "scale": 0.9
+  },
+  "model.monster.unmuted_micromanager": {
+    "variant_of": "model.npc.trainer",
+    "tint": "#9aa0b4",
+    "scale": 1.5,
+    "outline": "#d03030"
+  },
+  "model.monster.karen": {
+    "variant_of": "model.npc.guide",
+    "tint": "#ffc070",
+    "scale": 1.5,
+    "outline": "#c02020"
+  },
+  "model.monster.manager_on_duty": {
+    "variant_of": "model.npc.trainer",
+    "tint": "#a0c8a0",
+    "scale": 1.1
+  },
+  "model.monster.per_my_last_email": {
+    "variant_of": "model.npc.trainer",
+    "tint": "#b0a0e0",
+    "scale": 1.55,
+    "outline": "#4030a0"
+  },
+  "model.monster.urgent_revision": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#ff8a8a",
+    "scale": 2.4,
+    "outline": "#a01010"
+  },
+  "model.monster.sudden_scope_creep": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#90e0a0",
+    "scale": 2.6,
+    "outline": "#205030"
+  },
+  "model.monster.change_request": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#c0f0c0",
+    "scale": 0.9
+  },
+  "model.monster.gridlock_leviathan": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#8090a8",
+    "scale": 2.6,
+    "outline": "#f2c94c"
+  },
+  "model.monster.tax_season_dragon": {
+    "variant_of": "model.monster.duskwing_moth",
+    "tint": "#ff7040",
+    "scale": 2.6,
+    "outline": "#ffd040"
+  },
+  "model.monster.christmas_inaanak": {
+    "variant_of": "model.npc.guide",
+    "tint": "#ff8080",
+    "scale": 0.6
   },
   "model.npc.guard": {
     "variant_of": "model.npc.trainer",

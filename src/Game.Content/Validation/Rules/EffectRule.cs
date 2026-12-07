@@ -11,6 +11,8 @@ namespace Game.Content.Validation.Rules;
 /// (T-1002: <c>absorb</c>, <c>immune</c>, <c>redirect</c>, <c>on_lethal</c>, <c>on_struck</c>) must be able to work
 /// (<see cref="EffectSupport.CheckIntake"/>), and its <c>on_lethal</c> / <c>on_struck</c> may not come back to the status itself through the
 /// <c>on_apply</c> of the statuses they apply. A monster's <c>ai.taunt_resist</c> (T-1004) is a chance: from 0 to 1.
+/// A monster's <c>phases</c> (T-1018, <see cref="CheckPhases"/>): each <c>at_hp_percent</c> from 1 to 99 and below the one before, each skill a skill
+/// on its caster at a level it has, and an <c>ai.skills</c> entry's <c>from_phase</c> from 0 to the number of phases.
 /// The forced moves of T-1005 (<c>pull</c>, a <c>teleport</c> with a <c>mode</c>) are checked by <see cref="EffectSupport"/> like every effect.
 /// Triggers (T-1006): only a passive skill has them; each one's fields (<see cref="EffectSupport.CheckTrigger"/>) and effects (by its
 /// <c>target</c>) must be able to work; and a trigger may not feed itself (<see cref="CheckTriggers"/>).
@@ -68,6 +70,7 @@ public sealed class EffectRule : IValidationRule
                 context.Error(monster.Id, "ai.taunt_resist", ValidationCodes.EffectUnsupported,
                     "taunt_resist is the chance a taunt does nothing to the monster: it must be from 0 to 1, not " +
                     monster.Ai.TauntResist.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var monster in db.Monsters.All) CheckPhases(context, db, monster);
         foreach (var dialogue in db.Dialogue.All)
             foreach (var (key, node) in dialogue.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))
                 for (var c = 0; c < node.Choices.Count; c++)
@@ -75,6 +78,53 @@ public sealed class EffectRule : IValidationRule
                         if (node.Choices[c].Actions[a] is RunEffectsAction run)
                             Check(context, dialogue.Id, $"nodes.{key}.choices[{c}].actions[{a}].effects", run.Effects, EffectSite.Service, null, null);
     }
+
+    /// <summary>
+    /// A monster's phases (T-1018). A threshold is a whole percentage of the max HP from <see cref="MinPhasePercent"/> to <see cref="MaxPhasePercent"/>
+    /// (at 100 it would fire before the first hit, at 0 only on a dead monster), and each is below the one before, so the list is the order they fire in.
+    /// A phase's skill is used on the monster itself with no target to aim at: it must be an active skill on its caster (<c>target.range</c> 0, not a
+    /// ground skill), at a level from 1 to its <c>max_level</c>; a skill that does not exist is the reference rule's error. An <c>ai.skills</c> entry's
+    /// <c>from_phase</c> counts fired phases: from 0 to the number of phases.
+    /// </summary>
+    private static void CheckPhases(ValidationContext context, Registry.ContentDatabase db, MonsterDef monster)
+    {
+        var previous = MaxPhasePercent + 1;
+        for (var p = 0; p < monster.Phases.Count; p++)
+        {
+            var phase = monster.Phases[p];
+            var path = $"phases[{p}]";
+            if (phase.AtHpPercent < MinPhasePercent || phase.AtHpPercent > MaxPhasePercent)
+                context.Error(monster.Id, path + ".at_hp_percent", ValidationCodes.EffectUnsupported,
+                    $"at_hp_percent is the share of its max HP at which the phase fires: it must be from {MinPhasePercent} to {MaxPhasePercent}, not {phase.AtHpPercent}");
+            else if (phase.AtHpPercent >= previous)
+                context.Error(monster.Id, path + ".at_hp_percent", ValidationCodes.EffectUnsupported,
+                    $"phases are listed from the highest at_hp_percent to the lowest: {phase.AtHpPercent} is not below the {previous} of the phase before it");
+            if (phase.AtHpPercent >= MinPhasePercent && phase.AtHpPercent <= MaxPhasePercent) previous = Math.Min(previous, phase.AtHpPercent);
+            for (var i = 0; i < phase.Skills.Count; i++)
+            {
+                var use = phase.Skills[i];
+                if (!db.Skills.TryGet(use.SkillId, out var skill)) continue;   // ref.missing, by the reference rule
+                var at = $"{path}.skills[{i}]";
+                if (skill.Passive)
+                    context.Error(monster.Id, at + ".skill_id", ValidationCodes.EffectUnsupported, $"{skill.Id} is a passive skill: a phase uses active skills");
+                else if (skill.Target.Ground || skill.Target.Range > 0)
+                    context.Error(monster.Id, at + ".skill_id", ValidationCodes.EffectUnsupported,
+                        $"a phase's skill is used on the monster itself: {skill.Id} must be a skill on its caster (target.range 0, not a ground skill); an area in it reaches the others");
+                if (use.Level < 1 || use.Level > skill.MaxLevel)
+                    context.Error(monster.Id, at + ".level", ValidationCodes.EffectUnsupported, $"level {use.Level} is outside 1 to the max_level {skill.MaxLevel} of {skill.Id}");
+            }
+        }
+        for (var i = 0; i < monster.Ai.Skills.Count; i++)
+        {
+            var from = monster.Ai.Skills[i].FromPhase;
+            if (from < 0 || from > monster.Phases.Count)
+                context.Error(monster.Id, $"ai.skills[{i}].from_phase", ValidationCodes.EffectUnsupported,
+                    $"from_phase counts the phases that have fired: it must be from 0 to the monster's {monster.Phases.Count} phase(s), not {from}");
+        }
+    }
+
+    /// <summary>The lowest and highest <c>at_hp_percent</c> of a monster's phase (T-1018).</summary>
+    public const int MinPhasePercent = 1, MaxPhasePercent = 99;
 
     /// <summary>
     /// The auras of a passive skill or a status (T-1007): each one's own fields, then the status it holds (when it exists: a missing one is the

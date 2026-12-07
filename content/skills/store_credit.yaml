@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.store_credit
+name: Store Credit
+description: "Monster skill. So sorry: store credit heals its side within four cells."
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "1500"
+cooldown_ms: "6000"
+# The Manager on Duty's whole job: 1.5 s on the cast bar each time, so an interrupt or a quick kill stops the healing.
+effects:
+  - type: area
+    radius: 4
+    friendly: true
+    effects:
+      - type: heal
+        amount: "70"
+animation_id: cast
+vfx_asset_key: vfx.skill.heal
+sfx_asset_key: sfx.skill.heal

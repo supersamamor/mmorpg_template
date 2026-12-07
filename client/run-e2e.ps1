@@ -93,7 +93,8 @@ param(
     [switch] $EasyMonsters,          # play: run the warp leg too, on a temporary content copy where a new character wins every fight
     [string] $Resolution = "1280x720",
     [string[]] $ClientArgs = @(),    # more arguments for the client, e.g. --set grace_seconds=30
-    [string[]] $ServerArgs = @(),    # more arguments for the server, e.g. --calendar-now 2026-12-08T15:00:00Z (T-1015: the calendar at 23:00 Manila, the night shift)
+    [string[]] $ServerArgs = @(),    # more arguments for the server, e.g. --calendar-now 2026-12-08T15:00:00Z (T-1015: the calendar at 23:00 Manila, the night shift). Without a
+                                     # --calendar-now here every server of a run starts at $QuietCalendarNow (below), not on the real clock (T-1018)
     [string] $Godot = "",            # the Godot .NET console binary; default: $env:GODOT, then the winget install
     [int] $Repeat = 1,               # run each scenario this many times and print the count of each exit code (T-218)
     [string] $KeepLogs = "",         # keep each client run's stdout and stderr in this folder
@@ -292,6 +293,11 @@ function Get-E2EConnection {
     return $builder.get_ConnectionString()
 }
 
+# The calendar instant of a scripted run's server when the caller gives none (T-1018): Tuesday 2026-11-10, 10:00 in Manila (UTC+8). Read against content/schedules/*.yaml:
+# 10:00 is outside schedule.night_shift (22:00 to 06:00), the 10th is no day of schedule.danger_days (12 to 14, 27 to 29) or schedule.payday (15, 30), and November is not
+# schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
+$QuietCalendarNow = "2026-11-10T02:00:00Z"
+
 function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
@@ -305,6 +311,10 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Skills) { $arguments += (Get-SkillsContent) }
     elseif ($Easy) { $arguments += (Get-EasyContent) }
     $arguments += @("--seed", "$Seed", "--net-port", "$(if ($NetPort) { $NetPort } else { $Port })") + $Extra + $ServerArgs
+    # T-1018: a scripted run does not depend on the day it is run on. Unless the caller pinned the calendar, the server's calendar starts at a moment when no schedule of
+    # content/schedules is active, so no live event, scheduled NPC or scheduled monster is there by accident of the clock (a run started in December had the Pamasko Rush on, one
+    # started after 22:00 Manila the night differential, and -Run ui's cramped HUD check does not expect an event's chat lines). A caller's own --calendar-now wins.
+    if (($Extra + $ServerArgs) -notcontains "--calendar-now") { $arguments += @("--calendar-now", $QuietCalendarNow) }
     $process = Start-Process dotnet -PassThru -NoNewWindow -WorkingDirectory $root -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $arguments
     $null = $process.Handle
     $deadline = (Get-Date).AddSeconds(60)

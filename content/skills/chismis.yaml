@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.chismis
+name: Chismis
+description: Monster skill. Did you hear? It hops from ear to ear among those close by.
+max_level: 3
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1000"
+cooldown_ms: "8000"
+# A chain (T-1008): the target, then up to four more players, each within three cells of the one before. Standing apart ends it early.
+effects:
+  - type: chain
+    jumps: 4
+    range: 3
+    falloff: "0.85"
+    effects:
+      - type: damage
+        magic: true
+        multiplier: "1.1"
+        element: fire
+      - type: apply_status
+        status_id: status.burning_ears
+        duration_ms: "8000"
+animation_id: cast
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

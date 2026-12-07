@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.sudden_scope_creep
+name: The Sudden Scope Creep
+level: 25
+race: plant
+size: large
+element: earth
+# A boss (T-1018), and a thing: a creeper of nice-to-haves. It grows: each of its three phases adds a stack of Scope Grown (ATK and DEF), mends it a little
+# and brings two Change Requests (area skills). Its Feature Creep roots (Clear Blocker); a buff strip prunes the growth.
+boss: true
+stats: { str: 38, agi: 10, vit: 40, int: 10, dex: 30, luk: 8, max_hp: 3000, atk: 31, def: 16, mdef: 12, move_speed: 2, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 26000
+job_exp: 16900
+drop_table_ids: [drop.sudden_scope_creep, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  taunt_resist: 0.5
+  skills:
+    - skill_id: skill.feature_creep
+      level: 1
+      chance: 0.5
+phases:
+  - at_hp_percent: 75
+    skills:
+      - { skill_id: skill.one_more_thing, level: 1 }
+  - at_hp_percent: 50
+    skills:
+      - { skill_id: skill.one_more_thing, level: 1 }
+  - at_hp_percent: 25
+    skills:
+      - { skill_id: skill.one_more_thing, level: 1 }
+model_asset_key: model.monster.sudden_scope_creep
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

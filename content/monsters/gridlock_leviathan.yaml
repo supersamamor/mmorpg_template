@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.gridlock_leviathan
+name: Dagsa Gridlock Leviathan
+level: 27
+race: beast
+size: large
+element: earth
+# A boss (T-1018), and a thing: the traffic of Dagsa Avenue (an invented avenue), bus after bus, grown into one animal. It hardly moves and cannot be
+# moved (`immovable`); it brings the party to itself (Rush Hour pulls everyone within six cells) and slows the ground (Bumper Jam: Clear Blocker).
+boss: true
+immovable: true
+stats: { str: 46, agi: 4, vit: 60, int: 6, dex: 30, luk: 6, max_hp: 3600, atk: 30, def: 24, mdef: 14, move_speed: 1, cast_time_mod: 1 }
+attack_range: 2
+base_exp: 30000
+job_exp: 19500
+drop_table_ids: [drop.gridlock_leviathan, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  taunt_resist: 0.6
+  skills:
+    - skill_id: skill.rush_hour
+      level: 1
+      chance: 0.6
+    - skill_id: skill.bumper_jam
+      level: 2
+      chance: 0.5
+phases:
+  - at_hp_percent: 50
+    skills:
+      - { skill_id: skill.total_gridlock, level: 1 }
+  - at_hp_percent: 25
+    skills:
+      - { skill_id: skill.total_gridlock, level: 1 }
+model_asset_key: model.monster.gridlock_leviathan
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

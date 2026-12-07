@@ -51,6 +51,13 @@ public readonly record struct MonsterAiView(string State, EntityId? Target, Grid
 /// (<c>AggroGained</c> <c>taunt_ended</c>), else it keeps the taunter as an ordinary target, and the table decides again. The monster's own leash, an
 /// unreachable target and the return home are as before and clear the taunt and the table. A returning monster ignores taunts as it ignores hits.
 /// A running cast is not dropped by a change of target: it finishes on the entity it was started on.</para>
+/// <para><b>Phases</b> (T-1018), monsters of the wild side only. A monster whose definition has <c>phases</c> is looked at on every tick it is not walking
+/// home, dormant or not: when its HP is at or below the next phase's <c>at_hp_percent</c> of its max HP that phase fires, and so does every later one the
+/// same HP is at or below, in list order within the tick. Firing raises <see cref="BossPhaseChanged"/> and one <see cref="SkillRequested"/> (marked
+/// <c>Phase</c>) per skill of the phase, on the monster itself: no cast time, no cooldown, no chance, not dropped by a silence. From then on its
+/// <c>ai.skills</c> entries whose <c>from_phase</c> is at most the number of phases fired may be cast. A phase fires once: healing back above the
+/// threshold does not arm it again. Everything starts over (phases fired 0, skill cooldowns over) when the monster arrives home after giving up and
+/// <c>ai.heal_on_return</c> heals it; a respawn is a new monster. No random number is drawn, and a monster without phases costs one comparison a tick.</para>
 /// <para><b>Statuses:</b> a monster held by <c>prevents_move</c> sends no moves (it keeps its state and retries later), one held by
 /// <c>prevents_attack</c> requests no attacks, and one held by <c>prevents_skills</c> casts nothing.</para>
 /// <para>Allocation after warm-up: only the intents and events it raises, and the per-monster state when a monster spawns (the threat table is part of
@@ -66,6 +73,8 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
 
     /// <summary>How many attackers a monster's threat table holds (T-1004). When it is full a new attacker takes the place of the lowest entry.</summary>
     public const int ThreatSlots = 8;
+
+    private const int PercentScale = 100;   // at_hp_percent is a percentage of the max HP
 
     private MonsterCatalog _catalog;
     private AiBalanceDef _ai;
@@ -149,6 +158,9 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         return false;
     }
 
+    /// <summary>How many of the monster's phases have fired in this fight (T-1018); 0 for none, for a monster without phases and for one the AI does not run.</summary>
+    public int PhaseOf(EntityId id) => _byId.TryGetValue(id.Value, out var brain) ? brain.Phase : 0;
+
     /// <summary>Who holds the monster by a taunt now (T-1004), or null: for tests, admin and logs.</summary>
     public EntityId? TaunterOf(EntityId id) => _byId.TryGetValue(id.Value, out var brain) && brain.TauntHeld ? brain.Taunter : null;
 
@@ -195,6 +207,8 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
             return true;
         }
 
+        if (brain.Phase < brain.Def.Phases.Count) Phases(context, brain);
+
         if (brain.State is AiStates.Idle or AiStates.Wander)
         {
             if (TauntWaiting(context, brain))
@@ -219,6 +233,28 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         Choose(context, brain);
         Pursue(context, brain);
         return true;
+    }
+
+    // ---- phases (T-1018) -------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Fires every phase whose threshold the monster's HP is at or below and that has not fired yet, in list order (the validator keeps the list
+    /// descending, so the first that does not fire ends the look). Whole numbers only: HP x 100 against percent x max HP.
+    /// </summary>
+    private void Phases(TickContext context, Brain brain)
+    {
+        var entity = brain.Entity;
+        if (entity.Vitals is not { MaxHp: > 0 } vitals) return;
+        var phases = brain.Def.Phases;
+        while (brain.Phase < phases.Count)
+        {
+            var phase = phases[brain.Phase];
+            if ((long)vitals.Hp * PercentScale > (long)phase.AtHpPercent * vitals.MaxHp) return;
+            brain.Phase++;
+            context.Publish(new BossPhaseChanged(entity.Id, brain.Def.Id, brain.Phase, phase.AtHpPercent));
+            for (var i = 0; i < phase.Skills.Count; i++)
+                context.Publish(new SkillRequested(entity.Id, phase.Skills[i].SkillId, Math.Max(1, phase.Skills[i].Level), null, null, _nowMs, Phase: true));
+        }
     }
 
     // ---- threat and taunt (T-1004) ---------------------------------------------------------------------------------------------------
@@ -410,6 +446,7 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
+            if (entry.FromPhase > brain.Phase) continue;   // T-1018: not before that many of its phases have fired
             if (_nowMs < brain.SkillReadyMs[i] || !_catalog.Effects.TryGetSkill(entry.SkillId, out var skill)) continue;
             var aim = skill.Def.Target;
             var self = !aim.Ground && aim.Range <= 0;
@@ -542,6 +579,12 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         {
             brain.State = AiStates.Idle;
             brain.NextWanderMs = _nowMs + Pause(context);
+            if (brain.Def.Phases.Count > 0 && _ai.HealOnReturn)
+            {
+                // T-1018: healed at home, the fight starts over: its phases fire again, and nothing it had on cooldown is held against the next party.
+                brain.Phase = 0;
+                Array.Clear(brain.SkillReadyMs);
+            }
             context.Publish(new MonsterReturned(entity.Id, entity.Cell));
             return;
         }
@@ -755,6 +798,7 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         public long ReturnDeadlineMs;
         public readonly long[] SkillReadyMs = new long[def.Ai.Skills.Count];   // per ai.skills entry: when its cooldown is over
         public CastState? Casting;             // the skill being cast, if any
+        public int Phase;                      // T-1018: how many of the definition's phases have fired in this fight
 
         // ---- taunt (T-1004) ----
         public EntityId? Taunter;         // who taunted it: waiting for the next think (TauntNew) or in force (TauntHeld)

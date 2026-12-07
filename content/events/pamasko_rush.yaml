@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/event.schema.json
+id: event.pamasko_rush
+schedule_id: schedule.december
+name: Pamasko Rush
+description: Fifteen inaanaks wait for their aguinaldo at the skywalk's station end.
+# The owner's "Horde of 15 Inaanaks (December 13th Month Pay event)" (T-1018). What is only there in December is not listed here: monster.christmas_inaanak
+# keeps the same schedule (its `schedule_id`), so the map's spawn area of fifteen is filled while this event is on and emptied when it ends. The event is
+# what players are told: its name in the client's list of active events, and the two announcements. No bonus: the 13th month pay is the horde's reason, not a rate.
+bonuses: []
+start_announcement: "13th month pay is in, and fifteen inaanaks know it. Sinag Skywalk, station end."
+end_announcement: The inaanaks have gone home with their aguinaldo. See you next December.

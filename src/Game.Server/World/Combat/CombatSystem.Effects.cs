@@ -93,7 +93,7 @@ public sealed partial class CombatSystem
     }
 
     /// <summary>
-    /// A skill request on the tick it is resolved: the caster alive here and free to cast; a ground skill's cell, or an entity skill's target alive here,
+    /// A skill request on the tick it is resolved: the caster alive here and free to cast (a monster's phase skill, T-1018, is not held by a silence); a ground skill's cell, or an entity skill's target alive here,
     /// on the right side, not a player in a safe zone for a hostile skill; within its range (<see cref="SkillRules.Range"/>, Chebyshev) and, above range 1, in line of sight.
     /// </summary>
     private string? CheckSkill(SkillRequested request, out Combatant? caster, out CompiledSkill? skill)
@@ -102,7 +102,7 @@ public sealed partial class CombatSystem
         if (!_combatants.TryGetValue(request.Caster.Value, out caster) || caster.Entity.Dead) return SkillReasons.CasterDead;
         if (!_content.Effects.TryGetSkill(request.SkillId, out var compiled)) return SkillReasons.InvalidTarget;   // validated content has every skill
         skill = compiled;
-        if (caster.Entity.CannotUseSkills) return SkillReasons.CannotUseSkills;
+        if (caster.Entity.CannotUseSkills && !request.Phase) return SkillReasons.CannotUseSkills;   // T-1018: a phase is not a cast, a silence does not hold it back
         var target = compiled.Def.Target;
         var from = caster.Entity.Cell;
         GridCell to;

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.get_the_manager
+name: Get Manager
+description: Monster skill. Demands the manager, and the manager comes.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# Karen's phase skill (T-1018).
+effects:
+  - type: summon
+    monster_id: monster.manager_on_duty
+    count: 1
+    duration_ms: 30000
+animation_id: cast
+vfx_asset_key: vfx.skill.summon
+sfx_asset_key: sfx.skill.summon

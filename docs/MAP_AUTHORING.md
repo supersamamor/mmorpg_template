@@ -118,3 +118,14 @@ stands on cells that cannot be walked) and the mesh of `merge_look.gd`. What is 
 - **Long maps and one tap.** A path longer than `movement.max_path_length` (64 cells) is refused, and the walk from one end of this map to the other is about 55 to
   60: a tap from end to end still works, a longer map would need stops. The autopilot walks in legs of 24 and is not affected. Order of work as for any new map
   (step 8 above): export the new map first (its warps name maps that exist), write its YAML, then add the warps that lead to it on the other maps and export all.
+
+T-1018 grew this map by nine rows for the boss roster (the loading bay south of the catwalk and the station annex; ADR-005 "The boss roster" has the cells). What
+that showed about changing a scripted map that has tests:
+- **A spawn entry moves every random draw after it.** The grid's spawns are sorted by monster id, the spawner fills them in that order from the instance's seeded
+  random source, and every later draw of the instance follows. A new entry on a map changes where that map's monsters stand in every seeded test and scripted
+  run. That is why the bosses went to the newest map and not to the plaza. A monster with a `schedule_id` (VOCABULARY "Monster phases") draws nothing while its
+  schedule is off.
+- **Grow where no test measures.** The lanes, the catwalk and its ramps are held to their widths by tests of the cells beside them; rows 20 and below and the
+  corner west of the concourse were free. The stairs go down south past the deck's ends (to z 23.5 at x 1.5 to 3.5 and 60.5 to 62.5), so the bay starts at x 5.
+- **Stay under the cell count.** 64 x 31 is 1,984 cells of `movement.max_nodes_expanded` 2,048: one more row is all this map can grow.
+- To move a boss: change its row of `SPAWNS`, run the script, `.\client\export-maps.ps1 -Map skywalk`, and change its row of `Bosses.Roster` in `BossRosterTests`.

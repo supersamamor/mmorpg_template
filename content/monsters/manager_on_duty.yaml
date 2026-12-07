@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.manager_on_duty
+name: Manager on Duty
+level: 18
+race: humanoid
+size: medium
+element: neutral
+# Who comes when Karen asks (T-1018): summoned only, thirty seconds, no EXP and no drops. A person, so it is part of a boss fight and marked a boss
+# (ADR-005 point 4): auto-battle leaves it alone. Its Store Credit heals Karen; every cast takes 1.5 s, so an interrupt or its 320 HP end that.
+boss: true
+stats: { str: 14, agi: 12, vit: 16, int: 20, dex: 20, luk: 8, max_hp: 320, atk: 20, def: 6, mdef: 8, move_speed: 3, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 0
+job_exp: 0
+drop_table_ids: []
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 10
+  skills:
+    - skill_id: skill.store_credit
+      level: 1
+      chance: 1
+model_asset_key: model.monster.manager_on_duty
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

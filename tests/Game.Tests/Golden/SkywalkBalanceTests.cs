@@ -207,7 +207,8 @@ public class SkywalkBalanceTests
             ("monster.broken_turnstile", 20, 4400, "item.turnstile_arm"), ("monster.stuck_escalator", 22, 6000, "item.escalator_step"),
         };
         var grid = db.GetGrid("map.skywalk");
-        grid.Spawns.Select(s => s.MonsterId).Distinct().ShouldBe(ladder.Select(l => l.Monster), ignoreOrder: true);
+        // T-1018: the map also holds the boss roster (BossBalanceTests); the ladder is its eight monsters that are no boss.
+        grid.Spawns.Select(s => s.MonsterId).Where(id => !db.Monsters.Get(id).Boss).Distinct().ShouldBe(ladder.Select(l => l.Monster), ignoreOrder: true);
         foreach (var (id, level, exp, material) in ladder)
         {
             var monster = db.Monsters.Get(id);
@@ -225,6 +226,6 @@ public class SkywalkBalanceTests
         // A material is worth more the higher its monster, and the refine material (the Upgrade Chip) is a small extra on four of them besides the shared table's.
         ladder.Select(l => db.Items.Get(l.Material).SellPrice).ShouldBeInOrder();
         db.Drops.All.Where(d => ladder.Any(l => "drop." + l.Monster["monster.".Length..] == d.Id) && d.Entries.Any(e => e.ItemId == "item.temper_shard")).Count().ShouldBe(4);
-        db.Monsters.All.Where(m => m.Boss).ShouldBeEmpty("the elite is not a boss: auto-battle fights it like anything else within its level limit");
+        ladder.ShouldAllBe(l => !db.Monsters.Get(l.Monster).Boss, "the elite is not a boss: auto-battle fights it like anything else within its level limit");
     }
 }

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.spill_the_tea
+name: Spill the Tea
+description: Monster skill. The tea is out. Two loose rumors start going round.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "1500"
+cooldown_ms: "30000"
+effects:
+  - type: summon
+    monster_id: monster.loose_rumor
+    count: 2
+    duration_ms: 20000
+animation_id: cast
+vfx_asset_key: vfx.skill.summon
+sfx_asset_key: sfx.skill.summon

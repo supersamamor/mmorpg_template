@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.final_final
+name: Final Final
+description: Monster skill. Renamed again, due sooner. It gets faster and hits harder.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The phase skill (T-1018): one stack per phase, for the rest of the fight.
+effects:
+  - type: apply_status
+    status_id: status.final_final
+    duration_ms: "600000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

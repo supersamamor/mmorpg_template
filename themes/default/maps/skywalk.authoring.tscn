@@ -5,7 +5,7 @@
 [node name="SkywalkAuthoring" type="Node3D"]
 metadata/map_id = "map.skywalk"
 metadata/map_width = 64
-metadata/map_height = 22
+metadata/map_height = 31
 metadata/map_slope_limit_degrees = 40.0
 
 [node name="Visual" parent="." instance=ExtResource("1_visual")]
@@ -110,6 +110,96 @@ metadata/map_w = 12
 metadata/map_h = 2
 metadata/map_count = 2
 metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_boss_dragon" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.tax_season_dragon"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 600.0
+
+[node name="Spawn_boss_leviathan" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0, 23.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.gridlock_leviathan"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 540.0
+
+[node name="Spawn_boss_scope" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.sudden_scope_creep"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 480.0
+
+[node name="Spawn_boss_micromanager" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.unmuted_micromanager"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 360.0
+
+[node name="Spawn_boss_revision" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 23.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.urgent_revision"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 420.0
+
+[node name="Spawn_boss_email" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.per_my_last_email"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 420.0
+
+[node name="Spawn_boss_marites" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.marites"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 300.0
+
+[node name="Spawn_boss_trainee" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.5, 0, 23.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.ghosting_trainee"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 300.0
+
+[node name="Spawn_boss_karen" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.5, 0, 27.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.karen"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 360.0
+
+[node name="Spawn_horde_inaanak" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.christmas_inaanak"
+metadata/map_w = 12
+metadata/map_h = 5
+metadata/map_count = 15
+metadata/map_respawn_seconds = 180.0
 
 [node name="Warp_starter_meadow" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 15.5)

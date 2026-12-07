@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.late_penalty
+name: Late Penalty
+description: Monster skill. A breath of penalties on all within three cells. It compounds.
+max_level: 2
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1500"
+cooldown_ms: "8000"
+effects:
+  - type: area
+    radius: 3
+    effects:
+      - type: damage
+        magic: true
+        multiplier: 0.9 + level * 0.15
+        element: fire
+      - type: apply_status
+        status_id: status.surcharge
+        duration_ms: "8000"
+animation_id: attack
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

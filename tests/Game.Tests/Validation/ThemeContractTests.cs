@@ -41,8 +41,9 @@ public class ThemeContractTests : IDisposable
     {
         var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(_themes, "default", "asset-manifest.json")))!;
         var variants = manifest.AsObject().Where(p => p.Value?["variant_of"] is not null).ToList();
-        // The one example (T-224), since T-1033 the eight monsters of the game's skywalk, which have no model file of their own, and since T-1017 the guards' tinted NPC model.
-        variants.Count.ShouldBe(10);
+        // The one example (T-224), since T-1033 the eight monsters of the game's skywalk, which have no model file of their own, since T-1017 the guards' tinted NPC model,
+        // and since T-1018 the thirteen of the boss roster (nine bosses, the inaanak and three summoned monsters).
+        variants.Count.ShouldBe(23);
         variants.Select(v => v.Key).ShouldContain("model.monster.gel_slime_elite");
         var keys = (AssetKeySet)AssetManifest.LoadKeys(Path.Combine(_themes, "default", "asset-manifest.json"));
         foreach (var variant in variants)

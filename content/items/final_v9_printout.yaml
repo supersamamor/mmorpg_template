@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.final_v9_printout
+name: Final-v9 Printout
+description: Still warm from the printer, with one more change in red pen. It was due a minute ago.
+kind: material
+weight: 2
+sell_price: 500
+max_stack: 999
+icon_asset_key: icon.item.final_v9_printout
+ground_asset_key: model.prop.loot_bag

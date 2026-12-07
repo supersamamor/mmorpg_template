@@ -61,6 +61,18 @@ namespace Game.Shared.Definitions
         /// <summary>Behavior settings.</summary>
         public MonsterAiDef Ai { get; init; } = new MonsterAiDef();
 
+        /// <summary>
+        /// Phases (T-1018): what the monster does when its HP first falls to or below a share of its maximum. Listed from the highest
+        /// <c>at_hp_percent</c> to the lowest; each fires once per fight (ARCHITECTURE §6.6 "Phases"). Empty: none. Server only.
+        /// </summary>
+        public IReadOnlyList<MonsterPhaseDef> Phases { get; init; } = Empty.List<MonsterPhaseDef>();
+
+        /// <summary>
+        /// The schedule the monster keeps (<c>schedule.*</c>, T-1018): the map's spawn entries of it are filled only while the schedule is active on the
+        /// server's calendar (ARCHITECTURE §6.12), and its living monsters leave when it ends. Absent: always there. Server only.
+        /// </summary>
+        public string? ScheduleId { get; init; }
+
         /// <summary>3D model (<c>model.*</c>); rig and animation library come from the manifest.</summary>
         public string? ModelAssetKey { get; init; }
 
@@ -114,5 +126,35 @@ namespace Game.Shared.Definitions
 
         /// <summary>Probability 0–1 that the monster uses it when it may act and the skill is ready.</summary>
         public double Chance { get; init; }
+
+        /// <summary>
+        /// The monster uses it only once this many of its <see cref="MonsterDef.Phases"/> have fired (T-1018): 1 is "from the first phase on".
+        /// Default 0: from the start. At most the number of phases.
+        /// </summary>
+        public int FromPhase { get; init; }
+    }
+
+    /// <summary>
+    /// One phase of a monster (T-1018). When the monster's HP is first at or below <see cref="AtHpPercent"/> percent of its maximum, the phase fires:
+    /// the monster uses each of <see cref="Skills"/> on itself at once (no cast time, no cooldown, not stopped by a silence), <c>BossPhaseChanged</c>
+    /// is raised, and its <c>ai.skills</c> entries with that <c>from_phase</c> become usable. Server only.
+    /// </summary>
+    public sealed record MonsterPhaseDef
+    {
+        /// <summary>The threshold, in percent of the monster's max HP, from 1 to 99. Below the phase before it.</summary>
+        public int AtHpPercent { get; init; }
+
+        /// <summary>Skills used on itself when the phase fires, in order. Each is a skill on its caster (<c>target.range</c> 0, not a ground skill). May be empty.</summary>
+        public IReadOnlyList<MonsterPhaseSkillDef> Skills { get; init; } = Empty.List<MonsterPhaseSkillDef>();
+    }
+
+    /// <summary>A skill a monster uses when a phase fires.</summary>
+    public sealed record MonsterPhaseSkillDef
+    {
+        /// <summary>Skill id (<c>skill.*</c>).</summary>
+        public string SkillId { get; init; } = string.Empty;
+
+        /// <summary>Skill level used. Default 1.</summary>
+        public int Level { get; init; } = 1;
     }
 }

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.unmuted_rant
+name: Unmuted Rant
+description: Monster skill. It forgot to mute. Everyone within four cells hears it all.
+max_level: 2
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The Micromanager's phase skill (T-1018).
+effects:
+  - type: area
+    radius: 4
+    effects:
+      - type: damage
+        multiplier: 1.1 + level * 0.3
+      - type: apply_status
+        status_id: status.micromanaged
+        duration_ms: "10000"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

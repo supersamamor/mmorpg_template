@@ -185,6 +185,10 @@ internal static class ContentWalker
                 yield return new(m.Id, $"drop_table_ids[{i}]", m.DropTableIds[i], RefKind.Drop);
             for (var i = 0; i < m.Ai.Skills.Count; i++)
                 yield return new(m.Id, $"ai.skills[{i}].skill_id", m.Ai.Skills[i].SkillId, RefKind.Skill);
+            for (var p = 0; p < m.Phases.Count; p++)   // T-1018: the skills a phase uses
+                for (var i = 0; i < m.Phases[p].Skills.Count; i++)
+                    yield return new(m.Id, $"phases[{p}].skills[{i}].skill_id", m.Phases[p].Skills[i].SkillId, RefKind.Skill);
+            if (!string.IsNullOrEmpty(m.ScheduleId)) yield return new(m.Id, "schedule_id", m.ScheduleId!, RefKind.Schedule);   // T-1018: the schedule a monster keeps
         }
 
         foreach (var d in db.Drops.All)

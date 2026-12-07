@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.ghosting_trainee
+name: Ghosting Trainee, AWOL
+level: 15
+race: humanoid
+size: medium
+element: neutral
+# A boss (T-1018; bosses may be people, ADR-005 point 4: an archetype, nobody real). It answers from six cells away with one-word replies, blinks off and
+# takes no damage for three seconds (Seen-Zone: interrupt the 0.8 s wind-up, or strip Left on Read), and comes back behind its target (Sudden Reply).
+# Each phase it goes AWOL: untouchable again, its debuffs gone.
+boss: true
+stats: { str: 20, agi: 26, vit: 16, int: 10, dex: 26, luk: 12, max_hp: 1300, atk: 18, def: 8, mdef: 8, move_speed: 3.5, cast_time_mod: 1 }
+attack_range: 6
+base_exp: 10000
+job_exp: 6500
+drop_table_ids: [drop.ghosting_trainee, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  taunt_resist: 0.3
+  skills:
+    - skill_id: skill.seen_zone
+      level: 1
+      chance: 0.35
+    - skill_id: skill.sudden_reply
+      level: 1
+      chance: 0.6
+phases:
+  - at_hp_percent: 60
+    skills:
+      - { skill_id: skill.go_awol, level: 1 }
+  - at_hp_percent: 30
+    skills:
+      - { skill_id: skill.go_awol, level: 2 }
+model_asset_key: model.monster.ghosting_trainee
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

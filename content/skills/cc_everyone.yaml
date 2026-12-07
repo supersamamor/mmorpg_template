@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.cc_everyone
+name: CC Everyone
+description: "Monster skill. Loops in the whole floor: it hops to four more close by."
+max_level: 1
+target: { range: 6, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "2500"
+cooldown_ms: "10000"
+# The longest cast of the roster, 2.5 s, and a chain (T-1008): an interrupt or standing apart answers it. Unlocked by the first phase.
+effects:
+  - type: chain
+    jumps: 4
+    range: 4
+    falloff: "0.9"
+    effects:
+      - type: damage
+        magic: true
+        multiplier: "2.2"
+        element: shadow
+animation_id: cast
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

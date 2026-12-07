@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.loose_rumor
+name: Loose Rumor
+level: 15
+race: formless
+size: small
+element: wind
+# What Marites's Spill the Tea sets loose (T-1018): summoned only, gone after twenty seconds, no EXP and no drops, so nobody farms a boss for its adds.
+stats: { str: 10, agi: 24, vit: 6, int: 6, dex: 20, luk: 8, max_hp: 120, atk: 16, def: 2, mdef: 4, move_speed: 4, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 0
+job_exp: 0
+drop_table_ids: []
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 10
+model_asset_key: model.monster.loose_rumor
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

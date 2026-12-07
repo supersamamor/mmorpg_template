@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.christmas_inaanak
+name: Christmas Inaanak
+level: 15
+race: humanoid
+size: small
+element: neutral
+# One of the Horde of 15 Inaanaks (T-1018): godchildren who heard that the 13th month pay is in. An archetype, so each is marked a boss (ADR-005 point 4)
+# and auto-battle leaves them alone. Fifteen share one spawn area and are there only in December (`schedule_id`; event.pamasko_rush says so). They ask for
+# their aguinaldo: Namamasko Po stacks Kulit, a slow (Clear Blocker). Weak alone; area skills, chains and zones are the answer.
+boss: true
+schedule_id: schedule.december
+stats: { str: 12, agi: 22, vit: 8, int: 4, dex: 18, luk: 14, max_hp: 110, atk: 13, def: 3, mdef: 3, move_speed: 4, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 500
+job_exp: 325
+drop_table_ids: [drop.christmas_inaanak, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 3
+  chase_range: 10
+  skills:
+    - skill_id: skill.namamasko
+      level: 1
+      chance: 0.35
+model_asset_key: model.monster.christmas_inaanak
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

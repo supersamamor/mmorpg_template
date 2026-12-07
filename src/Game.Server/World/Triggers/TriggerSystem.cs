@@ -17,8 +17,8 @@ namespace Game.Server.World.Triggers;
 /// <remarks>
 /// <para><b>Events.</b> <c>DamageDealt</c> feeds <c>hit</c>, <c>crit</c>, <c>weakness_hit</c> and <c>status_tick</c> for its source (never for
 /// damage an entity deals itself) and <c>damaged</c> for its target, all only when HP was lost; <c>EntityDied</c> feeds <c>kill</c>,
-/// <c>SkillUsed</c> <c>skill_used</c>, <c>SkillInterrupted</c> <c>interrupted_other</c>. <c>boss_phase</c> is reserved: nothing raises it yet;
-/// <see cref="BossPhaseChanged"/> is where the event of a later task comes in.</para>
+/// <c>SkillUsed</c> <c>skill_used</c>, <c>SkillInterrupted</c> <c>interrupted_other</c>, and the monster AI's <c>BossPhaseChanged</c> (T-1018)
+/// <c>boss_phase</c>, through <see cref="BossPhaseChanged"/>.</para>
 /// <para><b>When.</b> Events are dispatched at the end of the tick that raised them (phase 4). Each handler only notes the triggers that listen
 /// (the owner's list as it is at that moment). On its next tick, which comes after combat's, the system sorts what it noted and decides, and
 /// combat runs the effects on the tick after that: two ticks after the event. A trigger's <c>chance</c> and <c>stacks_of</c> read the state at
@@ -94,9 +94,9 @@ public sealed class TriggerSystem : ITickSystem, Reload.IContentReloadable
     }
 
     /// <summary>
-    /// The subscription point of the reserved trigger event <c>boss_phase</c>: <paramref name="boss"/> changed phase on this instance. Every
-    /// living entity of the instance with a <c>boss_phase</c> trigger is noted, with the boss as the event's other party. Nothing calls it yet:
-    /// the task that gives bosses phases subscribes its event (<c>BossPhaseChanged</c>) to it. Call it on the instance's tick thread.
+    /// The trigger event <c>boss_phase</c>: <paramref name="boss"/> changed phase on this instance. Every living entity of the instance with a
+    /// <c>boss_phase</c> trigger is noted, with the boss as the event's other party. The system calls it for each <c>BossPhaseChanged</c> the monster
+    /// AI raises (T-1018); a test may call it directly. Call it on the instance's tick thread.
     /// </summary>
     public void BossPhaseChanged(EntityId boss)
     {
@@ -123,6 +123,7 @@ public sealed class TriggerSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<EntityDied>(OnDied);
         events.Subscribe<SkillUsed>(OnSkillUsed);
         events.Subscribe<SkillInterrupted>(OnInterrupted);
+        events.Subscribe<Game.Server.World.Monsters.BossPhaseChanged>(e => BossPhaseChanged(e.Boss));   // T-1018: what raises boss_phase
         events.Subscribe<TriggerRunStarted>(_ => _running++);
         events.Subscribe<TriggerRunEnded>(_ => _running = Math.Max(0, _running - 1));
         events.Subscribe<EntityEnteredMap>(e =>

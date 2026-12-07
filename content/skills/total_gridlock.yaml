@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.total_gridlock
+name: Gridlock
+description: Monster skill. Nothing moves. All within six cells are dragged in and held.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The phase skill (T-1018).
+effects:
+  - type: area
+    radius: 6
+    effects:
+      - type: pull
+        cells: 5
+      - type: damage
+        multiplier: "1.2"
+      - type: apply_status
+        status_id: status.packet_loss
+        duration_ms: "2500"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

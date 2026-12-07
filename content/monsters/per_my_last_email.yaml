@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.per_my_last_email
+name: Mamser Per My Last Email
+level: 22
+race: humanoid
+size: medium
+element: shadow
+# A boss (T-1018). "Mamser" is how a guard or a vendor says "Ma'am/Sir" to anyone. It writes from five cells away: every skill is a long cast (1.8 s, and
+# 2.5 s for CC Everyone, which the first phase unlocks and which chains between players within four cells). Interrupt it (NTE), or stand apart.
+boss: true
+stats: { str: 14, agi: 10, vit: 26, int: 40, dex: 32, luk: 8, max_hp: 2400, atk: 28, matk: 38, def: 10, mdef: 20, move_speed: 2, cast_time_mod: 1 }
+attack_range: 5
+base_exp: 21000
+job_exp: 13650
+drop_table_ids: [drop.per_my_last_email, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  taunt_resist: 0.5
+  skills:
+    - skill_id: skill.cc_everyone
+      level: 1
+      chance: 0.7
+      from_phase: 1
+    - skill_id: skill.per_my_last
+      level: 1
+      chance: 0.6
+phases:
+  - at_hp_percent: 65
+    skills:
+      - { skill_id: skill.fwd_fwd_fwd, level: 1 }
+  - at_hp_percent: 30
+    skills:
+      - { skill_id: skill.fwd_fwd_fwd, level: 1 }
+model_asset_key: model.monster.per_my_last_email
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

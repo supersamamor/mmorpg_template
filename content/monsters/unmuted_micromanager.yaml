@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.unmuted_micromanager
+name: Un-Muted Micromanager
+level: 19
+race: humanoid
+size: medium
+element: neutral
+# A boss (T-1018). A taunt fails on it more than four times in five: it looks over whoever it likes. While it hovers, everyone within three cells is Being
+# Watched and gathers Micromanaged stacks (a slow: Clear Blocker; a buff strip ends the hovering); its Quick Sync is a zone to step out of.
+boss: true
+stats: { str: 26, agi: 14, vit: 26, int: 16, dex: 28, luk: 8, max_hp: 2000, atk: 30, def: 12, mdef: 10, move_speed: 3, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 13000
+job_exp: 8450
+drop_table_ids: [drop.unmuted_micromanager, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  taunt_resist: 0.85
+  skills:
+    - skill_id: skill.hover
+      level: 1
+      chance: 1
+    - skill_id: skill.quick_sync
+      level: 2
+      chance: 0.5
+phases:
+  - at_hp_percent: 60
+    skills:
+      - { skill_id: skill.unmuted_rant, level: 1 }
+  - at_hp_percent: 30
+    skills:
+      - { skill_id: skill.unmuted_rant, level: 2 }
+model_asset_key: model.monster.unmuted_micromanager
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

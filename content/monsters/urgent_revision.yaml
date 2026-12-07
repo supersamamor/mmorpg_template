@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.urgent_revision
+name: 4:59 PM Urgent Revision
+level: 24
+race: formless
+size: large
+element: neutral
+# A boss (T-1018), and a thing: a document that arrives a minute before five on a Friday. An enrage clock in four phases: each one adds a stack of Final
+# Final (12% attack speed, 10% ATK and speed), so it must go down before the stacks do the party in. A buff strip (Req Gathering) takes every stack.
+boss: true
+stats: { str: 36, agi: 20, vit: 30, int: 8, dex: 32, luk: 10, max_hp: 2700, atk: 26, def: 14, mdef: 10, move_speed: 3, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 24000
+job_exp: 15600
+drop_table_ids: [drop.urgent_revision, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 3
+  chase_range: 9
+  taunt_resist: 0.5
+  skills:
+    - skill_id: skill.need_by_eod
+      level: 1
+      chance: 0.5
+phases:
+  - at_hp_percent: 80
+    skills:
+      - { skill_id: skill.final_final, level: 1 }
+  - at_hp_percent: 60
+    skills:
+      - { skill_id: skill.final_final, level: 1 }
+  - at_hp_percent: 40
+    skills:
+      - { skill_id: skill.final_final, level: 1 }
+  - at_hp_percent: 20
+    skills:
+      - { skill_id: skill.final_final, level: 1 }
+model_asset_key: model.monster.urgent_revision
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

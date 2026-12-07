@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.broken_mute_button
+name: Broken Mute Button
+description: Pressed so often it gave up. Whoever sold this headset owes the whole floor an apology.
+kind: material
+weight: 1
+sell_price: 340
+max_stack: 999
+icon_asset_key: icon.item.broken_mute_button
+ground_asset_key: model.prop.loot_bag

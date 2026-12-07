@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.change_request
+name: Change Request
+level: 20
+race: plant
+size: small
+element: earth
+# What the Scope Creep's One More Thing brings (T-1018): summoned only, twenty-five seconds, no EXP and no drops.
+stats: { str: 20, agi: 14, vit: 12, int: 4, dex: 22, luk: 6, max_hp: 220, atk: 22, def: 5, mdef: 4, move_speed: 3.5, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 0
+job_exp: 0
+drop_table_ids: []
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 10
+model_asset_key: model.monster.change_request
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

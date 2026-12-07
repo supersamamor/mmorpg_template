@@ -256,3 +256,55 @@ or two). No equipment: a tier above the level-10 job gear is its own task.
 seconds, the one escalator in 120. Every monster that attacks on sight spawns beyond its aggro range of both arrival cells.
 
 No change to `formulas.yaml`, `balance.yaml`, jobs, player skills or any earlier monster; sections 5 and 6 and their tests are as they were.
+
+## 8. The boss roster (T-1018, the game's branch)
+
+Nine bosses for levels 15 to 30 and the December horde (ADR-005 "The boss roster"), measured with the same seeded duel as section 7 (2,000 fights, seed 1) and the
+same on-level characters in the same gear, plus a Company Nurse (Giant Thermometer +3, First-Aid Kit, points `int=2,vit=1`); pinned by
+`tests/Game.Tests/Golden/BossBalanceTests.cs`. The gear is what section 7 uses because the game has no equipment tier above it yet, so a level-30 character here
+is under-dressed: when a tier comes, these numbers move.
+
+**The stand-in for a party, and what it leaves out.** A duel is one character against one monster. As section 7 measures the elite against a copy with half its
+HP for two attackers, a boss is measured against a copy with **a quarter of its HP** for a party of four (a fifth for the dragon, the full party of five): the
+tank takes every hit and nobody heals it. That is harsher than a party in one way (no nurse, no potion, no accountant's shield) and kinder in several: the duel
+runs **no phases** (no enrage stack, no summoned monster, no phase skill; a skill a phase unlocks is never cast), and whatever needs a second player or a map is
+outside it (a chain, a pull, a zone, an aura, a blink, a failed taunt, the hit back on a second melee attacker). So the table says that the plain exchange of
+blows is winnable for four and mostly lost by three. It does not say how hard the mechanics make a fight; those are tested one at a time on the server
+(`BossRosterTests`), and nobody has played them.
+
+| Boss | Lv | HP / ATK / DEF | EXP (job) | Alone: win rate of each of the three jobs; seconds the tank's blows would take | Party | The tank against its share: win rate, HP left | The damage job | One member fewer |
+|---|---|---|---|---|---|---|---|---|
+| Ghosting Trainee, AWOL | 15 | 1,300 / 18 / 8 | 10,000 (6,500) | **0%**; 44.9 s | 4 | **55.7%**, 22% | 51.1% | 20.0% |
+| Marites, Pantry Queen | 17 | 1,600 / 25 / 9 | 11,600 (7,540) | **0%**; 45.6 s | 4 | **68.7%**, 20% | 30.6% | 23.0% |
+| Un-Muted Micromanager | 19 | 2,000 / 30 / 12 | 13,000 (8,450) | **0%**; 57.5 s | 4 | **74.5%**, 26% | 47.1% | 23.8% |
+| Karen, Destroyer of CSAT | 20 | 2,200 / 22 / 12 | 17,600 (11,440) | **0%**; 63.8 s | 4 | **66.0%**, 16% | 24.7% | 8.6% |
+| Mamser Per My Last Email | 22 | 2,400 / 28 / 10 (MATK 38) | 21,000 (13,650) | **0%**; 59.8 s | 4 | **74.0%**, 24% | 38.7% | 10.6% |
+| 4:59 PM Urgent Revision | 24 | 2,700 / 26 / 14 | 24,000 (15,600) | **0%**; 81.0 s | 4 | **63.7%**, 20% | 19.7% | 7.9% |
+| The Sudden Scope Creep | 25 | 3,000 / 31 / 16 | 26,000 (16,900) | **0%**; 80.7 s | 4 | **68.9%**, 14% | 14.3% | 5.9% |
+| Dagsa Gridlock Leviathan | 27 | 3,600 / 30 / 24 | 30,000 (19,500) | **0%**; 101.4 s | 4 | **91.5%**, 20% | 33.1% | 12.4% |
+| Tax-Season Dragon | 30 | 4,000 / 28 / 20 (MATK 30) | 36,000 (23,400) | **0%**; 117.1 s | 5 | **67.5%**, 17% | 12.5% | 14.1% |
+
+Targets: nobody wins alone; against its share the tank wins 55 to 92% and keeps less than 30% of its HP; a party one member smaller wins under 25%. Karen's ATK
+is low because Escalated answers every close hit (10 HP at the level she casts it): most of what the tank loses to her, it loses to its own blows. The trainee's
+is low because its Sudden Reply always crits. The bosses that attack on sight see three cells; a taunt fails on them 30 to 85 times in 100.
+
+**Fight length.** A character's damage hardly grows from 15 to 30 (section 7) and a boss's HP triples, so fights get longer with the level: by the stand-in, four
+tanks' blows take 11 seconds at level 15 and 25 at level 27. A real party has a healer and a support job in it and takes longer. These are short fights for
+bosses: the numbers are conservative on purpose until the dungeons (T-1020) give them a place and a tier of gear gives them a measure.
+
+**Cast times.** Unlike the skywalk's monsters (section 7), every monster of the roster lists `cast_time_mod: 1`, so a skill's `cast_time_ms` is what a player
+sees: Seen-Zone 0.8 s, Namamasko Po 0.8, Sudden Reply 0.9, Chismis, 1-Star Review, Bumper Jam and Red Tape 1.0, Escalate, Quick Sync and Feature Creep 1.2, Need
+by EOD 1.4, Spill the Tea, Store Credit, Rush Hour and Late Penalty 1.5, Per My Last 1.8, CC Everyone 2.5. Nothing to react to is under 0.8 s. A phase's skills
+have no cast at all.
+
+**EXP and drops.** A boss gives 6.5 to 9 EXP per point of its HP, inside what the skywalk's ladder gives (6.6 to 10.5), and one kill is less than the level the
+boss stands at needs (10,000 of 10,268 at level 15; 36,000 of 45,622 at level 30) before the party shares it; it comes back in 5 to 10 minutes, so a boss is an
+event, not a way to level. Each drops its trophy every time (260 to 760 pesos, in no shop), Upgrade Chips 4 times in 10 (one or two), Warm Pandesal 6 times in
+10, and rolls the shared `drop.tier3_supplies`. The monsters a boss summons (Loose Rumor, Change Request, Manager on Duty) give no EXP and drop nothing.
+
+**The horde.** A Christmas Inaanak (level 15, 110 HP, ATK 13, 500 EXP, a Thank-You Drawing one time in two) is no fight alone: both characters win every duel
+with over 85% of their HP. Fifteen attack on sight from one area, and fifteen at once deal about 147 HP a second to a tank of 192: the pack is the boss, and
+area skills, chains and zones are what it is for. Each comes back after 3 minutes while December lasts. A duel is one monster, so the pack is not measured.
+
+No change to `formulas.yaml`, `balance.yaml`, jobs, player skills or any earlier monster; sections 5 to 7 and their tests are as they were (two assertions of
+section 7's test now leave the bosses out of the skywalk's ladder).

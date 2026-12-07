@@ -10,6 +10,9 @@
 # The camera looks north at a 50 degree pitch (§7.2): a piece h high hides 0.84 h cells north of it, and a point d below the deck is seen where the deck
 # 0.84 d south of it would be. So railings south of a lane are one thin bar on posts, the tall things are on the north side, and the street shows through
 # every gap with its traffic sliding under the deck as the camera moves.
+# T-1018 added two places for the boss roster until the dungeons exist (T-1020): the loading bay, a lower deck south of the catwalk reached by a ramp from
+# each of the catwalk's feet, where nine bosses stand in bays about six cells apart, and the station annex in the north-west corner, where the December horde
+# gathers. Both are flat deck with the same edges and railings as the rest; the map grew from 22 to 31 rows for the bay.
 import base64
 import math
 import os
@@ -18,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from redress import COLORS, GROUND_SHADER, ROOT, Look, f, merge, mix   # noqa: E402  (redress.py reads the repo root and the Godot binary from the same arguments)
 
-W, H = 64, 22
+W, H = 64, 31
 STREET = -6.0            # the street's height under the deck
 SEEN_SOUTH = -STREET / math.tan(math.radians(50))   # how far south of itself a point on the street is seen on the deck's plane
 
@@ -47,7 +50,12 @@ CATWALK_WEST = (21, 15, 22, 17)
 CATWALK_EAST = (41, 15, 42, 17)
 WEST_STALL = (9, 7, 11, 8)     # a vendor's alcove off each lane, its stall on the wall cells north of it
 EAST_STALL = (58, 7, 60, 8)
-for area in (WEST_LANE, EAST_LANE, CONCOURSE, CONCOURSE_DOOR, LINK, MALL, MALL_DOOR, CATWALK, CATWALK_WEST, CATWALK_EAST, WEST_STALL, EAST_STALL):
+ANNEX = (1, 1, 12, 5)          # T-1018: the station annex west of the concourse, open to it along its whole east side: the December horde's corner
+BAY = (5, 22, 58, 29)          # T-1018: the loading bay, a lower deck south of the catwalk. It stays clear of the two stairs, which go down past its ends
+BAY_WEST = (21, 20, 22, 21)    # its two ramps: each catwalk foot goes on south
+BAY_EAST = (41, 20, 42, 21)
+for area in (WEST_LANE, EAST_LANE, CONCOURSE, CONCOURSE_DOOR, LINK, MALL, MALL_DOOR, CATWALK, CATWALK_WEST, CATWALK_EAST, WEST_STALL, EAST_STALL,
+             ANNEX, BAY, BAY_WEST, BAY_EAST):
     cells(*area, ".")
 cells(8, 6, 12, 6, "#")
 cells(57, 6, 61, 6, "#")
@@ -79,6 +87,20 @@ SPAWNS = [   # name, monster, x, y, w, h, count, respawn seconds
     ("umbrella_east", "monster.stray_umbrella", 49, 9, 8, 6, 4, 12),
     ("cable_catwalk", "monster.cable_tangle", 23, 18, 18, 2, 3, 18),
     ("exhaust_catwalk", "monster.exhaust_cloud", 26, 18, 12, 2, 2, 18),
+    # T-1018: the boss roster, placed here until the dungeons exist (T-1020). One boss to a bay of 2 x 2 cells; the bays are 6 to 7 cells apart, in two rows
+    # (x 12, 31, 51 on rows 23-24; x 5, 18, 25, 38, 45, 57 on rows 27-28), and none is nearer than 6 cells to a ramp's foot. The three that attack on sight
+    # (aggro range 3) stand at the two ends and in the middle of the north row. Minutes between respawns.
+    ("boss_dragon", "monster.tax_season_dragon", 5, 27, 2, 2, 1, 600),
+    ("boss_leviathan", "monster.gridlock_leviathan", 12, 23, 2, 2, 1, 540),
+    ("boss_scope", "monster.sudden_scope_creep", 18, 27, 2, 2, 1, 480),
+    ("boss_micromanager", "monster.unmuted_micromanager", 25, 27, 2, 2, 1, 360),
+    ("boss_revision", "monster.urgent_revision", 31, 23, 2, 2, 1, 420),
+    ("boss_email", "monster.per_my_last_email", 38, 27, 2, 2, 1, 420),
+    ("boss_marites", "monster.marites", 45, 27, 2, 2, 1, 300),
+    ("boss_trainee", "monster.ghosting_trainee", 51, 23, 2, 2, 1, 300),
+    ("boss_karen", "monster.karen", 57, 27, 2, 2, 1, 360),
+    # The Horde of 15 Inaanaks: one area, fifteen slots. The monster keeps schedule.december, so the area is empty outside December (the spawner's rule).
+    ("horde_inaanak", "monster.christmas_inaanak", 1, 1, 12, 5, 15, 180),
 ]
 
 
@@ -199,8 +221,17 @@ L.flat(13, 2.9, 33, 3.1, "sun", 0.008)                                          
 for x in range(MALL[0] + 3, MALL[2] + 1, 4):
     L.flat(x - 0.03, 1, x + 0.03, 8, "mall_line", 0.006)
 L.flat(37, 4.47, 56, 4.53, "mall_line", 0.006)
-for part in (LINK, CATWALK, CATWALK_WEST, CATWALK_EAST):
+for part in (LINK, CATWALK, CATWALK_WEST, CATWALK_EAST, BAY_WEST, BAY_EAST):
     area(part, "grate")
+# T-1018: the annex has the station's tiles; the loading bay is concrete with a painted line down its middle and a bay number's worth of paint at each bay.
+area(ANNEX, "station_tile")
+area(BAY, "deck")
+L.flat(BAY[0], 25.45, BAY[2] + 1, 25.55, "sun", 0.008)
+for x in range(BAY[0] + 6, BAY[2] + 1, 6):
+    L.flat(x - 0.03, BAY[1], x + 0.03, BAY[3] + 1, "deck_joint", 0.008)
+for (_, monster_id, x, y, w, h, _, _) in SPAWNS:
+    if y >= BAY[1]:
+        L.flat(x - 0.5, y - 0.5, x + w + 0.5, y + h + 0.5, "deck_worn", 0.006)
 for x in range(CATWALK[0] + 2, CATWALK[2] + 1, 2):
     L.flat(x - 0.03, 18, x + 0.03, 20, "grate_line", 0.006)
 for x in (34, 35, 36):

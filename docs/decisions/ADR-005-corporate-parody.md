@@ -31,7 +31,11 @@ setting is, the rules for names, and what of the request was declined or put off
    - Humour is light, about office life everyone knows, and kind: no joke at the expense of a real group of people, no profanity.
    - A few Tagalog or Taglish words are welcome where they read naturally ("merienda", "sweldo", "baon", "OT", "Ate", "Kuya", "suki"); the English around them must be
      understandable on its own.
-   - People are not monsters: what players fight is things and pests (a coffee spill, a jammed printer, a mosquito), never a kind of colleague or customer.
+   - **Ordinary monsters are things and pests** (a coffee spill, a jammed printer, a mosquito), never a kind of colleague or customer. **Bosses may be people**
+     (the owner, 2026-12-07: "bosses can be people"): a boss, and what is only ever met as part of a boss fight, may be an office archetype (the micromanager,
+     "Karen", "Marites", the ghosting trainee, the godchildren at Christmas). An archetype is never a real person: no real name, no likeness of anyone. In content
+     a person has `race: humanoid` and is always `boss: true`; a test holds both. (Amended by T-1018. Until then the rule read, for everything players fight:
+     "People are not monsters: what players fight is things and pests (a coffee spill, a jammed printer, a mosquito), never a kind of colleague or customer.")
 5. **Ids stay, display names change** (FORKING §3 and §4). Every id, file name and asset key keeps the template's name (`job.warden`, `monster.gel_slime`, `item.iron_blade`,
    `map.starter_meadow`, `model.monster.gel_slime`): saves, references, tests and the scripted client runs hold them. Only display fields change: `name`, `title`, `description`,
    dialogue text, quest step descriptions, `currency_name`. Each thing keeps the role it has in play (FORKING §2), so no number changes with a name. New things of the game get ids in
@@ -444,6 +448,76 @@ four guards wear the second placeholder NPC model with a blue tint (`model.npc.g
 thermos is cheaper per point than the day's shop on purpose and smaller per use (a Warm Pandesal is 80 HP for 40 pesos, a 3-in-1 Coffee 40 SP for 60), and only there at
 night. Cleared Inspection is free and small; the basement's monsters are the reason to pass by Ate Mylene.
 
+### The boss roster (T-1018)
+
+The owner's brief: "Iconic Bosses: The Un-Muted Micromanager, Karen (Destroyer of CSAT), Sir/Ma'am "As Per My Last Email", Friday 4:59 PM Urgent Revision, EDSA
+Gridlock Leviathan, The Ghosting Trainee (AWOL), Marites (Queen of the Pantry), BIR Tax-Season Dragon, The Sudden Scope Creep, Horde of 15 Inaanaks (December 13th
+Month Pay event)". Each is a monster with `boss: true`, skills from the engine's effects and **phases** (ARCHITECTURE §6.6: at a share of its HP a boss uses skills
+on itself, once per fight). Point 4 was amended for them (the owner, 2026-12-07: "bosses can be people"): five of the nine and the inaanaks are office archetypes,
+nobody real; four are things. A name follows point 6 (24 characters), so seven of the brief's names are shortened. "EDSA" is a real avenue and "BIR" a real agency
+(point 4): the leviathan's avenue is **Dagsa Avenue** and the dragon's bureau the **Bureau of Resibo**, both invented ("dagsa": a rush of people; "resibo": a
+receipt). "Karen" and "Marites" are everyday slang for a kind of customer and a kind of colleague and stay; "Mamser" is how a guard or a vendor says "Ma'am/Sir"
+to anyone, which is the brief's "Sir/Ma'am" in one word; "inaanak" is a godchild, "aguinaldo" the gift a godchild is given at Christmas, "namamasko po" what a
+godchild says at the door, "chismis" gossip, "kulit" pestering.
+
+| Id | Name on this branch | Brief name | Level | What it is, and the job tool that answers it |
+|----|---------------------|------------|-------|-----------------------------------------------|
+| `monster.ghosting_trainee` | Ghosting Trainee, AWOL | The Ghosting Trainee (AWOL) | 15 | A person. Answers from six cells away; Seen-Zone blinks it five cells off and leaves it untouchable for 3 s (HR's NTE during the 0.8 s wind-up, the Analyst's strip); Sudden Reply brings it back behind its target. Phases at 60% and 30%: Go AWOL (untouchable, its debuffs gone) |
+| `monster.marites` | Marites, Pantry Queen | Marites (Queen of the Pantry) | 17 | A person. Chismis chains between players within three cells of each other and leaves Burning Ears, a burn (the Nurse's Gamot Bless; standing apart). Phases at 66% and 33%: Spill the Tea, two Loose Rumors (area skills) |
+| `monster.unmuted_micromanager` | Un-Muted Micromanager | The Un-Muted Micromanager | 19 | A person. A taunt fails on it 85 times in 100. While it hovers, everyone within three cells is Being Watched and gains a stack of Micromanaged every two seconds, a slow (the Manager's Clear Blocker; the strip ends the hovering); Quick Sync is a zone to step out of. Phases at 60% and 30%: Unmuted Rant |
+| `monster.karen` | Karen, Destroyer of CSAT | Karen (Destroyer of CSAT) | 20 | A person. Attacks on sight. Escalated hits back whoever strikes her from one cell away (ranged jobs, NTE during the 1.2 s cast, the strip). Phases at 70% and 35%: Get Manager, who heals her with Store Credit, 1.5 s a cast (NTE, or kill it) |
+| `monster.per_my_last_email` | Mamser Per My Last Email | Sir/Ma'am "As Per My Last Email" | 22 | A person. Writes from five cells away; every skill is a long cast (1.8 s; CC Everyone 2.5 s, unlocked by the first phase, chains within four cells): NTE, the Analyst's Gap Analysis, standing apart. Phases at 65% and 30%: FWD FWD FWD (magic damage around it, and it ends the casts near it) |
+| `monster.urgent_revision` | 4:59 PM Urgent Revision | Friday 4:59 PM Urgent Revision | 24 | A thing: a document. Attacks on sight. An enrage clock in four phases (80, 60, 40, 20%): each adds a stack of Final Final, 12% attack speed and 10% ATK and speed (the strip takes all four; HR's PIP) |
+| `monster.sudden_scope_creep` | The Sudden Scope Creep | | 25 | A thing: a creeper. Phases at 75, 50 and 25%: One More Thing, a stack of Scope Grown (ATK and DEF), 4% of its HP back and two Change Requests (area skills; the strip). Feature Creep roots (Clear Blocker) |
+| `monster.gridlock_leviathan` | Dagsa Gridlock Leviathan | EDSA Gridlock Leviathan | 27 | A thing: traffic grown into one animal. `immovable`. Rush Hour pulls everyone within six cells to it; Bumper Jam is a slow field (Clear Blocker). Phases at 50% and 25%: Gridlock, the pull again and a root |
+| `monster.tax_season_dragon` | Tax-Season Dragon | BIR Tax-Season Dragon | 30 | A thing: a dragon. Attacks on sight. Red Tape is a shield of a tenth of its HP (the strip); Late Penalty leaves Surcharge, a burn that stacks to five (Gamot Bless). Phases at 70, 40 and 15%: the shield and the breath at once, twice; then Final Notice, more ATK and attack speed to the end |
+| `monster.christmas_inaanak` | Christmas Inaanak | Horde of 15 Inaanaks | 15 | People: fifteen godchildren in one spawn area, there only in December (`schedule_id: schedule.december`). Weak alone, attack on sight; Namamasko Po stacks Kulit, a slow (Clear Blocker; area skills, chains, zones) |
+| `monster.manager_on_duty` | Manager on Duty | | 18 | A person, summoned by Karen for 30 s: `boss: true`, so auto-battle leaves it alone; no EXP, no drops |
+| `monster.loose_rumor` | Loose Rumor | | 15 | A thing, summoned by Marites for 20 s; no EXP, no drops |
+| `monster.change_request` | Change Request | | 20 | A thing, summoned by the Scope Creep for 25 s; no EXP, no drops |
+| `event.pamasko_rush` | Pamasko Rush | (December 13th Month Pay event) | | On `schedule.december`: the client's list of events and two announcements say the horde is there. No bonus |
+
+The skills (26, all monsters'): `skill.seen_zone` Seen-Zone, `skill.sudden_reply` Sudden Reply, `skill.go_awol` Go AWOL; `skill.chismis` Chismis,
+`skill.spill_the_tea` Spill the Tea; `skill.hover` Hover, `skill.quick_sync` Quick Sync, `skill.unmuted_rant` Unmuted Rant; `skill.escalate` Escalate,
+`skill.one_star_review` 1-Star Review, `skill.get_the_manager` Get Manager, `skill.store_credit` Store Credit; `skill.per_my_last` Per My Last,
+`skill.cc_everyone` CC Everyone, `skill.fwd_fwd_fwd` FWD FWD FWD; `skill.final_final` Final Final, `skill.need_by_eod` Need by EOD; `skill.one_more_thing` One
+More Thing, `skill.feature_creep` Feature Creep; `skill.rush_hour` Rush Hour, `skill.bumper_jam` Bumper Jam, `skill.total_gridlock` Gridlock; `skill.red_tape`
+Red Tape, `skill.late_penalty` Late Penalty, `skill.final_notice` Final Notice; `skill.namamasko` Namamasko Po.
+The statuses (12): `status.left_on_read` Left on Read (takes no damage), `status.burning_ears` Burning Ears (tag `burn`), `status.hovering` Hovering (the aura's
+bearer), `status.watched` Being Watched (held by the aura), `status.micromanaged` Micromanaged (tag `slow`, 5 stacks), `status.escalated` Escalated,
+`status.final_final` Final Final (4 stacks), `status.scope_grown` Scope Grown (3 stacks), `status.red_tape` Red Tape (the shield), `status.surcharge` Surcharge
+(tag `burn`, 5 stacks), `status.deadline_fury` Deadline Fury, `status.kulit` Kulit (tag `slow`, 10 stacks). The root, the slow of the jam and the dent are the
+players' own (`status.packet_loss`, `status.sticky_floor`, `status.dented`).
+The trophies (one per boss, a material to sell, in no shop): `item.unsent_resignation` Unsent Resignation (260 pesos), `item.chipped_royal_mug` Chipped Royal
+Mug (300), `item.broken_mute_button` Broken Mute Button (340), `item.one_star_survey` One-Star Survey (380), `item.printed_email_thread` Printed Email Thread
+(440), `item.final_v9_printout` Final-v9 Printout (500), `item.signed_change_order` Signed Change Order (540), `item.bent_license_plate` Bent License Plate
+(620), `item.official_receipt_scale` Official Receipt Scale (760); the inaanak's is `item.thank_you_drawing` Thank-You Drawing (40, one time in two). Each
+boss also drops Upgrade Chips (4 times in 10) and Warm Pandesal, and from the shared `drop.tier3_supplies`; no equipment.
+
+**Where they stand until the dungeons exist (T-1020).** All on `map.skywalk`, in two places T-1018 added to it (`tools/mapgen/skywalk.py`): the **loading bay**, a
+lower deck south of the catwalk (cells 5,22 to 58,29) reached by a ramp from each foot of the catwalk, and the **station annex** west of the concourse (1,1 to
+12,5). The plaza and the basement were left alone: their spawn lists feed the seeded runs of most server tests, and the office floor is a safe zone. Each boss has
+a bay of 2 x 2 cells; the bays are six to seven cells apart and six or more from a ramp's foot; the three that attack on sight see three cells.
+
+| Boss | Bay (north-west cell) | Respawn |
+|------|-----------------------|---------|
+| Tax-Season Dragon | 5,27 | 10 min |
+| Dagsa Gridlock Leviathan | 12,23 | 9 min |
+| The Sudden Scope Creep | 18,27 | 8 min |
+| Un-Muted Micromanager | 25,27 | 6 min |
+| 4:59 PM Urgent Revision | 31,23 | 7 min |
+| Mamser Per My Last Email | 38,27 | 7 min |
+| Marites, Pantry Queen | 45,27 | 5 min |
+| Ghosting Trainee, AWOL | 51,23 | 5 min |
+| Karen, Destroyer of CSAT | 57,27 | 6 min |
+| Christmas Inaanak x 15 | the annex, 1,1 to 12,5 | 3 min each, in December |
+
+T-1020 moves each into its dungeon: delete its row of `SPAWNS` in the script (and the bay and the annex when the last one has gone), run it and export the map.
+Nine bosses on one deck is a gallery, not a place: Marites is nowhere near a pantry and the Micromanager in no meeting room. They are drawn by the placeholder
+models (`variant_of`): the people are the NPC model in a tint, a third to a half taller than a player, the things the blob, the sprout, the boar and the moth at
+2.4 to 2.6 times their size; twenty-two icons are the generator's coloured squares. The client has no boss HP bar: a boss reads as one by its size, its outline
+and its name plate.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -490,7 +564,8 @@ All are children of `job.wanderer` (Trainee).
 7. The daily track (DTR) with its first four tasks, its chests and the PTO Vouchers: T-1016.
 8. The security guards, as data over six small primitives: T-1017.
 9. The art direction of the game's own theme, on record before any model is made: T-1037 (ADR-006).
-10. After that, each as its own task: more events of the calendar, bosses, the duo bond, the instanced 5-player dungeons, and the
+10. The boss roster, ten bosses as data over one new primitive, phases: T-1018. They stand on the skywalk until the dungeons exist.
+11. After that, each as its own task: more events of the calendar, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences
@@ -498,7 +573,7 @@ All are children of `job.wanderer` (Trainee).
   for `main` and are read by id on this branch; FORKING §2 says so.
 - The placeholder theme is unchanged: a Coffee Spill is still drawn as the placeholder blob and the Sinag Plaza as the placeholder meadow until the game has its own theme
   (FORKING §1). No art, icon or sound was added or renamed. T-1032's office floor is a blockout in the same placeholder look, and so is T-1033's skywalk,
-  whose monsters are recoloured placeholder models and whose nine icons are the generator's coloured squares.
+  whose monsters are recoloured placeholder models and whose nine icons are the generator's coloured squares. T-1018's bosses are the same placeholder models again, bigger.
   **The art direction of the game's own theme is [ADR-006](ADR-006-chibi-hand-painted-art.md)** (T-1037): chibi, hand-painted, replacing ADR-003's storybook toon for the game. Point 4's
   naming rules hold for art too: no words, logos, real brands or protected emblems on a model.
 - Tests and the scripted client runs that assert a display string name the new one; those that use ids are unchanged.

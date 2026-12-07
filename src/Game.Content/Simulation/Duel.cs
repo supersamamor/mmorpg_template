@@ -44,7 +44,8 @@ public sealed record DuelResult(int PlayerHp, int MonsterHp, double PlayerAspd, 
 /// cast instead (cast time = <c>cast_time_ms</c> × <c>cast_time_mod</c>, cooldown from the end of the cast), and its effects and the statuses they
 /// apply (poison ticks, its DEF modifier) run through the real <see cref="EffectRunner"/>. At one moment, in order: status ticks, the player's
 /// swing, a cast that ends, the monster's action. Both sides act at t = 0, the player first. The server resolves a cast one tick after it ends;
-/// the duel ignores that rounding too.
+/// the duel ignores that rounding too. A monster's <c>phases</c> (T-1018) are not modelled: none fires, and an <c>ai.skills</c> entry with a
+/// <c>from_phase</c> above 0 is never cast.
 /// </summary>
 public static class Duel
 {
@@ -273,6 +274,7 @@ public static class Duel
         var f = new FormulaContext();
         foreach (var entry in monster.Ai.Skills)
         {
+            if (entry.FromPhase > 0) continue;   // T-1018: the duel runs no phases, so a skill a phase unlocks is never cast in it
             if (!effects.TryGetSkill(entry.SkillId, out var skill)) continue;
             var level = Math.Max(1, entry.Level);
             f.Clear();

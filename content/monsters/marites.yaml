@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.marites
+name: Marites, Pantry Queen
+level: 17
+race: humanoid
+size: medium
+element: wind
+# A boss (T-1018). "Marites" is everyday slang for the office gossip, an archetype and nobody's name. Her Chismis chains between players who stand within
+# three cells of each other and leaves Burning Ears (a burn: Gamot Bless); each phase she spills the tea, and two Loose Rumors go round (area skills).
+boss: true
+stats: { str: 16, agi: 16, vit: 20, int: 30, dex: 26, luk: 10, max_hp: 1600, atk: 25, matk: 30, def: 9, mdef: 14, move_speed: 2.5, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 11600
+job_exp: 7540
+drop_table_ids: [drop.marites, drop.tier3_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 9
+  taunt_resist: 0.3
+  skills:
+    - skill_id: skill.chismis
+      level: 2
+      chance: 0.6
+    - skill_id: skill.spill_the_tea
+      level: 1
+      chance: 0.3
+      from_phase: 1
+phases:
+  - at_hp_percent: 66
+    skills:
+      - { skill_id: skill.spill_the_tea, level: 1 }
+  - at_hp_percent: 33
+    skills:
+      - { skill_id: skill.spill_the_tea, level: 1 }
+model_asset_key: model.monster.marites
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

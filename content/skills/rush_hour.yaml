@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.rush_hour
+name: Rush Hour
+description: Monster skill. Everybody within six cells is carried along, toward it.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1500"
+cooldown_ms: "14000"
+# A vortex (T-1005): a pull inside an area draws toward the area's centre, the leviathan itself. Nothing pulls it back: it is immovable.
+effects:
+  - type: area
+    radius: 6
+    effects:
+      - type: pull
+        cells: 4
+      - type: damage
+        multiplier: "0.8"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

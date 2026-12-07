@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.fwd_fwd_fwd
+name: FWD FWD FWD
+description: Monster skill. Forwards the whole thread. Those near lose their own.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The phase skill (T-1018): magic damage around it, and every cast under way near it ends.
+effects:
+  - type: area
+    radius: 5
+    effects:
+      - type: damage
+        magic: true
+        multiplier: "1.3"
+        element: shadow
+      - type: interrupt
+animation_id: cast
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

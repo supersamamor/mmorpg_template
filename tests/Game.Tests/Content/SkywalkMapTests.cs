@@ -88,7 +88,7 @@ public class SkywalkMapTests
         var map = Db.Maps.Get(Skywalk.Map);
         map.Name.ShouldBe("Sinag Skywalk");
         map.Name.Length.ShouldBeLessThanOrEqualTo(24);
-        (Grid.Width, Grid.Height).ShouldBe((64, 22));
+        (Grid.Width, Grid.Height).ShouldBe((64, 31));   // T-1018: nine rows more, for the loading bay south of the catwalk
         (Grid.Width * Grid.Height).ShouldBeLessThanOrEqualTo(Db.Balance.Movement.MaxNodesExpanded, "no path search on the map is cut off (balance.yaml movement)");
         new GridCell(map.Respawn!.X, map.Respawn.Y).ShouldBe(Skywalk.Respawn);
         InZone(Grid, Skywalk.Respawn, ZoneKinds.Safe).ShouldBeTrue();
@@ -153,7 +153,9 @@ public class SkywalkMapTests
     public void Every_spawn_area_is_walked_to_from_the_respawn_cell_lies_outside_the_safe_zones_and_has_room()
     {
         var total = 0;
-        foreach (var spawn in Grid.Spawns)
+        // T-1018: the boss roster's spawns (the loading bay, the December horde's annex) have rules of their own, in BossRosterTests; these are the map's eight.
+        var spawns = Grid.Spawns.Where(s => !Db.Monsters.Get(s.MonsterId).Boss).ToList();
+        foreach (var spawn in spawns)
         {
             var monster = Db.Monsters.Get(spawn.MonsterId);
             var free = Walkable(Grid, spawn.Area).ToList();
@@ -170,10 +172,11 @@ public class SkywalkMapTests
             spawn.RespawnSeconds.ShouldBeInRange(10, 120);
             total += spawn.Count;
         }
-        Grid.Spawns.Select(s => s.MonsterId).Distinct().ShouldBe(Skywalk.Monsters, ignoreOrder: true);
+        spawns.Select(s => s.MonsterId).Distinct().ShouldBe(Skywalk.Monsters, ignoreOrder: true);
         // Room for five to ten hunters: 41 monsters on 633 cells of deck is one per 15 cells; the plaza has 26 on 1,312 (one per 50), the basement 10 on 206.
         total.ShouldBe(41);
-        Enumerable.Range(0, Grid.Width * Grid.Height).Count(i => Grid.IsWalkable(i % Grid.Width, i / Grid.Width)).ShouldBe(633);
+        // T-1018 added 500 cells where none of the eight spawns: the loading bay (54 x 8), its two ramps (2 x 2 each) and the station annex (12 x 5).
+        Enumerable.Range(0, Grid.Width * Grid.Height).Count(i => Grid.IsWalkable(i % Grid.Width, i / Grid.Width)).ShouldBe(633 + 500);
         // The pack: six pigeons share one stretch of the lane; the elite is alone and slow to come back.
         Grid.Spawns.Single(s => s.MonsterId == Skywalk.Pigeon).Count.ShouldBe(6);
         var elite = Grid.Spawns.Single(s => s.MonsterId == Skywalk.Escalator);
@@ -327,8 +330,8 @@ public class SkywalkMapTests
         rig.TakeWarp(player, Skywalk.PlazaStairs, Skywalk.Map);
         rig.Get(player).Cell.ShouldBe(Skywalk.WestArrival);
         var monsters = rig.World.GetInstance(Skywalk.Map).Entities.Where(e => e.Kind == EntityKind.Monster).ToList();
-        monsters.Count.ShouldBe(41);
-        monsters.Select(e => e.DefinitionId).Distinct().ShouldBe(Skywalk.Monsters, ignoreOrder: true);
+        monsters.Count.ShouldBe(41 + 9, "T-1018: and the nine bosses of the loading bay; the December horde is not there without a calendar");
+        monsters.Where(e => !Db.Monsters.Get(e.DefinitionId!).Boss).Select(e => e.DefinitionId).Distinct().ShouldBe(Skywalk.Monsters, ignoreOrder: true);
         monsters.ShouldAllBe(e => Grid.IsWalkable(e.Cell.X, e.Cell.Y) && !InZone(Grid, e.Cell, ZoneKinds.Safe));
 
         rig.TakeWarp(player, Skywalk.WestStairs, Skywalk.Plaza);

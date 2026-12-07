@@ -74,14 +74,15 @@ public sealed class LiveEventRig
 
 public class LiveEventServerTests
 {
-    // 2026-12-08 is a Tuesday and no danger day or payday: by day nothing is on, by night only the night differential.
-    private static readonly long Day = Cal.Mnl(2026, 12, 8, 10);
-    private static readonly long Evening = Cal.Mnl(2026, 12, 8, 21, 59, 59);
-    private static readonly long Night = Cal.Mnl(2026, 12, 8, 23);
-    private static readonly long Morning = Cal.Mnl(2026, 12, 9, 6);
-    private static readonly long DangerDay = Cal.Mnl(2026, 12, 12, 10);
-    private static readonly long DangerNight = Cal.Mnl(2026, 12, 12, 23);
-    private static readonly long Payday = Cal.Mnl(2026, 12, 15, 10);
+    // 2026-11-08 is no danger day or payday: by day nothing is on, by night only the night differential. (November since T-1018: the Pamasko Rush is on all
+    // December, and these tests are about the other two events. Until then the same days of December 2026.)
+    private static readonly long Day = Cal.Mnl(2026, 11, 8, 10);
+    private static readonly long Evening = Cal.Mnl(2026, 11, 8, 21, 59, 59);
+    private static readonly long Night = Cal.Mnl(2026, 11, 8, 23);
+    private static readonly long Morning = Cal.Mnl(2026, 11, 9, 6);
+    private static readonly long DangerDay = Cal.Mnl(2026, 11, 12, 10);
+    private static readonly long DangerNight = Cal.Mnl(2026, 11, 12, 23);
+    private static readonly long Payday = Cal.Mnl(2026, 11, 15, 10);
 
     private static MonsterDef Slime => TestGrids.SampleContent.Monsters.Get("monster.gel_slime");
 
@@ -202,7 +203,7 @@ public class LiveEventServerTests
         (rig.Bonuses.Exp, rig.Bonuses.JobExp, rig.Bonuses.Currency, rig.Bonuses.DropRate, rig.Bonuses.Percent(BonusKinds.Affinity)).ShouldBe((20, 20, 20, 0, 50));
         rig.Bonuses.Percent("gold").ShouldBe(0);
 
-        rig.At(Cal.Mnl(2026, 12, 15, 0, 0, 1));   // the 15th, just after midnight: the danger days are over, the night goes on
+        rig.At(Cal.Mnl(2026, 11, 15, 0, 0, 1));   // the 15th, just after midnight: the danger days are over, the night goes on
         rig.Active().ShouldBe([LiveEventRig.Night]);
         rig.At(Payday);
         rig.Active().ShouldBeEmpty();
@@ -269,11 +270,11 @@ public class LiveEventServerTests
             LiveEventRulesTests.Event("event.b_night", "schedule.night", (BonusKinds.Exp, 30)),
             LiveEventRulesTests.Event("event.a_night", "schedule.night", (BonusKinds.Exp, 5)),
             LiveEventRulesTests.Event("event.payday", "schedule.payday", (BonusKinds.Exp, 50)));
-        rig.At(Cal.Mnl(2026, 12, 15, 21));   // payday evening
+        rig.At(Cal.Mnl(2026, 11, 15, 21));   // payday evening
         rig.Events.Clear();
         rig.Seen.Clear();
 
-        rig.Time.Advance(Cal.Mnl(2026, 12, 15, 22));
+        rig.Time.Advance(Cal.Mnl(2026, 11, 15, 22));
         rig.Instance.Tick();   // the calendar's edge is raised in this tick and delivered at its end
         rig.Seen[^1].ShouldBe((50, 0, 1));
         rig.Events.OfType<ScheduleStarted>().ShouldHaveSingleItem();
@@ -283,7 +284,7 @@ public class LiveEventServerTests
         rig.Events.OfType<LiveEventStarted>().Select(e => e.EventId).ShouldBe(["event.a_night", "event.b_night"]);
 
         rig.Events.Clear();
-        rig.At(Cal.Mnl(2026, 12, 16, 0, 0, 1));   // payday is over, the night goes on
+        rig.At(Cal.Mnl(2026, 11, 16, 0, 0, 1));   // payday is over, the night goes on
         rig.Events.Where(e => e is LiveEventStarted or LiveEventEnded).ShouldBe([new LiveEventEnded("event.payday", null)]);
         rig.Seen[^1].ShouldBe((35, 0, 2));
     }
@@ -292,7 +293,7 @@ public class LiveEventServerTests
     public void A_tick_with_nothing_new_allocates_nothing()
     {
         var rig = new SmallRig(100, LiveEventRulesTests.Event("event.night", "schedule.night", (BonusKinds.Exp, 30)));
-        rig.At(Cal.Mnl(2026, 12, 8, 23));
+        rig.At(Cal.Mnl(2026, 11, 8, 23));
         rig.Seen.Capacity = 100_000;
         var instance = rig.Instance;
 
@@ -490,25 +491,25 @@ public class LiveEventServerTests
     [Fact]
     public void An_open_dialogue_loses_its_danger_day_choices_the_moment_the_danger_days_end()
     {
-        var rig = new LiveEventRig(Cal.Mnl(2026, 12, 14, 23, 59, 59));
+        var rig = new LiveEventRig(Cal.Mnl(2026, 11, 14, 23, 59, 59));
         var game = rig.Play;
         var player = game.Join();
         Choices(game.Talk(player, "npc.merchant")).ShouldContain(t => t.Contains("Petsa de Peligro"));
 
-        rig.At(Cal.Mnl(2026, 12, 15));   // the first node, still open: its choice goes
+        rig.At(Cal.Mnl(2026, 11, 15));   // the first node, still open: its choice goes
 
         var after = LastChoices(game, player);
         after.ShouldNotContain(t => t.Contains("Petsa de Peligro"));
         after.ShouldContain(t => t.Contains("wares"));
 
         // And inside the danger days' own node: the meal and the bounties go, each choice being checked on its own.
-        var late = new LiveEventRig(Cal.Mnl(2026, 12, 14, 23, 59, 59));
+        var late = new LiveEventRig(Cal.Mnl(2026, 11, 14, 23, 59, 59));
         var other = late.Play.Join();
         late.Play.Talk(other, "npc.merchant");
         late.Play.Choose(other, "Petsa de Peligro");
         LastChoices(late.Play, other).ShouldContain(t => t.Contains("Tipid Meal"));
         LastChoices(late.Play, other).ShouldContain(t => t.StartsWith("Mop Shift"));
-        late.At(Cal.Mnl(2026, 12, 15));
+        late.At(Cal.Mnl(2026, 11, 15));
         LastChoices(late.Play, other).ShouldBe(["Maybe later."]);
     }
 
@@ -654,8 +655,8 @@ public class LiveEventServerTests
         var silent = new SmallRig(100, LiveEventRulesTests.Event("event.night", "schedule.night", (BonusKinds.Exp, 30)));
         var quiet = new List<AnnouncementMessage>();
         _ = new LiveEventAnnouncer(silent.World, m => { quiet.Add(m); return 1; });
-        silent.At(Cal.Mnl(2026, 12, 8, 21));
-        silent.At(Cal.Mnl(2026, 12, 8, 23));
+        silent.At(Cal.Mnl(2026, 11, 8, 21));
+        silent.At(Cal.Mnl(2026, 11, 8, 23));
         silent.Events.OfType<LiveEventStarted>().ShouldHaveSingleItem();
         quiet.ShouldBeEmpty();
     }
@@ -675,8 +676,8 @@ public class LiveEventServerTests
         var surge = Sample(LiveEventRig.Surge);
         message.Events.ShouldBe(
         [
-            new ActiveEventRecord(night.Id, night.Name, night.Description, Cal.Mnl(2026, 12, 13, 6)),      // the night ends at six
-            new ActiveEventRecord(surge.Id, surge.Name, surge.Description, Cal.Mnl(2026, 12, 15)),         // the danger days at the 15th's midnight
+            new ActiveEventRecord(night.Id, night.Name, night.Description, Cal.Mnl(2026, 11, 13, 6)),      // the night ends at six
+            new ActiveEventRecord(surge.Id, surge.Name, surge.Description, Cal.Mnl(2026, 11, 15)),         // the danger days at the 15th's midnight
         ]);
         message.Now.ShouldBe(DangerNight, "the calendar's own time, so the client needs no clock of its own to say how long is left");
         var json = System.Text.Encoding.UTF8.GetString(Game.Server.Net.ProtocolJson.ToBytes(message));

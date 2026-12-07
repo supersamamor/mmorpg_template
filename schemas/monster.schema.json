@@ -166,6 +166,10 @@
               "chance": {
                 "type": "number",
                 "description": "Probability 0–1 that the monster uses it when it may act and the skill is ready."
+              },
+              "from_phase": {
+                "type": "integer",
+                "description": "The monster uses it only once this many of its Phases have fired (T-1018): 1 is \"from the first phase on\". Default 0: from the start. At most the number of phases."
               }
             },
             "additionalProperties": false,
@@ -179,6 +183,52 @@
       },
       "additionalProperties": false,
       "description": "Behavior settings."
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at_hp_percent": {
+            "type": "integer",
+            "description": "The threshold, in percent of the monster's max HP, from 1 to 99. Below the phase before it."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skill_id": {
+                  "type": "string",
+                  "pattern": "^skill\\.[a-z0-9_]+$",
+                  "description": "Skill id (skill.*)."
+                },
+                "level": {
+                  "type": "integer",
+                  "description": "Skill level used. Default 1."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A skill a monster uses when a phase fires.",
+              "required": [
+                "skill_id"
+              ]
+            },
+            "description": "Skills used on itself when the phase fires, in order. Each is a skill on its caster (target.range 0, not a ground skill). May be empty."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One phase of a monster (T-1018). When the monster's HP is first at or below AtHpPercent percent of its maximum, the phase fires: the monster uses each of Skills on itself at once (no cast time, no cooldown, not stopped by a silence), BossPhaseChanged is raised, and its ai.skills entries with that from_phase become usable. Server only."
+      },
+      "description": "Phases (T-1018): what the monster does when its HP first falls to or below a share of its maximum. Listed from the highest at_hp_percent to the lowest; each fires once per fight (ARCHITECTURE §6.6 \"Phases\"). Empty: none. Server only."
+    },
+    "schedule_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^schedule\\.[a-z0-9_]+$",
+      "description": "The schedule the monster keeps (schedule.*, T-1018): the map's spawn entries of it are filled only while the schedule is active on the server's calendar (ARCHITECTURE §6.12), and its living monsters leave when it ends. Absent: always there. Server only."
     },
     "model_asset_key": {
       "type": [

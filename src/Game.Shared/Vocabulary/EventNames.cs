@@ -393,6 +393,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>MonsterSlain</c> (T-1017): a monster entered a safe zone of a map whose <c>safe_zone_monsters</c> is <c>slay</c> and died, credited to no one.</summary>
         public const string MonsterSlain = "MonsterSlain";
 
+        /// <summary><c>BossPhaseChanged</c> (T-1018): a monster's HP first fell to or below a phase threshold of its definition: the phase fired.</summary>
+        public const string BossPhaseChanged = "BossPhaseChanged";
+
         /// <summary><c>TrackChanged</c> (T-1016): a character's daily tracks changed (points, a claim, a voucher, a new day); it carries what the owner is shown.</summary>
         public const string TrackChanged = "TrackChanged";
 
@@ -525,6 +528,7 @@ namespace Game.Shared.Vocabulary
             DailyQuestsReset,
             TrackChanged,
             TrackRefused,
-            MonsterSlain);
+            MonsterSlain,
+            BossPhaseChanged);
     }
 }

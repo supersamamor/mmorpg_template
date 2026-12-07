@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.micromanaged
+name: Micromanaged
+description: Asked for an update again. Each stack slows attacks and steps.
+debuff: true
+tags: [slow]
+max_stacks: 5
+# A slow (tag `slow`), so the Manager's Clear Blocker takes every stack off.
+on_apply:
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: "-6" }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: "-6" }
+vfx_asset_key: vfx.status.poison
+icon_asset_key: icon.status.micromanaged

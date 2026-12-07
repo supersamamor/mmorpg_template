@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.chipped_royal_mug
+name: Chipped Royal Mug
+description: The pantry queen's own mug. Nobody else ever dared to use it, and it knows things.
+kind: material
+weight: 3
+sell_price: 300
+max_stack: 999
+icon_asset_key: icon.item.chipped_royal_mug
+ground_asset_key: model.prop.loot_bag

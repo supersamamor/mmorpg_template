@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.namamasko
+name: Namamasko Po
+description: Monster skill. Namamasko po! A tug at your sleeve that will not let go.
+max_level: 1
+target: { range: 1, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "800"
+cooldown_ms: "7000"
+effects:
+  - type: damage
+    multiplier: "1.0"
+  - type: apply_status
+    status_id: status.kulit
+    duration_ms: "8000"
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

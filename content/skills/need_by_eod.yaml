@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.need_by_eod
+name: Need by EOD
+description: Monster skill. Lands on every desk within two cells at once.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1400"
+cooldown_ms: "8000"
+effects:
+  - type: area
+    radius: 2
+    effects:
+      - type: damage
+        multiplier: "1.6"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

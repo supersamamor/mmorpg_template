@@ -264,6 +264,48 @@ stood, and when two forced moves reach one entity in the same tick the later one
 crit) is `[{ type: teleport, mode: behind_target }, { type: damage, always_crit: true }]`; a hook is `[{ type: pull, cells: 5 }, { type: apply_status, ... }]`.
 `stats --duel` has no map and ignores all of them.
 
+## Monster phases (T-1018)
+A **phase** is "when the monster's HP first falls to a share of its maximum, it does this, once". All data: an enrage clock, a shield at 70%, a call for help at
+half HP and a skill that only comes out near the end are YAML. A monster may carry `phases`, a list from the highest threshold to the lowest:
+
+| Term | Where | Meaning |
+|------|-------|---------|
+| `phases` | a monster | A list of phases, in the order they fire. Empty or absent: none. Server only: never in the client bundle. Any monster may have them; "boss" in the names below is by habit, `boss: true` is not asked for |
+| `at_hp_percent` | a phase | A whole number from 1 to 99. The phase fires when the monster's HP is **at or below** that percentage of its max HP (HP x 100 <= percent x max HP, whole numbers) for the first time in the fight. Each must be below the one before it |
+| `skills` | a phase | `{ skill_id, level }` entries (`level` default 1), used **on the monster itself, at once, in list order**: no cast time, no cooldown, no chance roll, and a status that prevents skills does not stop them (a phase is not a cast). Each must be an active skill on its caster (`target.range` 0, not a ground skill) at a level it has. What such a skill may hold is what any self skill may: a status on the monster, an `area` around it (damage, statuses, `pull`, `interrupt`), a `heal`, a `summon`, a `zone`, a backward `teleport`. May be empty: the phase then only raises its event and unlocks skills |
+| `from_phase` | an `ai.skills` entry | A whole number from 0 (default: from the start) to the number of phases: the monster casts that skill only once that many of its phases have fired. `from_phase: 1` is "after the first phase" |
+| `BossPhaseChanged` | an event | Raised once per phase that fires: the monster, its monster id, the phase's number (1 is the first) and its `at_hp_percent`. It feeds the trigger event `boss_phase` ("Trigger events") for everybody alive on the map instance |
+
+- **When.** The monster AI looks at every monster with a phase still to fire on each of its ticks, whether or not a player is near (a sleeping boss a damage-over-time
+  status brings down still changes phase), except while it walks home. Combat runs the phase's skills on its next tick: a phase is felt **two ticks (0.2 s)** after
+  the hit that crossed the threshold.
+- **Several at once.** A hit that crosses several thresholds fires every one of them **in list order in the same tick**: each phase's `BossPhaseChanged`, then its
+  skills, then the next phase's.
+- **Once.** A phase that has fired stays fired while the fight lasts: healing above the threshold (its own `heal`, a helper's) and falling below it again fires
+  nothing. A monster killed outright from above a threshold fires nothing: the dead do not act.
+- **Starting over.** A monster that gives up (leash, unreachable, target gone), arrives on its home cell and is healed there (`ai.heal_on_return`, `balance.yaml`)
+  **starts over**: the phases it fired are forgotten and will fire again, the cooldowns of its `ai.skills` are over, and **every status it has ends** (`removed`):
+  what its phases gave it and what players put on it. Its summons stay until their time is up. With `heal_on_return: false` it keeps its HP, its phases and its
+  statuses. A respawned monster is a new monster.
+- **Order and chance.** No random number is drawn. Monsters are looked at in entity id order.
+- `stats --duel` runs no phases: none fires there, and an `ai.skills` entry with a `from_phase` above 0 is never cast.
+
+**Load errors** (`effect.unsupported` unless noted): an `at_hp_percent` outside 1 to 99, or not below the phase before it; a phase skill that is passive, aimed at
+an entity or a ground skill; a `level` outside 1 to the skill's `max_level`; a skill that does not exist (`ref.missing`); a `from_phase` below 0 or above the
+number of phases; a misspelt field (the loader's unknown key).
+
+**A monster with a schedule** (T-1018): a monster whose definition has `schedule_id` (a `schedule.*`) is on its maps only while that schedule is active ("Schedule
+terms"). A map's spawn entries of it are filled when the schedule starts (every slot that is due, at once), refilled as usual while it lasts, and **emptied when
+it ends**: its living monsters are despawned, with no kill credit, EXP or drops. While the calendar is unknown it is not there. Out of season an entry draws no
+random number, so the other monsters of the map spawn where they would without it. Server only; a schedule that does not exist is `ref.missing`.
+
+**Examples** (each is a boss of the game's roster, ADR-005 "The boss roster"):
+- *An enrage clock*: `phases` at 80, 60, 40 and 20, each using a self skill that applies one stack of a status with `modify_stat` on `aspd` and `atk`.
+- *A shield at 70% and at 40%, a fury at 15%*: three phases; the first two use the monster's own shield skill (an `absorb` status), the last a buff for the rest of the fight.
+- *Calls for help at half HP*: a phase whose skill is a `summon` with a `duration_ms`.
+- *A skill that only comes out later*: an `ai.skills` entry with `from_phase: 1`.
+- *A pack that is only there in December*: `schedule_id: schedule.december` on the monster, one spawn area with `count: 15`.
+
 ## Triggers (T-1006)
 A **trigger** (a "proc") is "when X happens to its owner, run effects". All data: a passive that does something on a crit, a kill, a cast or a hit taken is YAML.
 A passive skill and a status may carry `triggers`, a list of:
@@ -306,11 +348,10 @@ A passive skill and a status may carry `triggers`, a list of:
 | `status_tick` | status damage credited to the owner took HP: a tick of a status it applied, or an `on_struck` / `on_lethal` of its own | the entity damaged | the HP taken | 0 |
 | `damaged` | the owner lost HP to anything (a hit, a tick, a redirected share) | whoever dealt it | the HP lost | 0 |
 | `interrupted_other` | the owner's `interrupt` ended somebody's cast (`SkillInterrupted`) | the interrupted caster | 0 | 0 |
-| `boss_phase` | **reserved**: a boss on the owner's map instance changed phase | the boss | 0 | 0 |
+| `boss_phase` | a monster on the owner's map instance fired a phase (`BossPhaseChanged`, T-1018, "Monster phases"): once per phase, for every living entity of the instance that has such a trigger, wherever it stands (`target: party` then reaches the party near the owner) | the monster | 0 | 0 |
 
-Damage an entity deals itself fires `damaged` only. A miss and a hit that took no HP (absorbed, immune) fire nothing. **`boss_phase` is defined but nothing raises it
-yet**: the task that gives bosses phases subscribes its event to `TriggerSystem.BossPhaseChanged`; until then such a trigger validates and never fires. There is no
-"wave cleared" event.
+Damage an entity deals itself fires `damaged` only. A miss and a hit that took no HP (absorbed, immune) fire nothing. `boss_phase` was reserved by T-1006 and is raised since
+T-1018: the trigger system subscribes the monster AI's `BossPhaseChanged` to `TriggerSystem.BossPhaseChanged`. There is no "wave cleared" event.
 
 ### Trigger targets
 `self`, `other`, `party`
@@ -339,7 +380,7 @@ new outside event each time, like a status that refreshes itself whenever its be
   holds it on the party with an aura (`auras: [{ side: party, radius: 8, status_id: <that status> }]`, "Auras").
 - *Cooldowns and cast times 25% shorter*: a status with `modify_stat` `cooldown_mod` flat -25 and `cast_time_mod` percent -25.
 - *15% of a linked member's damage echoes onto the target*: a status with `{ on: hit, target: other, effects: [{ type: damage, amount: "event_amount * 0.15" }] }`.
-- *A boss phase restores 8% of the party's HP and SP*: `{ on: boss_phase, target: party, effects: [{ type: heal, amount: "t_max_hp * 0.08" }, { type: restore_sp, amount: "t_max_sp * 0.08" }] }` (reserved, see above).
+- *A boss phase restores 8% of the party's HP and SP*: `{ on: boss_phase, target: party, effects: [{ type: heal, amount: "t_max_hp * 0.08" }, { type: restore_sp, amount: "t_max_sp * 0.08" }] }` (the game's Milestone Pay; it fires at every phase of every monster with `phases` on the map).
 - *Thick Skin (max HP, and defence that stacks per attacker)*: `passive_modifiers` on `max_hp` plus `{ on: damaged, effects: [{ type: apply_status, status_id: <a stacking defence status>, duration_ms: "6000" }] }`.
   There is no "struck by a new attacker" event: `damaged` and a stacking status are the rule, one stack per hit taken up to `max_stacks`.
 
@@ -766,7 +807,10 @@ tracks changed: the player and the whole `track` message its owner is sent), `Tr
 reasons" term; nothing changed). The track system raises the last two; a claim's items go through `QuestItemsRequested` / `QuestItemsResolved` and its other rewards through
 `QuestRewardsRequested`, as a quest's do,
 `MonsterSlain` (T-1017: a monster stood in a safe zone of a map whose `safe_zone_monsters` is `slay` and died, credited to no one: the monster, its id, the cell, the
-NPC entity shown dealing with it or none, and the HP it had. Raised by combat with the monster's `EntityDied`, which has no killer; no `MonsterKilled` follows)
+NPC entity shown dealing with it or none, and the HP it had. Raised by combat with the monster's `EntityDied`, which has no killer; no `MonsterKilled` follows),
+`BossPhaseChanged` (T-1018: a monster's HP was at or below a phase's `at_hp_percent` for the first time in its fight: the monster, its monster id, the phase's number from 1,
+the threshold. Raised by the monster AI once per phase, in list order when one hit crossed several, each followed in the same tick by a `SkillRequested` per skill of the
+phase, marked `Phase` so that a silence does not refuse it. The trigger system feeds it to `boss_phase`. Server bus only: no client is told a phase)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -998,6 +1042,7 @@ the 13th). An optional `name` is for the client later; schedules are server only
 is spawned and despawned on the tick after `ScheduleStarted` / `ScheduleEnded`, and when a map's NPCs are placed (boot, a hot reload) it is there or not by what the
 calendar view says then; while the calendar is unknown it is not there. A dialogue or service open with it ends `npc_gone` when it goes. The client bundle lists no
 placement of a scheduled NPC (a minimap would mark an empty cell); its name and model are there like any NPC's.
+**Scheduled monster** (T-1018): a monster whose definition has `schedule_id`; its spawn entries are filled only while the schedule is active ("Monster phases", last part).
 
 ## Account terms
 **Account**: who signs in (a username and a password). **Session token**: proves a sign-in to the account endpoints and in `hello`; stored on the server as its SHA-256.

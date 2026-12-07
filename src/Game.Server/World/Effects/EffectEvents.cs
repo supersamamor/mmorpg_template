@@ -142,9 +142,11 @@ public sealed record SkillCastStarted(EntityId Caster, string SkillId, int Level
 /// <c>Cell</c> (ground). Combat resolves it on its next tick, re-checking everything (like <c>AttackRequested</c>), and runs its effects.
 /// <c>SpCost</c> (T-1006) is the SP the caster paid for it (0 for a monster's skill). <c>CurrencyCost</c> (T-1009) is the currency the inventory was asked
 /// to take for it (<c>SkillCostRequested</c>; 0 for none and for a monster's skill): above 0, combat holds the request one more tick for the inventory's
-/// answer (<c>SkillCostResolved</c>) and runs the effects only when it says the cost was taken.
+/// answer (<c>SkillCostResolved</c>) and runs the effects only when it says the cost was taken. <c>Phase</c> (T-1018): the skill of a monster's phase, not a
+/// cast: a status that prevents skills does not refuse it.
 /// </summary>
-public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs, int SpCost = 0, long CurrencyCost = 0) : IGameEvent
+public sealed record SkillRequested(EntityId Caster, string SkillId, int Level, EntityId? Target, GridCell? Cell, long SimTimeMs, int SpCost = 0, long CurrencyCost = 0,
+    bool Phase = false) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.SkillRequested;

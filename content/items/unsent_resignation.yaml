@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.unsent_resignation
+name: Unsent Resignation
+description: Typed, signed, never handed in. The date has been changed four times.
+kind: material
+weight: 2
+sell_price: 260
+max_stack: 999
+icon_asset_key: icon.item.unsent_resignation
+ground_asset_key: model.prop.loot_bag

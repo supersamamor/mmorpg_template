@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.sudden_reply
+name: Sudden Reply
+description: Monster skill. Back from nowhere, right behind you, with a reply that hurts.
+max_level: 1
+target: { range: 6, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "900"
+cooldown_ms: "7000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.4"
+    always_crit: true
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

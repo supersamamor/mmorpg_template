@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.escalated
+name: Escalated
+description: Wants your name. Whoever hits it from close by is hit back.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# Karen's answer to every blow (T-1002 `on_struck`): a fixed amount on an attacker within one cell. Hit from a distance, strip it, or wait.
+on_struck:
+  - type: damage
+    amount: 6 + level * 2
+struck_range: 1
+vfx_asset_key: vfx.status.iron_skin
+icon_asset_key: icon.status.escalated

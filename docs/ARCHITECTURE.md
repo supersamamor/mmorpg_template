@@ -564,8 +564,8 @@ New *kind* of behavior = new effect type + tests.
   (`SkillDef`, active while learned, at the learned level) and on a status (`StatusDef`, active while it lasts, the bearer as owner, at the level it was applied with).
   - *Fed from the bus, not from combat.* `TriggerSystem` (`Game.Server/World/Triggers`, after combat in the pipeline) subscribes to `DamageDealt` (`hit`, `crit`,
     `weakness_hit`, `status_tick` for the source, `damaged` for the target; only when HP was lost), `EntityDied` (`kill`), `SkillUsed` (`skill_used`) and
-    `SkillInterrupted` (`interrupted_other`). Combat never calls it (hard rule 7). `boss_phase` is reserved: `TriggerSystem.BossPhaseChanged` is the subscription
-    point for a later task's event, and nothing raises it yet. Two fields were added to events for it, server bus only: `DamageDealt.Weakness` (an attack that took
+    `SkillInterrupted` (`interrupted_other`). Combat never calls it (hard rule 7). `boss_phase` comes from the monster AI's `BossPhaseChanged`
+    (T-1018, §6.6 "Phases"), which the system subscribes to and passes to `TriggerSystem.BossPhaseChanged`. Two fields were added to events for it, server bus only: `DamageDealt.Weakness` (an attack that took
     HP with an element multiplier above 1) and `SkillRequested` / `SkillUsed.SpCost`.
   - *Who has triggers.* A player's learned ones are a compiled list on `Entity.Triggers`, **null when it has none**; the system rebuilds it when the player arrives
     (a hot reload included), learns a skill (`SkillLearned`) or resets its skills (`SkillsReset`), from the shared progression store. A status's are on its
@@ -940,6 +940,27 @@ Two systems in `Game.Server/World/Monsters`, after movement in the tick (`Server
   no hostile skill on a player in a safe zone; else `SkillRefused`), running the skill's effects through the runner (§6.3). The cooldown (`cooldown_ms`)
   starts when the cast ends. A lost target, `prevents_skills` or an `interrupt` effect (T-1003: `InterruptRequested` from combat, §6.3) drops a cast, and a dropped cast starts no cooldown. A monster held by `prevents_move` sends no moves and one held by
   `prevents_attack` requests no attacks. `stats --duel` models the same choice (ADR-002 row 118).
+- **Phases** (T-1018; terms and the full rule in VOCABULARY "Monster phases"). A monster's `phases` are a list of `{ at_hp_percent, skills }` from the highest
+  threshold to the lowest. They are the AI's, because the AI already owns what a monster decides to do and when: its per-monster state gains one number, the phases
+  fired, and nothing is added to the pipeline. On every tick of a monster that has a phase left and is not walking home, **before the dormancy check**, the AI
+  compares its HP with the next threshold (`Entity.Vitals`, whole numbers) and fires each phase the HP is at or below, in list order: it raises `BossPhaseChanged`
+  and, for each of the phase's skills, a `SkillRequested` on the monster itself marked `Phase`. Combat resolves those like any skill request on its next tick,
+  with one difference: a `prevents_skills` status does not refuse a request marked `Phase` (a phase is not a cast; a dead caster still does nothing). So everything
+  a phase does goes through the one effect runner: there is no phase effect list, and `teleport`, `summon` and `zone`, which may stand only in a skill, are usable.
+  - *Unlocking.* An `ai.skills` entry with `from_phase` n is passed over until n phases have fired; the rest of the skill choice is unchanged.
+  - *The trigger.* `TriggerSystem` subscribes to `BossPhaseChanged` and notes the `boss_phase` triggers of every living entity of the instance, with the monster
+    as the event's other party (§6.3): the Manager's Milestone Pay heals its party two ticks later.
+  - *Starting over.* `MonsterReturned` with `ai.heal_on_return`: the AI sets the phases fired back to 0 and clears its skill cooldowns before it raises the event;
+    combat, which hears it, ends every status of a monster that has phases (`removed`) before it heals it, so the max HP it heals to is the plain one. Without
+    `heal_on_return` neither happens. A respawn is a new entity with a new state. A hot reload removes every monster, so it also starts every fight over.
+  - *Cost.* A monster without phases, or with all of them fired: one comparison a tick. One with a phase ahead: two multiplications. No allocation until a phase
+    fires (its event and its skill requests), and no random number.
+  - *Limits.* The duel (`stats --duel`) runs no phases. A phase's skills have no target to aim at, so they are self skills; what must reach the players is an
+    `area` in one. Nothing tells a client which phase a boss is in: it sees the skills used and the statuses, like everything else (a boss HP bar is not built).
+- **Monsters with a schedule** (T-1018). `MonsterDef.schedule_id` is the spawner's: an entry of the grid whose monster has one is filled only while the
+  instance's calendar view (§6.12) says the schedule is active, and its living monsters are despawned when it is not (one lookup per such entry and tick; an
+  unknown calendar counts as not active; out of season no random number is drawn for the entry). It mirrors the scheduled NPC of §6.15. The game's use is the
+  December horde, which shares `schedule.december` with the live event that announces it (§6.13): the event carries no spawn list, the schedule is the link.
 - **A player's summon** (T-502, ADR-002 row 205). The rule: it is on its owner's side. `Ally` replaces the wild state machine for a monster with
   `SummonedByPlayer`: it never scans for or targets a player; it attacks the nearest living monster that is not a player's summon within its `chase_range` of itself **and**
   of its owner (a scan every `think_interval_ms`), or whoever just hit its owner or itself; with nothing to fight it follows its owner to within `ai.wander_radius` cells
@@ -1363,7 +1384,10 @@ What is on while a schedule (§6.12) is active: bonuses for everyone playing, an
   now: Night Differential. ..."); a start or an end during play arrives as the announcement, on the announcement line and in the log. The marks take no touches.
 - **Development.** `Game.Server --calendar-now 2026-12-08T15:00:00Z` starts the calendar at 23:00 in Manila, in the night shift (§6.12); `run-e2e.ps1 -ServerArgs` passes it to a
   scripted run's server (`-Run tour -TourStops "plaza@14,13" -ServerArgs "--calendar-now","2026-12-08T15:00:00Z"` prints the events that are on and the HUD's marks). A
-  scripted run without it uses the real clock, so one started at night in Manila plays with the night differential on; no run asserts an exact EXP or currency amount.
+  scripted run without it starts its server at a pinned instant, `2026-11-10T02:00:00Z` (a Tuesday, 10:00 in Manila: no schedule of `content/schedules` is active then:
+  not the night shift, a danger day, a payday or December), so a run does not depend on the day or the hour it is started (T-1018; `$QuietCalendarNow` in `run-e2e.ps1`.
+  Until then it used the real clock, and `-Run ui` failed whenever an event was on: the cramped HUD's autopilot indicator steps aside for the chat lines an event
+  writes at login, which that check does not expect). A new schedule must be checked against that instant.
 - **Measured** (§9; this machine, debug builds). Server: a tick without an edge allocates nothing (test); the system does its work only on the tick after a schedule's edge.
   Network: one `events` message per fresh view and per change of the list (about 30 bytes with nothing on, about 200 with the night differential). Client, `run-e2e.ps1 -Run ui`
   (headless, 48 screens x scales, three marks sampled on every one): no layout problem, the marks on the HP line at the four 360 dp x 1.5 combinations and in the status row
@@ -2305,6 +2329,32 @@ adds about one, so the densest stop, twelve monsters in view, is 59 of the 100. 
 where a crowd of players will cost: not measured with one. The scene is 94 KB of text. With it and nine icons the theme pack holds 2.86 MB of its 3 MB test budget
 (146 KB left): `ThemePackTests` no longer counts Godot's `.import` sidecars, which are the editor's and are not in the repository (the 40 KB above was with
 about 300 KB of them counted). Ground heights: 633 rays in under 3 ms. Not run on a phone (ADR-002 row 112).
+
+**The skywalk's loading bay and annex (T-1018), measured** the same way on the same machine (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`, 1280x720,
+the weak-monster copy, the server on the real clock in December, so the horde and two event marks were there), one second at each stop. The map is still **2 draw
+calls**; its own meshes are **1,882 triangles** (1,712 before: the bay, its two ramps, the annex and their edges and railings).
+
+| Stop (cell) | Draw calls avg (entities on screen) | Triangles peak |
+|---|---|---|
+| Station annex, among the inaanaks (13,3) | 65.0 (11) | 32.6k |
+| West lane (20,12) | 68.4 (12) | 24.4k |
+| Foot of the west ramp (22,21) | 58.0 (2) | 22.2k |
+| Beside the Scope Creep (20,25) | 57.0 (5) | 20.7k |
+| Beside the leviathan (14,25) | 56.0 (3) | 17.6k |
+| Beside the dragon (8,25) | 56.0 (4) | 17.6k |
+| Beside the Micromanager (26,25) | 59.0 (6) | 21.9k |
+| Beside the Urgent Revision (32,26) | 59.0 (4) | 24.0k |
+| Beside Mamser (38,25) | 60.0 (5) | 22.5k |
+| Beside Marites (45,25) | 58.0 (4) | 26.2k |
+| Beside the trainee (50,26) | 56.0 (4) | 23.6k |
+| Beside Karen (55,25) | 56.0 (4) | 24.0k |
+
+All inside the 100 draw calls and the 150k triangles. The figures are about ten draw calls above T-1033's for the same kind of view (the lane was 58.8 with twelve
+entities and is 68.4): the HUD drew two event marks and two chat lines in this run, and nothing was done to tell that share from the map's. A boss costs what
+any monster costs, one draw call and its model's triangles, whatever its scale; the annex is the map's heaviest view because fifteen people-shaped monsters are
+the NPC model (the peak there is with eleven of them and the concourse's monsters in view). A boss fight with a party of five, its summons and its effects on
+screen was not measured, and neither was any of it on a phone (ADR-002 row 112). The scene is 103 KB of text (94 before) and the pack gained 22 icons of 1.2 KB:
+the theme pack now holds 2.94 MB of its 3 MB test budget (63 KB left).
 
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept

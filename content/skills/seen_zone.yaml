@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.seen_zone
+name: Seen-Zone
+description: "Monster skill. Reads the message and is gone: five steps off, untouchable."
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "800"
+cooldown_ms: "12000"
+# A backward blink (T-1005: no target, so away from where it faces) and three seconds of taking no damage. The 0.8 s wind-up is the time to interrupt it.
+effects:
+  - type: teleport
+    mode: away
+    cells: 5
+  - type: apply_status
+    status_id: status.left_on_read
+    duration_ms: "3000"
+animation_id: cast
+vfx_asset_key: vfx.skill.warp
+sfx_asset_key: sfx.skill.warp

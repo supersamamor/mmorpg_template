@@ -249,12 +249,22 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         return next;
     }
 
-    /// <summary>A monster is back home (<see cref="MonsterReturned"/>): its damage shares reset, and with <c>ai.heal_on_return</c> it is healed.</summary>
+    /// <summary>
+    /// A monster is back home (<see cref="MonsterReturned"/>): its damage shares reset, and with <c>ai.heal_on_return</c> it is healed. T-1018: a monster
+    /// with phases that is healed this way starts over: every status it has ends (<c>removed</c>), what its phases gave it and what players put on it
+    /// alike, as the AI forgets the phases it fired. Without <c>heal_on_return</c> it keeps its HP, its phases and its statuses.
+    /// </summary>
     private void OnReturned(MonsterReturned e)
     {
         if (!_combatants.TryGetValue(e.Monster.Value, out var c) || c.Entity.Dead) return;
         ReleaseLog(c);
-        if (_content.Balance.Ai.HealOnReturn && c.Entity.Vitals is { } vitals) vitals.Hp = vitals.MaxHp;
+        if (!_content.Balance.Ai.HealOnReturn) return;
+        if (c.Def is { Phases.Count: > 0 } && c.Entity.Statuses is { IsEmpty: false }) _runner!.EndAll(c.Entity.Id.Value, StatusEndReasons.Removed);
+        if (c.Entity.Vitals is { } vitals)
+        {
+            if (c.Entity.Stats is { } stats) vitals.Sync(stats);   // the statuses that ended may have changed its max HP
+            vitals.Hp = vitals.MaxHp;
+        }
     }
 
     // ---- setup and bookkeeping -----------------------------------------------------------------------------------------------------

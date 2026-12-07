@@ -538,6 +538,9 @@ public sealed class CalendarOnSampleContentTests : IDisposable
         // The night shift now begins at 14:00, and December is gone.
         _rig.Edit("schedules/night_shift.yaml", t => t.Replace("from: \"22:00\"", "from: \"14:00\"", StringComparison.Ordinal));
         _rig.Delete("schedules/december.yaml");
+        // T-1018: what keeps that schedule goes with it, or the reload would be refused for the missing reference: the horde's event, and the monster's own schedule.
+        _rig.Delete("events/pamasko_rush.yaml");
+        _rig.Edit("monsters/christmas_inaanak.yaml", t => t.Replace("schedule_id: schedule.december\n", "", StringComparison.Ordinal));
         _rig.Write("schedules/afternoon.yaml", "id: schedule.afternoon\nwindows:\n  - time: { from: \"13:00\", to: \"18:00\" }\n");
         _rig.Reloader.TryReload().ShouldBe(ReloadOutcome.Swapped);
         _rig.Ticks(3);
@@ -573,6 +576,9 @@ public sealed class CalendarOnSampleContentTests : IDisposable
         _rig.Ticks();
 
         _rig.Delete("schedules/december.yaml");
+        // T-1018: what keeps that schedule goes with it, or the reload would be refused for the missing reference: the horde's event, and the monster's own schedule.
+        _rig.Delete("events/pamasko_rush.yaml");
+        _rig.Edit("monsters/christmas_inaanak.yaml", t => t.Replace("schedule_id: schedule.december\n", "", StringComparison.Ordinal));
 
         _rig.Reloader.TryReload().ShouldBe(ReloadOutcome.Invalid);
     }

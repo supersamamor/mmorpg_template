@@ -74,7 +74,7 @@ public sealed class LiveEventContentTests : IDisposable
     {
         var content = TestGrids.SampleContent;
 
-        content.LiveEvents.All.Select(e => e.Id).Order(StringComparer.Ordinal).ShouldBe(["event.night_differential", "event.side_hustle_surge"]);
+        content.LiveEvents.All.Select(e => e.Id).Order(StringComparer.Ordinal).ShouldBe(["event.night_differential", "event.pamasko_rush", "event.side_hustle_surge"]);   // T-1018: and the December horde's event, which has no bonus
         content.Balance.Events.MaxBonusPercent.ShouldBe(100);
         new BalanceDef().Events.MaxBonusPercent.ShouldBe(0, "the C# default is neutral: no bonus counts until a game says how much may");
         foreach (var liveEvent in content.LiveEvents.All)
@@ -83,7 +83,7 @@ public sealed class LiveEventContentTests : IDisposable
             content.Schedules.TryGet(liveEvent.ScheduleId, out _).ShouldBeTrue(liveEvent.Id);
         }
         var built = LiveEventContent.From(content);
-        built.Events.Select(e => e.Id).ShouldBe(["event.night_differential", "event.side_hustle_surge"]);   // id order
+        built.Events.Select(e => e.Id).ShouldBe(["event.night_differential", "event.pamasko_rush", "event.side_hustle_surge"]);   // id order
         built.MaxBonusPercent.ShouldBe(100);
     }
 

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.left_on_read
+name: Left on Read
+description: Seen, no reply. Takes no damage until it answers.
+debuff: false
+tags: [buff]
+max_stacks: 1
+# The Ghosting Trainee's window (T-1018): nothing hurts it while this lasts (T-1002 `immune`). It is a buff, so a buff strip (Req Gathering) ends it.
+immune: true
+vfx_asset_key: vfx.status.iron_skin
+icon_asset_key: icon.status.left_on_read

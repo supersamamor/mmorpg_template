@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.signed_change_order
+name: Signed Change Order
+description: Proof that the extra work was asked for in writing. Rarer than any card.
+kind: material
+weight: 1
+sell_price: 540
+max_stack: 999
+icon_asset_key: icon.item.signed_change_order
+ground_asset_key: model.prop.loot_bag

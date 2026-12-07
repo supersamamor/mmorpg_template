@@ -1786,4 +1786,106 @@ public class ValidatorTests : IDisposable
         Edit("shops/meadow_goods.yaml", "    price: 12\n", "    price: 11\n");
         ShouldBe(Single(Validate(), ValidationCodes.ShopInvalid), "shops/meadow_goods.yaml", "stock[0].price");
     }
+
+    // ---- phases (T-1018): MonsterDef.phases, ai.skills[].from_phase, MonsterDef.schedule_id ------------------------
+
+    private const string SlimeModel = "model_asset_key: model.monster.gel_slime\n";
+
+    private static string Phases(params string[] entries) => "phases:\n" + string.Concat(entries) + SlimeModel;
+
+    private static string Phase(int at, string skill = "skill.second_wind", int level = 1) =>
+        $"  - at_hp_percent: {at}\n    skills:\n      - {{ skill_id: {skill}, level: {level} }}\n";
+
+    [Fact]
+    public void Phases_a_from_phase_and_a_schedule_on_a_monster_validate()
+    {
+        Edit("monsters/gel_slime.yaml", SlimeModel, "schedule_id: schedule.december\n" + Phases(Phase(75), Phase(40, level: 3), "  - at_hp_percent: 10\n"));
+        Edit("monsters/sting_wasp.yaml", "      chance: 0.25\n", "      chance: 0.25\n      from_phase: 1\n");
+        Edit("monsters/sting_wasp.yaml", "model_asset_key:", "phases:\n  - at_hp_percent: 50\nmodel_asset_key:");
+
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0, "from 1 to 99")]
+    [InlineData(100, "from 1 to 99")]
+    [InlineData(-5, "from 1 to 99")]
+    public void A_phase_threshold_outside_1_to_99_is_an_error_with_file_and_path(int at, string says)
+    {
+        Edit("monsters/gel_slime.yaml", SlimeModel, Phases(Phase(at)));
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "monsters/gel_slime.yaml", "phases[0].at_hp_percent");
+        issue.Message.ShouldContain(says);
+    }
+
+    [Theory]
+    [InlineData(50, 50)]
+    [InlineData(40, 60)]
+    public void Phase_thresholds_that_do_not_descend_are_an_error_on_the_phase_out_of_order(int first, int second)
+    {
+        Edit("monsters/gel_slime.yaml", SlimeModel, Phases(Phase(first), Phase(second), Phase(10)));
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "monsters/gel_slime.yaml", "phases[1].at_hp_percent");
+        issue.Message.ShouldContain("highest at_hp_percent to the lowest");
+    }
+
+    [Theory]
+    [InlineData("skill.twin_strike", 1, "phases[0].skills[0].skill_id", "on its caster")]     // aimed at an entity: a phase has no target to give it
+    [InlineData("skill.call_seedling", 1, "phases[0].skills[0].skill_id", "on its caster")]   // a ground skill
+    [InlineData("skill.tough_body", 1, "phases[0].skills[0].skill_id", "passive")]
+    [InlineData("skill.second_wind", 0, "phases[0].skills[0].level", "max_level")]
+    [InlineData("skill.second_wind", 99, "phases[0].skills[0].level", "max_level")]
+    public void A_phase_skill_that_cannot_be_used_on_the_monster_itself_is_an_error_with_file_and_path(string skill, int level, string path, string says)
+    {
+        Edit("monsters/gel_slime.yaml", SlimeModel, Phases(Phase(50, skill, level)));
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "monsters/gel_slime.yaml", path);
+        issue.Message.ShouldContain(says);
+    }
+
+    [Fact]
+    public void A_phase_skill_or_a_monster_schedule_that_does_not_exist_is_a_missing_reference()
+    {
+        Edit("monsters/gel_slime.yaml", SlimeModel, "schedule_id: schedule.never\n" + Phases(Phase(50, "skill.no_such_skill")));
+
+        var issues = Validate().Errors.ToList();
+
+        issues.Select(i => (i.Code, i.Path)).ShouldBe([(ValidationCodes.RefMissing, "phases[0].skills[0].skill_id"), (ValidationCodes.RefMissing, "schedule_id")], ignoreOrder: true);
+        issues.ShouldAllBe(i => i.File == "monsters/gel_slime.yaml");
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]   // the wasp gets one phase here
+    public void A_from_phase_outside_the_monsters_phases_is_an_error_with_file_and_path(int from)
+    {
+        Edit("monsters/sting_wasp.yaml", "      chance: 0.25\n", $"      chance: 0.25\n      from_phase: {from}\n");
+        Edit("monsters/sting_wasp.yaml", "model_asset_key:", "phases:\n  - at_hp_percent: 50\nmodel_asset_key:");
+
+        var issue = Single(Validate(), ValidationCodes.EffectUnsupported);
+
+        ShouldBe(issue, "monsters/sting_wasp.yaml", "ai.skills[0].from_phase");
+        issue.Message.ShouldContain("1 phase(s)");
+    }
+
+    [Theory]
+    [InlineData("monsters/gel_slime.yaml", SlimeModel, "phases:\n  - at_percent: 50\n" + SlimeModel, "phases[0].at_percent")]
+    [InlineData("monsters/gel_slime.yaml", SlimeModel, "phases:\n  - at_hp_percent: 50\n    effects: []\n" + SlimeModel, "phases[0].effects")]
+    [InlineData("monsters/gel_slime.yaml", SlimeModel, "schedule: schedule.december\n" + SlimeModel, "schedule")]
+    public void A_misspelt_T1018_field_is_a_load_error_with_file_and_path(string file, string from, string to, string path)
+    {
+        Edit(file, from, to);
+
+        var error = ContentLoader.Load(_temp).Errors.Single();
+
+        error.File.ShouldBe(file);
+        error.Path.ShouldBe(path);
+        error.Code.ShouldBe(ContentErrorCodes.UnknownKey);
+    }
 }

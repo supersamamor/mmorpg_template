@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.thank_you_drawing
+name: Thank-You Drawing
+description: A crayon drawing of you handing out aguinaldo. You are a little taller than in life.
+kind: material
+weight: 0
+sell_price: 40
+max_stack: 999
+icon_asset_key: icon.item.thank_you_drawing
+ground_asset_key: model.prop.loot_bag

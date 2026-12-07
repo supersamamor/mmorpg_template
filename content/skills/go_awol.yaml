@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.go_awol
+name: Go AWOL
+description: "Monster skill. Stops answering: no damage taken, every debuff forgotten."
+max_level: 2
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+# The trainee's phase skill (T-1018): used when a phase fires, not cast.
+effects:
+  - type: remove_status
+    debuff: true
+  - type: apply_status
+    status_id: status.left_on_read
+    duration_ms: 3000 + level * 1000
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

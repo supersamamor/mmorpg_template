@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.watched
+name: Being Watched
+description: Every two seconds near it, one more stack of Micromanaged.
+debuff: true
+tags: [mark]
+max_stacks: 1
+# Held by the Micromanager's aura (no timer; it ends two steps away). It does nothing itself: it hands out the stacks.
+tick_interval_ms: 2000
+on_tick:
+  - type: apply_status
+    status_id: status.micromanaged
+    duration_ms: "10000"
+vfx_asset_key: vfx.status.stun
+icon_asset_key: icon.status.watched

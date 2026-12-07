@@ -12,15 +12,16 @@ namespace Game.Tests.Network;
 public class GatewayEventsTests
 {
     private const string Night = "event.night_differential";
-    private static readonly long Evening = Cal.Mnl(2026, 12, 8, 21);
-    private static readonly long AtNight = Cal.Mnl(2026, 12, 8, 23);
-    private static readonly long Morning = Cal.Mnl(2026, 12, 9, 6);
+    // November since T-1018: in December the Pamasko Rush is on as well, and these tests are about the night differential alone.
+    private static readonly long Evening = Cal.Mnl(2026, 11, 8, 21);
+    private static readonly long AtNight = Cal.Mnl(2026, 11, 8, 23);
+    private static readonly long Morning = Cal.Mnl(2026, 11, 9, 6);
 
     [Fact]
     public async Task A_client_that_joins_by_day_is_told_that_no_event_is_on()
     {
         await using var rig = await GatewayRig.StartAsync(setupWorld: world => world.ShouldNotBeNull());
-        rig.Time.Advance(Cal.Mnl(2026, 12, 8, 10));
+        rig.Time.Advance(Cal.Mnl(2026, 11, 8, 10));
 
         var client = await rig.JoinAsync("dayshift");
 
@@ -78,7 +79,7 @@ public class GatewayEventsTests
         var client = await rig.JoinAsync("overtime");
         (await client.WaitForAsync<EventsMessage>()).Events.ShouldBeEmpty();
 
-        rig.Time.Advance(Cal.Mnl(2026, 12, 8, 22));
+        rig.Time.Advance(Cal.Mnl(2026, 11, 8, 22));
 
         var list = await client.WaitForAsync<EventsMessage>(m => m.Events.Count == 1);
         list.Events.Single().ShouldBe(new ActiveEventRecord(Night, night.Name, night.Description, Morning));

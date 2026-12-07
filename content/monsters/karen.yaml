@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.karen
+name: Karen, Destroyer of CSAT
+level: 20
+race: humanoid
+size: medium
+element: fire
+# A boss (T-1018). "Karen" is the internet's word for the customer who wants the manager: an archetype, nobody's name. Escalated hits back whoever strikes
+# her from one cell away (range, an interrupt of the 1.2 s cast, or a buff strip answer it); each phase she demands the manager, who heals her until stopped.
+boss: true
+stats: { str: 30, agi: 16, vit: 28, int: 10, dex: 28, luk: 10, max_hp: 2200, atk: 22, def: 12, mdef: 10, move_speed: 3, cast_time_mod: 1 }
+attack_range: 1
+base_exp: 17600
+job_exp: 11440
+drop_table_ids: [drop.karen, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 3
+  chase_range: 9
+  taunt_resist: 0.3
+  skills:
+    - skill_id: skill.escalate
+      level: 2
+      chance: 1
+    - skill_id: skill.one_star_review
+      level: 2
+      chance: 0.5
+phases:
+  - at_hp_percent: 70
+    skills:
+      - { skill_id: skill.get_the_manager, level: 1 }
+  - at_hp_percent: 35
+    skills:
+      - { skill_id: skill.get_the_manager, level: 1 }
+      - { skill_id: skill.escalate, level: 3 }
+model_asset_key: model.monster.karen
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

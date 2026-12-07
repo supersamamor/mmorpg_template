@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.official_receipt_scale
+name: Official Receipt Scale
+description: A dragon scale stamped RECEIVED by the Bureau of Resibo. Keep it for ten years.
+kind: material
+weight: 5
+sell_price: 760
+max_stack: 999
+icon_asset_key: icon.item.official_receipt_scale
+ground_asset_key: model.prop.loot_bag

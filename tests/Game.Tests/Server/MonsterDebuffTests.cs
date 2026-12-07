@@ -172,7 +172,8 @@ public class MonsterDebuffTests
         }
 
         // What this class relies on: the sample monsters list these, and leave hit, flee and aspd to their formulas.
-        listedSomewhere.Order(StringComparer.Ordinal).ShouldBe(new[] { DerivedStats.Atk, DerivedStats.Def, DerivedStats.MaxHp, DerivedStats.Mdef, DerivedStats.MoveSpeed }.Order(StringComparer.Ordinal));
+        // T-1018: the boss roster also lists matk (three bosses hit with magic) and cast_time_mod (1: a boss's cast takes what its skill says).
+        listedSomewhere.Order(StringComparer.Ordinal).ShouldBe(new[] { DerivedStats.Atk, DerivedStats.CastTimeMod, DerivedStats.Def, DerivedStats.Matk, DerivedStats.MaxHp, DerivedStats.Mdef, DerivedStats.MoveSpeed }.Order(StringComparer.Ordinal));
     }
 
     [Fact]

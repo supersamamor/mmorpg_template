@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.bent_license_plate
+name: Bent License Plate
+description: Off the back of something very long that has not moved since Tuesday.
+kind: material
+weight: 6
+sell_price: 620
+max_stack: 999
+icon_asset_key: icon.item.bent_license_plate
+ground_asset_key: model.prop.loot_bag

@@ -32,6 +32,7 @@ public sealed class UnusedRule : IValidationRule
         // A monster's ai.skills entry is a use: those skills belong to monsters and are in no job tree on purpose.
         var usedSkills = db.Jobs.All.SelectMany(j => j.Skills.Select(s => s.SkillId))
             .Concat(db.Monsters.All.SelectMany(m => m.Ai.Skills.Select(s => s.SkillId)))
+            .Concat(db.Monsters.All.SelectMany(m => m.Phases.SelectMany(p => p.Skills.Select(s => s.SkillId))))   // T-1018: so is a phase's skill
             .ToHashSet(StringComparer.Ordinal);
         foreach (var skill in db.Skills.All.Where(s => !usedSkills.Contains(s.Id)))
             context.Warn(skill.Id, "id", ValidationCodes.WarnSkillNoJob, $"{skill.Id} is not in any job's skill tree or any monster's ai.skills");

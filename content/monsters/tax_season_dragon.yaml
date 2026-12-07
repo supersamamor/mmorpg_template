@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.tax_season_dragon
+name: Tax-Season Dragon
+level: 30
+race: dragon
+size: large
+element: fire
+# A boss (T-1018), and a thing: the dragon that sleeps on the Bureau of Resibo's (an invented bureau) pile of receipts until filing season. Red Tape is a
+# shield of a tenth of its HP (a buff: Req Gathering strips it); Late Penalty leaves Surcharge, a burn that stacks (Gamot Bless). Three phases.
+boss: true
+stats: { str: 48, agi: 16, vit: 50, int: 36, dex: 38, luk: 12, max_hp: 4000, atk: 28, matk: 30, def: 20, mdef: 18, move_speed: 3, cast_time_mod: 1 }
+attack_range: 2
+base_exp: 36000
+job_exp: 23400
+drop_table_ids: [drop.tax_season_dragon, drop.tier3_supplies]
+ai:
+  aggressive: true
+  aggro_range: 3
+  chase_range: 9
+  taunt_resist: 0.5
+  skills:
+    - skill_id: skill.red_tape
+      level: 1
+      chance: 1
+    - skill_id: skill.late_penalty
+      level: 1
+      chance: 0.6
+phases:
+  - at_hp_percent: 70
+    skills:
+      - { skill_id: skill.red_tape, level: 1 }
+      - { skill_id: skill.late_penalty, level: 2 }
+  - at_hp_percent: 40
+    skills:
+      - { skill_id: skill.red_tape, level: 1 }
+      - { skill_id: skill.late_penalty, level: 2 }
+  - at_hp_percent: 15
+    skills:
+      - { skill_id: skill.final_notice, level: 1 }
+      - { skill_id: skill.late_penalty, level: 2 }
+model_asset_key: model.monster.tax_season_dragon
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

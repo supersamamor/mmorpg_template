@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.surcharge
+name: Surcharge
+description: 25% plus interest. Each stack burns every second.
+debuff: true
+tags: [burn]
+max_stacks: 5
+# The dragon's burn (T-1018): it stacks, a tick runs once per stack, and it is a burn (tag `burn`): Gamot Bless takes every stack off.
+tick_interval_ms: 1000
+on_tick:
+  - type: damage
+    magic: true
+    multiplier: "0.05"
+    element: fire
+vfx_asset_key: vfx.status.poison
+icon_asset_key: icon.status.surcharge

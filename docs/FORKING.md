@@ -97,6 +97,29 @@ On the game's branch (ADR-005) a third hunting map, the Sinag Skywalk (`map.skyw
 
 Its balance test is `tests/Game.Tests/Golden/SkywalkBalanceTests.cs` (docs/BALANCING.md §7), beside the four of §3; its map and mechanics are in `SkywalkMapTests`.
 
+T-1018 added the game's boss roster the same way: thirteen more variants and no model file. The people (ADR-005 point 4: bosses may be people) are variants of
+the NPC models, the things of the monsters'. A pack that gives the game its own art starts here: a boss is what players look at longest.
+
+| Model key | Monster id | Level | Variant of | Scale | Role |
+|-----------|------------|-------|------------|-------|------|
+| `model.monster.ghosting_trainee` | `monster.ghosting_trainee` | 15 | `model.npc.guide` (humanoid) | 1.3 | Boss: ranged, blinks away untouchable, returns behind its target |
+| `model.monster.marites` | `monster.marites` | 17 | `model.npc.guide` | 1.4 | Boss: a chain between players standing close; summons |
+| `model.monster.unmuted_micromanager` | `monster.unmuted_micromanager` | 19 | `model.npc.trainer` (humanoid) | 1.5 | Boss: an aura that stacks a slow; a ground zone; resists taunts |
+| `model.monster.karen` | `monster.karen` | 20 | `model.npc.guide` | 1.5 | Boss: hits back close attackers; summons a healer |
+| `model.monster.per_my_last_email` | `monster.per_my_last_email` | 22 | `model.npc.trainer` | 1.55 | Boss: ranged caster with long casts to interrupt |
+| `model.monster.urgent_revision` | `monster.urgent_revision` | 24 | `gel_slime` (blob) | 2.4 | Boss: an enrage clock in four phases |
+| `model.monster.sudden_scope_creep` | `monster.sudden_scope_creep` | 25 | `mossling` (sprout) | 2.6 | Boss: grows and summons at each phase; roots |
+| `model.monster.gridlock_leviathan` | `monster.gridlock_leviathan` | 27 | `thornback_boar` (quadruped) | 2.6 | Boss: `immovable`; pulls the party in; a slow field |
+| `model.monster.tax_season_dragon` | `monster.tax_season_dragon` | 30 | `duskwing_moth` (insect) | 2.6 | Boss: a shield to strip, a stacking burn, three phases |
+| `model.monster.christmas_inaanak` | `monster.christmas_inaanak` | 15 | `model.npc.guide` | 0.6 | Fifteen to a pack, December only; a stacking slow |
+| `model.monster.manager_on_duty` | `monster.manager_on_duty` | 18 | `model.npc.trainer` | 1.1 | Summoned by Karen; heals her |
+| `model.monster.loose_rumor` | `monster.loose_rumor` | 15 | `sting_wasp` (insect) | 0.9 | Summoned by Marites |
+| `model.monster.change_request` | `monster.change_request` | 20 | `mossling` | 0.9 | Summoned by the Scope Creep |
+
+Their balance test is `tests/Game.Tests/Golden/BossBalanceTests.cs` (docs/BALANCING.md §8); the roster, each mechanic, the December horde and the auto-battle rule
+are in `BossRosterTests`, and the phases themselves in `BossPhaseTests`. A fork that renames a boss changes the `Bosses.Roster` table of `BossRosterTests`; one
+that moves a boss changes its row there and in `tools/mapgen/skywalk.py`.
+
 Rig names are the placeholders' and are theme-internal: a pack's quadruped may have any bones, as long as its models and its library agree. The required clips
 are the same for every rig (THEMES.md §1.5).
 

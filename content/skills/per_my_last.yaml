@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.per_my_last
+name: Per My Last
+description: Monster skill. As stated below. A long, polite, pointed paragraph.
+max_level: 1
+target: { range: 6, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1800"
+cooldown_ms: "6000"
+effects:
+  - type: damage
+    magic: true
+    multiplier: "1.9"
+    element: shadow
+animation_id: cast
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

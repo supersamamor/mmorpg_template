@@ -50,3 +50,15 @@ public sealed record MonsterReturned(EntityId Monster, GridCell Cell) : IGameEve
     /// <inheritdoc />
     public string Name => EventNames.MonsterReturned;
 }
+
+/// <summary>
+/// <c>BossPhaseChanged</c> (T-1018): <c>Boss</c>, a monster of <c>MonsterId</c>, fired phase <c>Phase</c> of its definition's <c>phases</c> (1 is the first)
+/// because its HP was at or below <c>AtHpPercent</c> percent of its maximum for the first time in this fight. Raised by the monster AI, once per phase,
+/// in list order when one hit crossed several thresholds; the phase's skills follow as <c>SkillRequested</c> in the same tick. The trigger system
+/// feeds it to the <c>boss_phase</c> triggers of everybody alive on the instance. Server bus only.
+/// </summary>
+public sealed record BossPhaseChanged(EntityId Boss, string MonsterId, int Phase, int AtHpPercent) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.BossPhaseChanged;
+}

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.one_star_review
+name: 1-Star Review
+description: Monster skill. A review in capital letters. It dents the armour too.
+max_level: 3
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+cast_time_ms: "1000"
+cooldown_ms: "9000"
+effects:
+  - type: damage
+    multiplier: "1.5"
+  - type: apply_status
+    status_id: status.dented
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

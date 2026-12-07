@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.deadline_fury
+name: Deadline Fury
+description: The filing deadline is today. More ATK and attack speed.
+debuff: false
+tags: [buff]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: atk, op: percent, value: "20" }
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: "25" }
+vfx_asset_key: vfx.status.swift
+icon_asset_key: icon.status.deadline_fury
