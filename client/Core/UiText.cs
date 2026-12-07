@@ -1445,9 +1445,65 @@ public static class UiText
             QuestObjectiveTypes.Job => "Become " + target + done,
             QuestObjectiveTypes.UseItem => "Use " + target + " " + count,
             QuestObjectiveTypes.Equip => "Wear " + target + done,
+            QuestObjectiveTypes.Refine => "Try an upgrade " + count,
             _ => target + " " + count,
         };
     }
+
+    // ---- the daily checklist (T-1016). Every name in it (the track, its points, a chest, a voucher) is the server's, from content. ----
+
+    /// <summary>The checklist's points line: the points' name and today's count.</summary>
+    public static string TrackPoints(string pointsName, int points, int max) =>
+        pointsName + ": " + points.ToString(CultureInfo.InvariantCulture) + "/" + max.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>One entry of the checklist: a mark, the task and what it is worth. The mark is text, so it does not depend on colour.</summary>
+    public static string TrackEntry(string name, int points, bool done) => (done ? "[x] " : "[  ] ") + name + " (+" + points.ToString(CultureInfo.InvariantCulture) + ")";
+
+    /// <summary>One milestone of the checklist: its name, when it has one, and the points it needs.</summary>
+    public static string TrackMilestone(string? name, int points, string pointsName)
+    {
+        var needs = points.ToString(CultureInfo.InvariantCulture) + " " + pointsName;
+        return string.IsNullOrEmpty(name) ? needs : name + " (" + needs + ")";
+    }
+
+    /// <summary>A milestone's button when it can be claimed.</summary>
+    public const string TrackClaim = "Claim";
+
+    /// <summary>A milestone's button once it was claimed today.</summary>
+    public const string TrackClaimed = "Claimed";
+
+    /// <summary>A milestone's button while today's points do not reach it.</summary>
+    public const string TrackLocked = "Locked";
+
+    /// <summary>The checklist's voucher line: the voucher's name and how many are held.</summary>
+    public static string TrackVouchers(string voucherName, int count) => voucherName + ": " + count.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The checklist's line about the missed day a voucher would make up for; without one, that there is none.</summary>
+    public static string TrackMissed(int? points, int max, string pointsName) => points is { } had
+        ? "Missed day: " + had.ToString(CultureInfo.InvariantCulture) + "/" + max.ToString(CultureInfo.InvariantCulture) + " " + pointsName + ". One voucher pays its open chests."
+        : "No missed day to catch up.";
+
+    /// <summary>The voucher button.</summary>
+    public static string TrackUseVoucher(string voucherName) => "Use " + voucherName;
+
+    /// <summary>The voucher button after its first press: a voucher is spent for good, so it asks once more.</summary>
+    public const string TrackConfirmVoucher = "Tap again to use";
+
+    /// <summary>When the checklist starts over, from the server's times; empty when unknown.</summary>
+    public static string TrackResets(double? seconds) => EventLeft(seconds) is { Length: > 0 } left ? "Starts over in " + left + "." : string.Empty;
+
+    /// <summary>The flash for a refused claim or voucher (a "Track reasons" term).</summary>
+    public static string TrackRefused(string reason) => reason switch
+    {
+        TrackReasons.NotEnoughPoints => "Not enough points for that yet.",
+        TrackReasons.AlreadyClaimed => "You already claimed that today.",
+        TrackReasons.NoVoucher => "You have no voucher left.",
+        TrackReasons.NoMissedDay => "There is no missed day to catch up.",
+        TrackReasons.Busy => "One moment: the last claim is still being paid.",
+        TrackReasons.InventoryFull => "Make room in your bag to claim this.",
+        TrackReasons.TooHeavy => "Carry less to claim this.",
+        _ => "That cannot be claimed.",
+    };
 
     /// <summary>Why a met step waits (a "Quest reasons" term): the turn-in's items need room.</summary>
     public static string QuestHeld(string reason) => reason switch

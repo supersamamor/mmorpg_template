@@ -56,6 +56,28 @@ namespace Game.Shared.Progression
         /// </summary>
         public List<OwedQuestRewards> OwedRewards { get; } = new List<OwedQuestRewards>();
 
+        /// <summary>
+        /// The game day the daily quests' marks are for (T-1016, ARCHITECTURE §6.14): the quest system compares it with the calendar's game day and, when they differ,
+        /// resets the daily quests and sets it. 0 before the first day was seen (a new character, or one saved before daily quests existed).
+        /// </summary>
+        public long DailyQuestDay { get; set; }
+
+        /// <summary>The character's standing on each daily track it has met (T-1016), by track id. Changed only by <c>Game.Shared.Tracks.TrackRules</c> and its host.</summary>
+        public Dictionary<string, Tracks.TrackProgress> Tracks { get; } = new Dictionary<string, Tracks.TrackProgress>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// True while something of the character still waits on the turn-in number <paramref name="token"/>: an active quest's step, or a track's claim being paid.
+        /// The bag keeps a paid number for as long (<c>InventoryState.SettledTurnIns</c>).
+        /// </summary>
+        public bool HoldsTurnIn(long token)
+        {
+            foreach (var quest in ActiveQuests.Values)
+                if (quest.Token == token) return true;
+            foreach (var track in Tracks.Values)
+                if (track.Pending != null && track.Pending.Token == token) return true;
+            return false;
+        }
+
         /// <summary>Job ids unlocked by an <c>unlock_job</c> reward (T-602: applied by the progression host from a completed quest).</summary>
         public HashSet<string> UnlockedJobs { get; } = new HashSet<string>(StringComparer.Ordinal);
 

@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../schemas/dialogue.schema.json
+id: dialogue.timekeeper_intro
+name: Manong Dado at the Bundy clock
+start: greet
+# The DTR's desk (T-1016, track.dtr): "Time in" is offered while quest.dtr_time_in is available (once a game day) and starts the day's four daily quests in one
+# choice; the time-in itself completes on the spot. A task that was abandoned can be taken again the same day, each from its own choice. The chests and the PTO
+# Vouchers are claimed in the client's DTR panel, not here.
+nodes:
+  greet:
+    speaker_npc_id: npc.timekeeper
+    text: Good day! No punch, no pay. Time in at the Bundy clock and I will hand you today's DTR.
+    choices:
+      - text: Time in for today.
+        next: punched
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_time_in
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.dtr_time_in
+          - type: start_quest
+            quest_id: quest.dtr_coffee_run
+          - type: start_quest
+            quest_id: quest.dtr_clear_inbox
+          - type: start_quest
+            quest_id: quest.dtr_upgrade
+      - text: I lost one of today's tasks.
+        next: again
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_time_in
+            state: completed
+      - text: How does the DTR work?
+        next: how
+      - text: See you, Manong.
+        next: null
+  punched:
+    text: "Ka-chunk! You are in. Today: a coffee run, thirty spills in the inbox and one upgrade. Each task is worth 25 KPI Points."
+    next: null
+  again:
+    text: It happens to the best of us. Which one do you need back?
+    choices:
+      - text: The coffee run.
+        next: null
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_coffee_run
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.dtr_coffee_run
+      - text: The inbox.
+        next: null
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_clear_inbox
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.dtr_clear_inbox
+      - text: The upgrade.
+        next: null
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_upgrade
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.dtr_upgrade
+      - text: Never mind.
+        next: null
+  how:
+    text: "Every task on your DTR gives KPI Points, and every 25 opens a chest. Open your quest log and tap DTR to claim it. The DTR starts over at noon."
+    next: how_pto
+  how_pto:
+    text: Missed a day? You get two PTO Vouchers a week. One voucher pays out the chests of the last day you missed.
+    next: null

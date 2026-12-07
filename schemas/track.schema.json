@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TrackDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^track\\.[a-z0-9_]+$",
+      "description": "Track id, e.g. track.dtr."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name, shown on the checklist."
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Display description."
+    },
+    "points_name": {
+      "type": "string",
+      "description": "Display name of the track's points, e.g. the sample's \"KPI Points\"."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quest_id": {
+            "type": "string",
+            "pattern": "^quest\\.[a-z0-9_]+$",
+            "description": "The quest (quest.*, reset: daily)."
+          },
+          "points": {
+            "type": "integer",
+            "description": "Points for completing it, once a day. At least 1."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One entry of a track: a daily quest and what completing it is worth that day.",
+        "required": [
+          "quest_id"
+        ]
+      },
+      "description": "The daily quests that count, each once a day. A later task adds an entry by adding a line here and a quest with reset: daily."
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer",
+            "description": "The day's points it needs: at least 1, at most the sum of the entries' points, and no two milestones at the same points."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name, e.g. a chest's."
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "anyOf": [
+                {
+                  "properties": {
+                    "type": {
+                      "const": "exp"
+                    },
+                    "base": {
+                      "type": "integer",
+                      "description": "Base EXP."
+                    },
+                    "job": {
+                      "type": "integer",
+                      "description": "Job EXP."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "exp: base and/or job EXP."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "item"
+                    },
+                    "item_id": {
+                      "type": "string",
+                      "pattern": "^item\\.[a-z0-9_]+$",
+                      "description": "Item id (item.*)."
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "How many. Default 1."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "item: give items.",
+                  "required": [
+                    "item_id"
+                  ]
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "currency"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Amount of currency."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "currency: give currency (engine id Currency)."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "skill_point"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Points given."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "skill_point: give unspent skill points."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "stat_point"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Points given."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "stat_point: give unspent stat points."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "unlock_job"
+                    },
+                    "job_id": {
+                      "type": "string",
+                      "pattern": "^job\\.[a-z0-9_]+$",
+                      "description": "Job id (job.*)."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "unlock_job: allow a job change to JobId (see Requirements).",
+                  "required": [
+                    "job_id"
+                  ]
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "status"
+                    },
+                    "status_id": {
+                      "type": "string",
+                      "pattern": "^status\\.[a-z0-9_]+$",
+                      "description": "Status id (status.*)."
+                    },
+                    "duration_ms": {
+                      "type": "integer",
+                      "description": "Duration in milliseconds."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "status: apply a status to the character.",
+                  "required": [
+                    "status_id"
+                  ]
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "outfit"
+                    },
+                    "outfit_id": {
+                      "type": "string",
+                      "pattern": "^outfit\\.[a-z0-9_]+$",
+                      "description": "Outfit id (outfit.*)."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "outfit (T-708): an outfit for the character's wardrobe; owning it already changes nothing. Cosmetic only.",
+                  "required": [
+                    "outfit_id"
+                  ]
+                }
+              ],
+              "description": "A quest reward. Selected by the type key; the table is Rewards."
+            },
+            "description": "What it pays: the quest reward types except status. Items and currency go into the bag in one transaction with the claim."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One milestone of a track: rewards for reaching Points in a day."
+      },
+      "description": "What the day's points pay, by rising points. Each is claimed once a day."
+    },
+    "catch_up": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "voucher_name": {
+          "type": "string",
+          "description": "Display name of a voucher."
+        },
+        "vouchers_per_week": {
+          "type": "integer",
+          "description": "Vouchers granted when a new game week begins. At least 1."
+        },
+        "max_vouchers": {
+          "type": "integer",
+          "description": "The most vouchers a character holds; a grant stops here. At least VouchersPerWeek."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Vouchers for a missed day; left out, the track has none."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A daily track (T-1016, ARCHITECTURE §6.14): a checklist on top of quests. Each entry is a daily quest (reset: daily) worth points the day it is completed; a milestone pays its rewards once a day when the day's points reach it; and CatchUp grants vouchers that make up for a missed day. Nothing here names a time: the day and the week are the calendar's (balance.yamlcalendar). Every display name is data.",
+  "required": [
+    "id",
+    "name",
+    "points_name"
+  ]
+}

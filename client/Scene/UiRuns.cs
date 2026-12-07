@@ -94,6 +94,9 @@ public sealed class UiRuns
         quests.ShowSamples(LongName);
         await FramesAsync(3);
         await LayoutMatrixAsync("quest log open");
+        quests.ShowChecklistSamples(LongName);   // T-1016: the log's second page, the daily checklist, with its longest names and numbers
+        await FramesAsync(3);
+        await LayoutMatrixAsync("daily checklist open");
         quests.ClearSamples();
         // T-901: the chat panel with its longest lines and the line actions, with the on-screen keyboard up (a landscape phone keyboard takes about half the height or more;
         // 0.6 is the worst case planned for), and without it.

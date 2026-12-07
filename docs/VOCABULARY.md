@@ -18,6 +18,7 @@ Add new terms here in the same change that introduces them.
 | `outfit.`    | Outfit, looks only (T-708) | `outfit.rain_cloak` |
 | `schedule.`  | Schedule: when something is on, by the server's calendar (T-1014) | `schedule.night_shift` |
 | `event.`     | Live event: bonuses and announcements while a schedule is active (T-1015) | `event.night_differential` |
+| `track.`     | Daily track: daily quests worth points, milestones with rewards, catch-up vouchers (T-1016) | `track.dtr` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -583,13 +584,19 @@ Two-handed (`balance.yaml` `inventory.two_handed_weapon_types`): `sword_2h`, `st
 `consumable`, `equip`, `card`, `material`, `quest`, `ammo`
 
 ## Quest objective types
-`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`
+`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`, `refine`
 
 How each counts (T-602, ARCHITECTURE §6.4), only while its step is current: `kill` (`MonsterKilled` for each player with **kill credit**: every player with a damage
 share in the monster who is still on the map, the same players who share its EXP), `collect` (the bag's carried quantity, live; `consume: true` takes the items when the
 step is turned in), `talk` (`NpcTalked` with the NPC, counted only when every other objective of its step is met: talking is the turn-in), `reach` (standing within
 `radius` cells, Chebyshev, of the cell on the map; latched), `level` (the base level; met at once if already reached), `job` (the current job), `use_item` (`ItemUsed`),
-`equip` (`ItemEquipped`, or worn when the step starts; latched).
+`equip` (`ItemEquipped`, or worn when the step starts; latched), `refine` (T-1016: `ItemRefined`, so every refine **try** the server accepted counts, whether the item went
+up, stayed, went down or broke: the material is used up either way; a refused try counts nothing. `count` tries, default 1; any item).
+
+## Quest resets
+The `reset` of a quest (T-1016, ARCHITECTURE §6.14); left out, the quest never comes back: `daily` (at the calendar's daily reset, `balance.yaml` `calendar.daily_reset`, the
+quest's completed mark is taken away, so it is `available` again, and a copy still in progress is dropped with its counters, like an abandoned quest; a turn-in already being
+paid at that moment is let through first). Not together with `repeatable`, and no quest's prerequisites and no job's requirements may name a quest that resets.
 
 ## Reward types
 `exp`, `item`, `currency`, `skill_point`, `stat_point`, `unlock_job`, `status`, `outfit`
@@ -733,6 +740,11 @@ server's bus: nothing of the calendar is sent to a client
 end announcement or nothing). Raised by each instance's live event system, second in its tick, the tick after the schedule's own edge: ends first, then starts, each by event
 id. Edges like the calendar's: an event already on when the instance first looks raises none, and `TickContext.Bonuses` is the truth. The gateway sends the instance's players
 the new `events` list on either; the world's announcer says each change once
+`DailyQuestsReset` (T-1016: a character's daily quests were reset for a new game day: the player, the day they were for, the new game day, the quests dropped in progress.
+Raised by the quest system once per character and day, at the `DailyReset` edge for a player online and on arrival for one who was away), `TrackChanged` (a character's daily
+tracks changed: the player and the whole `track` message its owner is sent), `TrackRefused` (a milestone claim or a voucher was refused: the player, the track, a "Track
+reasons" term; nothing changed). The track system raises the last two; a claim's items go through `QuestItemsRequested` / `QuestItemsResolved` and its other rewards through
+`QuestRewardsRequested`, as a quest's do
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -859,8 +871,8 @@ Functions: `min`, `max`, `floor`, `ceil`, `round`, `clamp`, `pow`, `sqrt`
 
 ## Message types (wire protocol)
 Every message is a JSON object whose `type` field is one of these (shapes in ARCHITECTURE §10; constants in `Game.Shared/Protocol`).
-Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`
-Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
+Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `track_claim`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`
+Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `track`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
 Party (T-902): client → server `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`; server → client `party`, `party_members`, `party_invited`, `party_notice`,
 `party_refused`. Only to the members: `party`, `party_members`; only to the invited: `party_invited`; own only: `party_refused`.
 Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`; server → client `trade_asked`,
@@ -870,7 +882,7 @@ Guild (T-904): client → server `guild_found`, `guild_invite`, `guild_answer`, 
 `guild_tags`. Storage (T-905): client → server `guild_storage_open`, `guild_deposit`, `guild_withdraw`; server → client, own only: `guild_storage`.
 Personal storage (T-818): client → server `storage_deposit`, `storage_withdraw` (while a `storage` service is open); server → client, own only: `storage` (a refusal is a `rejected` with a
 "Storage reasons" term).
-Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`; and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
+Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
 In `bye` (the server's last message before it closes the connection): `timeout`, `bad_version`, `malformed`, `unknown_type`,
@@ -915,6 +927,22 @@ character, guild and personal storage from before T-819. **World name**: what pl
 **Server select**: the client's screen after sign-in and before the character list (T-820), where the player picks a world. **Public address**: the `ws://`/`wss://` address players connect to for that world (`--public-address`; `wss://` outside development). **Presence**: the world an account's newest game
 began on (`account_presence`); every other world ends the account's game there at its next heartbeat. Content keys (`balance.yaml` `worlds`): `default_name` (1 to 20 characters),
 `busy_percent` (1 to 99), `offline_after_ms` (2,000 to 600,000; `--world-heartbeat-ms` at most half of it).
+
+## Track reasons
+Why a `track_claim` was refused (T-1016, ARCHITECTURE §6.14); in `TrackRefused` and on the wire as `rejected` (`intent` `track_claim`); nothing changed:
+`unknown_track`, `unknown_milestone` (no milestone at these points), `not_enough_points`, `already_claimed` (today), `no_voucher` (none held, or the track has none),
+`no_missed_day` (nothing to catch up; today is never a missed day), `busy` (an earlier claim of the track is still being paid), `inventory_full`, `too_heavy` (the rewards
+do not fit: the whole claim is refused).
+
+## Track terms
+(T-1016, ARCHITECTURE §6.14.) **Daily track**: a `track.*` definition (`content/tracks/`): `name`, `description`, `points_name` (the display name of its points), `entries`
+(each a `quest_id` of a quest with `reset: daily` and the `points` it is worth, once a day), `milestones` (each `points`, an optional `name` and `rewards` of the "Reward types"
+except `status`; no two at the same points, none above the entries' sum) and an optional `catch_up` (`voucher_name`, `vouchers_per_week`, `max_vouchers`). **Day's points**:
+the sum of the entries completed in the current game day, at most the entries' sum (the **maximum**). **Milestone**: paid once a day, on a `track_claim`, when the day's points
+reach it; what was reached and not claimed is gone at the daily reset. **Missed day**: the most recent past game day that ended with a milestone unclaimed (yesterday with no
+points after two or more days away). **Voucher**: granted `vouchers_per_week` at a time when a new game week is first seen (once, however many weeks passed), never above
+`max_vouchers`; using one fills the missed day to its maximum and pays every milestone that day had not claimed, each once, then the day is no longer missed. A voucher never
+adds points to today. **Checklist**: the client's page for a track, opened from the quest log.
 
 ## Bonus kinds
 The `kind` of a live event's `bonuses` entry (T-1015, ARCHITECTURE §6.13); `percent` is in percent points (20 is +20%), 1 to 1000:

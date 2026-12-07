@@ -45,7 +45,7 @@ public sealed class QuestContent
 
 /// <summary>
 /// Quests (ARCHITECTURE §6.4, T-602): the per-character state machine, driven only by the event bus (hard rule 7). It never calls combat, the inventory or dialogue: it
-/// listens to <see cref="QuestStartRequested"/> (a dialogue's <c>start_quest</c>), <see cref="MonsterKilled"/>, <see cref="ItemUsed"/>, <see cref="ItemEquipped"/>,
+/// listens to <see cref="QuestStartRequested"/> (a dialogue's <c>start_quest</c>), <see cref="MonsterKilled"/>, <see cref="ItemUsed"/>, <see cref="ItemEquipped"/>, <see cref="ItemRefined"/>,
 /// <see cref="NpcTalked"/>, <see cref="CellReached"/>, arrivals, <see cref="InventoryChanged"/> and <see cref="PlayerProgressed"/>, and asks the inventory
 /// (<see cref="QuestItemsRequested"/>) and the progression host (<see cref="QuestRewardsRequested"/>) to pay. Owns <see cref="AbandonQuest"/>. Runs after the inventory.
 /// </summary>
@@ -60,6 +60,9 @@ public sealed class QuestContent
 /// (<see cref="QuestProgress.Token"/>) stays the same until the step has advanced, and the bag keeps the numbers it has paid (<see cref="InventoryState.SettledTurnIns"/>), set in the
 /// step that pays. So when the answer is lost (the player warped that tick, or it was saved there and loaded after a crash), the arrival finds the turn-in paid and advances; it is never
 /// asked again. The rewards combat pays are kept the same way until they are paid (<see cref="ProgressionState.OwedRewards"/>).</para>
+/// <para><b>Daily quests (T-1016).</b> A quest with <c>reset: daily</c> comes back at the calendar's daily reset: <see cref="ResetDaily"/> compares the game day
+/// stored with the character (<see cref="ProgressionState.DailyQuestDay"/>) with the calendar view's and, when they differ, takes the completed marks away, drops the
+/// copies in progress and raises <see cref="DailyQuestsReset"/>.</para>
 /// <para><b>Events are handled on the next tick</b>, in raise order: an event raised in tick N is dispatched in its phase 4 and acted on in this system's tick N + 1.</para>
 /// </remarks>
 public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
@@ -118,8 +121,72 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         for (var i = 0; i < _handling.Count; i++) Handle(_handling[i]);
         _handling.Clear();
 
+        if (_dayBegan)
+        {
+            _dayBegan = false;
+            var players = context.Instance.Players;
+            for (var i = 0; i < players.Count; i++) _dayDue.Add(players[i].Id.Value);
+        }
+        if (_dayDue.Count > 0) ResetDaily(context);
+
         foreach (var id in _dirty) PublishMarkers(new EntityId(id), announce: true);
         _dirty.Clear();
+    }
+
+    // ---- the daily reset (T-1016) -------------------------------------------------------------------------------------------------------
+
+    private readonly SortedSet<long> _dayDue = new();      // players whose daily quests may be of another game day: checked until they are of today
+    private readonly List<long> _daySettled = new();
+    private readonly List<string> _dropped = new();
+    private bool _dayBegan;
+
+    /// <summary>
+    /// Brings the daily quests of the players that are due to the calendar's game day (ARCHITECTURE §6.14): a player online at the <see cref="Calendar.DailyReset"/>
+    /// edge, and every arriving player (one that was offline, or on another map, when the day began). A character whose stored day is not today's loses the
+    /// completed mark of every daily quest and the copies in progress, and gets <see cref="DailyQuestsReset"/>. While a daily quest's turn-in is being paid the
+    /// character waits a tick or two, so that turn-in still counts for the day it was asked in. Without a known calendar nothing resets.
+    /// </summary>
+    private void ResetDaily(TickContext context)
+    {
+        var calendar = context.Calendar;
+        if (_rules.Daily.Count == 0)
+        {
+            _dayDue.Clear();
+            return;
+        }
+        if (!calendar.Known) return;
+        foreach (var value in _dayDue)
+        {
+            var id = new EntityId(value);
+            if (!TryPlayer(id, out _, out var state) || state.DailyQuestDay == calendar.GameDay)
+            {
+                _daySettled.Add(value);
+                continue;
+            }
+            if (DailyTurnInRunning(id, state)) continue;
+            var from = state.DailyQuestDay;
+            _dropped.Clear();
+            var changed = _rules.ResetDaily(state, _dropped);
+            state.DailyQuestDay = calendar.GameDay;
+            context.Publish(new DailyQuestsReset(id, from, calendar.GameDay, _dropped.Count == 0 ? [] : _dropped.ToArray()));
+            if (changed)
+            {
+                _markers.Remove(value);   // the log is sent again whole (the gateway does on QuestMarkersChanged), whether or not a marker moved
+                _dirty.Add(value);
+            }
+            _daySettled.Add(value);
+        }
+        foreach (var value in _daySettled) _dayDue.Remove(value);
+        _daySettled.Clear();
+    }
+
+    private bool DailyTurnInRunning(EntityId id, ProgressionState state)
+    {
+        var daily = _rules.Daily;
+        for (var i = 0; i < daily.Count; i++)
+            if (state.ActiveQuests.TryGetValue(daily[i].Id, out var progress)
+                && ((progress.Waiting && _context!.TickNumber - progress.AskedAt < AnswerTicks) || IsPaid(id, progress))) return true;
+        return false;
     }
 
     private void Setup(TickContext context)
@@ -144,6 +211,8 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<InventoryChanged>(e => _events.Add(e));
         events.Subscribe<PlayerProgressed>(e => _events.Add(e));
         events.Subscribe<QuestItemsResolved>(e => _events.Add(e));
+        events.Subscribe<ItemRefined>(e => _events.Add(e));                 // T-1016: the refine objective
+        events.Subscribe<Calendar.DailyReset>(_ => _dayBegan = true);       // T-1016: a new game day for everyone playing here
     }
 
     private bool IsQuestingPlayer(EntityId id) => _progressions.TryGet(id, out var state) && state.ActiveQuests.Count > 0;
@@ -153,6 +222,7 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         if (e.Kind != EntityKind.Player || _instance!.TryGetEntity(e.Entity, out _)) return;   // a same-map warp comes straight back
         _markers.Remove(e.Entity.Value);
         _dirty.Remove(e.Entity.Value);
+        _dayDue.Remove(e.Entity.Value);
     }
 
     // ---- events -----------------------------------------------------------------------------------------------------------------------
@@ -169,6 +239,7 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
                 for (var i = 0; i < shared.Members.Count; i++) Count(shared.Members[i], p => _rules.OnKill(p, shared.MonsterId));
                 break;
             case ItemUsed used: Count(used.Player, p => _rules.OnUse(p, used.ItemId)); break;
+            case ItemRefined refined: Count(refined.Player, _rules.OnRefine); break;
             case ItemEquipped equipped: Count(equipped.Player, p => _rules.OnEquip(p, equipped.ItemId)); break;
             case NpcTalked talked: Count(talked.Player, p => _rules.OnTalk(p, talked.NpcId)); break;
             case CellReached reached: RefreshAll(reached.Entity, retryHeld: false); break;
@@ -268,6 +339,7 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
                 Advance(id, state, progress, _rules.IsLastStep(progress) ? _rules.Rewards(progress.QuestId) : null);
         }
         PublishMarkers(id, announce: false);
+        _dayDue.Add(id.Value);   // T-1016: the day may have changed while it was away
         RefreshAll(id, retryHeld: true);
         foreach (var progress in Snapshot(state)) Evaluate(player, state, progress);
     }

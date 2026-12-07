@@ -124,6 +124,9 @@ public sealed class MapInstance
     /// <summary>The state itself, for the live event system that sets it (and the gateway, which lists it to a client on this instance's tick).</summary>
     internal Game.Server.World.LiveEvents.InstanceBonuses BonusState { get; } = new();
 
+    /// <summary>T-1016: what this instance can say about a player's daily tracks (the track system sets it; the gateway reads it on this instance's tick).</summary>
+    internal Game.Server.World.Tracks.InstanceTracks TrackState { get; } = new();
+
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
 

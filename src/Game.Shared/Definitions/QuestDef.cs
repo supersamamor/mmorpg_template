@@ -27,6 +27,12 @@ namespace Game.Shared.Definitions
         /// <summary>True if the quest can be taken again after completion.</summary>
         public bool Repeatable { get; init; }
 
+        /// <summary>
+        /// When the quest comes back (T-1016): a "Quest resets" term, or null for never. <c>daily</c>: at the calendar's daily reset (ARCHITECTURE §6.12) its completed
+        /// mark is taken away, so it can be taken again, and a copy still in progress is dropped. Not together with <see cref="Repeatable"/>.
+        /// </summary>
+        public string? Reset { get; init; }
+
         /// <summary>Conditions to start the quest.</summary>
         public QuestPrerequisitesDef Prerequisites { get; init; } = new QuestPrerequisitesDef();
 

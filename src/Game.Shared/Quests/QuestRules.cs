@@ -152,7 +152,14 @@ namespace Game.Shared.Quests
             _ordered = new List<QuestDef>(map.Values);
             _ordered.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             MaxActive = Math.Max(1, maxActive);
+            foreach (var quest in _ordered)
+                if (string.Equals(quest.Reset, QuestResets.Daily, StringComparison.Ordinal)) _daily.Add(quest);
         }
+
+        private readonly List<QuestDef> _daily = new List<QuestDef>();
+
+        /// <summary>The quests with <c>reset: daily</c> (T-1016), by id.</summary>
+        public IReadOnlyList<QuestDef> Daily => _daily;
 
         /// <summary><c>quests.max_active</c>.</summary>
         public int MaxActive { get; }
@@ -206,6 +213,27 @@ namespace Game.Shared.Quests
             return questId != null && state.ActiveQuests.Remove(questId);
         }
 
+        /// <summary>
+        /// A new game day began for the character (T-1016): every daily quest loses its completed mark, so it can be taken again, and a copy in progress is dropped
+        /// (its id goes into <paramref name="dropped"/>; nothing comes back, as for an abandoned quest). The host calls it once per character and day, never while a
+        /// daily quest's turn-in is being paid. True when anything changed.
+        /// </summary>
+        public bool ResetDaily(ProgressionState state, List<string> dropped)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (dropped == null) throw new ArgumentNullException(nameof(dropped));
+            var changed = false;
+            for (var i = 0; i < _daily.Count; i++)
+            {
+                var id = _daily[i].Id;
+                if (state.CompletedQuests.Remove(id)) changed = true;
+                if (!state.ActiveQuests.Remove(id)) continue;
+                dropped.Add(id);
+                changed = true;
+            }
+            return changed;
+        }
+
         /// <summary>How the character stands with a quest (for <c>quest_state</c> / <c>quest_step</c> dialogue conditions).</summary>
         public QuestStanding Standing(ProgressionState state, string questId)
         {
@@ -237,6 +265,7 @@ namespace Game.Shared.Quests
                 case KillObjective k: return Math.Max(1, k.Count);
                 case CollectObjective c: return Math.Max(1, c.Count);
                 case UseItemObjective u: return Math.Max(1, u.Count);
+                case RefineObjective r: return Math.Max(1, r.Count);
                 case LevelObjective l: return Math.Max(1, l.BaseLevel);
                 default: return 1;
             }
@@ -263,6 +292,9 @@ namespace Game.Shared.Quests
 
         /// <summary>The player used an item: counts every <c>use_item</c> objective of the current step for it.</summary>
         public bool OnUse(QuestProgress progress, string itemId) => Bump(progress, o => o is UseItemObjective u && u.ItemId == itemId);
+
+        /// <summary>The player tried to refine a piece of equipment (T-1016): counts every <c>refine</c> objective of the current step, whatever the result.</summary>
+        public bool OnRefine(QuestProgress progress) => Bump(progress, o => o is RefineObjective);
 
         /// <summary>The player put an item on: latches every <c>equip</c> objective of the current step for it.</summary>
         public bool OnEquip(QuestProgress progress, string itemId) => Bump(progress, o => o is EquipObjective e && e.ItemId == itemId);
@@ -343,7 +375,18 @@ namespace Game.Shared.Quests
         public QuestRewardSplit Rewards(string questId)
         {
             var split = new QuestRewardSplit();
-            var rewards = _quests[questId].Rewards;
+            Split(_quests[questId].Rewards, split);
+            return split;
+        }
+
+        /// <summary>
+        /// Adds <paramref name="rewards"/> to <paramref name="split"/>, by who pays them (T-1016: a track's milestone pays the same reward types). A <c>status</c>
+        /// reward is noted by its index in the list given.
+        /// </summary>
+        public static void Split(IReadOnlyList<RewardDef> rewards, QuestRewardSplit split)
+        {
+            if (rewards == null) throw new ArgumentNullException(nameof(rewards));
+            if (split == null) throw new ArgumentNullException(nameof(split));
             for (var i = 0; i < rewards.Count; i++)
             {
                 switch (rewards[i])
@@ -363,7 +406,6 @@ namespace Game.Shared.Quests
                     case OutfitReward outfit: split.Outfits.Add(outfit.OutfitId); break;
                 }
             }
-            return split;
         }
 
         /// <summary>

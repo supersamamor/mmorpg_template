@@ -31,6 +31,17 @@
       "type": "boolean",
       "description": "True if the quest can be taken again after completion."
     },
+    "reset": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "daily",
+        null
+      ],
+      "description": "When the quest comes back (T-1016): a \"Quest resets\" term, or null for never. daily: at the calendar's daily reset (ARCHITECTURE §6.12) its completed mark is taken away, so it can be taken again, and a copy still in progress is dropped. Not together with Repeatable."
+    },
     "prerequisites": {
       "type": "object",
       "properties": {
@@ -237,6 +248,19 @@
                   "required": [
                     "item_id"
                   ]
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "refine"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "How many tries. Default 1."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "refine (T-1016): try to refine equipment a number of times (event ItemRefined). Every try the server accepted counts, whether the item went up, stayed, went down or broke: the material is used up either way, and a daily task must not hang on luck. A refused try (no service, no material) counts nothing."
                 }
               ],
               "description": "One condition of a quest step (ARCHITECTURE §6.4). Objectives listen to event bus events. Selected by the type key; the table is QuestObjectives."

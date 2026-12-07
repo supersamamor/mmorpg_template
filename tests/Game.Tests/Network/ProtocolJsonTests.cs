@@ -48,6 +48,8 @@ public class ProtocolJsonTests
         { "dialogue_choice", new DialogueChoiceMessage(2), """{"type":"dialogue_choice","index":2}""" },
         { "dialogue_close", new DialogueCloseMessage(), """{"type":"dialogue_close"}""" },
         { "abandon_quest", new AbandonQuestMessage("quest.first_hunt"), """{"type":"abandon_quest","quest":"quest.first_hunt"}""" },
+        { "track_claim", new TrackClaimMessage("track.dtr", 50), """{"type":"track_claim","track":"track.dtr","points":50}""" },   // T-1016
+        { "track_claim voucher", new TrackClaimMessage("track.dtr", 0, Voucher: true), """{"type":"track_claim","track":"track.dtr","voucher":true}""" },
         { "shop_buy", new ShopBuyMessage("item.healing_draught", 5), """{"type":"shop_buy","item":"item.healing_draught","quantity":5}""" },
         { "shop_sell", new ShopSellMessage(12, 3), """{"type":"shop_sell","entry":12,"quantity":3}""" },
         {
@@ -325,6 +327,11 @@ public class ProtocolJsonTests
         { "events", new EventsMessage([new ActiveEventRecord("event.night", "Night Differential", "20% more EXP.", 1796508000000), new ActiveEventRecord("event.plain", "Plain", null, null)], 1796482800000),
             """{"type":"events","now":1796482800000,"events":[{"id":"event.night","name":"Night Differential","text":"20% more EXP.","ends_at":1796508000000},{"id":"event.plain","name":"Plain"}]}""" },   // T-1015
         { "events none", new EventsMessage([]), """{"type":"events","events":[]}""" },
+        { "track", new TrackMessage([new TrackRecord("track.dtr", "DTR", "KPI Points", 50, 100,
+                [new TrackEntryRecord("quest.dtr_time_in", 25, true), new TrackEntryRecord("quest.dtr_upgrade", 25, false)],
+                [new TrackMilestoneRecord(25, "Kape Chest", true), new TrackMilestoneRecord(50, null, false)], "PTO Voucher", 2, 25, 1796508000000)], 1796482800000),
+            """{"type":"track","now":1796482800000,"tracks":[{"id":"track.dtr","name":"DTR","points_name":"KPI Points","points":50,"max":100,"resets_at":1796508000000,"entries":[{"quest":"quest.dtr_time_in","points":25,"done":true},{"quest":"quest.dtr_upgrade","points":25}],"milestones":[{"points":25,"name":"Kape Chest","claimed":true},{"points":50}],"voucher_name":"PTO Voucher","vouchers":2,"missed":25}]}""" },   // T-1016
+        { "track plain", new TrackMessage([new TrackRecord("track.x", "X", "Points", 0, 10, [], [])]), """{"type":"track","tracks":[{"id":"track.x","name":"X","points_name":"Points","points":0,"max":10,"entries":[],"milestones":[]}]}""" },
         { "announcement event", new AnnouncementMessage("event", "The graveyard shift is on.", null), """{"type":"announcement","kind":"event","text":"The graveyard shift is on."}""" },
         { "content_changed", new ContentChangedMessage("f5579e66c2db05f8"), """{"type":"content_changed","content":"f5579e66c2db05f8"}""" },   // T-801
         { "chat_line", new ChatLineMessage(812, "map", 42, "Ada", "hello"), """{"type":"chat_line","line":812,"channel":"map","from":42,"name":"Ada","text":"hello"}""" },
@@ -435,6 +442,10 @@ public class ProtocolJsonTests
     [InlineData("""{"type":"refine"}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"abandon_quest"}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"abandon_quest","quest":7}""", ByeReasons.Malformed)]
+    [InlineData("""{"type":"track_claim","track":"track.dtr"}""", ByeReasons.Malformed)]                              // T-1016: a milestone or a voucher
+    [InlineData("""{"type":"track_claim","track":"track.dtr","points":25,"voucher":true}""", ByeReasons.Malformed)]   // not both
+    [InlineData("""{"type":"track_claim","points":25}""", ByeReasons.Malformed)]
+    [InlineData("""{"type":"track_claim","track":"track.dtr","points":"25"}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"shop_buy","item":"item.healing_draught"}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"shop_buy","quantity":2}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"shop_buy","item":7,"quantity":2}""", ByeReasons.Malformed)]

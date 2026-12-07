@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_clear_inbox
+name: Clear the Inbox
+description: Thirty spill reports came in overnight. Close them all.
+# A DTR entry (T-1016, track.dtr): daily, taken at the Bundy clock. The brief's "Clear the Inbox (30 mobs)": a kill objective names one monster, so the reports are
+# about the plaza's Coffee Spills, which every level can clear and the quest autopilot can hunt.
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Mop up 30 Coffee Spills on the plaza.
+    objectives:
+      - { type: kill, monster_id: monster.gel_slime, count: 30 }
+rewards:
+  - { type: exp, base: 40, job: 25 }

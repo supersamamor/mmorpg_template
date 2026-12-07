@@ -20,6 +20,8 @@
 #   .\client\run-e2e.ps1 -Run office                      T-1032: the nearest warp (the plaza's lift) to the office floor, which is safe all over; walk to the NPCs named by -OfficeNpcs
 #                                                         (the receptionist and two team leads by default), talk to each, and ride back down (real content; with -Windowed -Screenshot x.png
 #                                                         a picture at the arrival and at each desk, and the frame's draw calls and triangles in the log)
+#                                                         T-1016: -OfficeNpcs npc.timekeeper -OfficeChoice "Time in" punches in at the Bundy clock; with a daily track from the server the run
+#                                                         ends on the quest log's checklist page and claims the milestone the points reach (pictures -checklist and -checklist-claimed)
 #   .\client\run-e2e.ps1 -Run tour -TourStops "a@12,12;warp;b@3,3"   T-1034: walk to each named cell in order ('warp' takes the nearest warp of the map the character is on) and, windowed
 #                                                         with -Screenshot x.png, take a picture and the frame's draw calls and triangles at each: a look at a map's dressing from the
 #                                                         game's camera (content copy: weak monsters, so the walk survives the fields; not part of -Run all)
@@ -78,6 +80,7 @@ param(
     [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
+    [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
     [string] $TourStops = "",        # tour: the stops in order, label@x,y cells and 'warp', separated by ';' (cells are data of the run, so they are an argument)
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
@@ -943,7 +946,9 @@ function Invoke-Scenario([string] $Name) {
             "office" {
                 # Real content: the lift is the warp nearest to where a new character starts, and the way to it and the floor itself have nothing to fight.
                 $server = Start-GameServer
-                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-office", $OfficeNpcs) @()) -EngineArgs $engineArgs
+                $officeArgs = @("--e2e-office", $OfficeNpcs)
+                if ($OfficeChoice) { $officeArgs += @("--e2e-office-choice", "`"$OfficeChoice`"") }
+                $run = Start-GodotClient (Get-RunClientArgs $officeArgs @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 300).Code
             }
             "tour" {

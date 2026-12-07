@@ -98,6 +98,10 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 - **Live events in the tick** (T-1015, §6.13). The live event system (`live_events`) is the second system of phase 2, right after the calendar system. It hears the calendar's
   `ScheduleStarted` and `ScheduleEnded` on the bus, so the tick after a schedule's edge it reads the calendar view, sets the instance's active bonuses (`TickContext.Bonuses`) and
   raises `LiveEventEnded` and `LiveEventStarted`. Every system of a tick reads one unchanging set of bonuses. A tick with no edge costs two comparisons and allocates nothing.
+- **Daily quests and tracks in the tick** (T-1016, §6.14). The quest system hears the calendar's `DailyReset` on the bus and, the tick after the edge, resets the daily
+  quests of every player on its instance whose stored game day is not the calendar view's (and of every player that arrives), raising `DailyQuestsReset`. The track
+  system (`tracks`) runs right after the quest system; it hears that event and `QuestCompleted` and acts on them in its next tick. A tick with no edge, no arrival
+  and no claim costs both a few comparisons.
 - **Intents in, state out.** Clients never send results.
 - **3D presentation, 2D simulation.** The server simulates on a cell grid on the ground plane
   (§4). The client turns cells into 3D positions, terrain height, animation and effects.
@@ -162,6 +166,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | inventory entries (id, item, quantity, slot, cards, refine), currency, the turn-ins the bag has paid | yes | |
     | skill cooldowns (row 214), item cooldowns | yes, as time left; time away counts | signing in again must not reset them |
     | the autopilot's daily usage and when its day began (row 293) | yes | likewise |
+    | the game day its daily quests are of; per daily track: its game day and points, the entries done, the milestones claimed, the vouchers and their week, the missed day, a claim being paid (T-1016, §6.14) | yes | a daily task or a chest must not come back by signing in again, and a claim is paid once |
     | what the content has no place for ("Loading") | yes | nothing disappears |
     | an autopilot run; statuses; an open dialogue, service or shop; a cast, auto-attack, walk or pending pick-up; "in combat" | no | they belong to a moment and a map; statuses end on every map change too. An out-of-combat reset is possible right after signing in: accepted, the character is out of the fight |
     | owned outfits (each once), what each outfit slot shows, the hide switch (T-708) | yes | an id the content has lost is kept and ignored, and comes back with it |
@@ -169,7 +174,8 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | items on the ground | no | a crash loses them (see "Between characters") |
 
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
-    column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved), `character_items` (`id` primary key over **all** characters,
+    column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved; T-1016 added two keys to the `quests` document, `day` and `tracks`, and no
+    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration), `character_items` (`id` primary key over **all** characters,
     `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
     `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
     `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
@@ -256,7 +262,8 @@ Any failure prevents startup and is reported with file + path.
 `JobDef`, `SkillDef`, `ItemDef` (consumable | equip | card | etc), `MonsterDef`,
 `StatusDef` (buffs/debuffs), `QuestDef`, `NpcDef`, `DialogueDef`, `DropTableDef`,
 `MapDef` (metadata + grid reference), `ExpTableDef`, `ElementTableDef`, `ScheduleDef` (`content/schedules/`, T-1014: when something is on, by the server's calendar, §6.12),
-`LiveEventDef` (`content/events/`, `event.*`, T-1015: bonuses and announcements while a schedule is active, §6.13).
+`LiveEventDef` (`content/events/`, `event.*`, T-1015: bonuses and announcements while a schedule is active, §6.13),
+`TrackDef` (`content/tracks/`, `track.*`, T-1016: daily quests worth points, milestones and catch-up vouchers, §6.14).
 Singleton root files: `FormulaSetDef` (`formulas.yaml`), `BalanceDef` (`balance.yaml`: stat/skill point rules, stat range, damage and chance clamps, movement and path search limits, AOI bucket size and view radius, new-character start, monster AI timings). `AppearanceDef` (`appearance.yaml`: character-creation options, cosmetic only, §7.5.1). `OutfitDef` (`content/outfits/`, T-708: looks only, §7.5.2). `BalanceDef` also holds the calendar's settings (`calendar`: time zone, daily reset, week start, T-1014).
 **Adding a definition type** (as `ScheduleDef` did): the record with its `IdPrefix` (`Game.Shared/Definitions`), the prefix in `IdPrefixes` and `DefinitionIdPrefixes`, the folder in
 `ContentLayout.Folders`, a `LoadFolder` line and a registry on `ContentDatabase`, the schema's stem in `SchemaGenerator.RootTypes` and `Game.Tools`' `SchemaCheck`, a `RefKind` with its
@@ -348,6 +355,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Balance | `currency_name` (the bag shows the balance with it, T-602) | every other number of `balance.yaml` |
 | Schedules (T-1014) | — | all of it: ids, names, windows; and the calendar's time zone and reset times |
 | Live events (T-1015) | — (the name, description and end time of the events that are on arrive in the `events` message, §6.13) | all of it: ids, schedules, bonus kinds and percents, the cap, announcements |
+| Daily tracks (T-1016) | — (names, today's numbers and marks arrive in the owner's `track` message, §6.14) | all of it: ids, entries and points, milestones and their rewards, the voucher numbers; a quest's `reset` |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -371,7 +379,8 @@ without a restart. How to use it: [CONTENT_EDITING.md](CONTENT_EDITING.md).
   `new_character` and `party` (read once at start outside the tick: the AOI grids, the account, guild and party services, the gateway's own inventory messages,
   the new characters' start, which every login must see the same, and the calendar's time zone, reset time, week start and check interval, T-1014: a game day that
   moved under a running server could go back). **Schedules reload live**: each instance compares the new calendar with its view by schedule id, so a schedule whose
-  state the edit changed ends or starts once, one that is gone and was active ends, and a new one that is active starts.
+  state the edit changed ends or starts once, one that is gone and was active ends, and a new one that is active starts. **Daily tracks reload live** too (T-1016):
+  a character's standing is kept by track id, and points already earned stay as they are.
 - **The gateway reads the live set** (`LiveContent`; scope widened by the lead on 2026-11-28): its own-player `exp`, `skills`, `stats`, `quest_log` and `wardrobe`
   messages (`OwnProgress`) and the stat sheets of logins (`NewCharacters`) take one snapshot of the content in effect per message or login, so jobs, skills,
   quests, EXP tables and outfits reload live and no answer mixes two sets.
@@ -701,7 +710,8 @@ event bus only (hard rule 7): it never calls combat, the inventory or dialogue. 
   `dialogue_choice`, `quest`). **Abandoning** (`abandon_quest`) drops the progress and gives nothing back; the items a step would consume stay.
 - **Objectives** count only while their step is current (VOCABULARY "Quest objective types"): `kill` on `MonsterKilled` for every player with **kill credit** (§6.7: everyone with a
   damage share who is still on the map), `collect` the bag's carried quantity (live), `talk` on `NpcTalked`, `reach` a cell and radius on a map (`CellReached`, arrival; latched),
-  `level` the base level and `job` the current job (both already met when the step starts), `use_item` on `ItemUsed`, `equip` on `ItemEquipped` or worn at the step's start.
+  `level` the base level and `job` the current job (both already met when the step starts), `use_item` on `ItemUsed`, `equip` on `ItemEquipped` or worn at the step's start,
+  `refine` on `ItemRefined` (T-1016: every try counts, §6.14).
   A step completes when every objective is met.
 - **Turning in.** A `talk` objective counts only when every other objective of its step is met, so talking to that NPC is the step's turn-in; a step with only a `talk` completes when
   the player talks to the NPC. The step's `collect` objectives with `consume: true` are taken then, and for the last step the `item` and `currency` rewards are given, in **one**
@@ -722,6 +732,7 @@ event bus only (hard rule 7): it never calls combat, the inventory or dialogue. 
 - **Paid exactly once** (T-702, row 264): a turn-in has a number (`QuestProgress.Token`) that stays until its step has advanced, and the bag that paid it keeps that number, so a player who warps between the two
   advances on arrival, and one whose turn-in was not paid yet has it asked again there. The rewards combat pays are kept in `ProgressionState.OwedRewards` until paid, on whichever map. `abandon_quest` waits while a turn-in is
   being paid (it used to be able to keep the rewards and the quest).
+- **Daily quests** (T-1016): a quest with `reset: daily` loses its completed mark at the calendar's daily reset, and a copy in progress is dropped; §6.14.
 Dialogue graphs, NPCs and their services are T-601; quests are T-602. The sections below are the dialogue half of this chapter.
 
 #### 6.4.1 NPCs and dialogue (T-601)
@@ -1357,6 +1368,88 @@ What is on while a schedule (§6.12) is active: bonuses for everyone playing, an
   elsewhere; 987 UI nodes with the marks (3 nodes a mark, made when first shown); the frame path allocated 288 and 672 bytes in about 100 frames with no message in two runs (3 to 6 bytes a frame, HUD included; the
   marks' own refresh is two comparisons and no allocation while the list is unchanged); a redraw only when the list changes or a minute passes. Draw calls, windowed 1280x720 on the plaza (`-Run tour`): 51 with no event, 55 with one mark and its log line, 58 with two (budget: 100).
 
+### 6.14 Daily tracks (T-1016)
+A checklist on top of quests, not a second quest system: daily quests worth points, milestones that pay once a day, and vouchers for a missed day. The sample is the
+DTR (`track.dtr`): four daily tasks of 25 "KPI Points", chests at 25, 50, 75 and 100, two "PTO Vouchers" a week. Vocabulary: VOCABULARY "Quest resets", "Track terms",
+"Track reasons". Every name a player sees (the track, its points, a chest, a voucher) is content; no hour, date or id of it is in code.
+
+- **Daily quests** (`QuestDef.reset: daily`). A quest with it comes back at the calendar's daily reset (§6.12: `balance.yaml` `calendar.daily_reset` in
+  `calendar.timezone`; noon in Manila in the sample). The character keeps the game day its daily quests are of (`ProgressionState.DailyQuestDay`); the quest system
+  compares it with the calendar view's `GameDay` for every player on its instance at the `DailyReset` edge, and for every player that arrives (a login, a warp).
+  When they differ: every daily quest loses its completed mark (it is `available` again, so its giver shows an offer and its dialogue choice returns), **a copy in
+  progress is dropped** with its counters, as if abandoned (nothing comes back; it is taken again from its giver, from nothing), the day is set, the owner's quest log
+  is sent again and `DailyQuestsReset(player, fromDay, gameDay, dropped)` is raised, once per character and day.
+  - **To the millisecond, and never mid-payment.** The edge is the calendar's (at most `calendar.check_interval_ms` plus a tick late). A daily quest whose turn-in is
+    being paid at that moment (asked of the bag within the last four ticks, or paid and not yet advanced) holds the character's reset back until it has gone through, so
+    that completion counts for the day it was asked in.
+  - **Away over the boundary.** The comparison on arrival does the same for a character that was offline, however many days: one reset to today.
+  - **Without a calendar** (a pipeline with no calendar service: most tests) the day is never known, nothing resets, and a daily quest behaves like any other.
+  - **Load checks** (`QuestRule`): `reset` is a known term and not together with `repeatable`; no quest's `prerequisites.quest_ids` and no job's
+    `requirements.quest_ids` may name a quest that resets (its completed mark does not last).
+- **The `refine` objective** (`RefineObjective`, `count`): counts `ItemRefined`, so every refine **try** the inventory accepted, whatever its result (the material is
+  used up either way, and a daily task must not hang on luck or break an item to finish); a refused try (no service open, no material) counts nothing. The quest
+  autopilot does not play it: it pauses (`no_source`).
+- **Definitions** (`content/tracks/*.yaml`, `TrackDef`, `track.*`): `name`, `description`, `points_name`, `entries` (`quest_id`, `points`), `milestones` (`points`,
+  `name`, `rewards` of the quest reward types except `status`), `catch_up` (`voucher_name`, `vouchers_per_week`, `max_vouchers`). **Load checks** (`TrackRule` over
+  `TrackRules.Problems`, `track.invalid` with file and path): names; at least one entry, each worth at least 1 and listed once, each a quest with `reset: daily`;
+  every milestone within the entries' sum, no two at the same points, with at least one reward in range; the catch-up numbers. An unknown quest or reward id is
+  `ref.missing`; a misspelt key is the loader's `yaml.unknown_key`.
+  - **Adding an entry later** (the brief's "Duo Check-In", T-1019, and "1 Dungeon Run", T-1020) is content only: a quest with `reset: daily` and a line under
+    `entries`, with the points re-divided so the milestones stay within the sum (the load check says when they do not).
+- **State** per character and track (`ProgressionState.Tracks`, `TrackProgress`): the game day it is for, that day's points, the entries done and the milestones
+  claimed, the vouchers held and the game week of their last grant, the **missed day** (its day, points and claimed milestones), and a claim being paid. Saved with the
+  character (§3). The rules are pure, `Game.Shared/Tracks/TrackRules`.
+- **`TrackSystem`** (`Game.Server/World/Tracks`, right after the quest system) is driven by the bus only (hard rule 7): `QuestCompleted` credits the entry (once a
+  day; the day's points never pass the entries' sum), `DailyQuestsReset` rolls the track to the quests' day, `QuestItemsResolved` settles a claim. **The day is the
+  quest system's**: a track follows `DailyQuestDay`, so a daily quest's completed mark and its points are always of the same game day; the game week of that day
+  (`GameCalendar.WeekOf`) grants the vouchers, which is the `WeeklyReset` edge for a character online and the next arrival for one that was away.
+- **Reset rule (exact).** When the day changes, the day's points, done marks and claimed marks start at nothing. What was reached and not claimed is gone, except
+  through a voucher.
+- **Claim rule (exact).** `track_claim` with `points` claims that milestone for today when today's points reach it and it is not claimed today. Refusals, in order:
+  `unknown_track`, `busy`, `unknown_milestone`, `already_claimed`, `not_enough_points`; then the bag's `inventory_full` or `too_heavy`. The server decides; the client
+  only asks. A milestone's rewards are what the content says: live event bonuses (§6.13) do not touch them.
+  - **Once, and atomic with the reward (hard rule 10).** A claim with items or currency takes a turn-in number of the character (`TurnInSequence`, the quests' own) and
+    is **pending** on the track; the inventory applies items and currency as one all-or-nothing exchange under that number (`QuestItemsRequested`, the quests'
+    request) and keeps the number in the step that pays (`InventoryState.SettledTurnIns`, kept while anything still holds it: `ProgressionState.HoldsTurnIn`). The
+    milestone is marked when the answer is heard, two ticks after the ask. A copy saved at **any** tick comes out right: pending and paid means claimed (marked on the
+    next arrival), pending and not paid means never asked (forgotten on arrival; the player may ask again), marked means paid. While a claim is pending a second one
+    is refused `busy` and the track's day does not roll, so a claim asked a moment before the reset lands on the day it was asked in. A full bag refuses the whole
+    claim: no item, no currency, no mark. EXP and the other non-bag rewards are owed in the progression (`OwedRewards`, under the track's id) from the step that marks
+    the claim, and combat pays them as it pays a quest's (`QuestRewardsRequested`).
+- **Voucher rule (exact).**
+  - **Grant.** When a game week the track has not seen begins (Monday noon in the sample), `vouchers_per_week` are added, never above `max_vouchers`: once, however
+    many weeks passed. A character's first day on a track counts as a new week. The sample grants 2 and holds at most 2.
+  - **The missed day** is the most recent past game day that ended with a milestone unclaimed. At a day change: after two or more days away it is yesterday, with no
+    points; else it is the day that just ended, with its points and its claimed milestones, unless every milestone of it was claimed, in which case an older missed
+    day stays. Only this one day is remembered: a newer missed day replaces an older one. A character's first day has no past. Today is never the missed day.
+  - **Use.** `track_claim` with `voucher: true`, refused `busy`, `no_voucher` (none held) or `no_missed_day`. One voucher fills the missed day to the track's maximum
+    and pays every milestone that day had **not** claimed, each once, in one bag transaction with the voucher being spent (the same pending claim as above); then the
+    day is no longer missed, so a second voucher has nothing to pay ("once per missed day"), and the day's own maximum is never passed (what it had claimed is not
+    paid again). Today's points and claims are not touched: a voucher cannot be used for today.
+- **What a client is told** (`Net/**`: one message, one intent). `track`, owner only: `{"type":"track","now":...,"tracks":[{"id","name","points_name","points","max",
+  "resets_at","entries":[{"quest","points","done"}],"milestones":[{"points","name","claimed"}],"voucher_name","vouchers","missed"}]}`: display data (names from the
+  definition, today's numbers, the missed day's points when a voucher has something to make up for, and when today ends with the calendar's own `now`). Sent with every
+  fresh view (join, resume, warp: `InstanceTracks`, set by the track system) when the content has a track, and on `TrackChanged`. `track_claim`
+  (`{"type":"track_claim","track":"track.dtr","points":50}` or `"voucher":true`; one of the two) becomes the `ClaimTrack` intent; a refusal comes back as `rejected`
+  with a "Track reasons" term. Quest names are the display bundle's; a milestone's rewards are not sent (as a quest's are not).
+- **The client** (`client/Core/Tracks/TrackBook`, `QuestPanel`): the **checklist** is the quest log's second page. A button in the log's header, named after the track
+  by the server, turns to it and back; it shows only when the server has sent a track. The page: the track's name, when it starts over ("Starts over in 7h", from the
+  server's two times, as an event mark's), the points as words and as a bar, each task with a text mark (`[x]`), a row per milestone with one button that says its
+  state in a word (Claim, Claimed, Locked: never colour alone; at least the touch target high), and the voucher row (how many, the missed day, and a button that asks
+  once more before it spends one). It computes nothing that matters: a button only sends `track_claim`, and the page redraws when the server's `track` arrives.
+- **The sample.** Manong Dado stands at the Bundy clock on the office floor (`npc.timekeeper`, cell 21,29, the cell T-1032 kept). His "Time in for today" choice is
+  shown while `quest.dtr_time_in` is `available` and starts the day's four daily quests in one choice; the time-in is a `reach` of his own cell with a radius past the
+  talk range, so it completes on the spot (25 points). The coffee run is two talks (Kuya Ben on the plaza, Ate Joy at the front desk), the inbox 30 Coffee Spills, the
+  upgrade one refine try at the IT asset desk. A task that was abandoned is taken again the same day from its own choice.
+- **Hot reload.** Tracks reload live (§5.5): the system takes the new rules; a character's standing is kept by track id.
+- **Measured** (§9; this machine, debug builds). Server: a tick without a claim, an arrival, a completed quest or an edge costs the quest system and the track system a few
+  comparisons of empty collections each and allocates nothing (the suite's per-tick allocation tests run the whole pipeline). Network: one `track` message per fresh
+  view and per change, about 600 bytes for the DTR. Client, `run-e2e.ps1 -Run ui` (headless, the 48 screens x scales, the checklist filled with its longest names, six entries, four milestones
+  and the voucher row): no layout problem on any; the page is rebuilt only when a `track` message arrives or a button is pressed, and while the log is closed its
+  refresh is one comparison (the run's quiet frames allocated 968 bytes in 104 frames, HUD included, as before the task). `-Run office -OfficeNpcs npc.timekeeper
+  -OfficeChoice "Time in"`, windowed 1280x720 on the office floor: 50 draw calls with the HUD, 71 with the checklist open (budget: 100), 490 UI nodes with it open;
+  the Bundy clock is three more boxes in the floor's one merged mesh (780 map triangles, no new draw call).
+
 ## 7. Client
 
 **Shape** (T-206). `client/Core` is the pure part, with no Godot namespace, and is compiled into `Game.Tests` too: settings, bundle reader, protocol parsing, the
@@ -1550,6 +1643,10 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   owned outfit has a piece for on this character's gender, each with "My gear" and one button per such outfit (icon and name); the chosen one is framed and marked `[ Name ]`. Under them a line that says outfits are
   looks only. It sends `set_outfit` only; what is chosen is the server's `wardrobe`, and a refusal goes on the flash line. A new outfit is said on the flash line ("New outfit: ..."). It redraws only when the
   wardrobe or the own character's gender changes; the preview renders every frame only while it is open (it is freed when it closes). It is in the `-Run ui` matrix with the longest words (48 combinations).
+- **Daily checklist** (T-1016, §6.14; `client/Core/Tracks/TrackBook.cs`, drawn by `QuestPanel`): the quest log's second page. A button beside Close, named after the track by the
+  server (the sample's "DTR"), turns to it and back ("Quests"); it is hidden until the server has sent a track. The page lists the day's points as words and a bar, the tasks with
+  a text mark, a row per milestone with a Claim / Claimed / Locked button, and the voucher row, whose button asks once more before it spends one. Every name is the server's; the
+  page decides nothing and sends only `track_claim`. The log always opens on its first page.
 - **Quest autopilot** (T-605, view model `client/Core/Autopilot/AutopilotModel.cs`, controls in `QuestPanel`, indicator in `Hud`). **Ticks:** each active quest in the log has a tick ("Add to
   autopilot", then "Autopilot: #n" with its place in the run); a tick is this player's own wish, kept only in memory, sent nowhere until Start, and dropped when the quest is completed or abandoned
   or the login ends. **Order:** a ticked quest gets Earlier and Later buttons that swap it one place; not dragging, because a drag inside a scrolling list fights the scroll and needs a precise
@@ -2236,6 +2333,7 @@ bundle the client already has. Not run on a phone (ADR-002 row 112).
   | `storage_deposit` | C→S | `entry` and `quantity`, or `currency` (exactly one of the two), while a `storage` service is open: answered by `storage` once it landed and `inventory_changed` (`storage`), or `rejected` (`intent` `storage_deposit`, a "Storage reasons" term, `entry`) (T-818, §6.8.1) |
   | `storage_withdraw` | C→S | `entry` and `quantity`, or `currency`: as `storage_deposit` (T-818) |
   | `abandon_quest` | C→S | `quest`: drop an active quest, its progress is lost; may come back `rejected` (`not_active`, with `quest`) (T-602) |
+  | `track_claim` | C→S | `track` and either `points` (claim that milestone of the daily track for today) or `voucher: true` (use a catch-up voucher on the track's missed day), never both; may come back `rejected` with a "Track reasons" term (T-1016, §6.14) |
   | `start_autopilot` | C→S | `quests` (active quest ids, in the order to play), `skills` (`[["skill.x",level],...]`: the shortcut slots in order; level 0 = the learned one; may be left out). Replaces a run in progress; may come back `rejected` with an "Autopilot reasons" term and the `quest` or `skill` (T-604). With `battle` (an "Auto-battle filters" term; `quests` then empty or left out) it starts auto-battle around the cell the character stands on; refusals may also carry an "Auto-battle reasons" term (T-811) |
   | `stop_autopilot` | C→S | none: switch it off; ignored when it is off (T-604) |
   | `set_outfit` | C→S | either `slot` (an "Outfit slots" term) and `outfit` (left out: nothing), or `hidden` (true hides every outfit, false shows the choices again); a request, it may come back `rejected` (`intent` `set_outfit`, an "Outfit reasons" term, `slot`, `item` the outfit) (T-708) |
@@ -2285,6 +2383,7 @@ bundle the client already has. Not run on a phone (ADR-002 row 112).
   | `shop` | S→C (owner) | `npc`, `shop` (the `shop.*` id), `max_quantity`, `stock` (`[{item, price}]`, in display order), `sell` (`[{item, price}]`: what a shop pays per unit for every item it buys). Sent right after `service_opened` for the `shop` service (T-603) |
   | `storage` | S→C (owner) | `size` (`storage.max_entries`), `currency`, `entries` (inventory entry records, oldest first): the account's personal storage, after `service_opened` for the `storage` service and after every landed move (T-818, §6.8.1) |
   | `quest_log` | S→C (owner) | `active` (`[{quest, step, objectives:[{type, target?, have, need}], held?}]`, by id; `step` indexes the bundle's step texts), `completed` (quest ids), `offer`, `turn_in` (NPC ids for the markers). After every snapshot and whenever the markers change; it replaces what the client had (T-602) |
+  | `track` | S→C (owner) | `now` (the calendar's time, left out while unknown) and `tracks`: `[{id, name, points_name, points, max, resets_at?, entries:[{quest, points, done?}], milestones:[{points, name?, claimed?}], voucher_name?, vouchers?, missed?}]`, by id: the character's daily tracks, display only. After every snapshot when the content has a track, and whenever one changes (T-1016, §6.14) |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

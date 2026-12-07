@@ -104,6 +104,12 @@ metadata/map_marker = "npc"
 metadata/map_npc_id = "npc.procurement_lead"
 metadata/map_facing = "s"
 
+[node name="Npc_timekeeper" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 29.5)
+metadata/map_marker = "npc"
+metadata/map_npc_id = "npc.timekeeper"
+metadata/map_facing = "s"
+
 [node name="Zone_safe" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0.5)
 metadata/map_marker = "zone"

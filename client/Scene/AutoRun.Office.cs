@@ -18,7 +18,12 @@ public sealed partial class AutoRun
     /// walks to each NPC the run names (their places are the bundle's), taps it, sees its dialogue open with its name, and closes it; a picture and the
     /// frame's draw calls and triangles are taken at the arrival and at each visit. Last it takes the nearest warp again and is back on the first map.
     /// </summary>
-    private async Task OfficeRunAsync(string[] visits)
+    /// <remarks>
+    /// T-1016: with <paramref name="choice"/>, a dialogue choice whose text contains it is picked where it is offered (the run's argument, so no dialogue text is in
+    /// this code); and when the server has sent a daily track, the run ends on the quest log's checklist page: it must fit the screen, and a milestone the
+    /// server's points have reached is claimed with its button and comes back claimed.
+    /// </remarks>
+    private async Task OfficeRunAsync(string[] visits, string? choice = null)
     {
         await LoginAsync();
         var home = CurrentMap();
@@ -74,9 +79,19 @@ public sealed partial class AutoRun
             Check(_main.Hud.FindProblems().Count == 0, "the dialogue fits the screen: " + string.Join(", ", _main.Hud.FindProblems().Take(3)));
             Print($"office: {panel.Text} [{string.Join(" | ", dialogue.Choices.Select(c => c.Text))}]");
             await ShotAsync("-office-" + id[(id.IndexOf('.') + 1)..] + "-talk");
-            Press(panel.CloseButton);
+            if (!string.IsNullOrEmpty(choice) && panel.ChoiceButtons.Where(b => dialogue.Choices.Any(c => c.Index == b.Index && c.Text.Contains(choice, StringComparison.Ordinal)))
+                    .Select(b => b.Button).FirstOrDefault() is { } wanted)
+            {
+                var quests = Session.Quests.Version;
+                Press(wanted);
+                await UntilAsync(() => Session.Quests.Version != quests, 10, $"the server answering \"{choice}\"");
+                await SecondsAsync(1);
+                Print($"office: picked \"{choice}\" at {name}: {Session.Quests.Active.Count} active quest(s), {Session.Quests.Completed.Count} completed");
+            }
+            if (panel.Open) Press(panel.CloseButton);
             await UntilAsync(() => !dialogue.Open && !panel.Open, 10, "the dialogue closing");
         }
+        if (Session.Tracks.Tracks.Count > 0) await ChecklistAsync();
 
         await WarpAsync();
         Check(CurrentMap().Id == home.Id, "the hub's warp leads back to the first map");
@@ -84,6 +99,46 @@ public sealed partial class AutoRun
         Print($"office: back on {home.Id} at {Own().Cell} after {visits.Length} visits");
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
+    }
+
+    /// <summary>
+    /// T-1016: the quest log's checklist page for the first track the server sent. Its texts are the server's; the run checks that the page fits, that it shows the
+    /// server's points, and, when the points reach a milestone, that pressing Claim comes back as claimed (the server paid it; the client only asked).
+    /// </summary>
+    private async Task ChecklistAsync()
+    {
+        var hud = _main.Hud!;
+        var log = hud.Quests!;
+        Press(hud.Tracker);
+        await UntilAsync(() => log.Open, 5, "the quest log opening");
+        Check(log.ChecklistButton.IsVisibleInTree() && log.ChecklistButton.Text == Session.Tracks.Tracks[0].Name, "the log has a button named after the server's track");
+        Press(log.ChecklistButton);
+        await UntilAsync(() => log.ChecklistOpen, 5, "the checklist page");
+        await FramesAsync(3);
+        var track = Session.Tracks.Tracks[0];
+        Check(log.Text.Contains(UiText.TrackPoints(track.PointsName, track.Points, track.Max), StringComparison.Ordinal), "the page shows the server's points: " + log.Text);
+        Check(log.ClaimButtons.Count == track.Milestones.Count, $"one button per milestone ({log.ClaimButtons.Count} of {track.Milestones.Count})");
+        Check(hud.FindProblems().Count == 0, "the checklist fits the screen: " + string.Join(", ", hud.FindProblems().Take(3)));
+        Print($"checklist: {log.Text} [{string.Join(" | ", log.ClaimButtons.Select(b => b.Points + ":" + b.Button.Text))}]; {hud.NodeCount} UI nodes; {await RenderCostAsync()}");
+        await ShotAsync("-checklist");
+        var ready = log.ClaimButtons.Where(b => !b.Button.Disabled).Select(b => (int?)b.Points).FirstOrDefault();
+        if (ready is { } points)
+        {
+            var bag = Session.Inventory.Version;
+            Press(log.ClaimButtons.First(b => b.Points == points).Button);
+            await UntilAsync(() => Session.Tracks.Tracks[0].Milestones.Any(m => m.Points == points && m.Claimed), 10, $"the server marking {points} claimed");
+            await UntilAsync(() => Session.Inventory.Version != bag, 10, "the reward arriving in the bag");
+            await FramesAsync(3);
+            var button = log.ClaimButtons.First(b => b.Points == points).Button;
+            Check(button.Disabled && button.Text == UiText.TrackClaimed, "the button says claimed and takes no second press");
+            Print($"checklist: claimed {points}; the bag changed; [{string.Join(" | ", log.ClaimButtons.Select(b => b.Points + ":" + b.Button.Text))}]");
+            await ShotAsync("-checklist-claimed");
+        }
+        Press(log.ChecklistButton);
+        await FramesAsync(2);
+        Check(log.Open && !log.ChecklistOpen, "the same button turns back to the quest log");
+        Press(log.CloseButton);
+        await UntilAsync(() => !log.Open, 5, "the quest log closing");
     }
 
     private static bool IsSafe(MapData map, GridCell cell)

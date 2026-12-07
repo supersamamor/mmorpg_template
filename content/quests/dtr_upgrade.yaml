@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_upgrade
+name: Audit and Upgrade
+description: Have one piece of gear audited and upgraded at the IT desk.
+# A DTR entry (T-1016, track.dtr): daily, taken at the Bundy clock. The brief's "Audit/Upgrade 1 item": one refine try at Jopet's desk counts, whether the chip
+# takes or not (the refine objective counts tries: the chip is used up either way).
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Try one upgrade with Jopet at the IT Asset Desk.
+    objectives:
+      - { type: refine, count: 1 }
+rewards:
+  - { type: exp, base: 20, job: 15 }

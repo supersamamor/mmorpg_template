@@ -27,6 +27,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>equip</c>: Equip an item.</summary>
         public const string Equip = "equip";
 
+        /// <summary><c>refine</c>: Try to refine equipment N times (T-1016); a try counts whether it succeeds or fails.</summary>
+        public const string Refine = "refine";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Kill,
@@ -36,6 +39,7 @@ namespace Game.Shared.Vocabulary
             Level,
             Job,
             UseItem,
-            Equip);
+            Equip,
+            Refine);
     }
 }

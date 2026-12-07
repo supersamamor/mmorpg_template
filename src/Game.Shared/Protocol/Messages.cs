@@ -149,6 +149,18 @@ namespace Game.Shared.Protocol
     }
 
     /// <summary>
+    /// <c>track_claim</c> (T-1016): claim the milestone at <see cref="Points"/> of the daily track <see cref="Track"/> for today, or, with <see cref="Voucher"/>,
+    /// use a catch-up voucher on the track's missed day (<see cref="Points"/> is then ignored). The server decides; a refusal comes back as
+    /// <see cref="RejectedMessage"/> with a "Track reasons" term. <c>{"type":"track_claim","track":"track.dtr","points":50}</c>,
+    /// <c>{"type":"track_claim","track":"track.dtr","voucher":true}</c>.
+    /// </summary>
+    public sealed record TrackClaimMessage(string Track, int Points, bool Voucher = false) : ClientMessage
+    {
+        /// <inheritdoc />
+        public override string Type => MessageTypes.TrackClaim;
+    }
+
+    /// <summary>
     /// <c>abandon_quest</c> (T-602): drop the active quest <see cref="Quest"/>: its progress is gone and nothing comes back. May come back
     /// <see cref="RejectedMessage"/> with a "Quest reasons" term (<c>not_active</c>). <c>{"type":"abandon_quest","quest":"quest.first_hunt"}</c>.
     /// </summary>
@@ -1058,6 +1070,41 @@ namespace Game.Shared.Protocol
     /// <param name="Text">What it gives, in words; null when the content says nothing.</param>
     /// <param name="EndsAt">When it ends, in milliseconds since the Unix epoch (UTC); null when no end is known.</param>
     public sealed record ActiveEventRecord(string Id, string Name, string? Text, long? EndsAt);
+
+    /// <summary>
+    /// <c>track</c> (T-1016), owner only: the character's daily tracks, in track id order. Sent with every fresh view (join, resume, warp) and whenever one changes
+    /// (an entry done, a claim, a voucher, a new day). <c>{"type":"track","now":1796482800000,"tracks":[{"id":"track.dtr","name":"DTR","points_name":"KPI Points","points":50,"max":100,
+    /// "resets_at":1796508000000,"entries":[{"quest":"quest.dtr_time_in","points":25,"done":true}],"milestones":[{"points":25,"name":"Merienda Chest","claimed":true}],
+    /// "voucher_name":"PTO Voucher","vouchers":2,"missed":50}]}</c>. Display only: the server decides every point and every claim.
+    /// </summary>
+    /// <param name="Tracks">The tracks.</param>
+    /// <param name="Now">The server calendar's time as the list was made, in milliseconds since the Unix epoch (UTC); 0 when the calendar is not known.</param>
+    public sealed record TrackMessage(IReadOnlyList<TrackRecord> Tracks, long Now = 0) : ServerMessage
+    {
+        /// <inheritdoc />
+        public override string Type => MessageTypes.Track;
+    }
+
+    /// <summary>One daily track in a <see cref="TrackMessage"/>.</summary>
+    /// <param name="Id">The track's id (<c>track.*</c>).</param>
+    /// <param name="Name">Its display name.</param>
+    /// <param name="PointsName">The display name of its points.</param>
+    /// <param name="Points">Today's points.</param>
+    /// <param name="Max">The most points a day holds.</param>
+    /// <param name="Entries">The entries, in content order.</param>
+    /// <param name="Milestones">The milestones, by rising points.</param>
+    /// <param name="VoucherName">The display name of a catch-up voucher; null when the track has none.</param>
+    /// <param name="Vouchers">Vouchers held.</param>
+    /// <param name="Missed">The points of the missed day a voucher would make up for; null when there is no such day.</param>
+    /// <param name="ResetsAt">When today ends, in milliseconds since the Unix epoch (UTC); null when the calendar is not known.</param>
+    public sealed record TrackRecord(string Id, string Name, string PointsName, int Points, int Max, IReadOnlyList<TrackEntryRecord> Entries,
+        IReadOnlyList<TrackMilestoneRecord> Milestones, string? VoucherName = null, int Vouchers = 0, int? Missed = null, long? ResetsAt = null);
+
+    /// <summary>One entry of a track: the daily quest, its points and whether it was completed today.</summary>
+    public sealed record TrackEntryRecord(string Quest, int Points, bool Done);
+
+    /// <summary>One milestone of a track: the points it needs, its display name (null for none) and whether it was claimed today.</summary>
+    public sealed record TrackMilestoneRecord(int Points, string? Name, bool Claimed);
 
     /// <summary>
     /// <c>chat_line</c> (T-901): a line the server accepted. <c>{"type":"chat_line","line":812,"channel":"map","from":42,"name":"Ada","text":"hello"}</c>; a whisper adds

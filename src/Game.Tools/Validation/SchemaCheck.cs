@@ -42,6 +42,7 @@ public static class SchemaCheck
         ["shops"] = "shop",
         ["schedules"] = "schedule",
         ["events"] = "event",
+        ["tracks"] = "track",
         ["drops"] = "drop_table",
         ["maps"] = "map",
     };

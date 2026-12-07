@@ -39,6 +39,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>event.</c>: Live event (<c>event.night_differential</c>): bonuses and announcements while a schedule is active, T-1015.</summary>
         public const string Event = "event.";
 
+        /// <summary><c>track.</c>: Daily track (<c>track.dtr</c>): daily quests worth points, milestones with rewards and catch-up vouchers, T-1016.</summary>
+        public const string Track = "track.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -62,6 +65,7 @@ namespace Game.Shared.Vocabulary
             Outfit,
             Schedule,
             Event,
+            Track,
             Map,
             Drop,
             Exp);

@@ -37,8 +37,11 @@ internal static class OfficeFloor
     /// <summary>Where the lift lets a character out on the floor, and where the map sends a character back to.</summary>
     public static readonly GridCell Arrival = new(24, 31);
 
-    /// <summary>The cell beside the reception counter kept free for the time clock of a later task.</summary>
+    /// <summary>The cell beside the reception counter that T-1032 kept free for the time clock; since T-1016 its timekeeper stands on it.</summary>
     public static readonly GridCell TimeClock = new(21, 29);
+
+    /// <summary>T-1016: the timekeeper at the Bundy clock.</summary>
+    public const string Timekeeper = "npc.timekeeper";
 
     public const string Receptionist = "npc.receptionist";
     public const string DeveloperLead = "npc.dev_lead";
@@ -199,7 +202,7 @@ public class OfficeFloorMapTests
     [Fact]
     public void Every_team_has_a_desk_npc_that_faces_the_camera_and_can_be_walked_to_from_the_lift()
     {
-        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.DeveloperLead).Append(OfficeFloor.Receptionist).ToList();
+        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.DeveloperLead).Append(OfficeFloor.Receptionist).Append(OfficeFloor.Timekeeper).ToList();   // T-1016: and the timekeeper
         Floor.Npcs.Select(n => n.NpcId).ShouldBe(expected, ignoreOrder: true);
         var talkRange = Db.Balance.Dialogue.TalkRange;
         var longest = 0;
@@ -256,11 +259,12 @@ public class OfficeFloorMapTests
     }
 
     [Fact]
-    public void The_cell_kept_for_the_time_clock_is_walkable_free_and_beside_the_reception()
+    public void The_cell_kept_for_the_time_clock_is_walkable_holds_the_timekeeper_and_is_beside_the_reception()
     {
         var cell = OfficeFloor.TimeClock;
         Floor.IsWalkable(cell.X, cell.Y).ShouldBeTrue();
-        Floor.Npcs.ShouldNotContain(n => n.Cell.Equals(cell));
+        // T-1016: the cell T-1032 kept free is taken by the one it was kept for, and by nobody else.
+        Floor.Npcs.Where(n => n.Cell.Equals(cell)).Select(n => n.NpcId).ShouldBe([OfficeFloor.Timekeeper]);
         Floor.Warps.ShouldNotContain(w => w.Cell.Equals(cell));
         Steps(Floor, OfficeFloor.Arrival, cell).ShouldBeLessThanOrEqualTo(4);
         var reception = Floor.Npcs.Single(n => n.NpcId == OfficeFloor.Receptionist).Cell;
@@ -341,7 +345,7 @@ public class OfficeFloorMapTests
         OfficeFloor.GoUp(rig, player);
         rig.Get(player).MapId.ShouldBe(OfficeFloor.Map);
         rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Monster).ShouldBe(0);
-        rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Npc).ShouldBe(13);
+        rig.World.GetInstance(OfficeFloor.Map).Entities.Count(e => e.Kind == EntityKind.Npc).ShouldBe(14);   // T-1016: the thirteen of T-1032 and the timekeeper
 
         OfficeFloor.GoDown(rig, player);
         rig.Get(player).MapId.ShouldBe(OfficeFloor.Plaza);

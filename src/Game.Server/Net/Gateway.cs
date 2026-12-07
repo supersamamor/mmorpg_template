@@ -229,6 +229,9 @@ public sealed class Gateway : IChatDirectory
             // T-1015: the list of live events changed on this instance: every session playing on it gets the new list.
             events.Subscribe<Game.Server.World.LiveEvents.LiveEventStarted>(_ => PostEvents(instance));
             events.Subscribe<Game.Server.World.LiveEvents.LiveEventEnded>(_ => PostEvents(instance));
+            // T-1016, owner only: the daily tracks after anything that changes them, and a refused claim or voucher as rejected.
+            events.Subscribe<Game.Server.World.Tracks.TrackChanged>(e => Owner(e.Player)?.Post(e.Message));
+            events.Subscribe<Game.Server.World.Tracks.TrackRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(MessageTypes.TrackClaim, e.Reason, null)));
             events.Subscribe<QuestRewarded>(e =>
             {
                 PostExp(e.Player);
@@ -891,6 +894,12 @@ public sealed class Gateway : IChatDirectory
     internal void PostEvents(string mapId, EntityId player)
     {
         if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance)) session.Post(instance.BonusState.ToMessage(instance.Calendar));
+    }
+
+    /// <summary>Tick thread of the player's instance: its daily tracks as they stand (T-1016), with every fresh view; nothing when the content has no track.</summary>
+    internal void PostTrack(string mapId, EntityId player)
+    {
+        if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance) && instance.TrackState.MessageFor(player) is { } message) session.Post(message);
     }
 
     /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>

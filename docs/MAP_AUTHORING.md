@@ -49,7 +49,7 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
 ## A map without the editor (T-1032)
 
 Both scenes are text, so a blockout can be written by a script and exported headlessly; the office floor (`office_floor.tscn`) is made that way by
-`python tools/mapgen/office_floor.py <repo root> <godot console exe>`, whose plan (boxes on cells with a height and a palette colour, the markers) is the source to edit.
+`python tools/mapgen/office_floor.py <repo root> <godot console exe>`, whose plan (boxes on cells with a height and a palette colour, the markers) is the source to edit. (T-1016 added the timekeeper's marker on the cell kept for the time clock and the clock itself, three boxes on the reception counter's end, there: run the script, then `.\client\export-maps.ps1 -Map office_floor`.)
 What the export needs is the same as from the editor:
 - the look scene: a `StaticBody3D` for the ground with a `CollisionShape3D`, and one body per kind of obstacle (`map_walkable = false`, and `map_blocks_los = true` for
   walls) with a `CollisionShape3D` per obstacle. A cell is baked by one ray down its centre, so a shape must cover the centres of the cells it blocks;

@@ -107,3 +107,14 @@ public sealed record QuestMarkersChanged(EntityId Player, IReadOnlyList<string> 
     /// <inheritdoc />
     public string Name => EventNames.QuestMarkersChanged;
 }
+
+/// <summary>
+/// <c>DailyQuestsReset</c> (T-1016): <c>Player</c>'s daily quests were reset for game day <c>GameDay</c> (the day they were for before was <c>FromDay</c>, 0 for
+/// never): every quest with <c>reset: daily</c> lost its completed mark, and the copies still in progress, <c>Dropped</c>, are gone. Raised once per character and
+/// day, also when nothing had to change, so whatever keeps a day of its own (the track system) follows it.
+/// </summary>
+public sealed record DailyQuestsReset(EntityId Player, long FromDay, long GameDay, IReadOnlyList<string> Dropped) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.DailyQuestsReset;
+}

@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schemas/track.schema.json
+id: track.dtr
+name: DTR
+description: Your Daily Time Record. Four tasks a day, a chest every 25 points.
+points_name: KPI Points
+# The owner's daily checklist (T-1016, ARCHITECTURE §6.14): "15-25 minute daily checklist awarding KPI Points (chests at 25, 50, 75, 100 KPI)". An entry is a daily
+# quest (reset: daily) and what it is worth on the day it is completed; the day and the week are the calendar's (balance.yaml calendar: noon, Asia/Manila, Monday).
+# Four entries of 25 make the four chests reachable today. The brief's "Duo Check-In" (T-1019) and "1 Dungeon Run" (T-1020) join by adding their daily quest and a
+# line here, and lowering the points so the six still add up to 100 (the check: no milestone above the entries' sum).
+entries:
+  - { quest_id: quest.dtr_time_in, points: 25 }
+  - { quest_id: quest.dtr_coffee_run, points: 25 }
+  - { quest_id: quest.dtr_clear_inbox, points: 25 }
+  - { quest_id: quest.dtr_upgrade, points: 25 }
+# Modest on purpose: snacks, a little pay and EXP, and at 100 the Upgrade Chip that tomorrow's upgrade uses. A chest is claimed once a day; a live event's
+# bonus does not touch it.
+milestones:
+  - points: 25
+    name: Kape Chest
+    rewards:
+      - { type: item, item_id: item.healing_draught, count: 1 }
+      - { type: currency, amount: 20 }
+  - points: 50
+    name: Merienda Chest
+    rewards:
+      - { type: item, item_id: item.focus_tonic, count: 1 }
+      - { type: currency, amount: 30 }
+  - points: 75
+    name: Overtime Chest
+    rewards:
+      - { type: item, item_id: item.healing_draught, count: 2 }
+      - { type: currency, amount: 40 }
+      - { type: exp, base: 60, job: 40 }
+  - points: 100
+    name: Perfect DTR Chest
+    rewards:
+      - { type: item, item_id: item.temper_shard, count: 1 }
+      - { type: currency, amount: 60 }
+      - { type: exp, base: 100, job: 60 }
+# "2 weekly PTO Vouchers for missed-day catch-up": two are granted when a game week begins, never more than two are held, and one pays out every chest the most
+# recent missed day left unclaimed.
+catch_up:
+  voucher_name: PTO Voucher
+  vouchers_per_week: 2
+  max_vouchers: 2

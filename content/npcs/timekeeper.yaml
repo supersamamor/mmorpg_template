@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/npc.schema.json
+id: npc.timekeeper
+name: Manong Dado
+title: Bundy Clock
+dialogue_id: dialogue.timekeeper_intro
+model_asset_key: model.npc.trainer
+portrait_asset_key: portrait.npc.trainer

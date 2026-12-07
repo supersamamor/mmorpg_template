@@ -316,4 +316,68 @@ public class QuestRulesTests
         QuestRules.IsInState(rules.Standing(state, "quest.hunt"), QuestStates.Available).ShouldBeTrue();
         QuestRules.IsInState(rules.Standing(state, "quest.steps"), QuestStates.Active).ShouldBeTrue();
     }
+
+    // ---- T-1016: daily quests and the refine objective ----
+
+    private static readonly QuestDef DailyUpgrade = new()
+    {
+        Id = "quest.daily", Name = "Daily", Reset = QuestResets.Daily,
+        Steps = [Step(new RefineObjective { Count = 2 }), Step(new TalkObjective { NpcId = "npc.giver" })],
+    };
+
+    private static readonly QuestDef OtherDaily = new()
+    {
+        Id = "quest.daily_b", Name = "Daily B", Reset = QuestResets.Daily, Steps = [Step(new KillObjective { MonsterId = "monster.blob", Count = 30 })],
+    };
+
+    [Fact]
+    public void A_refine_objective_counts_tries_up_to_its_count_and_only_on_its_own_step()
+    {
+        var rules = new QuestRules([DailyUpgrade, Hunt], 10);
+        var state = State();
+        var p = rules.Start(state, "quest.daily", new Player());
+        QuestRules.Need(DailyUpgrade.Steps[0].Objectives[0]).ShouldBe(2);
+        QuestRules.TargetOf(DailyUpgrade.Steps[0].Objectives[0]).ShouldBeNull();
+
+        rules.OnRefine(p).ShouldBeTrue();
+        rules.StepMet(p).ShouldBeFalse();
+        rules.OnRefine(p).ShouldBeTrue();
+        rules.OnRefine(p).ShouldBeFalse("never above its need");
+        rules.StepMet(p).ShouldBeTrue();
+        var entry = rules.Entry(p).Objectives.Single();
+        (entry.Type, entry.Target, entry.Have, entry.Need).ShouldBe((QuestObjectiveTypes.Refine, null, 2, 2));
+
+        rules.Advance(state, p, new Player()).ShouldBeFalse();
+        rules.OnRefine(p).ShouldBeFalse("the talk step has no refine objective");
+        var hunt = rules.Start(state, "quest.hunt", new Player());
+        rules.OnRefine(hunt).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_daily_reset_takes_the_completed_mark_away_and_drops_what_is_in_progress_and_touches_nothing_else()
+    {
+        var rules = new QuestRules([DailyUpgrade, OtherDaily, Hunt, Steps], 10);
+        rules.Daily.Select(q => q.Id).ShouldBe(["quest.daily", "quest.daily_b"]);
+        var state = State();
+        state.CompletedQuests.Add("quest.daily");
+        state.CompletedQuests.Add("quest.hunt");
+        var inProgress = rules.Start(state, "quest.daily_b", new Player());
+        for (var i = 0; i < 12; i++) rules.OnKill(inProgress, "monster.blob");
+        rules.Start(state, "quest.steps", new Player());
+        rules.CheckStart(state, "quest.daily").ShouldBe(QuestReasons.AlreadyCompleted, "until the day changes it is done");
+        var dropped = new List<string>();
+
+        rules.ResetDaily(state, dropped).ShouldBeTrue();
+
+        dropped.ShouldBe(["quest.daily_b"]);
+        state.CompletedQuests.ShouldBe(["quest.hunt"]);
+        state.ActiveQuests.Keys.ToArray().ShouldBe(["quest.steps"]);
+        rules.CheckStart(state, "quest.daily").ShouldBeNull();
+        rules.Start(state, "quest.daily_b", new Player()).Counters.ShouldBe([0], "taken again, it starts from nothing");
+
+        dropped.Clear();
+        state.ActiveQuests.Remove("quest.daily_b");
+        rules.ResetDaily(state, dropped).ShouldBeFalse("nothing daily is left to reset");
+        dropped.ShouldBeEmpty();
+    }
 }

@@ -200,6 +200,22 @@ public sealed class CharacterLoader
             }
         }
         foreach (var owed in saved.OwedRewards) state.OwedRewards.Add(owed);   // numbers, and status keys that do nothing when they are gone
+        // T-1016: the daily quests' day and the tracks, as they were. A track or an entry the content has lost is kept and counts for nothing, so it comes back with
+        // the content; a save from before tracks existed has none, and its day 0 means "never", so the first arrival starts its first day.
+        state.DailyQuestDay = saved.DailyQuestDay;
+        foreach (var track in saved.Tracks)
+        {
+            if (string.IsNullOrEmpty(track.TrackId)) continue;
+            var progress = new Game.Shared.Tracks.TrackProgress(track.TrackId)
+            {
+                Day = track.Day, Week = track.Week, Points = Math.Max(0, track.Points), Vouchers = Math.Max(0, track.Vouchers),
+                Missed = track.Missed is { } missed ? new Game.Shared.Tracks.TrackMissedDay(missed.Day, Math.Max(0, missed.Points), (missed.Claimed ?? []).ToArray()) : null,
+                Pending = track.Pending is { } pending ? new Game.Shared.Tracks.TrackPending(pending.Token, pending.Voucher, pending.Points) : null,
+            };
+            foreach (var quest in track.Done ?? []) progress.Done.Add(quest);
+            foreach (var points in track.Claimed ?? []) progress.Claimed.Add(points);
+            state.Tracks[track.TrackId] = progress;
+        }
         return state;
     }
 

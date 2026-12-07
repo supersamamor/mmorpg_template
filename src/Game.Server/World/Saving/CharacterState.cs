@@ -8,6 +8,19 @@ namespace Game.Server.World.Saving;
 /// <summary>One active quest as it is saved.</summary>
 public sealed record SavedQuest(string QuestId, int Step, IReadOnlyList<int> Counters, long Token);
 
+/// <summary>
+/// One daily track's standing as it is saved (T-1016): the game day it is for, that day's points, completed entries and claimed milestones, the vouchers and the
+/// game week of their last grant, the missed day and a claim being paid (null when there is none).
+/// </summary>
+public sealed record SavedTrack(string TrackId, long Day, long Week, int Points, IReadOnlyList<string> Done, IReadOnlyList<int> Claimed, int Vouchers,
+    SavedMissedDay? Missed = null, SavedTrackClaim? Pending = null);
+
+/// <summary>A track's missed day as it is saved: the game day, the points it ended with and the milestones claimed on it.</summary>
+public sealed record SavedMissedDay(long Day, int Points, IReadOnlyList<int> Claimed);
+
+/// <summary>A track's claim being paid as it is saved: its turn-in number, whether it is a voucher, and the milestone's points.</summary>
+public sealed record SavedTrackClaim(long Token, bool Voucher, int Points);
+
 /// <summary>An item the current content has no place for (ARCHITECTURE §3 "Loading"): kept with the character, not in its bag, until content has it again.</summary>
 public sealed record SetAsideItem(InventoryEntry Entry, string Reason);
 
@@ -107,6 +120,12 @@ public sealed record CharacterState
 
     /// <summary>Quest rewards not paid yet.</summary>
     public IReadOnlyList<OwedQuestRewards> OwedRewards { get; init; } = [];
+
+    /// <summary>The game day its daily quests' marks are for (T-1016); 0 before any, and in what was saved before daily quests existed.</summary>
+    public long DailyQuestDay { get; init; }
+
+    /// <summary>Its standing on each daily track it has met (T-1016), in track id order; empty in what was saved before tracks existed.</summary>
+    public IReadOnlyList<SavedTrack> Tracks { get; init; } = [];
 
     // ---- how it looks ----
 

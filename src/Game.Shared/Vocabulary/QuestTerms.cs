@@ -19,6 +19,16 @@ namespace Game.Shared.Vocabulary
         public static readonly VocabularySet All = new VocabularySet(NotStarted, Available, Active, Completed);
     }
 
+    /// <summary>When a quest comes back (T-1016): the <c>reset</c> of a quest definition. VOCABULARY.md: "Quest resets".</summary>
+    public static class QuestResets
+    {
+        /// <summary><c>daily</c>: at the calendar's daily reset the completed mark goes and a copy in progress is dropped.</summary>
+        public const string Daily = "daily";
+
+        /// <summary>Every term in this category, in documentation order.</summary>
+        public static readonly VocabularySet All = new VocabularySet(Daily);
+    }
+
     /// <summary>
     /// Why a quest start or abandon was refused, or why a met step's turn-in is held (T-602). In <c>QuestRefused</c> and on the wire as <c>rejected</c>
     /// (<c>intent</c> <c>dialogue_choice</c> or <c>abandon_quest</c>, with <c>quest</c>), and as a held step's <c>held</c>. VOCABULARY.md: "Quest reasons".

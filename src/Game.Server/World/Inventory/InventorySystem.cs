@@ -562,7 +562,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
     private void Settle(EntityId player, InventoryState bag, long token)
     {
         if (_progressions is not null && bag.SettledTurnIns.Count > 0 && _progressions.TryGet(player, out var state))
-            bag.SettledTurnIns.RemoveWhere(paid => !state.ActiveQuests.Values.Any(q => q.Token == paid));
+            bag.SettledTurnIns.RemoveWhere(paid => !state.HoldsTurnIn(paid));   // T-1016: a track's claim being paid holds its number too
         bag.SettledTurnIns.Add(token);
     }
 

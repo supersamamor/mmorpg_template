@@ -340,6 +340,9 @@ public static class SavedContent
         UnlockedJobs = ["job.warden"],
         TurnInSequence = 9,
         OwedRewards = [new OwedQuestRewards("quest.gear_up", 10, 20, 1, 2, ["job.warden"], ["quest.gear_up#reward#0"], ["outfit.rain_cloak"])],
+        // T-1016: the daily quests' game day and a daily track of that same day (so nothing rolls where a test has no calendar), with a missed day; no claim is being paid.
+        DailyQuestDay = 20_795,
+        Tracks = [new SavedTrack("track.dtr", 20_795, 2_970, 50, ["quest.dtr_coffee_run", "quest.dtr_time_in"], [25], 1, new SavedMissedDay(20_794, 25, [25]))],
         Outfits = ["outfit.harvest_garland", "outfit.rain_cloak"],   // T-708
         OutfitSlots = new Dictionary<string, string> { ["head"] = "outfit.harvest_garland", ["back"] = "outfit.rain_cloak" },
         OutfitsHidden = true,

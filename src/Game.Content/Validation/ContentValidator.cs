@@ -20,6 +20,7 @@ public static class ContentValidator
         new OutfitRule(),
         new CalendarRule(),
         new LiveEventRule(),
+        new TrackRule(),
         new QuestRule(),
         new FormulaRule(),
         new BalanceRule(),

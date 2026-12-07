@@ -54,6 +54,9 @@ public static class ProtocolJson
             Utf8JsonReader questsAt = default, skillsAt = default;
             bool hasQuests = false, hasSkills = false;
             string? battle = null;   // start_autopilot's auto-battle filter (T-811)
+            string? track = null;    // track_claim (T-1016)
+            int? points = null;
+            bool? voucher = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -88,6 +91,9 @@ public static class ProtocolJson
                     case "stat": stat = String(ref reader); break;
                     case "quest": quest = String(ref reader); break;
                     case "battle": battle = String(ref reader); break;
+                    case "track": track = String(ref reader); break;
+                    case "points": points = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var pt) ? pt : throw Bad(); break;
+                    case "voucher": voucher = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     case "item": itemId = String(ref reader); break;
                     case "outfit": outfit = String(ref reader); break;
                     case "hidden": hidden = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
@@ -142,6 +148,9 @@ public static class ProtocolJson
                 MessageTypes.DialogueChoice => index is { } picked ? new DialogueChoiceMessage(picked) : null,
                 MessageTypes.DialogueClose => new DialogueCloseMessage(),
                 MessageTypes.AbandonQuest => quest is { } dropped ? new AbandonQuestMessage(dropped) : null,
+                // T-1016: a milestone (points) or a voucher, never both and never neither
+                MessageTypes.TrackClaim => track is { } claimed && (voucher == true ? points is null : points is not null)
+                    ? new TrackClaimMessage(claimed, points ?? 0, voucher == true) : null,
                 MessageTypes.ShopBuy => itemId is { } bought && quantity is { } units ? new ShopBuyMessage(bought, units) : null,
                 MessageTypes.ShopSell => entry is { } sold && quantity is { } amountSold ? new ShopSellMessage(sold, amountSold) : null,
                 // T-811: an auto-battle start (battle) needs no quests
@@ -283,6 +292,11 @@ public static class ProtocolJson
                 break;
             case AbandonQuestMessage abandon:
                 w.WriteString("quest", abandon.Quest);
+                break;
+            case TrackClaimMessage claim:   // T-1016
+                w.WriteString("track", claim.Track);
+                if (claim.Voucher) w.WriteBoolean("voucher", true);
+                else w.WriteNumber("points", claim.Points);
                 break;
             case ShopBuyMessage buy:
                 w.WriteString("item", buy.Item);
@@ -636,6 +650,48 @@ public static class ProtocolJson
             case ContentChangedMessage changed:   // T-801
                 w.WriteString("content", changed.Content);
                 break;
+            case TrackMessage tracks:   // T-1016
+                if (tracks.Now > 0) w.WriteNumber("now", tracks.Now);
+                w.WriteStartArray("tracks");
+                foreach (var t in tracks.Tracks)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("id", t.Id);
+                    w.WriteString("name", t.Name);
+                    w.WriteString("points_name", t.PointsName);
+                    w.WriteNumber("points", t.Points);
+                    w.WriteNumber("max", t.Max);
+                    if (t.ResetsAt is { } resetsAt) w.WriteNumber("resets_at", resetsAt);
+                    w.WriteStartArray("entries");
+                    foreach (var e in t.Entries)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("quest", e.Quest);
+                        w.WriteNumber("points", e.Points);
+                        if (e.Done) w.WriteBoolean("done", true);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                    w.WriteStartArray("milestones");
+                    foreach (var m in t.Milestones)
+                    {
+                        w.WriteStartObject();
+                        w.WriteNumber("points", m.Points);
+                        if (m.Name is not null) w.WriteString("name", m.Name);
+                        if (m.Claimed) w.WriteBoolean("claimed", true);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                    if (t.VoucherName is not null)
+                    {
+                        w.WriteString("voucher_name", t.VoucherName);
+                        w.WriteNumber("vouchers", t.Vouchers);
+                    }
+                    if (t.Missed is { } missed) w.WriteNumber("missed", missed);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                break;
             case EventsMessage live:   // T-1015
                 if (live.Now > 0) w.WriteNumber("now", live.Now);
                 w.WriteStartArray("events");
@@ -978,6 +1034,7 @@ public static class ProtocolJson
             bool more = false;
             List<DialogueChoiceRecord>? choices = null;
             List<ActiveEventRecord>? liveEvents = null;   // T-1015
+            List<TrackRecord>? trackRecords = null;       // T-1016
             long liveNow = 0;
             string? quest = null, change = null, mode = null, doing = null;
             long currency = 0;
@@ -1087,6 +1144,7 @@ public static class ProtocolJson
                     case "doing": doing = String(ref reader); break;
                     case "state": questState = ReadQuestEntry(ref reader); break;
                     case "events": liveEvents = ReadActiveEvents(ref reader); break;
+                    case "tracks": trackRecords = ReadTracks(ref reader); break;
                     case "now": liveNow = reader.TokenType == JsonTokenType.Number ? reader.GetInt64() : throw Bad(); break;
                     case "active":
                         if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
@@ -1169,6 +1227,7 @@ public static class ProtocolJson
                 MessageTypes.Pong => new PongMessage(seq),
                 MessageTypes.Announcement => kind is null ? null : new AnnouncementMessage(kind, text, inSeconds),
                 MessageTypes.Events => liveEvents is null ? null : new EventsMessage(liveEvents, liveNow),   // T-1015
+                MessageTypes.Track => trackRecords is null ? null : new TrackMessage(trackRecords, liveNow),   // T-1016
                 MessageTypes.ContentChanged => content is null ? null : new ContentChangedMessage(content),   // T-801
                 MessageTypes.ChatLine => line is null || channel is null || from is null || name is null || text is null ? null
                     : new ChatLineMessage(line.Value, channel, from.Value, name, text, to),
@@ -1372,6 +1431,77 @@ public static class ProtocolJson
         }
         return list;
     }
+
+    /// <summary>
+    /// <c>"tracks":[{"id":..,"name":..,"points_name":..,"points":..,"max":..,"entries":[{"quest":..,"points":..,"done":true}],"milestones":[{"points":..,"name":..,"claimed":true}],..},...]</c>
+    /// (T-1016); <c>resets_at</c>, <c>voucher_name</c> with <c>vouchers</c>, <c>missed</c>, <c>done</c>, <c>claimed</c> and a milestone's <c>name</c> may be left out.
+    /// A track without an id, a name or a points name is malformed.
+    /// </summary>
+    private static List<TrackRecord> ReadTracks(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        var list = new List<TrackRecord>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+            string? id = null, name = null, pointsName = null, voucherName = null;
+            int points = 0, max = 0, vouchers = 0;
+            int? missed = null;
+            long? resetsAt = null;
+            var entries = new List<TrackEntryRecord>();
+            var milestones = new List<TrackMilestoneRecord>();
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var key = reader.GetString();
+                reader.Read();
+                switch (key)
+                {
+                    case "id": id = String(ref reader); break;
+                    case "name": name = String(ref reader); break;
+                    case "points_name": pointsName = String(ref reader); break;
+                    case "voucher_name": voucherName = String(ref reader); break;
+                    case "points": points = TrackNumber(ref reader); break;
+                    case "max": max = TrackNumber(ref reader); break;
+                    case "vouchers": vouchers = TrackNumber(ref reader); break;
+                    case "missed": missed = TrackNumber(ref reader); break;
+                    case "resets_at": resetsAt = reader.TokenType == JsonTokenType.Number ? reader.GetInt64() : throw Bad(); break;
+                    case "entries":
+                    case "milestones":
+                        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                        {
+                            if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+                            string? quest = null, label = null;
+                            var worth = 0;
+                            var marked = false;
+                            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                            {
+                                var field = reader.GetString();
+                                reader.Read();
+                                switch (field)
+                                {
+                                    case "quest": quest = String(ref reader); break;
+                                    case "name": label = String(ref reader); break;
+                                    case "points": worth = TrackNumber(ref reader); break;
+                                    case "done":
+                                    case "claimed": marked = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
+                                    default: reader.Skip(); break;
+                                }
+                            }
+                            if (key == "milestones") milestones.Add(new TrackMilestoneRecord(worth, label, marked));
+                            else entries.Add(new TrackEntryRecord(quest ?? throw Bad(), worth, marked));
+                        }
+                        break;
+                    default: reader.Skip(); break;
+                }
+            }
+            if (id is null || name is null || pointsName is null) throw Bad();
+            list.Add(new TrackRecord(id, name, pointsName, points, max, entries, milestones, voucherName, vouchers, missed, resetsAt));
+        }
+        return list;
+    }
+
+    private static int TrackNumber(ref Utf8JsonReader reader) => reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var value) ? value : throw Bad();
 
     private static List<ShownOutfit> ReadOutfit(ref Utf8JsonReader reader)
     {

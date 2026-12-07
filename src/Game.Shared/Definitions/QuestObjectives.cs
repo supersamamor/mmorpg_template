@@ -112,4 +112,17 @@ namespace Game.Shared.Definitions
         /// <summary>Item id (<c>item.*</c>).</summary>
         public string ItemId { get; init; } = string.Empty;
     }
+
+    /// <summary>
+    /// <c>refine</c> (T-1016): try to refine equipment a number of times (event <c>ItemRefined</c>). Every try the server accepted counts, whether the item
+    /// went up, stayed, went down or broke: the material is used up either way, and a daily task must not hang on luck. A refused try (no service, no material) counts nothing.
+    /// </summary>
+    public sealed record RefineObjective : QuestObjectiveDef
+    {
+        /// <inheritdoc />
+        public override string Type => QuestObjectiveTypes.Refine;
+
+        /// <summary>How many tries. Default 1.</summary>
+        public int Count { get; init; } = 1;
+    }
 }

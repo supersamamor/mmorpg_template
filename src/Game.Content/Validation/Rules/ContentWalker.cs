@@ -233,6 +233,24 @@ internal static class ContentWalker
         foreach (var n in db.Npcs.All)
             if (!string.IsNullOrEmpty(n.DialogueId)) yield return new(n.Id, "dialogue_id", n.DialogueId!, RefKind.Dialogue);
 
+        foreach (var t in db.Tracks.All)   // T-1016: a track names its daily quests, and its milestones what they pay
+        {
+            for (var i = 0; i < t.Entries.Count; i++)
+                yield return new(t.Id, $"entries[{i}].quest_id", t.Entries[i].QuestId, RefKind.Quest);
+            for (var m = 0; m < t.Milestones.Count; m++)
+                for (var i = 0; i < t.Milestones[m].Rewards.Count; i++)
+                {
+                    var p = $"milestones[{m}].rewards[{i}]";
+                    switch (t.Milestones[m].Rewards[i])
+                    {
+                        case ItemReward r: yield return new(t.Id, p + ".item_id", r.ItemId, RefKind.Item); break;
+                        case UnlockJobReward u: yield return new(t.Id, p + ".job_id", u.JobId, RefKind.Job); break;
+                        case StatusReward s: yield return new(t.Id, p + ".status_id", s.StatusId, RefKind.Status); break;
+                        case OutfitReward o: yield return new(t.Id, p + ".outfit_id", o.OutfitId, RefKind.Outfit); break;
+                    }
+                }
+        }
+
         foreach (var e in db.LiveEvents.All)   // T-1015: an event names the schedule it is on with
             yield return new(e.Id, "schedule_id", e.ScheduleId, RefKind.Schedule);
 

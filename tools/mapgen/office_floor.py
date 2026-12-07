@@ -138,6 +138,10 @@ carpet("MeetingBCarpet", 29, 23, 33, 28, pale("steel"))
 carpet("PantryCarpet", 36, 21, 46, 34, pale("leaf"))
 carpet("LiftFloor", 22, 33, 25, 34, "steel", 0.015)
 carpet("TimeClockSpot", 21, 29, 21, 29, "sun", 0.02)
+# The Bundy clock (T-1016): a small box on the east end of the reception counter, beside the spot where its timekeeper stands. Look only: the counter blocks the cell already.
+box("BundyClock", 20.72, 0.92, 29.5, 0.4, 0.44, 0.5, "navy")
+box("BundyClockFace", 20.72, 0.98, 29.76, 0.26, 0.22, 0.04, "sun")
+box("BundyClockSlot", 20.72, 1.15, 29.5, 0.24, 0.03, 0.12, "white")
 
 # Signs on the north wall (its south face is at z = 1), low enough to be on screen from the north aisle and above the furniture in front of them.
 box("ClinicSign", 4.75, 1.0, 1.04, 1.5, 0.9, 0.08, "white")
@@ -163,6 +167,7 @@ NPCS = [   # id, x, y, facing
     ("npc.payables_lead", 7, 25, "s"),
     ("npc.billing_lead", 10, 25, "s"),
     ("npc.procurement_lead", 16, 24, "s"),
+    ("npc.timekeeper", 21, 29, "s"),   # T-1016: at the Bundy clock, on the cell T-1032 kept for it
 ]
 WARPS = [(23, 34), (24, 34)]
 PLAZA = ("map.starter_meadow", 3, 10)
@@ -206,7 +211,7 @@ assert not unreached, unreached
 
 sketch = [row[:] for row in grid]
 for i, (_, x, y, _) in enumerate(NPCS):
-    sketch[y][x] = "RNHPWSQDAFYBC"[i]
+    sketch[y][x] = "RNHPWSQDAFYBCt"[i]
 for x, y in WARPS:
     sketch[y][x] = "L"
 sketch[ARRIVAL[1]][ARRIVAL[0]] = "*"

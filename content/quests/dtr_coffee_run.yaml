@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_coffee_run
+name: Morning Coffee Run
+description: Fetch the floor's coffee order from Kuya Ben for Ate Joy.
+# A DTR entry (T-1016, track.dtr): daily, taken at the Bundy clock. Two talks with people who already stand where they stand: down the lift to the store, back up
+# to the front desk. Nothing is bought or carried, so it costs no pesos.
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Ask Kuya Ben on the plaza for the floor's coffee order.
+    objectives:
+      - { type: talk, npc_id: npc.merchant }
+  - description: Bring the coffee up to Ate Joy at the front desk.
+    objectives:
+      - { type: talk, npc_id: npc.receptionist }
+rewards:
+  - { type: exp, base: 30, job: 20 }

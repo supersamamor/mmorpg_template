@@ -223,7 +223,7 @@ public static class ServerPipeline
     /// that tick's intents. The quest system (T-602) comes after the inventory: it reacts to the previous tick's events (kills, uses, talks, bag changes) and its turn-ins go to the
     /// inventory and combat as events, applied on their next tick. The outfit system (T-708) only says what
     /// others see, so its place does not matter. The autopilot (T-604) comes after all of them: it looks at what this tick made of
-    /// the world and queues intents, which the systems get in the next tick like a player's. The party system (T-902) reports its members' state and turns a kill into party kill credit
+    /// the world and queues intents, which the systems get in the next tick like a player's. The track system (T-1016) follows the quests: it hears their completions and their daily reset on the bus, so its place only orders its claims. The party system (T-902) reports its members' state and turns a kill into party kill credit
     /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The admin system (T-804) runs the steps of admin commands
     /// after every game system, so a step sees this tick's world and what it changes is in this tick's view messages. The AOI does
     /// its work in phase 5 (outbound), after every system, so its place in the list only orders its intents; it is last.
@@ -260,6 +260,7 @@ public static class ServerPipeline
         worldTime ??= new Game.Server.World.Calendar.WorldTime();   // T-1014: the calendar service writes it; without one no wall time is ever known
         var calendar = built.Calendar;
         var liveEvents = built.LiveEvents;
+        var tracks = built.Tracks;       // T-1016
         var pipeline = new SystemPipeline()
             .Add(() => new Game.Server.World.Calendar.CalendarSystem(calendar, worldTime))   // T-1014: first, so every system of a tick reads one calendar view
             .Add(() => new Game.Server.World.LiveEvents.LiveEventSystem(liveEvents))        // T-1015: second, so every system of a tick reads one set of bonuses
@@ -274,6 +275,7 @@ public static class ServerPipeline
             .Add(() => new InventorySystem(items, inventories, clock, progressions, shops))
             .Add(() => new Game.Server.World.Trade.TradeSystem(balance.Trade, items.Rules, inventories))
             .Add(() => new QuestSystem(quests, progressions, inventories))
+            .Add(() => new Game.Server.World.Tracks.TrackSystem(tracks, progressions, inventories))   // T-1016: right after the quests, whose events it hears
             .Add(() => new Game.Server.World.Party.PartySystem(parties, balance.Party, partyStatusTicks))
             .Add(() => new OutfitSystem(outfits, progressions))
             .Add(() => new AutopilotSystem(autopilot, progressions, clock, parties))

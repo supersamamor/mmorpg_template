@@ -314,7 +314,7 @@ team has a desk there, and its lead gives and takes the team's regularization qu
 | `npc.procurement_lead` | Kuya Rodel, Procurement | Supply pallets beside finance (16,24) | `quest.procurement_regularization` |
 
 Each has a dialogue `dialogue.<npc>_intro`. The floor also has two glass meeting rooms, an IT asset counter by the server racks (nobody stands at it: Jopet works
-the plaza), a pantry with three tables in the south-east, and a free cell beside the reception counter (21,29) kept for the time clock of a later task. The floor is a
+the plaza), a pantry with three tables in the south-east, and a cell beside the reception counter (21,29) kept for the time clock, where Manong Dado stands since T-1016 (below). The floor is a
 blockout of boxes in palette colours (`tools/mapgen/office_floor.py`); its people reuse the two placeholder NPC models, so half of them still wear the template's
 helm. Music and ambience are the plaza's keys for now: the theme's sound budget (8 MB, `themes/default/audio/sounds.yaml`) has room for one more music loop, and which
 map gets it is the owner's choice.
@@ -387,6 +387,32 @@ three more of Ma'am Cora. "Free map
 teleports" is left out: the game has no paid teleport (its warps are doors, lifts and stairs, and they cost nothing), so there is nothing to make free; it comes back
 with whatever task adds a paid one. The four new icons are the generator's coloured squares, like every icon so far.
 
+### The DTR: the daily checklist (T-1016)
+
+The owner's brief: "15-25 minute daily checklist awarding KPI Points (chests at 25, 50, 75, 100 KPI): Time-In at Bundy Clock, Morning Coffee Run, Clear the Inbox (30
+mobs), Duo Check-In, 1 Dungeon Run, Audit/Upgrade 1 item. Daily reset at 12:00 Noon PH Time ... + 2 weekly PTO Vouchers for missed-day catch-up." It is a **daily
+track** on top of quests (ARCHITECTURE §6.14), not a second quest system; the reset is T-1014's calendar (noon, Asia/Manila, weeks from Monday). Every name below is
+content: the engine knows a track, its points, a milestone and a voucher.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `track.dtr` | DTR | The Daily Time Record: four daily tasks of 25 points, four chests, two vouchers a week. Its points are "KPI Points", its voucher the "PTO Voucher" |
+| `npc.timekeeper` | Manong Dado, Bundy Clock | Stands at the time clock beside the front desk of 12F (21,29: the cell T-1032 kept). "Time in for today." starts the day's four tasks; a dropped task is taken again from him |
+| `dialogue.timekeeper_intro` | Manong Dado at the Bundy clock | The punch-in, the dropped tasks, and how the DTR and the vouchers work, in his words |
+| `quest.dtr_time_in` | Time-In | "Time-In at Bundy Clock": done on the spot when he hands the DTR over (a `reach` of his own cell) |
+| `quest.dtr_coffee_run` | Morning Coffee Run | Ask Kuya Ben on the plaza for the floor's order, bring it up to Ate Joy. Two talks; nothing is bought |
+| `quest.dtr_clear_inbox` | Clear the Inbox | "Clear the Inbox (30 mobs)": 30 Coffee Spills. A kill objective names one monster, so the reports are about the plaza's spills, which every level can clear |
+| `quest.dtr_upgrade` | Audit and Upgrade | "Audit/Upgrade 1 item": one refine try with Jopet at the IT Asset Desk, whether the Upgrade Chip takes or not |
+| milestone at 25 | Kape Chest | 1 Warm Pandesal, 20 pesos |
+| milestone at 50 | Merienda Chest | 1 3-in-1 Coffee, 30 pesos |
+| milestone at 75 | Overtime Chest | 2 Warm Pandesal, 40 pesos, 60 EXP and 40 job EXP |
+| milestone at 100 | Perfect DTR Chest | 1 Upgrade Chip (tomorrow's upgrade), 60 pesos, 100 EXP and 60 job EXP |
+
+"Bundy clock" is the everyday Philippine word for an office time clock, used as a common noun; no maker or product is named. "Duo Check-In" and "1 Dungeon Run" have
+nothing to be about yet (the duo bond is T-1019, the dungeons T-1020): each joins as a daily quest and a line of `content/tracks/dtr.yaml`, and the six entries'
+points are then re-divided to add up to 100. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
+Dado wears the second placeholder NPC model, and the clock is one more box of the floor's blockout.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -430,7 +456,8 @@ All are children of `job.wanderer` (Trainee).
 4. The first map of the game's own, the office floor with a desk per team: T-1032; the two template maps dressed as a plaza and a car park: T-1034.
 5. The first hunting ground above level 12, the skywalk with its eight commute monsters: T-1033.
 6. The payday calendar (T-1014) and its first two events, the night differential and the side-hustle surge (T-1015).
-7. After that, each as its own task: more events of the calendar, the daily track (DTR), security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
+7. The daily track (DTR) with its first four tasks, its chests and the PTO Vouchers: T-1016.
+8. After that, each as its own task: more events of the calendar, security guards, bosses, the duo bond, the instanced 5-player dungeons, and the
    rest of the request.
 
 ## Consequences

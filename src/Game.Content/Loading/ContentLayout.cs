@@ -23,6 +23,7 @@ public static class ContentLayout
         ["outfits"] = typeof(OutfitDef),
         ["schedules"] = typeof(ScheduleDef),
         ["events"] = typeof(LiveEventDef),
+        ["tracks"] = typeof(TrackDef),
         ["drops"] = typeof(DropTableDef),
         ["maps"] = typeof(MapDef),
     };

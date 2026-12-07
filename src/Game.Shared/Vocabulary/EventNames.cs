@@ -387,6 +387,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>LiveEventEnded</c> (T-1015): a live event stopped being active on this instance.</summary>
         public const string LiveEventEnded = "LiveEventEnded";
 
+        /// <summary><c>DailyQuestsReset</c> (T-1016): a character's daily quests were reset for a new game day: completed marks gone, copies in progress dropped.</summary>
+        public const string DailyQuestsReset = "DailyQuestsReset";
+
+        /// <summary><c>TrackChanged</c> (T-1016): a character's daily tracks changed (points, a claim, a voucher, a new day); it carries what the owner is shown.</summary>
+        public const string TrackChanged = "TrackChanged";
+
+        /// <summary><c>TrackRefused</c> (T-1016): a milestone claim or a voucher was refused; nothing changed.</summary>
+        public const string TrackRefused = "TrackRefused";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -509,6 +518,9 @@ namespace Game.Shared.Vocabulary
             DailyReset,
             WeeklyReset,
             LiveEventStarted,
-            LiveEventEnded);
+            LiveEventEnded,
+            DailyQuestsReset,
+            TrackChanged,
+            TrackRefused);
     }
 }

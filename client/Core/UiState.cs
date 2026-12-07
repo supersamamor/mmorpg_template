@@ -190,6 +190,11 @@ public sealed class UiState
             if (UiText.ItemRefused(rejected.Reason) is { Length: > 0 } why) SetFlash(why, now);
             return;
         }
+        if (rejected.Intent == MessageTypes.TrackClaim)
+        {
+            SetFlash(UiText.TrackRefused(rejected.Reason), now);   // T-1016: a claim or a voucher the server refused; nothing changed
+            return;
+        }
         if (rejected.Quest is not null)
         {
             SetFlash(UiText.QuestRefused(rejected.Reason), now);   // a start (the choice that asked) or an abandon (T-602)

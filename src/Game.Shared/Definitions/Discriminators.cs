@@ -48,7 +48,8 @@ namespace Game.Shared.Definitions
             (QuestObjectiveTypes.Level, typeof(LevelObjective)),
             (QuestObjectiveTypes.Job, typeof(JobObjective)),
             (QuestObjectiveTypes.UseItem, typeof(UseItemObjective)),
-            (QuestObjectiveTypes.Equip, typeof(EquipObjective)));
+            (QuestObjectiveTypes.Equip, typeof(EquipObjective)),
+            (QuestObjectiveTypes.Refine, typeof(RefineObjective)));
 
         /// <summary><see cref="RewardDef"/> subtypes by <see cref="RewardTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> Rewards = Table(

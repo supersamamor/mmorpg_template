@@ -15,7 +15,7 @@ public class GatewayQuestTests
         var log = await client.WaitForAsync<QuestLogMessage>();
         log.Active.ShouldBeEmpty();
         log.Completed.ShouldBeEmpty();
-        log.Offer.ShouldBe(["npc.guide"]);   // First Hunt; the trial needs base level 5 and Gear Up the hunt
+        log.Offer.ShouldBe(["npc.guide", "npc.timekeeper"]);   // First Hunt; the trial needs base level 5 and Gear Up the hunt. T-1016: and the day's DTR at the Bundy clock
         log.TurnIn.ShouldBeEmpty();
         (await client.WaitForAsync<InventoryMessage>()).Currency.ShouldBe(0);
 
@@ -29,7 +29,7 @@ public class GatewayQuestTests
         var accepted = await client.WaitForAsync<QuestMessage>(m => m.Change == QuestChanges.Accepted);
         accepted.Entry!.Objectives.Select(o => (o.Type, o.Target, o.Have, o.Need)).ShouldBe(
             [(QuestObjectiveTypes.Kill, "monster.gel_slime", 0, 5), (QuestObjectiveTypes.Collect, "item.gel_glob", 0, 3), (QuestObjectiveTypes.Talk, "npc.guide", 0, 1)]);
-        (await client.WaitForAsync<QuestLogMessage>(m => m.Offer.Count == 0)).Active.Single().Quest.ShouldBe("quest.first_hunt");   // the offer marker went
+        (await client.WaitForAsync<QuestLogMessage>(m => !m.Offer.Contains("npc.guide"))).Active.Single().Quest.ShouldBe("quest.first_hunt");   // the guide's offer marker went (the timekeeper's stays, T-1016)
 
         await client.SendAsync(new AbandonQuestMessage("quest.first_hunt"));
         await client.WaitForAsync<QuestMessage>(m => m.Change == QuestChanges.Abandoned && m.Entry is null);

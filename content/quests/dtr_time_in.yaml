@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_time_in
+name: Time-In
+description: Punch in at the Bundy clock to start the day's DTR.
+# A DTR entry (T-1016, track.dtr): daily, taken from Manong Dado at the Bundy clock, whose "Time in" choice starts the day's four tasks. The reach objective is met
+# where the player stands when it starts (its radius is past dialogue.talk_range), so punching in completes it at once.
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Stand at the Bundy clock by the front desk on 12F.
+    objectives:
+      - { type: reach, map_id: map.office_floor, x: 21, y: 29, radius: 3 }
+rewards:
+  - { type: exp, base: 10, job: 5 }

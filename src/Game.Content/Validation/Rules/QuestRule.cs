@@ -10,6 +10,7 @@ namespace Game.Content.Validation.Rules;
 /// <item>prerequisite quests do not loop back to the quest;</item>
 /// <item><b>the giver can be reached</b>: an NPC placed on a map, with a dialogue that has a <c>start_quest</c> for the quest on a node reachable from its start (a quest with no
 /// giver needs some placed NPC's dialogue to start it), and every <c>start_quest</c> of the quest is in its giver's dialogue;</item>
+/// <item>a <c>reset</c> is a known term, not together with <c>repeatable</c>, and no quest's prerequisites (nor a job's requirements) name a quest that resets (T-1016);</item>
 /// <item><b>every turn-in NPC can be reached</b>: the NPC of each <c>talk</c> objective is placed on a map and has a dialogue (talking needs one).</item>
 /// </list>
 /// </summary>
@@ -26,6 +27,7 @@ public sealed class QuestRule : IValidationRule
         var starts = StartsByDialogue(db);
         var maxLevel = db.ExpTables.TryGet(db.Balance.Progression.BaseExpTableId, out var table) ? table.Exp.Count + 1 : int.MaxValue;
 
+        JobRequirements(context);
         foreach (var quest in db.Quests.All)
         {
             void Error(string path, string message) => context.Error(quest.Id, path, ValidationCodes.QuestInvalid, message);
@@ -44,6 +46,7 @@ public sealed class QuestRule : IValidationRule
                         case KillObjective { Count: < 1 }:
                         case CollectObjective { Count: < 1 }:
                         case UseItemObjective { Count: < 1 }:
+                        case RefineObjective { Count: < 1 }:
                             Error(p + ".count", "count must be at least 1");
                             break;
                         case LevelObjective l when l.BaseLevel < 1 || l.BaseLevel > maxLevel:
@@ -78,6 +81,18 @@ public sealed class QuestRule : IValidationRule
                 }
             }
 
+            // T-1016: what comes back daily. Its completed mark goes every day, so nothing may wait on it.
+            if (quest.Reset is { } reset)
+            {
+                if (!Game.Shared.Vocabulary.QuestResets.All.Contains(reset))
+                    Error("reset", $"'{reset}' is not a quest reset ({string.Join(", ", Game.Shared.Vocabulary.QuestResets.All.Ordered)})");
+                else if (quest.Repeatable)
+                    Error("reset", "a repeatable quest can always be taken again: leave reset out, or repeatable");
+            }
+            for (var i = 0; i < quest.Prerequisites.QuestIds.Count; i++)
+                if (db.Quests.TryGet(quest.Prerequisites.QuestIds[i], out var needed) && needed.Reset is not null)
+                    Error($"prerequisites.quest_ids[{i}]", $"{needed.Id} resets {needed.Reset}: its completed mark does not last, so it cannot be a prerequisite");
+
             if (Loops(db, quest.Id)) Error("prerequisites.quest_ids", "the prerequisite quests lead back to this quest, so it can never start");
 
             // Who starts it: the dialogues with a start_quest for it, on a node reachable from their start, held by a placed NPC.
@@ -98,6 +113,17 @@ public sealed class QuestRule : IValidationRule
                 Unreachable("giver_npc_id", "no placed NPC's dialogue has a start_quest for it, so it can never start");
             }
         }
+    }
+
+    /// <summary>T-1016: a job that requires a quest whose completed mark does not last could be changed to on some days only.</summary>
+    private static void JobRequirements(ValidationContext context)
+    {
+        var db = context.Database;
+        foreach (var job in db.Jobs.All)
+            for (var i = 0; i < job.Requirements.QuestIds.Count; i++)
+                if (db.Quests.TryGet(job.Requirements.QuestIds[i], out var needed) && needed.Reset is not null)
+                    context.Error(job.Id, $"requirements.quest_ids[{i}]", ValidationCodes.QuestInvalid,
+                        $"{needed.Id} resets {needed.Reset}: its completed mark does not last, so a job cannot require it");
     }
 
     /// <summary>Quest id → the dialogues that start it on a node reachable from their start.</summary>

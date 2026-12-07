@@ -43,6 +43,7 @@ public sealed class ClientSession
         Stats = new StatBook();
         Wardrobe = new WardrobeBook(bundle);
         Events = new Game.Client.Core.Events.EventBook();
+        Tracks = new Game.Client.Core.Tracks.TrackBook();
         Hotbar = new HotbarModel(config.HotbarSlots);
         var activator = new SkillActivator(this);
         Hotbar.Bind(Skills, activator, activator);
@@ -106,6 +107,9 @@ public sealed class ClientSession
 
     /// <summary>The live events that are on (T-1015), for the HUD's marks.</summary>
     public Game.Client.Core.Events.EventBook Events { get; }
+
+    /// <summary>The character's daily tracks (T-1016), for the checklist in the quest log.</summary>
+    public Game.Client.Core.Tracks.TrackBook Tracks { get; }
 
     private readonly List<ActiveEventRecord> _foundEvents = new List<ActiveEventRecord>();
 
@@ -232,6 +236,7 @@ public sealed class ClientSession
         Stats.Reset();
         Wardrobe.Reset();
         Events.Reset();
+        Tracks.Reset();
         Chat.Clear();
         Party.Clear();
         Guild.Clear();
@@ -379,6 +384,12 @@ public sealed class ClientSession
 
     /// <summary>The shop panel's Sell button (T-603): <paramref name="quantity"/> units of the carried entry <paramref name="entry"/> at the shop's price.</summary>
     public void ShopSell(long entry, int quantity) => SendItem(new ShopSellMessage(entry, quantity));
+
+    /// <summary>The checklist's Claim button (T-1016): the milestone at <paramref name="points"/> of a daily track. The server decides and answers with the track, or a refusal.</summary>
+    public void ClaimTrack(string trackId, int points) => SendItem(new TrackClaimMessage(trackId, points));
+
+    /// <summary>The checklist's voucher button (T-1016): one catch-up voucher on the track's missed day.</summary>
+    public void UseTrackVoucher(string trackId) => SendItem(new TrackClaimMessage(trackId, 0, Voucher: true));
 
     /// <summary>The quest log's Abandon confirmation (T-602): the server drops the quest and its progress, or refuses.</summary>
     public void AbandonQuest(string questId) => SendItem(new AbandonQuestMessage(questId));
@@ -579,6 +590,9 @@ public sealed class ClientSession
                 break;
             case DialogueMessage dialogue:
                 Dialogue.Apply(dialogue);
+                break;
+            case TrackMessage tracks:   // T-1016
+                Tracks.Apply(tracks, wallNow);
                 break;
             case QuestLogMessage log:
                 Quests.Apply(log);

@@ -152,6 +152,8 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             UnlockedJobs = progression.UnlockedJobs.Count == 0 ? [] : progression.UnlockedJobs.ToArray(),
             TurnInSequence = progression.TurnInSequence,
             OwedRewards = progression.OwedRewards.Count == 0 ? [] : progression.OwedRewards.ToArray(),
+            DailyQuestDay = progression.DailyQuestDay,
+            Tracks = progression.Tracks.Count == 0 ? [] : progression.Tracks.Values.OrderBy(t => t.TrackId, StringComparer.Ordinal).Select(Track).ToArray(),
             Outfits = progression.Wardrobe.Owned.Count == 0 ? [] : progression.Wardrobe.Owned.Order(StringComparer.Ordinal).ToArray(),
             OutfitSlots = progression.Wardrobe.Chosen.Count == 0 ? NoTexts : new Dictionary<string, string>(progression.Wardrobe.Chosen, StringComparer.Ordinal),
             OutfitsHidden = progression.Wardrobe.Hidden,
@@ -166,6 +168,12 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             Aside = ticket.Aside,
         };
     }
+
+    /// <summary>A track's standing, copied (T-1016): the sets are the live ones, so nothing of them is shared with the copy.</summary>
+    private static SavedTrack Track(Game.Shared.Tracks.TrackProgress t) => new(t.TrackId, t.Day, t.Week, t.Points, t.Done.Count == 0 ? [] : t.Done.ToArray(),
+        t.Claimed.Count == 0 ? [] : t.Claimed.ToArray(), t.Vouchers,
+        t.Missed is { } missed ? new SavedMissedDay(missed.Day, missed.Points, missed.Claimed.ToArray()) : null,
+        t.Pending is { } pending ? new SavedTrackClaim(pending.Token, pending.Voucher, pending.Points) : null);
 
     private static readonly IReadOnlyDictionary<string, long> NoTimes = new Dictionary<string, long>();
     private static readonly IReadOnlyDictionary<string, string> NoTexts = new Dictionary<string, string>();

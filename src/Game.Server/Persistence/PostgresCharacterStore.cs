@@ -241,7 +241,19 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
 
     // ---- rows ---------------------------------------------------------------------------------------------------------------------------
 
-    private sealed record QuestsJson(List<SavedQuest> Active, List<string> Done, List<string> Unlocked, List<long> Paid, List<OwedQuestRewards> Owed);
+    /// <summary>
+    /// The <c>quests</c> column's document. T-1016 added <c>day</c> (the daily quests' game day) and <c>tracks</c> (the daily tracks): a document written before
+    /// has neither and reads as day 0 and no tracks, which is "never seen a day"; no migration is needed.
+    /// </summary>
+    internal sealed record QuestsJson(List<SavedQuest> Active, List<string> Done, List<string> Unlocked, List<long> Paid, List<OwedQuestRewards> Owed, long Day = 0,
+        List<SavedTrack>? Tracks = null);
+
+    /// <summary>Writes the <c>quests</c> column of a state.</summary>
+    internal static string WriteQuests(CharacterState s) => JsonSerializer.Serialize(new QuestsJson(s.ActiveQuests.ToList(), s.CompletedQuests.ToList(),
+        s.UnlockedJobs.ToList(), s.SettledTurnIns.ToList(), s.OwedRewards.ToList(), s.DailyQuestDay, s.Tracks.Count == 0 ? null : s.Tracks.ToList()), Json);
+
+    /// <summary>Reads a <c>quests</c> column, old or new.</summary>
+    internal static QuestsJson ReadQuests(string json) => Parse<QuestsJson>(json, Json);
 
     private sealed record CooldownsJson(Dictionary<string, long> Skills, Dictionary<string, long> Items);
 
@@ -273,7 +285,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         row.AutopilotDayStartedAt = s.AutopilotDayStartedAt;
         row.Stats = JsonSerializer.Serialize(s.Stats);
         row.Skills = JsonSerializer.Serialize(s.Skills);
-        row.Quests = JsonSerializer.Serialize(new QuestsJson(s.ActiveQuests.ToList(), s.CompletedQuests.ToList(), s.UnlockedJobs.ToList(), s.SettledTurnIns.ToList(), s.OwedRewards.ToList()), Json);
+        row.Quests = WriteQuests(s);
         row.Cooldowns = JsonSerializer.Serialize(new CooldownsJson(new(s.SkillCooldowns), new(s.ItemCooldowns)), Json);
         row.SetAside = JsonSerializer.Serialize(s.Aside, Json);
         row.OutfitSlots = JsonSerializer.Serialize(s.OutfitSlots);
@@ -282,7 +294,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
 
     private static CharacterState Read(CharacterStateRow row, List<ItemRow> items, List<string> outfits)
     {
-        var quests = Parse<QuestsJson>(row.Quests, Json);
+        var quests = ReadQuests(row.Quests);
         var cooldowns = Parse<CooldownsJson>(row.Cooldowns, Json);
         return new CharacterState
         {
@@ -307,6 +319,8 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
             UnlockedJobs = quests.Unlocked,
             TurnInSequence = row.TurnInSequence,
             OwedRewards = quests.Owed,
+            DailyQuestDay = quests.Day,
+            Tracks = (IReadOnlyList<SavedTrack>?)quests.Tracks ?? [],
             Items = items.Where(i => i.Aside is null).Select(Entry).ToList(),
             Currency = row.Currency,
             SettledTurnIns = quests.Paid,

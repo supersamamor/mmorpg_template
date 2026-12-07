@@ -347,7 +347,7 @@ public sealed partial class Hud
             _wardrobe = new WardrobePanel(_safe, session, bundle, looks?.Invoke(true), _interactive, Tap) { BackToBag = () => _bag?.SetOpen(true) };
             _bag!.ShowWardrobe = () => _wardrobe.SetOpen(true);
         }
-        if (session is not null && bundle is not null) _questPanel = new QuestPanel(_safe, session, bundle, _interactive, Tap);
+        if (session is not null && bundle is not null) _questPanel = new QuestPanel(_safe, session, bundle, _interactive, Tap, Clocks.Wall);
         if (session is not null) _partyPanel = new PartyPanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _guildPanel = new GuildPanel(_safe, session, bundle?.GuildEmblems ?? [], _interactive, Tap);   // T-904

@@ -54,12 +54,13 @@ public class ContentLoaderTests
         db.Items.Count.ShouldBe(56);   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope
         db.Monsters.Count.ShouldBe(17);
         db.Statuses.Count.ShouldBe(48);
-        db.Quests.Count.ShouldBe(18);   // T-1015: three raket bounties
-        db.Npcs.Count.ShouldBe(17);
-        db.Dialogue.Count.ShouldBe(17);
+        db.Quests.Count.ShouldBe(22);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests
+        db.Npcs.Count.ShouldBe(18);     // T-1016: the timekeeper
+        db.Dialogue.Count.ShouldBe(18);
         db.Shops.Count.ShouldBe(2);
         db.Schedules.Count.ShouldBe(4);
         db.LiveEvents.Count.ShouldBe(2);   // T-1015
+        db.Tracks.Count.ShouldBe(1);       // T-1016
         db.Drops.Count.ShouldBe(19);
         db.Maps.Count.ShouldBe(4);
         db.ExpTables.Count.ShouldBe(3);
