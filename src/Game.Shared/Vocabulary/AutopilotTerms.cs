@@ -89,9 +89,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>level_too_high</c>: above the learned level.</summary>
         public const string LevelTooHigh = "level_too_high";
 
+        /// <summary><c>instance</c> (T-1020): the character is inside a private instance; the autopilot does not run there.</summary>
+        public const string Instance = "instance";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(Disabled, Dead, TimeLimit, EmptyQueue, TooManyQuests, UnknownQuest, DuplicateQuest, NotActive,
-            TooManySkills, UnknownSkill, NotLearned, PassiveSkill, LevelTooHigh);
+            TooManySkills, UnknownSkill, NotLearned, PassiveSkill, LevelTooHigh, Instance);
     }
 
     /// <summary>Why a run is paused (T-604): the <c>reason</c> of an <c>autopilot</c> message with <c>mode</c> <c>paused</c>. VOCABULARY.md: "Autopilot pauses".</summary>

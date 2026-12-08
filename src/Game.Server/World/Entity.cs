@@ -166,6 +166,12 @@ public sealed class Entity
     public long InCombatUntilMs { get; set; }
 
     /// <summary>
+    /// T-1020: where a saved character is written as standing while it is inside a private instance (or on its way into one): the instance's exit. Null on a
+    /// shared map: there it is saved where it stands. Set by the instance it leaves when a warp is applied.
+    /// </summary>
+    public (string MapId, GridCell Cell)? SavedAt { get; internal set; }
+
+    /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
     /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>.
     /// </summary>

@@ -66,6 +66,61 @@
       ],
       "pattern": "^npc\\.[a-z0-9_]+$",
       "description": "The NPC that is shown dealing with a slain monster (npc.*, T-1017): the nearest one of this id standing on the map then. Looks only: the monster dies with or without it. Null (default): nobody. It must be placed on this map and needs safe_zone_monsters: slay (validated at load)."
+    },
+    "instance": {
+      "type": "string",
+      "description": "Who shares an instance of this map (T-1020; a \"Map instance modes\" term). shared (default): one instance for the whole world. party: a private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone. The fields below are read only with party and are refused on a shared map (validated at load)."
+    },
+    "max_players": {
+      "type": "integer",
+      "description": "The most characters one instance holds, and the largest party that may enter (1 to 50). Default 5."
+    },
+    "lifetime_seconds": {
+      "type": "integer",
+      "description": "How long an instance lives from its making, in seconds (60 or more). Then everyone inside is sent to Exit and it closes. Default 1800."
+    },
+    "empty_grace_seconds": {
+      "type": "integer",
+      "description": "How long an instance waits with nobody inside before it closes, in seconds (0 or more). Default 120."
+    },
+    "cleared_grace_seconds": {
+      "type": "integer",
+      "description": "How long a cleared instance stays open (to pick up the drops), in seconds (0 or more). Then everyone inside is sent to Exit. Default 60."
+    },
+    "clear_monster_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^monster\\.[a-z0-9_]+$"
+      },
+      "description": "The completion rule: the instance is cleared when every monster listed (monster.*, each placed on this map) has died in it at least once. Then DungeonCleared is raised for the players inside. Empty (default): the map is never cleared and has no lockout."
+    },
+    "lockout": {
+      "type": "string",
+      "description": "When a character that was inside at a clear may enter an instance it is not yet part of (an \"Instance lockouts\" term). daily (default): from the next game day. none: at once."
+    },
+    "exit": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "map_id": {
+          "type": "string",
+          "pattern": "^map\\.[a-z0-9_]+$",
+          "description": "The map (map.*): a shared one."
+        },
+        "x": {
+          "type": "integer",
+          "description": "Column, counted from the west edge."
+        },
+        "y": {
+          "type": "integer",
+          "description": "Row, counted from the north edge."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where a character is put when its instance closes, and where it is saved while inside (so a logout inside comes back here): a walkable cell of a shared map. Required with party."
     }
   },
   "additionalProperties": false,

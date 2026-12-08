@@ -142,7 +142,8 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 - **One content boot.** `ContentBoot` (`Game.Content/Loading`) loads the content and runs every validation rule, including the theme
   manifest's asset keys and audio data. The server calls it at start and refuses to run on an error, printing the same lines
   `Game.Tools validate` prints; `validate` adds only the JSON Schema check (YAML documents and `maps/*.grid.json`) and the map scene check (§5.3).
-- **Map instances:** each map runs in its own instance; warps move a character between instances.
+- **Map instances:** each shared map runs in its own instance, made when the world starts; warps move a character between instances. A **private map** (T-1020,
+  §5.3.1: `instance: party`) has no instance until a party's first member walks in, then one per party, each with a tick thread of its own, dropped when it closes.
 - **Persistence:** player state is saved on an interval, on map change and when a character leaves ("Saving characters" below, T-702). Content is never in the DB.
   **Base** (T-701, `Game.Server/Persistence`): EF Core with Npgsql. The connection string is the environment variable `GAME_DB_CONNECTION` (not an option: those
   show up in process listings); it is never committed or logged, and database error details (which quote row values) are off. Without it a development server runs with
@@ -160,7 +161,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 
     | state | saved | why |
     |-------|-------|-----|
-    | map, cell, facing; HP and SP | yes | HP 0 (dead) comes back as if it had pressed respawn: at its save point, else the map's respawn point, with `death.respawn_hp_percent`; the EXP penalty was paid at death |
+    | map, cell, facing; HP and SP | yes (inside a private instance, T-1020: the instance's exit, §5.3.1) | HP 0 (dead) comes back as if it had pressed respawn: at its save point, else the map's respawn point, with `death.respawn_hp_percent`; the EXP penalty was paid at death |
     | save point; levels, EXP, job, points, stats, skills; unlocked jobs | yes | |
     | active quests (step, counters, turn-in number), completed quests, the turn-in counter, rewards owed but not paid yet | yes | see "Nothing is split" |
     | inventory entries (id, item, quantity, slot, cards, refine), currency, the turn-ins the bag has paid | yes | |
@@ -168,6 +169,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | the autopilot's daily usage and when its day began (row 293) | yes | likewise |
     | the game day its daily quests are of; per daily track: its game day and points, the entries done, the milestones claimed, the vouchers and their week, the missed day, a claim being paid (T-1016, §6.14) | yes | a daily task or a chest must not come back by signing in again, and a claim is paid once |
     | the maps it has stood on (T-1019, §6.16) | yes | the duo bond's teleport goes only to a map its caster has reached; signing in again must not forget them |
+    | the game day it last cleared each private map on (T-1020, §5.3.1) | yes | the daily lockout must not end by signing in again |
     | what the content has no place for ("Loading") | yes | nothing disappears |
     | an autopilot run; statuses; an open dialogue, service or shop; a cast, auto-attack, walk or pending pick-up; "in combat" | no | they belong to a moment and a map; statuses end on every map change too. An out-of-combat reset is possible right after signing in: accepted, the character is out of the fight |
     | owned outfits (each once), what each outfit slot shows, the hide switch (T-708) | yes | an id the content has lost is kept and ignored, and comes back with it |
@@ -176,7 +178,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
     column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved; T-1016 added two keys to the `quests` document, `day` and `tracks`, and no
-    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added), `character_items` (`id` primary key over **all** characters,
+    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added; T-1020 added `dungeons` (the game day of its last clear of each private map, for the daily lockout, §5.3.1): a document without it reads as none), `character_items` (`id` primary key over **all** characters,
     `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
     `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
     `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
@@ -317,6 +319,56 @@ A map has three parts that share its id:
   only what the bundle's cell flags already tell the client. A theme may point the key at painted art instead (THEMES.md §1.10).
 - **Theme caveat:** a theme re-skins maps, it does not re-lay them out. A replacement scene must
   match the existing grid, or the grid must be re-exported (that is a content change). The same collision and markers give the same hash, so a pure re-skin stays valid.
+
+### 5.3.1 Private instances: party dungeons (T-1020)
+A map with `instance: party` (VOCABULARY "Map instance modes") is a **private map**: the world keeps its grid and makes an instance of it per party. Everything
+is data on the `MapDef`; no map, monster or number is named in C#.
+
+- **Making one.** `GameWorld` builds a shared map's instance at the start and none for a private map. A warp (a warp cell, a teleport, a staff move: every warp
+  goes the same way) whose target is another map is resolved by the world in phase 3 of the tick of the instance the character stands on (`GameWorld.Admit`): a
+  shared map's one instance, or the private instance of the character's **group**. Who is a group and who is kept out is the policy's (`IInstancePolicy`; the
+  game's is `PartyInstancePolicy`: the party of `PartyRoster`, else the character alone, and the lockout below); the world keeps the instances, who is inside and
+  the caps. The pipeline carries both (`SystemPipeline.Instancing`, set by `ServerPipeline.Create`), so every world built with the server's pipeline has them. A
+  warp to the map the character is on never leaves its instance, shared or private. A private map's instance cannot be found by its map id
+  (`GameWorld.TryGetInstance` knows shared maps; `TryGetInstanceOf(entity)` finds either), and nobody is spawned into one.
+- **A new instance** gets its own systems from the pipeline, the tick number of the instance its first character came from (so the simulated times a character
+  carries, "in combat until" and cooldowns, mean the same on both sides of the door), and a random stream of its own: the world's seed with a stream number from
+  the map id and the instance's **ordinal** (0 for the map's first instance since the server started, then 1, ...). So a run with the same seed that makes its
+  instances in the same order repeats, two instances of one map differ, and no shared map's stream moves. Whoever subscribes to instances' events registers once
+  (`GameWorld.OnInstance`: the gateway, the tick threads' host) and is called for every instance there is and every one made later, before its first tick. The
+  host (`InstanceRunners`) starts a tick thread per instance; a dropped instance's thread ends by itself. A hot reload (§5.5) reaches the instances there are, and
+  one made afterwards takes the newest content before its first tick. The world's cap is `Instancing.MaxOpen` (64): one more is refused (`instances_busy`).
+- **Entering.** Refused, with a `WarpRejected` whose reason the gateway sends the owner as a `rejected` `move` (VOCABULARY "Instance reasons"): in combat; a party
+  larger than `max_players`; locked out; the party's instance full; the world's cap. Otherwise the character is counted as inside from that moment (so the cap holds
+  for characters still between maps) and arrives on the instance's next tick. A member who comes late, or who joins the party later, enters the same instance for
+  as long as it lives; a character that left the party stays inside until it walks out.
+- **Ending** (`InstanceSystem`, on the instance's own tick; on a shared map it costs one comparison). An instance closes when its `lifetime_seconds` are over,
+  when it has been cleared for `cleared_grace_seconds`, or when nobody has been inside or on the way in for `empty_grace_seconds`. Closing: the world takes nobody
+  in any more (the party's next warp makes a fresh instance), `InstanceClosing` is raised and every player inside, dead or alive, is warped to the map's `exit`; when
+  the last has gone the instance leaves the world (`GameWorld.InstanceDropped`). What lay on its ground is gone with it.
+- **Cleared.** When every monster of `clear_monster_ids` has died in the instance at least once, `DungeonCleared` is raised for the players inside at that tick
+  (the quest system counts their `clear_dungeon` objectives: systems talk over the bus). Monsters are what the content says: nothing scales with the party.
+- **The lockout** (`lockout: daily`, the simpler of the two rules the task allowed, and enough to stop one boss being farmed in a loop): the clear writes the game
+  day into each present character's `ProgressionState.DungeonClears` (saved in the `quests` document's `dungeons` key, §3). While that day is the calendar's, the
+  character enters no instance of the map it is not already part of: it cannot start a new one, alone or as its party's first, and it cannot be carried through a
+  friend's fresh run; it may step out of and back into the cleared instance until that closes. A boss placed with a respawn longer than the lifetime is fought
+  once per instance, so with the lockout once a day. A cooldown in seconds was not built.
+- **A wipe.** A player who dies inside respawns at the map's own `respawn` cell, inside the same instance, whatever its save point (`CombatSystem`); the monsters
+  are as the fight left them (a boss that walks home heals and starts over, §6.6). A dead player in a closing instance is put at the exit dead and respawns from
+  there by the exit map's rule.
+- **Disconnect, logout, crash.** A character whose connection drops stays in the world for the gateway's grace period (§10), so it keeps its place in the
+  instance and a resume finds it there; a party member who is "away" is still a member (§6.9). When the grace period ends the character leaves the world and the
+  instance, which then waits out its own empty grace. A character inside a private instance (or on its way into one) is always **saved at the exit**
+  (`Entity.SavedAt`, read by `CharacterKeeper` when it copies the position): a logout inside, the end of the grace period, a periodic save before a crash, all
+  come back at the exit; walking back in finds the party's instance if it still lives. The loader moves a character saved on a map that has since become private
+  to that map's exit.
+- **What does not work inside.** The quest autopilot and auto-battle do not start (`instance`), and a run ends at the door (`left_area`). The duo bond's teleport
+  never crosses into an instance (§6.16). A private map places no NPC, so there is no save point, shop or storage inside.
+- **Known limits.** One tick thread per open instance (the cap bounds them). The map chat channel is by map id, so two parties in the same dungeon read each
+  other's map chat. The admin status lists each private instance under its map id. The client is told the map, never the instance: it shows a dungeon like any
+  map and has no indicator of the time left.
+- **The sample's two dungeons** (ADR-005 "The dungeons"): `map.after_hours_floor`, entered through the back door of meeting room A on the office floor, and
+  `map.dagsa_underpass`, entered by a stair head on the skywalk's east landing; five characters, 30 minutes, 2 minutes empty, 1 minute after the clear, daily.
 
 ### 5.4 Server content vs client content
 The server loads everything. The client gets only what it needs to display: names,
@@ -1423,10 +1475,11 @@ DTR (`track.dtr`): five daily tasks that add up to 100 "KPI Points" (T-1019 adde
   `TrackRules.Problems`, `track.invalid` with file and path): names; at least one entry, each worth at least 1 and listed once, each a quest with `reset: daily`;
   every milestone within the entries' sum, no two at the same points, with at least one reward in range; the catch-up numbers. An unknown quest or reward id is
   `ref.missing`; a misspelt key is the loader's `yaml.unknown_key`.
-  - **Adding an entry later** (the brief's "1 Dungeon Run", T-1020) is content only: a quest with `reset: daily` and a line under
+  - **Adding an entry later** is content only: a quest with `reset: daily` and a line under
     `entries`, with the points re-divided so the milestones stay within the sum (the load check says when they do not). T-1019 did it for the "Duo Check-In"
-    (`quest.dtr_duo_check_in`, the new objective `duo_check_in`): the three tasks anybody can do alone keep 25 each, so punching in still opens the first chest and a
-    player without a duo still reaches 75; the upgrade is 15 and the check-in 10, so the chest at 100 is for a day with a duo.
+    (`quest.dtr_duo_check_in`, the new objective `duo_check_in`) and T-1020 for the brief's "1 Dungeon Run" (`quest.dtr_dungeon_run`, the new objective
+    `clear_dungeon`, §5.3.1): the three tasks anybody can do alone keep 25 each, so punching in still opens the first chest and a player without a duo and without
+    a dungeon run still reaches 75; the upgrade is 10, the check-in 5 and the dungeon run 10, so the chest at 100 is for a day with a duo and a party.
 - **State** per character and track (`ProgressionState.Tracks`, `TrackProgress`): the game day it is for, that day's points, the entries done and the milestones
   claimed, the vouchers held and the game week of their last grant, the **missed day** (its day, points and claimed milestones), and a claim being paid. Saved with the
   character (§3). The rules are pure, `Game.Shared/Tracks/TrackRules`.
@@ -1592,7 +1645,9 @@ server configuration (`DuoOptions`, `--duo-<name>` or `GAME_DUO_<NAME>`: `intent
     (`retry_after`), `dead`, `in_combat` (within `regen.out_of_combat_delay_ms` of dealing or taking damage), `partner_away`, `unreached_map`, `already_there`. A
     partner who is dead is not a refusal: that is how the revive gets there. **Reached maps**: a character's progression keeps the maps it has stood on
     (`ProgressionState.ReachedMaps`, saved with it, §3), and the teleport goes to another map only when it is one of them: a bond does not carry a new character past
-    content it has not walked to. **Instanced maps** do not exist yet (T-1020); when they do, a partner inside one is refused at the same place.
+    content it has not walked to. **Private instances** (T-1020, §5.3.1): the teleport never crosses into one. A partner inside a private instance the caster is
+    not in is refused (`instance`), from outside and from another instance of the same map alike: the way in is the door, where the party, the cap and the lockout
+    are checked. Inside one instance the two teleport as on any map, and a caster inside may teleport out to a partner on a shared map.
   - **The revive** (`duo_revive`): the effects of `skill_id` run at level 1 with the caster as caster and its dead partner as target; the sample's skill is one
     `revive` effect (VOCABULARY "Effect types": alive again where it lies with `hp_percent` of max HP). Refused: `not_bonded`, `locked`, `on_cooldown`, `dead` (the
     caster), `partner_away`, `too_far` (another map), `not_dead`, `too_far` (beyond the skill's `target.range`). It is the partner's only: the intent names no target,
@@ -2459,6 +2514,40 @@ any monster costs, one draw call and its model's triangles, whatever its scale; 
 the NPC model (the peak there is with eleven of them and the concourse's monsters in view). A boss fight with a party of five, its summons and its effects on
 screen was not measured, and neither was any of it on a phone (ADR-002 row 112). The scene is 103 KB of text (94 before) and the pack gained 22 icons of 1.2 KB:
 the theme pack now holds 2.94 MB of its 3 MB test budget (63 KB left).
+
+**The party dungeons (T-1020).** Two maps of 32 x 20 cells written by `tools/mapgen/dungeons.py`, each the scene's tiled ground and ONE merged mesh (2 draw calls
+for the map): the After-Hours Floor's look is 59 pieces, 266 triangles (the client counts 268 map triangles with the ground), the Dagsa Underpass's 78 pieces,
+304 triangles (306). *Measured* with `run-e2e.ps1 -Run tour -Windowed -TourStart ... -TourStops ...` (the tour's own `RenderCostAsync`: draw calls averaged and
+peaked over the frames at each stop, the frame's triangle peak; 1280 x 720, integrated desktop GPU, placeholder pack, weak-monster content copy, one run each):
+
+| Stop | Draw calls avg / peak | Triangles peak | Entities on screen |
+|------|-----------------------|----------------|--------------------|
+| After-Hours Floor, entry room | 50.0 / 50 | 15,878 | 3 |
+| trash room (Wet Floor Signs) | 53.0 / 53 | 18,492 | 6 |
+| Ghosting Trainee | 53.1 / 54 | 21,672 | 6 |
+| Marites | 51.0 / 51 | 20,534 | 5 |
+| Un-Muted Micromanager | 55.4 / 56 | 23,594 | 10 |
+| Karen | 57.0 / 57 | 23,256 | 9 |
+| store room (Runaway Trolleys) | 52.0 / 52 | 21,304 | 6 |
+| Mamser Per My Last Email | 49.0 / 49 | 18,686 | 3 |
+| Dagsa Underpass, entry room | 49.0 / 49 | 13,950 | 3 |
+| trash (Exhaust Clouds) | 53.6 / 54 | 19,120 | 7 |
+| 4:59 PM Urgent Revision | 53.0 / 53 | 19,096 | 6 |
+| Dagsa Gridlock Leviathan | 52.0 / 52 | 18,856 | 4 |
+| The Sudden Scope Creep | 53.8 / 54 | 19,736 | 6 |
+| trash (Cable Tangles) | 53.0 / 53 | 18,902 | 6 |
+| Tax-Season Dragon | 51.0 / 51 | 18,246 | 6 |
+
+All inside the 100 draw calls and the 150k triangles, and below the skywalk's views: a dungeon holds one character in these runs and at most five by its
+rules, where a hunting map holds whoever comes. The two doors: the office floor's meeting room 47 draw calls and 14,670 triangles, the skywalk's east landing
+50 and 17,449. Not measured: a party of five in a boss fight with its summons and effects on screen, and anything on a phone (ADR-002 row 112).
+**The server's side**: making an instance (the pipeline's systems built once more, the grid shared) and its first two ticks, which fill its spawns, took a median
+of 1.6 ms for the After-Hours Floor and 1.3 ms for the underpass (max 21 and 11 ms over 20 instances in one process; `InstanceContentRuleTests`, logged); on a
+shared map the instance system costs one comparison a tick. Each open instance is one more tick thread at 10 Hz (a dungeon's tick with a party of two was not
+separately timed); the world refuses a 65th. **The pack**: the skywalk's scene went from 103 KB back to 96 KB and its minimap from 32 KB to 23 KB with the
+loading bay; the two dungeons add 21 and 23 KB of scene, 10 KB of minimap picture and 4 KB of authoring scene each. The theme pack now holds 2.994 MB of its 3 MB
+test budget: **6 KB left**. The next file added to the placeholder theme does not fit: either the budget of the test is raised by the owner, or something is
+taken out first (a map's minimap picture is 16 bytes a cell, stored uncompressed by design: compressing the canonical PNG would free about 100 KB).
 
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept

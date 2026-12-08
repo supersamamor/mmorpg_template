@@ -391,6 +391,7 @@ public static class UiText
         DuoReasons.NotDead => "Your duo is fine.",
         DuoReasons.InCombat => "Not while you are fighting.",
         DuoReasons.UnreachedMap => "You have not been to that map yet.",
+        DuoReasons.Instance => "Your duo is in a dungeon. Walk in.",
         DuoReasons.AlreadyThere => "You are with your duo already.",
         DuoReasons.OnCooldown => retryAfterSeconds is { } left ? "Ready again in " + BanTimeSeconds(left) + "." : "Not ready yet.",
         DuoReasons.RateLimited => retryAfterSeconds is { } slow ? "Too fast. Wait " + BanTimeSeconds(slow) + "." : "Too fast.",
@@ -1639,6 +1640,7 @@ public static class UiText
             QuestObjectiveTypes.Equip => "Wear " + target + done,
             QuestObjectiveTypes.Refine => "Try an upgrade " + count,
             QuestObjectiveTypes.DuoCheckIn => "Check in with your duo" + done,
+            QuestObjectiveTypes.ClearDungeon => (string.IsNullOrEmpty(target) ? "Clear a dungeon " : "Clear " + target + " ") + count,
             _ => target + " " + count,
         };
     }
@@ -1792,6 +1794,17 @@ public static class UiText
         _ => "Autopilot stopped.",
     };
 
+    /// <summary>The flash for a dungeon's door that did not open (T-1020, an "Instance reasons" term); empty for any other reason of a refused move.</summary>
+    public static string InstanceRefused(string reason) => reason switch
+    {
+        InstanceReasons.PartyTooLarge => "Your party is too big for this dungeon.",
+        InstanceReasons.InstanceFull => "Your party's dungeon is full.",
+        InstanceReasons.LockedOut => "Cleared today. Back after the daily reset.",
+        InstanceReasons.InCombat => "Not while you are fighting.",
+        InstanceReasons.InstancesBusy => "The dungeons are busy. Try again soon.",
+        _ => string.Empty,
+    };
+
     /// <summary>The flash for a refused start (an "Autopilot reasons" term); <paramref name="about"/> is the display name of the quest or skill it is about, if any.</summary>
     public static string AutopilotRefused(string reason, string? about = null) => reason switch
     {
@@ -1806,6 +1819,7 @@ public static class UiText
         AutopilotReasons.UnknownSkill or AutopilotReasons.NotLearned => about is null ? "A skill on the bar is not learned." : about + " is not learned.",
         AutopilotReasons.PassiveSkill => about is null ? "A passive skill cannot be used." : about + " is passive.",
         AutopilotReasons.LevelTooHigh => about is null ? "A skill is above its learned level." : about + " is above its learned level.",
+        AutopilotReasons.Instance => "No autopilot inside a dungeon.",
         _ => "Autopilot could not start.",
     };
 
@@ -1860,6 +1874,7 @@ public static class UiText
         AutoBattleReasons.UnknownFilter => "That fight choice is not known here.",
         AutoBattleReasons.QuestsGiven => "Auto-battle could not start.",
         AutopilotReasons.Dead => "You cannot use auto-battle while dead.",
+        AutopilotReasons.Instance => "No auto-battle inside a dungeon.",
         AutopilotReasons.TimeLimit => "No autopilot time left today.",
         AutopilotReasons.TooManySkills or AutopilotReasons.UnknownSkill or AutopilotReasons.NotLearned or AutopilotReasons.PassiveSkill or AutopilotReasons.LevelTooHigh =>
             AutopilotRefused(reason, about),

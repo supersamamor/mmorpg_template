@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_dungeon_run
+name: Dungeon Run
+description: Clear a dungeon with your party, or alone if you dare.
+# A DTR entry (T-1020, track.dtr): daily, taken at the Bundy clock. The brief's "1 Dungeon Run": be inside a party dungeon when its last boss falls (the
+# After-Hours Floor behind meeting room A, or the Dagsa Underpass off the skywalk). Everyone inside counts, standing or not. Any dungeon will do: the
+# objective names no map.
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Clear the After-Hours Floor or the Dagsa Underpass.
+    objectives:
+      - { type: clear_dungeon, count: 1 }
+rewards:
+  - { type: exp, base: 40, job: 30 }

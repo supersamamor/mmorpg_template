@@ -74,8 +74,11 @@ public sealed class MapInstance
     private Reload.ContentSwap? _reload;   // T-801: a content set waiting for the next tick
     private long _generation;
 
-    internal MapInstance(GameWorld world, MapGrid grid, IReadOnlyList<ITickSystem> systems, IRandom random, IClock clock, IServerLog log, int intentCapacity)
+    internal MapInstance(GameWorld world, MapGrid grid, IReadOnlyList<ITickSystem> systems, IRandom random, IClock clock, IServerLog log, int intentCapacity,
+        Instances.PrivateInstance? lease = null, long startTick = 0)
     {
+        Private = lease;
+        TickNumber = startTick;
         World = world;
         Grid = grid;
         _systems = systems;
@@ -99,6 +102,26 @@ public sealed class MapInstance
 
     /// <summary>The map id.</summary>
     public string MapId => Grid.MapId;
+
+    /// <summary>T-1020: what makes this a private instance (one of several of its map, for one group), or null for a shared map's only instance.</summary>
+    public Instances.PrivateInstance? Private { get; }
+
+    /// <summary>T-1020: true once a private instance has left the world; whoever ticks it stops. Read from any thread.</summary>
+    public bool Dropped
+    {
+        get => Volatile.Read(ref _dropped) != 0;
+        internal set => Volatile.Write(ref _dropped, value ? 1 : 0);
+    }
+
+    private int _dropped;
+
+    /// <summary>T-1020: a private instance made after a hot reload takes the newest content before its first tick (its systems were built from the first set).</summary>
+    internal void Adopt(Reload.ServerContent content)
+    {
+        foreach (var system in _systems)
+            if (system is Reload.IContentReloadable reloadable) reloadable.Reload(content);
+        Interlocked.Exchange(ref _generation, content.Generation);
+    }
 
     /// <summary>The map's immutable logic grid.</summary>
     public MapGrid Grid { get; }
@@ -385,6 +408,7 @@ public sealed class MapInstance
             // nowhere, and its old map already said it left.
             World.ClearLocation(entity.Id, this);
             World.RemovalDone(entity.Id);
+            World.Left(this, entity.Id);
             if (entity.Save is not null) Keep(k => k.Dropped(entity, reason));   // T-702: it is saved with the map it was going to
             return;
         }
@@ -439,6 +463,7 @@ public sealed class MapInstance
         }
         World.RemovalDone(id);
         World.ClearLocation(id, this);
+        World.Left(this, id);
         Events.Publish(new EntityLeftMap(id, entity.Kind, MapId, entity.Cell, MapChangeReason.Spawn));
     }
 
@@ -463,15 +488,30 @@ public sealed class MapInstance
             Counters.StructuralIgnored++;
             return;
         }
-        if (!World.TryGetInstance(warp.TargetMapId, out var target))
+        // T-1020: a warp to this instance's own map stays in this instance, shared or private. Any other map is the world's to find: a shared map's one
+        // instance, or the private instance of the entity's group, which may refuse (an "Instance reasons" term).
+        var same = string.Equals(warp.TargetMapId, MapId, StringComparison.Ordinal);
+        MapGrid? grid = Grid;
+        if (!same && !World.TryGetGrid(warp.TargetMapId, out grid))
         {
             Events.Publish(new WarpRejected(warp.Id, MapId, warp.TargetMapId, warp.TargetCell, "unknown map"));
             return;
         }
-        if (!target.Grid.IsWalkable(warp.TargetCell.X, warp.TargetCell.Y))
+        if (!grid.IsWalkable(warp.TargetCell.X, warp.TargetCell.Y))
         {
             Events.Publish(new WarpRejected(warp.Id, MapId, warp.TargetMapId, warp.TargetCell, "target cell not walkable"));
             return;
+        }
+        var target = this;
+        if (!same)
+        {
+            var admitted = World.Admit(entity, this, warp.TargetMapId, out var refusal);
+            if (admitted is null)
+            {
+                Events.Publish(new WarpRejected(warp.Id, MapId, warp.TargetMapId, warp.TargetCell, refusal ?? "unknown map"));
+                return;
+            }
+            target = admitted;
         }
 
         Events.Publish(new EntityLeftMap(entity.Id, entity.Kind, MapId, entity.Cell, MapChangeReason.Warp));
@@ -483,6 +523,8 @@ public sealed class MapInstance
         }
 
         Detach(entity.Id, out _);
+        World.Left(this, entity.Id);
+        entity.SavedAt = target.Private is { } entering ? (entering.Rules.ExitMapId, entering.Rules.ExitCell) : null;
         entity.Cell = warp.TargetCell;
         entity.MapId = target.MapId;
         World.SetLocation(entity.Id, target);

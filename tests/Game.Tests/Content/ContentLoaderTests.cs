@@ -54,7 +54,7 @@ public class ContentLoaderTests
         db.Items.Count.ShouldBe(70);     // T-1018: ten trophies   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
         db.Monsters.Count.ShouldBe(30);  // T-1018: nine bosses, the Christmas Inaanak and three that are only summoned
         db.Statuses.Count.ShouldBe(63);  // T-1019: Tandem, the duo bond's shared-EXP status; T-1018: twelve of the bosses'   // T-1017: Cleared Inspection and Visitor
-        db.Quests.Count.ShouldBe(23);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In
+        db.Quests.Count.ShouldBe(24);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In; T-1020: its sixth, the Dungeon Run
         db.Npcs.Count.ShouldBe(22);     // T-1016: the timekeeper; T-1017: the four guards
         db.Dialogue.Count.ShouldBe(22);  // T-1017: one for each guard
         db.Shops.Count.ShouldBe(3);      // T-1017: the night watchman's thermos
@@ -62,7 +62,7 @@ public class ContentLoaderTests
         db.LiveEvents.Count.ShouldBe(3);   // T-1018: the Pamasko Rush   // T-1015
         db.Tracks.Count.ShouldBe(1);       // T-1016
         db.Drops.Count.ShouldBe(29);     // T-1018: one per boss and the inaanak's
-        db.Maps.Count.ShouldBe(4);
+        db.Maps.Count.ShouldBe(6);       // T-1020: the two party dungeons
         db.ExpTables.Count.ShouldBe(3);
         db.Refine.MaxLevel.ShouldBe(db.Refine.Levels.Count);
         db.Refine.Levels.ShouldNotBeEmpty();

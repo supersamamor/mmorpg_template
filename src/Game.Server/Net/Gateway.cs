@@ -143,9 +143,15 @@ public sealed class Gateway : IChatDirectory
         if (keeper is not null) keeper.Saves.Lost += OnLost;
         _resumeGuard = new ResumeGuard(options);
         if (!world.TryGetInstance(start.MapId, out _)) throw new ArgumentException($"No instance for the start map '{start.MapId}'.", nameof(start));
-        foreach (var instance in world.Instances)
+        // T-1020: every instance there is, and every private instance made later (before its first tick).
+        world.OnInstance(instance =>
         {
             var events = instance.Events;
+            // T-1020, owner only: a warp into a private instance that was refused for a reason the player can act on (party too large, full, locked out, in combat, busy).
+            events.Subscribe<WarpRejected>(e =>
+            {
+                if (Game.Shared.Vocabulary.InstanceReasons.All.Contains(e.Reason)) Owner(e.Entity)?.Post(new RejectedMessage(MessageTypes.Move, e.Reason, e.TargetCell));
+            });
             events.Subscribe<MoveRejected>(OnMoveRejected);
             events.Subscribe<EntityEnteredMap>(OnEnteredMap);
             events.Subscribe<EntityLeftMap>(OnLeftMap);
@@ -241,7 +247,7 @@ public sealed class Gateway : IChatDirectory
                 PostSkills(instance.MapId, e.Player);   // skill points, and a job the unlock opened
                 PostStats(instance.MapId, e.Player);    // stat points
             });
-        }
+        });
     }
 
     /// <summary>Chat (T-901): set once, before sessions arrive; null when the server has none (then chat messages are ignored).</summary>
@@ -407,7 +413,11 @@ public sealed class Gateway : IChatDirectory
 
     /// <summary>The grid of the map the entity is on (or warping to), or null when it is not in the world.</summary>
     internal MapGrid? GridOf(EntityId id) =>
-        _world.LocationOf(id) is { } map && _world.TryGetInstance(map, out var instance) ? instance.Grid : null;
+        _world.TryGetInstanceOf(id, out var instance) ? instance.Grid : null;
+
+    /// <summary>The instance of <paramref name="mapId"/> that holds <paramref name="player"/> (T-1020: a private map has one per party, so the map id alone does not say which).</summary>
+    private bool InstanceOf(string mapId, EntityId player, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out MapInstance? instance) =>
+        _world.TryGetInstanceOf(player, out instance) && string.Equals(instance.MapId, mapId, StringComparison.Ordinal);
 
     /// <summary>
     /// An account's login (T-701): an account plays one character at a time, so whatever it was playing ends by the <c>replaced</c> rule. If the gateway already
@@ -902,13 +912,13 @@ public sealed class Gateway : IChatDirectory
     /// <summary>Tick thread of the player's instance: the live events that are on there (T-1015), with every fresh view. Display data only.</summary>
     internal void PostEvents(string mapId, EntityId player)
     {
-        if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance)) session.Post(instance.BonusState.ToMessage(instance.Calendar));
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance)) session.Post(instance.BonusState.ToMessage(instance.Calendar));
     }
 
     /// <summary>Tick thread of the player's instance: its daily tracks as they stand (T-1016), with every fresh view; nothing when the content has no track.</summary>
     internal void PostTrack(string mapId, EntityId player)
     {
-        if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance) && instance.TrackState.MessageFor(player) is { } message) session.Post(message);
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.TrackState.MessageFor(player) is { } message) session.Post(message);
     }
 
     /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>
@@ -923,14 +933,14 @@ public sealed class Gateway : IChatDirectory
     /// <summary>Tick thread of the player's instance: the status of the character's last autopilot run (T-604), if it has had one.</summary>
     internal void PostAutopilot(string mapId, EntityId player)
     {
-        if (Owner(player) is { } session && _world.TryGetInstance(mapId, out var instance) && instance.TryGetEntity(player, out var entity) && entity.Autopilot is { } run)
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.TryGetEntity(player, out var entity) && entity.Autopilot is { } run)
             session.Post(AutopilotStatus(run.Status));
     }
 
     /// <summary>Tick thread of the player's instance (the only thread that touches its wardrobe).</summary>
     internal void PostWardrobe(string mapId, EntityId player)
     {
-        if (Progress is null || Owner(player) is not { } session || !_world.TryGetInstance(mapId, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
+        if (Progress is null || Owner(player) is not { } session || !InstanceOf(mapId, player, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
         if (Progress.WardrobeFor(entity) is { } wardrobe) session.Post(wardrobe);
     }
 
@@ -939,7 +949,7 @@ public sealed class Gateway : IChatDirectory
     /// <summary>Tick thread of the player's instance (the only thread that touches its skills and cooldowns).</summary>
     internal void PostSkills(string mapId, EntityId player)
     {
-        if (Progress is null || Owner(player) is not { } session || !_world.TryGetInstance(mapId, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
+        if (Progress is null || Owner(player) is not { } session || !InstanceOf(mapId, player, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
         if (Progress.SkillsFor(entity) is { } skills) session.Post(skills);
     }
 
@@ -948,7 +958,7 @@ public sealed class Gateway : IChatDirectory
 
     private void PostStats(string mapId, EntityId player, bool onlyIfDerivedChanged)
     {
-        if (Progress is null || Owner(player) is not { } session || !_world.TryGetInstance(mapId, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
+        if (Progress is null || Owner(player) is not { } session || !InstanceOf(mapId, player, out var instance) || !instance.TryGetEntity(player, out var entity)) return;
         if (Progress.StatsFor(entity) is not { } stats) return;
         // Every post records what the client was last told, so a status can tell whether it changed anything the client shows (T-406).
         var previous = _lastDerived.TryGetValue(player, out var sent) ? sent : null;

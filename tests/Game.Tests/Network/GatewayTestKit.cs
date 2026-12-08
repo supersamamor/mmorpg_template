@@ -36,7 +36,7 @@ public sealed class GatewayRig : IAsyncDisposable
     public readonly Game.Server.World.Duo.DuoRoster Duos = new();   // T-1019: what every instance's duo system reads; a test that runs the duo service gives it this one
     public readonly Game.Shared.Time.IClock TickClock = new SystemClock();   // the clock the tick systems run on (item and duo cooldowns)
     public readonly NewCharacters Start;
-    private readonly List<InstanceRunner> _runners;
+    private readonly InstanceRunners _runners;   // T-1020: one per instance, a private instance's from the moment it is made, as Program runs them
     private readonly List<TestClient> _clients = new();
     private GatewayHost? _host;
     private string? _certificateFile;
@@ -72,7 +72,7 @@ public sealed class GatewayRig : IAsyncDisposable
         if (accounts?.Worlds is { } worlds && Accounts is not null) Gateway.Presence = new Game.Server.Worlds.WorldPresence(worlds, Accounts.World.Id);   // T-819, as Program wires it
         if (Accounts is not null) Accounts.InWorld = id => Gateway.HoldsCharacter(id) || Saves?.Holds(id) == true;
         if (Accounts is not null) Accounts.SessionsEnded = Gateway.EndSessions;
-        _runners = World.Instances.Select(i => new InstanceRunner(i, clock, Log)).ToList();
+        _runners = new InstanceRunners(World, clock, Log);   // after the gateway: its subscriptions to a new instance come first
     }
 
     /// <summary>The account service (T-701), when the rig was started with one.</summary>
@@ -116,7 +116,7 @@ public sealed class GatewayRig : IAsyncDisposable
         setupWorld?.Invoke(rig.World);
         rig._host = await GatewayHost.StartAsync(rig.Gateway, name => name == options.CertificatePasswordEnv ? CertificatePassword : null,
             rig.Accounts is null ? null : new AccountEndpoints(rig.Accounts, rig.Log));
-        foreach (var runner in rig._runners) runner.Start();
+        rig._runners.Start();
         rig.Gateway.Start();
         return rig;
     }
@@ -203,7 +203,7 @@ public sealed class GatewayRig : IAsyncDisposable
         await Host.StopAsync();
         await Host.DisposeAsync();
         if (Saves is not null) Drained = await Saves.DrainAsync(TimeSpan.FromMilliseconds(Saves.Options.ShutdownWaitMs));
-        foreach (var runner in _runners) runner.Stop();
+        _runners.Stop();
         if (_certificateFile is not null) File.Delete(_certificateFile);
     }
 }

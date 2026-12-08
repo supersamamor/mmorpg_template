@@ -50,6 +50,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-party") >= 0 || Array.IndexOf(args, "--e2e-party-join") >= 0 ||
         Array.IndexOf(args, "--e2e-minimap") >= 0 || Array.IndexOf(args, "--e2e-minimap-join") >= 0 ||
         Array.IndexOf(args, "--e2e-duo") >= 0 || Array.IndexOf(args, "--e2e-duo-join") >= 0 ||
+        Array.IndexOf(args, "--e2e-dungeon") >= 0 || Array.IndexOf(args, "--e2e-dungeon-join") >= 0 ||
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
@@ -111,6 +112,8 @@ public sealed partial class AutoRun
             else if (PartyRuns.Args(_args, "--e2e-party") is { } lead) await new PartyRuns(_main, _monster ?? throw new InvalidOperationException("the party run needs --e2e-monster")).LeaderAsync(lead.Name, lead.Base, lead.Job);
             else if (Value("--e2e-duo-join") is { } asker) await new DuoRuns(_main, _monster ?? string.Empty, ShotAsync, RenderCostAsync).PartnerAsync(asker);   // T-1019
             else if (Value("--e2e-duo") is { } duoPartner) await new DuoRuns(_main, _monster ?? string.Empty, ShotAsync, RenderCostAsync).AskerAsync(duoPartner);
+            else if (DungeonRuns.Args(_args, "--e2e-dungeon-join") is { } follower) await new DungeonRuns(_main, _monster ?? string.Empty, follower.Door, follower.Dungeon).AllyAsync(follower.Name);   // T-1020
+            else if (DungeonRuns.Args(_args, "--e2e-dungeon") is { } opener) await new DungeonRuns(_main, _monster ?? throw new InvalidOperationException("the dungeon run needs --e2e-monster"), opener.Door, opener.Dungeon).LeaderAsync(opener.Name);
             else if (Value("--e2e-minimap-join") is { } walker) await new MinimapRuns(_main, ShotAsync).AllyAsync(walker);   // T-812
             else if (Value("--e2e-minimap") is { } ally) await new MinimapRuns(_main, ShotAsync).WalkerAsync(ally);
             else if (Value("--e2e-trade-join") is { } trader) await TradeRunsOf().PartnerAsync(trader);   // T-903
@@ -2543,7 +2546,8 @@ public sealed partial class AutoRun
         Print($"resume: welcome after {clock.Elapsed.TotalSeconds:0.00} s, same id {id}, new token held, {World.Entities.Count} entities, own at {Own().Cell}");
     }
 
-    private async Task WarpAsync()
+    /// <param name="by">Takes the warp nearest to this cell instead of the one nearest to the character (T-1020: a map with a second door picks the way back by where the run came in).</param>
+    private async Task WarpAsync(GridCell? by = null)
     {
         var map = CurrentMap();
         if (map.Warps.Count == 0)
@@ -2552,7 +2556,7 @@ public sealed partial class AutoRun
             return;
         }
         var crossfades = _main.Audio!.Director.Stats.Crossfades;
-        var own = Own().Cell;
+        var own = by ?? Own().Cell;
         // The nearest warp, or with --e2e-warp-far the farthest (T-1032: a map may have a hub's warp close by and the next hunting map's across the field).
         var far = Array.IndexOf(_args, "--e2e-warp-far") >= 0;
         var warp = map.Warps[0];

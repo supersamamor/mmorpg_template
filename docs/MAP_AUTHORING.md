@@ -129,3 +129,29 @@ that showed about changing a scripted map that has tests:
   corner west of the concourse were free. The stairs go down south past the deck's ends (to z 23.5 at x 1.5 to 3.5 and 60.5 to 62.5), so the bay starts at x 5.
 - **Stay under the cell count.** 64 x 31 is 1,984 cells of `movement.max_nodes_expanded` 2,048: one more row is all this map can grow.
 - To move a boss: change its row of `SPAWNS`, run the script, `.\client\export-maps.ps1 -Map skywalk`, and change its row of `Bosses.Roster` in `BossRosterTests`.
+
+T-1020 took the loading bay and the nine bosses off this map again (it is 64 x 22 as T-1033 made it, with the annex and its December horde) and added one cell:
+a third stair head at 58,15, off the east landing, the door of the Dagsa Underpass.
+
+## A party dungeon (T-1020)
+
+`python tools/mapgen/dungeons.py <repo root> <godot console exe> [after_hours_floor|dagsa_underpass]` writes the two party dungeons' scenes. A dungeon is an
+ordinary map whose YAML says `instance: party` (ARCHITECTURE §5.3.1, VOCABULARY "Map instance modes"); nothing in the scene or the grid knows it is one. What is
+particular to writing one:
+- **The YAML carries the rules**: `max_players`, `lifetime_seconds`, `empty_grace_seconds`, `cleared_grace_seconds`, `clear_monster_ids`, `lockout`, and two
+  cells: `exit` (on a shared map: where a closed instance puts its players and where a character inside is saved) and `respawn` (inside: where a wipe comes back).
+  `validate` refuses a private map without either, with an NPC on it, or whose `clear_monster_ids` names a monster the grid does not place.
+- **An entry room that is a safe zone**, with the arrival cell (the respawn cell) and the way out in it and no spawn area touching it: a party gathers there, a
+  wipe comes back there, and a latecomer does not arrive in a fight. The way out is a warp on the room's far wall, where nobody walking on into the dungeon
+  crosses it, and it leads to the same cell as `exit`. The exit cell is no warp: a player put outside is not sent straight back in.
+- **One door in, on a shared map**: a warp cell nobody takes in passing (a dead end, or one step off the floor as on the skywalk). A door refuses with a reason
+  (party too large, instance full, cleared today, in combat), so put it where a party can stand and read it: beside a safe zone if the map has one.
+- **A boss's `respawn_seconds` longer than the map's `lifetime_seconds`** makes it once per instance. Trash that should come back for a long run gets a shorter one.
+- **Spawn draws are the instance's own**: each instance has its own random stream, so the rule above about spawn entries moving every draw holds per dungeon and
+  touches no other map.
+- **The theme pack's size decides the map's.** A map's minimap picture is 16 bytes a cell and its scene about 27 bytes a vertex of the look mesh: the two
+  dungeons are 32 x 20 cells and 60 to 80 pieces each (21 and 23 KB of scene, 10 KB of picture) because the placeholder pack had about 80 KB left once the
+  skywalk's bay was gone. They share one plan of rooms, the second mirrored, and differ in palette, furniture, spawns and the door they are reached by.
+- Order of work as for any new map: run the script, export the two dungeons, write their YAML and the manifest's two keys each (`scene.map.<name>`,
+  `minimap.map.<name>`), then add the doors on the other maps (`office_floor.py`, `skywalk.py`) and export everything. An export of a map whose warp names a
+  dungeon's cell reads the dungeon's committed grid, so after changing a dungeon's size export twice.

@@ -72,6 +72,12 @@ namespace Game.Shared.Progression
         public HashSet<string> ReachedMaps { get; } = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
+        /// The game day the character last cleared each private map on (T-1020), by map id: the lockout of <c>MapDef.lockout: daily</c> compares it with the
+        /// calendar's game day. Empty for a character that has cleared none, or was saved before the set existed.
+        /// </summary>
+        public Dictionary<string, long> DungeonClears { get; } = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        /// <summary>
         /// True while something of the character still waits on the turn-in number <paramref name="token"/>: an active quest's step, or a track's claim being paid.
         /// The bag keeps a paid number for as long (<c>InventoryState.SettledTurnIns</c>).
         /// </summary>

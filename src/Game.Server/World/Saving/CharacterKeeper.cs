@@ -14,6 +14,8 @@ namespace Game.Server.World.Saving;
 public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStore progressions, IInventoryStore inventories, ISavePointStore savePoints, IClock clock, TimeProvider time)
     : IEntityKeeper
 {
+    private static readonly IReadOnlyDictionary<string, long> NoClears = new Dictionary<string, long>();
+
     /// <summary>Most ticks a copy or a leave is put off for something under way: longer than anything in the game takes, so this only bounds a fault.</summary>
     public const int MostTicksPutOff = 10;
 
@@ -132,8 +134,9 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
         return new CharacterState
         {
             TakenAt = utc,
-            MapId = entity.MapId,
-            Cell = entity.Cell,
+            // T-1020: a character inside a private instance (or on its way into one) is saved at the instance's exit, so a logout or a crash inside comes back there.
+            MapId = entity.SavedAt?.MapId ?? entity.MapId,
+            Cell = entity.SavedAt?.Cell ?? entity.Cell,
             Facing = entity.Facing,
             Hp = entity.Dead ? 0 : Math.Max(1, entity.Vitals?.Hp ?? 1),
             Sp = entity.Vitals?.Sp ?? 0,
@@ -154,6 +157,7 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             OwedRewards = progression.OwedRewards.Count == 0 ? [] : progression.OwedRewards.ToArray(),
             DailyQuestDay = progression.DailyQuestDay,
             ReachedMaps = progression.ReachedMaps.Count == 0 ? [] : progression.ReachedMaps.Order(StringComparer.Ordinal).ToArray(),
+            DungeonClears = progression.DungeonClears.Count == 0 ? NoClears : new SortedDictionary<string, long>(progression.DungeonClears, StringComparer.Ordinal),
             Tracks = progression.Tracks.Count == 0 ? [] : progression.Tracks.Values.OrderBy(t => t.TrackId, StringComparer.Ordinal).Select(Track).ToArray(),
             Outfits = progression.Wardrobe.Owned.Count == 0 ? [] : progression.Wardrobe.Owned.Order(StringComparer.Ordinal).ToArray(),
             OutfitSlots = progression.Wardrobe.Chosen.Count == 0 ? NoTexts : new Dictionary<string, string>(progression.Wardrobe.Chosen, StringComparer.Ordinal),

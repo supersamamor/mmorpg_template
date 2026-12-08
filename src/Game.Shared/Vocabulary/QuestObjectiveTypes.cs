@@ -32,6 +32,9 @@ namespace Game.Shared.Vocabulary
 
         /// <summary><c>duo_check_in</c>: Check in with the duo partner (T-1019): the two stand near each other and one of them checks in.</summary>
         public const string DuoCheckIn = "duo_check_in";
+
+        /// <summary><c>clear_dungeon</c>: Be inside a private map's instance when it is cleared (T-1020): any such map, or the one named.</summary>
+        public const string ClearDungeon = "clear_dungeon";
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Kill,
@@ -43,6 +46,7 @@ namespace Game.Shared.Vocabulary
             UseItem,
             Equip,
             Refine,
-            DuoCheckIn);
+            DuoCheckIn,
+            ClearDungeon);
     }
 }

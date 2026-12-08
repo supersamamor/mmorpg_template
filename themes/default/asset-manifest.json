@@ -733,6 +733,12 @@
   "minimap.map.skywalk": {
     "file": "maps/skywalk.minimap.png"
   },
+  "minimap.map.after_hours_floor": {
+    "file": "maps/after_hours_floor.minimap.png"
+  },
+  "minimap.map.dagsa_underpass": {
+    "file": "maps/dagsa_underpass.minimap.png"
+  },
   "model.char.spellbinder": {
     "file": "models/char/spellbinder.glb",
     "rig": "humanoid",
@@ -1136,6 +1142,12 @@
   },
   "scene.map.skywalk": {
     "file": "maps/skywalk.tscn"
+  },
+  "scene.map.after_hours_floor": {
+    "file": "maps/after_hours_floor.tscn"
+  },
+  "scene.map.dagsa_underpass": {
+    "file": "maps/dagsa_underpass.tscn"
   },
   "sfx.skill.buff": {
     "file": "audio/silence.ogg"

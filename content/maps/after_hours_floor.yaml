@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.after_hours_floor
+name: After-Hours Floor
+scene_asset_key: scene.map.after_hours_floor
+# The plaza's music and ambience, as on the office floor it is entered from (a map names its sounds by key; the theme's sound budget has no room for another loop).
+music_asset_key: music.map.starter_meadow
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/after_hours_floor.authoring.tscn, written by tools/mapgen/dungeons.py (docs/MAP_AUTHORING.md).
+grid_file: after_hours_floor.grid.json
+# A party dungeon (T-1020, ARCHITECTURE §5.3.1): every party that walks in through the back door of meeting room A gets a floor of its own (a player in no
+# party gets one alone), for up to five characters. The numbers below are the defaults, written out so they can be found.
+instance: party
+max_players: 5
+# Half an hour from the first step inside; then everyone is put back in the meeting room. Empty for two minutes (everyone left, or lost the connection for
+# longer than its grace period): closed. A party that comes back later starts a fresh floor.
+lifetime_seconds: 1800
+empty_grace_seconds: 120
+# Cleared when Mamser Per My Last Email, at the end of the executive hall, is dead: the four on the way are worth fighting and need not be. The floor
+# stays open one more minute for the drops, and whoever was inside cannot start another After-Hours Floor until the daily reset.
+clear_monster_ids: [monster.per_my_last_email]
+cleared_grace_seconds: 60
+lockout: daily
+# Where a closed floor puts its players, and where a character inside is saved (a logout inside comes back here): meeting room A, by its door to the floor.
+exit:
+  map_id: map.office_floor
+  x: 30
+  y: 5
+# A player who dies inside comes back in the entry room (a safe zone), not at its save point: a wipe does not end the run.
+respawn:
+  x: 3
+  y: 2

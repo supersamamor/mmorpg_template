@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using Game.Server.World.Instances;
 using Game.Shared.Random;
+using Game.Shared.Vocabulary;
 using Game.Shared.Time;
 using Game.Shared.World;
 
@@ -8,7 +10,8 @@ namespace Game.Server.World;
 
 /// <summary>
 /// Every map instance of one server run, plus what they share: the entity id allocator and the entity → instance
-/// directory used to route intents. One instance per map. Thread-safe entry points (<see cref="TryEnqueue"/>,
+/// directory used to route intents. One instance per shared map, made at the start; a private map (T-1020, <c>instance: party</c>) has none until a group's first
+/// character walks in, then one per group, each dropped when it has closed. Thread-safe entry points (<see cref="TryEnqueue"/>,
 /// <see cref="Spawn"/>, <see cref="Despawn"/>, <see cref="Warp"/>) only queue work; it happens on the target instance's
 /// next tick. Does no I/O and owns no threads; the host ticks the instances.
 /// </summary>
@@ -18,33 +21,83 @@ public sealed class GameWorld
     private readonly ConcurrentDictionary<EntityId, MapInstance> _locations = new();
     private readonly ConcurrentDictionary<EntityId, byte> _removals = new(); // despawned from outside a tick, until the removal is applied
     private long _unknownEntityIntents;
+    // T-1020: private maps. Everything below is under _privateLock, except _all, which is replaced whole.
+    private readonly Dictionary<string, MapGrid> _privateGrids = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string MapId, string Owner), MapInstance> _private = new();
+    private readonly Dictionary<string, int> _ordinals = new(StringComparer.Ordinal);
+    private readonly List<Action<MapInstance>> _onInstance = new();
+    private readonly object _privateLock = new();
+    private readonly SystemPipeline _pipeline;
+    private readonly ulong _seed;
+    private readonly IClock _clock;
+    private readonly IServerLog _log;
+    private readonly int _intentCapacity;
+    private readonly Instancing? _instancing;
+    private volatile MapInstance[] _all;
+    private int _open;
+    private Reload.ContentSwap? _lastSwap;
 
     /// <summary>
     /// Creates one instance per grid, ordered by map id. Each instance gets its own systems from
     /// <paramref name="pipeline"/> and its own PCG32 stream: <paramref name="seed"/> with a stream number derived from
-    /// the map id, so adding a map does not change other maps' sequences.
+    /// the map id, so adding a map does not change other maps' sequences. A grid of a map the pipeline's <see cref="SystemPipeline.Instancing"/> lists as
+    /// private (T-1020) gets no instance here: it is kept for the instances made later.
     /// </summary>
     public GameWorld(IEnumerable<MapGrid> grids, SystemPipeline pipeline, ulong seed, IClock clock, IServerLog log,
         int intentCapacity = IntentQueue.DefaultCapacity)
     {
         ArgumentNullException.ThrowIfNull(grids);
         ArgumentNullException.ThrowIfNull(pipeline);
+        _pipeline = pipeline;
+        _seed = seed;
+        _clock = clock;
+        _log = log;
+        _intentCapacity = intentCapacity;
+        _instancing = pipeline.Instancing;
         var instances = new List<MapInstance>();
         foreach (var grid in grids.OrderBy(g => g.MapId, StringComparer.Ordinal))
         {
-            if (_byMap.ContainsKey(grid.MapId)) throw new ArgumentException($"Two grids for map '{grid.MapId}'.", nameof(grids));
+            if (_byMap.ContainsKey(grid.MapId) || _privateGrids.ContainsKey(grid.MapId)) throw new ArgumentException($"Two grids for map '{grid.MapId}'.", nameof(grids));
+            if (_instancing is not null && _instancing.Rules.IsPrivate(grid.MapId))
+            {
+                _privateGrids.Add(grid.MapId, grid);
+                continue;
+            }
             var instance = new MapInstance(this, grid, pipeline.Build(), new Pcg32Random(seed, StreamFor(grid.MapId)), clock, log, intentCapacity);
             _byMap.Add(grid.MapId, instance);
             instances.Add(instance);
         }
-        Instances = instances;
+        _all = instances.ToArray();
     }
 
     /// <summary>Who saves characters as they leave (T-702), or null when nothing is saved. Set before the instances tick.</summary>
     public IEntityKeeper? Keeper { get; set; }
 
-    /// <summary>Instances in map id order.</summary>
-    public IReadOnlyList<MapInstance> Instances { get; }
+    /// <summary>The instances there are now: the shared ones in map id order, then the private ones (T-1020) in the order they were made. A copy: it does not change under the reader.</summary>
+    public IReadOnlyList<MapInstance> Instances => _all;
+
+    /// <summary>
+    /// T-1020: <paramref name="attach"/> is called for every instance there is, and for every private instance made later, on the thread that makes it and before
+    /// its first tick: the place to subscribe to its events. The handlers of earlier calls run first.
+    /// </summary>
+    public void OnInstance(Action<MapInstance> attach)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+        lock (_privateLock)
+        {
+            _onInstance.Add(attach);
+            foreach (var instance in _all) attach(instance);
+        }
+    }
+
+    /// <summary>T-1020: a private instance has closed and left <see cref="Instances"/>; raised on its own tick thread, inside its last tick.</summary>
+    public event Action<MapInstance>? InstanceDropped;
+
+    /// <summary>True when <paramref name="mapId"/> is a private map of this world (T-1020): it has an instance per group, none of them found by <see cref="TryGetInstance"/>.</summary>
+    public bool IsPrivate(string mapId) => mapId is not null && _privateGrids.ContainsKey(mapId);
+
+    /// <summary>How many private instances are open (T-1020).</summary>
+    public int PrivateInstances => Volatile.Read(ref _open);
 
     /// <summary>
     /// T-801: hands a new content set to every instance; each swaps it in between two of its own ticks (<see cref="MapInstance.RequestReload"/>), so
@@ -53,8 +106,13 @@ public sealed class GameWorld
     public void Reload(Reload.ContentSwap swap)
     {
         ArgumentNullException.ThrowIfNull(swap);
-        swap.Expect(Instances.Count);
-        foreach (var instance in Instances) instance.RequestReload(swap);
+        lock (_privateLock)   // no private instance is made between the count and the hand-over; one made later takes the set as it is built
+        {
+            var all = _all;
+            _lastSwap = swap;
+            swap.Expect(all.Length);
+            foreach (var instance in all) instance.RequestReload(swap);
+        }
     }
 
     /// <summary>The shared entity id source.</summary>
@@ -63,10 +121,13 @@ public sealed class GameWorld
     /// <summary>Intents refused by <see cref="TryEnqueue"/> because the entity is not in the world.</summary>
     public long IntentsUnknownEntity => Interlocked.Read(ref _unknownEntityIntents);
 
-    /// <summary>Finds a map's instance.</summary>
+    /// <summary>Finds a shared map's instance. A private map (T-1020) has none to find by its id: see <see cref="TryGetInstanceOf"/>.</summary>
     public bool TryGetInstance(string mapId, [NotNullWhen(true)] out MapInstance? instance) => _byMap.TryGetValue(mapId, out instance);
 
-    /// <summary>A map's instance; throws <see cref="KeyNotFoundException"/> if there is none.</summary>
+    /// <summary>The instance that holds (or is about to receive) the entity: shared or private. Thread-safe.</summary>
+    public bool TryGetInstanceOf(EntityId id, [NotNullWhen(true)] out MapInstance? instance) => _locations.TryGetValue(id, out instance);
+
+    /// <summary>A shared map's instance; throws <see cref="KeyNotFoundException"/> if there is none.</summary>
     public MapInstance GetInstance(string mapId) =>
         _byMap.TryGetValue(mapId, out var instance) ? instance : throw new KeyNotFoundException($"No instance for map '{mapId}'.");
 
@@ -136,7 +197,7 @@ public sealed class GameWorld
 
     internal Entity CreateEntity(EntityKind kind, string mapId, GridCell cell, string facing)
     {
-        var grid = GetInstanceOrThrow(mapId).Grid;
+        if (mapId is null || !TryGetGrid(mapId, out var grid)) throw new ArgumentException($"No instance for map '{mapId}'.", nameof(mapId));
         if (!grid.IsWalkable(cell.X, cell.Y)) throw new ArgumentException($"Cell {cell} of '{mapId}' is not walkable.", nameof(cell));
         TickContext.CheckFacing(facing);
         return new Entity(Ids.Next(), kind, mapId, cell, facing);
@@ -157,6 +218,161 @@ public sealed class GameWorld
     internal void ClearLocation(EntityId id, MapInstance instance) =>
         _locations.TryRemove(new KeyValuePair<EntityId, MapInstance>(id, instance));
 
+    // ---- T-1020: private instances ---------------------------------------------------------------------------------------------------------
+
+    /// <summary>The grid of a map of this world, shared or private.</summary>
+    internal bool TryGetGrid(string mapId, [NotNullWhen(true)] out MapGrid? grid)
+    {
+        if (_byMap.TryGetValue(mapId, out var instance))
+        {
+            grid = instance.Grid;
+            return true;
+        }
+        return _privateGrids.TryGetValue(mapId, out grid);
+    }
+
+    /// <summary>
+    /// Where a warp of <paramref name="entity"/> from <paramref name="from"/> to <paramref name="targetMapId"/> goes. A shared map: its instance. A private map:
+    /// the instance of the entity's group, made now if there is none, or a refusal (an "Instance reasons" term) and null. Called on <paramref name="from"/>'s tick
+    /// thread in phase 3; a character let in counts as inside from here on, so the cap holds for characters still on their way.
+    /// </summary>
+    internal MapInstance? Admit(Entity entity, MapInstance from, string targetMapId, out string? refusal)
+    {
+        refusal = null;
+        if (_byMap.TryGetValue(targetMapId, out var shared)) return shared;
+        if (_instancing is null || entity.Kind != EntityKind.Player || !_privateGrids.TryGetValue(targetMapId, out var grid) || !_instancing.Rules.TryGet(targetMapId, out var rules))
+        {
+            refusal = "unknown map";
+            return null;
+        }
+        var policy = _instancing.Policy;
+        if (entity.InCombatUntilMs > from.TickNumber * TickRate.IntervalMs)
+        {
+            refusal = InstanceReasons.InCombat;
+            return null;
+        }
+        var group = policy.GroupOf(entity);
+        if (group.Count > rules.MaxPlayers)
+        {
+            refusal = InstanceReasons.PartyTooLarge;
+            return null;
+        }
+        var owner = policy.OwnerOf(entity);
+        var locked = policy.LockedOut(entity, rules, from.Calendar);
+        lock (_privateLock)
+        {
+            if (!_private.TryGetValue((targetMapId, owner), out var instance) && Adoptable(targetMapId, group) is { } theirs)
+            {
+                // The group has no instance under its own key, but its members are alone in one made under another: a player who walked in alone and formed
+                // the party inside, or a party that became another. The instance is the group's from now on.
+                _private.Remove((targetMapId, theirs.Private!.Owner));
+                theirs.Private.Owner = owner;
+                _private.Add((targetMapId, owner), theirs);
+                instance = theirs;
+            }
+            if (instance is not null)
+            {
+                var lease = instance.Private!;
+                if (!lease.Members.Contains(entity.Id) && locked) refusal = InstanceReasons.LockedOut;
+                else if (!lease.Inside.Contains(entity.Id) && lease.Inside.Count >= lease.Rules.MaxPlayers) refusal = InstanceReasons.InstanceFull;
+                if (refusal is not null) return null;
+            }
+            else
+            {
+                if (locked) refusal = InstanceReasons.LockedOut;
+                else if (_open >= _instancing.MaxOpen) refusal = InstanceReasons.InstancesBusy;
+                if (refusal is not null) return null;
+                instance = Open(grid, rules, owner, from.TickNumber);
+            }
+            instance.Private!.Inside.Add(entity.Id);
+            instance.Private.Members.Add(entity.Id);
+            return instance;
+        }
+    }
+
+    /// <summary>
+    /// Under the lock: an open instance of the map that holds somebody, and nobody who is not of <paramref name="group"/>: the one a group without an instance of
+    /// its own takes over. The oldest, when there are several.
+    /// </summary>
+    private MapInstance? Adoptable(string mapId, IReadOnlyList<EntityId> group)
+    {
+        MapInstance? found = null;
+        foreach (var ((map, _), candidate) in _private)
+        {
+            if (!string.Equals(map, mapId, StringComparison.Ordinal)) continue;
+            var lease = candidate.Private!;
+            if (lease.Inside.Count == 0 || (found is not null && found.Private!.Ordinal < lease.Ordinal)) continue;
+            var all = true;
+            foreach (var inside in lease.Inside)
+            {
+                if (group.Contains(inside)) continue;
+                all = false;
+                break;
+            }
+            if (all) found = candidate;
+        }
+        return found;
+    }
+
+    /// <summary>Under the lock: makes a private instance, tells whoever listens (<see cref="OnInstance"/>) and lists it. It starts at <paramref name="startTick"/>, so the
+    /// simulated times its first character carries (cooldowns, "in combat until") mean the same here as where it came from.</summary>
+    private MapInstance Open(MapGrid grid, InstanceRules rules, string owner, long startTick)
+    {
+        _ordinals.TryGetValue(grid.MapId, out var ordinal);
+        _ordinals[grid.MapId] = ordinal + 1;
+        var lease = new PrivateInstance(rules, owner, ordinal, startTick);
+        var instance = new MapInstance(this, grid, _pipeline.Build(), new Pcg32Random(_seed, StreamFor(grid.MapId, ordinal)), _clock, _log, _intentCapacity, lease, startTick);
+        if (_lastSwap is { } swap) instance.Adopt(swap.Next);   // made after a hot reload: its systems were built from the first content
+        _private.Add((grid.MapId, owner), instance);
+        _open++;
+        foreach (var attach in _onInstance) attach(instance);
+        var all = _all;
+        var next = new MapInstance[all.Length + 1];
+        all.CopyTo(next, 0);
+        next[^1] = instance;
+        _all = next;   // last: whoever ticks what is listed finds it with its subscribers in place
+        return instance;
+    }
+
+    /// <summary>The entity is no longer inside (or on its way into) the private <paramref name="instance"/>. Called on that instance's tick thread.</summary>
+    internal void Left(MapInstance instance, EntityId id)
+    {
+        if (instance.Private is not { } lease) return;
+        lock (_privateLock) lease.Inside.Remove(id);
+    }
+
+    /// <summary>
+    /// The private <paramref name="instance"/> takes nobody in from now on; its group's next warp makes a new one. False (and nothing changes) when
+    /// <paramref name="onlyIfEmpty"/> and somebody is inside or on the way in. Called on the instance's tick thread.
+    /// </summary>
+    internal bool BeginClose(MapInstance instance, bool onlyIfEmpty)
+    {
+        if (instance.Private is not { } lease) return false;
+        lock (_privateLock)
+        {
+            if (lease.Closing) return true;
+            if (onlyIfEmpty && lease.Inside.Count > 0) return false;
+            Volatile.Write(ref lease._closing, 1);
+            if (_private.TryGetValue((instance.MapId, lease.Owner), out var listed) && ReferenceEquals(listed, instance)) _private.Remove((instance.MapId, lease.Owner));
+            return true;
+        }
+    }
+
+    /// <summary>A closing private instance with nobody left in it leaves the world. False while somebody is still on the way in or out. Called on its tick thread.</summary>
+    internal bool Drop(MapInstance instance)
+    {
+        if (instance.Private is not { Closing: true } lease) return false;
+        lock (_privateLock)
+        {
+            if (lease.Inside.Count > 0 || instance.Dropped) return false;
+            instance.Dropped = true;
+            _open--;
+            _all = _all.Where(i => !ReferenceEquals(i, instance)).ToArray();
+        }
+        InstanceDropped?.Invoke(instance);
+        return true;
+    }
+
     private MapInstance GetInstanceOrThrow(string mapId) =>
         mapId is not null && _byMap.TryGetValue(mapId, out var instance)
             ? instance
@@ -173,4 +389,8 @@ public sealed class GameWorld
         }
         return hash;
     }
+
+    /// <summary>T-1020: the stream of a private map's <paramref name="ordinal"/>-th instance: the map's own number moved on by the ordinal, so a run with the same
+    /// seed that makes its instances in the same order repeats, and no instance shares a stream with a shared map.</summary>
+    private static ulong StreamFor(string mapId, int ordinal) => unchecked(StreamFor(mapId) + 0x9E3779B97F4A7C15UL * (ulong)(ordinal + 1));
 }

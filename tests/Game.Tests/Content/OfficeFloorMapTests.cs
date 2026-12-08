@@ -180,8 +180,11 @@ public class OfficeFloorMapTests
         var up = plaza.Warps.Single(w => w.TargetMapId == OfficeFloor.Map);
         up.Cell.ShouldBe(OfficeFloor.PlazaLift);
         up.TargetCell.ShouldBe(OfficeFloor.Arrival);
-        Floor.Warps.Select(w => w.Cell).ShouldBe(OfficeFloor.Lifts, ignoreOrder: true);
-        Floor.Warps.ShouldAllBe(w => w.TargetMapId == OfficeFloor.Plaza && w.TargetCell.Equals(OfficeFloor.PlazaArrival));
+        // T-1020: the floor has a third warp, the back door of meeting room A into the After-Hours Floor (DungeonContentTests); the lift is the other two.
+        var lifts = Floor.Warps.Where(w => w.TargetMapId == OfficeFloor.Plaza).ToList();
+        lifts.Select(w => w.Cell).ShouldBe(OfficeFloor.Lifts, ignoreOrder: true);
+        lifts.ShouldAllBe(w => w.TargetCell.Equals(OfficeFloor.PlazaArrival));
+        Floor.Warps.Count.ShouldBe(3);
 
         foreach (var (grid, arrival) in new[] { (Floor, OfficeFloor.Arrival), (plaza, OfficeFloor.PlazaArrival) })
         {

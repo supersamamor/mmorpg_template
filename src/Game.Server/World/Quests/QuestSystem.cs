@@ -213,6 +213,7 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<QuestItemsResolved>(e => _events.Add(e));
         events.Subscribe<ItemRefined>(e => _events.Add(e));                 // T-1016: the refine objective
         events.Subscribe<Duo.DuoCheckedIn>(e => _events.Add(e));            // T-1019: the duo_check_in objective
+        events.Subscribe<Instances.DungeonCleared>(e => _events.Add(e));    // T-1020: the clear_dungeon objective
         events.Subscribe<Calendar.DailyReset>(_ => _dayBegan = true);       // T-1016: a new game day for everyone playing here
     }
 
@@ -244,6 +245,9 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
             case Duo.DuoCheckedIn checkedIn:
                 Count(checkedIn.Player, _rules.OnDuoCheckIn);
                 Count(checkedIn.Partner, _rules.OnDuoCheckIn);
+                break;
+            case Instances.DungeonCleared cleared:
+                for (var i = 0; i < cleared.Players.Count; i++) Count(cleared.Players[i], p => _rules.OnDungeonCleared(p, cleared.MapId));
                 break;
             case ItemEquipped equipped: Count(equipped.Player, p => _rules.OnEquip(p, equipped.ItemId)); break;
             case NpcTalked talked: Count(talked.Player, p => _rules.OnTalk(p, talked.NpcId)); break;

@@ -47,6 +47,7 @@ public sealed class QuestRule : IValidationRule
                         case CollectObjective { Count: < 1 }:
                         case UseItemObjective { Count: < 1 }:
                         case RefineObjective { Count: < 1 }:
+                        case ClearDungeonObjective { Count: < 1 }:
                             Error(p + ".count", "count must be at least 1");
                             break;
                         case LevelObjective l when l.BaseLevel < 1 || l.BaseLevel > maxLevel:
@@ -54,6 +55,14 @@ public sealed class QuestRule : IValidationRule
                             break;
                         case ReachObjective { Radius: < 0 }:
                             Error(p + ".radius", "radius must not be negative");
+                            break;
+                        case ClearDungeonObjective { MapId: null }:
+                            if (!db.Maps.All.Any(m => m.Instance == Game.Shared.Vocabulary.MapInstanceModes.Party && m.ClearMonsterIds.Count > 0))
+                                Unreachable(p, "no map has instance: party and clear_monster_ids, so no dungeon is ever cleared");
+                            break;
+                        case ClearDungeonObjective { MapId: { } clearMap }:
+                            if (db.Maps.TryGet(clearMap, out var cleared) && (cleared.Instance != Game.Shared.Vocabulary.MapInstanceModes.Party || cleared.ClearMonsterIds.Count == 0))
+                                Unreachable(p + ".map_id", $"{clearMap} is not a map with instance: party and clear_monster_ids, so it is never cleared");
                             break;
                         case TalkObjective t:
                             if (!placed.Contains(t.NpcId))

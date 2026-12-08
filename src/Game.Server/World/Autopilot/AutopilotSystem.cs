@@ -154,6 +154,12 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private void Start(Entity player, StartAutopilot start)
     {
         if (!_progressions.TryGet(player.Id, out var state)) return;
+        if (_instance!.Private is not null)
+        {
+            // T-1020: no autopilot and no auto-battle inside a private instance: a dungeon is played by hand.
+            _context!.Publish(new AutopilotRefused(player.Id, AutopilotReasons.Instance, null, null));
+            return;
+        }
         var usage = player.AutopilotUsage ??= new AutopilotUsage();   // auto-battle counts against the same daily limit (T-811)
         usage.Roll(_clock.NowMilliseconds);
         var refusal = start.Battle is { } filter
@@ -651,9 +657,10 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private void OnEntered(EntityEnteredMap e)
     {
         if (e.Kind != EntityKind.Player || !_instance!.TryGetEntity(e.Entity, out var player) || player.Autopilot is not { Active: true } run) return;
-        if (run.Battle is not null)
+        if (run.Battle is not null || _instance.Private is not null)
         {
             // T-811: auto-battle fights around its anchor; somewhere else (a warp, another map) it has nothing to do. Ended, not carried on: the player chose that place.
+            // T-1020: and no run of either kind goes on inside a private instance.
             _runs.Remove(e.Entity.Value);
             Tell(run, new AutopilotStatus(AutopilotModes.Off, null, null, AutopilotStops.LeftArea));
             return;

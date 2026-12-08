@@ -845,7 +845,8 @@ public class AutopilotTests
 
     // ---- refusals -------------------------------------------------------------------------------------------------------------------------------
 
-    public static TheoryData<string> Refusals => [.. AutopilotReasons.All];
+    /// <summary>T-1020: every reason but <c>instance</c>, which needs a private map and is in <c>InstanceTests</c> (the autopilot does not start inside one).</summary>
+    public static TheoryData<string> Refusals => [.. AutopilotReasons.All.Where(r => r != AutopilotReasons.Instance)];
 
     [Theory]
     [MemberData(nameof(Refusals))]

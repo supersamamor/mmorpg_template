@@ -130,6 +130,12 @@ public sealed class CharacterLoader
             (mapId, cell) = _content.Grids.ContainsKey(mapId) ? RespawnOf(mapId) : Respawn(savePoint, mapId);
             notes.Add($"{saved.MapId} {saved.Cell} cannot be stood on any more: moved to {mapId} {cell}");
         }
+        // T-1020: nobody enters the world inside a private map (a character in one is saved at its exit). A map that became private since the save: its exit.
+        if (_content.Maps.TryGet(mapId, out var entered) && entered.Instance == Game.Shared.Vocabulary.MapInstanceModes.Party && entered.Exit is { } exit)
+        {
+            (mapId, cell) = (exit.MapId, new GridCell(exit.X, exit.Y));
+            notes.Add($"{saved.MapId} has private instances now: moved to its exit, {mapId} {cell}");
+        }
 
         var away = Math.Max(0, (long)(now - saved.TakenAt).TotalMilliseconds);   // a clock set back does not stretch anything
         return new LoadedCharacter
@@ -199,6 +205,8 @@ public sealed class CharacterLoader
                 if (saved.UnlockedJobs.Contains(job)) notes.Add($"unlocked job {job} no longer exists: set aside");
             }
         }
+        foreach (var (map, day) in saved.DungeonClears)   // T-1020: as they were; a map the content has lost locks nothing out
+            if (!string.IsNullOrEmpty(map)) state.DungeonClears[map] = day;
         foreach (var owed in saved.OwedRewards) state.OwedRewards.Add(owed);   // numbers, and status keys that do nothing when they are gone
         // T-1016: the daily quests' day and the tracks, as they were. A track or an entry the content has lost is kept and counts for nothing, so it comes back with
         // the content; a save from before tracks existed has none, and its day 0 means "never", so the first arrival starts its first day.

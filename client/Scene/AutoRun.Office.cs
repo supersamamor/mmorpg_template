@@ -118,7 +118,9 @@ public sealed partial class AutoRun
         }
         if (Session.Tracks.Tracks.Count > 0) await ChecklistAsync();
 
-        await WarpAsync();
+        // T-1020: the floor has a second warp since the After-Hours Floor's door (the back of meeting room A), and after the last visit that door may be the
+        // nearer one. The way back is the warp beside the cell the run arrived on: the lift.
+        await WarpAsync(arrival);
         Check(CurrentMap().Id == home.Id, "the hub's warp leads back to the first map");
         Check(CurrentMap().IsWalkable(Own().Cell.X, Own().Cell.Y) && CurrentMap().Warps.All(w => w.X != Own().Cell.X || w.Y != Own().Cell.Y), "and lets out on a walkable cell that is no warp");
         Print($"office: back on {home.Id} at {Own().Cell} after {visits.Length} visits");

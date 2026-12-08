@@ -50,11 +50,61 @@ namespace Game.Shared.Definitions
         /// dies with or without it. Null (default): nobody. It must be placed on this map and needs <c>safe_zone_monsters: slay</c> (validated at load).
         /// </summary>
         public string? SafeZoneGuardNpcId { get; init; }
+
+        /// <summary>
+        /// Who shares an instance of this map (T-1020; a "Map instance modes" term). <c>shared</c> (default): one instance for the whole world. <c>party</c>: a
+        /// private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone.
+        /// The fields below are read only with <c>party</c> and are refused on a shared map (validated at load).
+        /// </summary>
+        public string Instance { get; init; } = MapInstanceModes.Shared;
+
+        /// <summary>The most characters one instance holds, and the largest party that may enter (1 to 50). Default 5.</summary>
+        public int MaxPlayers { get; init; } = 5;
+
+        /// <summary>How long an instance lives from its making, in seconds (60 or more). Then everyone inside is sent to <see cref="Exit"/> and it closes. Default 1800.</summary>
+        public int LifetimeSeconds { get; init; } = 1800;
+
+        /// <summary>How long an instance waits with nobody inside before it closes, in seconds (0 or more). Default 120.</summary>
+        public int EmptyGraceSeconds { get; init; } = 120;
+
+        /// <summary>How long a cleared instance stays open (to pick up the drops), in seconds (0 or more). Then everyone inside is sent to <see cref="Exit"/>. Default 60.</summary>
+        public int ClearedGraceSeconds { get; init; } = 60;
+
+        /// <summary>
+        /// The completion rule: the instance is cleared when every monster listed (<c>monster.*</c>, each placed on this map) has died in it at least once. Then
+        /// <c>DungeonCleared</c> is raised for the players inside. Empty (default): the map is never cleared and has no lockout.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<string> ClearMonsterIds { get; init; } = System.Array.Empty<string>();
+
+        /// <summary>
+        /// When a character that was inside at a clear may enter an instance it is not yet part of (an "Instance lockouts" term). <c>daily</c> (default): from
+        /// the next game day. <c>none</c>: at once.
+        /// </summary>
+        public string Lockout { get; init; } = InstanceLockouts.Daily;
+
+        /// <summary>
+        /// Where a character is put when its instance closes, and where it is saved while inside (so a logout inside comes back here): a walkable cell of a
+        /// shared map. Required with <c>party</c>.
+        /// </summary>
+        public MapExitDef? Exit { get; init; }
     }
 }
 
 namespace Game.Shared.Definitions
 {
+    /// <summary>A cell of another map (T-1020, <c>MapDef.exit</c>).</summary>
+    public sealed record MapExitDef
+    {
+        /// <summary>The map (<c>map.*</c>): a shared one.</summary>
+        public string MapId { get; init; } = string.Empty;
+
+        /// <summary>Column, counted from the west edge.</summary>
+        public int X { get; init; }
+
+        /// <summary>Row, counted from the north edge.</summary>
+        public int Y { get; init; }
+    }
+
     /// <summary>A cell position in content (<c>x</c>, <c>y</c>; <c>(0, 0)</c> is the north-west corner of the map's grid).</summary>
     public sealed record CellDef
     {

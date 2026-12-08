@@ -266,6 +266,7 @@ namespace Game.Shared.Quests
                 case CollectObjective c: return Math.Max(1, c.Count);
                 case UseItemObjective u: return Math.Max(1, u.Count);
                 case RefineObjective r: return Math.Max(1, r.Count);
+                case ClearDungeonObjective d: return Math.Max(1, d.Count);
                 case LevelObjective l: return Math.Max(1, l.BaseLevel);
                 default: return 1;
             }
@@ -283,6 +284,7 @@ namespace Game.Shared.Quests
                 case JobObjective j: return j.JobId;
                 case UseItemObjective u: return u.ItemId;
                 case EquipObjective e: return e.ItemId;
+                case ClearDungeonObjective d: return d.MapId;
                 default: return null;
             }
         }
@@ -298,6 +300,9 @@ namespace Game.Shared.Quests
 
         /// <summary>The player checked in with its duo partner (T-1019): latches every <c>duo_check_in</c> objective of the current step.</summary>
         public bool OnDuoCheckIn(QuestProgress progress) => Bump(progress, o => o is DuoCheckInObjective);
+
+        /// <summary>The player was inside a private map's instance when it was cleared (T-1020): counts every <c>clear_dungeon</c> objective of the current step for that map, or for any.</summary>
+        public bool OnDungeonCleared(QuestProgress progress, string mapId) => Bump(progress, o => o is ClearDungeonObjective d && (d.MapId == null || d.MapId == mapId));
 
         /// <summary>The player put an item on: latches every <c>equip</c> objective of the current step for it.</summary>
         public bool OnEquip(QuestProgress progress, string itemId) => Bump(progress, o => o is EquipObjective e && e.ItemId == itemId);

@@ -33,8 +33,8 @@ public class GatewayTrackTests
 
         var first = Shown(await client.WaitForAsync<TrackMessage>(m => Shown(m).Vouchers == 2));   // after its first day began: the week's vouchers
         (first.Name, first.PointsName, first.Points, first.Max, first.VoucherName, first.Missed, first.ResetsAt).ShouldBe(("DTR", "KPI Points", 0, 100, "PTO Voucher", null, WednesdayNoon));
-        first.Entries.Select(e => (e.Quest, e.Points, e.Done)).ShouldBe([("quest.dtr_time_in", 25, false), ("quest.dtr_coffee_run", 25, false), ("quest.dtr_clear_inbox", 25, false), ("quest.dtr_upgrade", 15, false),
-            ("quest.dtr_duo_check_in", 10, false)]);   // T-1019: the fifth entry; the upgrade's 25 became 15 and 10
+        first.Entries.Select(e => (e.Quest, e.Points, e.Done)).ShouldBe([("quest.dtr_time_in", 25, false), ("quest.dtr_coffee_run", 25, false), ("quest.dtr_clear_inbox", 25, false), ("quest.dtr_upgrade", 10, false),
+            ("quest.dtr_duo_check_in", 5, false), ("quest.dtr_dungeon_run", 10, false)]);   // T-1019: the fifth entry; T-1020: the sixth, and the upgrade's 25 became 10, 5 and 10
         first.Milestones.Select(m => (m.Points, m.Claimed)).ShouldBe([(25, false), (50, false), (75, false), (100, false)]);
         var raw = string.Join("\n", client.Messages.OfType<TrackMessage>().Select(m => System.Text.Encoding.UTF8.GetString(Game.Server.Net.ProtocolJson.ToBytes(m))));
         raw.ShouldNotContain("item.", customMessage: "what a chest holds is the server's");

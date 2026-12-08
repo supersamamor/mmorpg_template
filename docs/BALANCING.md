@@ -290,7 +290,11 @@ is low because its Sudden Reply always crits. The bosses that attack on sight se
 
 **Fight length.** A character's damage hardly grows from 15 to 30 (section 7) and a boss's HP triples, so fights get longer with the level: by the stand-in, four
 tanks' blows take 11 seconds at level 15 and 25 at level 27. A real party has a healer and a support job in it and takes longer. These are short fights for
-bosses: the numbers are conservative on purpose until the dungeons (T-1020) give them a place and a tier of gear gives them a measure.
+bosses: the numbers are conservative on purpose until a tier of gear gives them a measure. T-1020 gave them a place (two party dungeons, ARCHITECTURE §5.3.1)
+and moved no number: no monster's stats, EXP or drops changed, nothing scales with the size of a party, and the trash on the way is the skywalk's and the plaza's
+monsters as they are. What changed is how often a boss can be killed: its respawn of five to ten minutes on the open skywalk is now once per instance, and with
+the daily lockout once a day per character for the boss that clears a dungeon; the bosses on the way are once per instance, and an uncleared instance can be left
+and a new one started, so they can still be farmed at the cost of the walk. Whether that wants a lockout of its own is for the balance pass that sets their loot.
 
 **Cast times.** Unlike the skywalk's monsters (section 7), every monster of the roster lists `cast_time_mod: 1`, so a skill's `cast_time_ms` is what a player
 sees: Seen-Zone 0.8 s, Namamasko Po 0.8, Sudden Reply 0.9, Chismis, 1-Star Review, Bumper Jam and Red Tape 1.0, Escalate, Quick Sync and Feature Creep 1.2, Need

@@ -270,6 +270,27 @@
                   },
                   "additionalProperties": false,
                   "description": "duo_check_in (T-1019): check in with the duo partner (event DuoCheckedIn): the two are bonded, alive and near each other on one map and either of them checks in from the duo panel. It counts for both. It has no number and no target: one check-in completes it."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "clear_dungeon"
+                    },
+                    "map_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^map\\.[a-z0-9_]+$",
+                      "description": "The map to clear (map.*, one with instance: party and a clear rule). Null (default): any."
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "How many clears. Default 1."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "clear_dungeon (T-1020): be inside a private map's instance (MapDef.instance: party) when it is cleared (event DungeonCleared: every monster of the map's clear_monster_ids has died there). Everyone present counts, dead or alive."
                 }
               ],
               "description": "One condition of a quest step (ARCHITECTURE §6.4). Objectives listen to event bus events. Selected by the type key; the table is QuestObjectives."

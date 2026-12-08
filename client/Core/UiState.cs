@@ -219,6 +219,8 @@ public sealed class UiState
         }
         // A stun (T-501): say why the tap did nothing.
         if (UiText.Held(rejected.Reason) is { Length: > 0 } held) SetFlash(held, now);
+        // T-1020: a dungeon's door that did not open (the walk onto its warp cell was refused): say why.
+        if (rejected.Intent == MessageTypes.Move && UiText.InstanceRefused(rejected.Reason) is { Length: > 0 } door) SetFlash(door, now);
         if (rejected.Intent == MessageTypes.Move && Marker is { } marker && rejected.Cell is { } cell && marker.X == cell.X && marker.Y == cell.Y)
         {
             Marker = null;

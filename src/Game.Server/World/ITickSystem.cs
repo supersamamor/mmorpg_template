@@ -37,6 +37,12 @@ public sealed class SystemPipeline
         return this;
     }
 
+    /// <summary>
+    /// T-1020: which maps are private and who shares an instance of one, for the world built with this pipeline; null (default): every map is shared. It is here
+    /// because the pipeline is where the content and the stores the systems share come together (<c>ServerPipeline.Create</c> sets it).
+    /// </summary>
+    public Instances.Instancing? Instancing { get; set; }
+
     /// <summary>Number of registered systems.</summary>
     public int Count => _factories.Count;
 

@@ -10,9 +10,9 @@
 # The camera looks north at a 50 degree pitch (§7.2): a piece h high hides 0.84 h cells north of it, and a point d below the deck is seen where the deck
 # 0.84 d south of it would be. So railings south of a lane are one thin bar on posts, the tall things are on the north side, and the street shows through
 # every gap with its traffic sliding under the deck as the camera moves.
-# T-1018 added two places for the boss roster until the dungeons exist (T-1020): the loading bay, a lower deck south of the catwalk reached by a ramp from
-# each of the catwalk's feet, where nine bosses stand in bays about six cells apart, and the station annex in the north-west corner, where the December horde
-# gathers. Both are flat deck with the same edges and railings as the rest; the map grew from 22 to 31 rows for the bay.
+# T-1018 added the station annex in the north-west corner, where the December horde gathers, and a loading bay south of the catwalk where the nine bosses
+# stood until the dungeons existed. T-1020 moved the bosses into the two dungeons (dungeons.py) and took the bay away again: the map is back to 22 rows and
+# is a hunting map. What T-1020 added is a second stair head on the east landing, the way down to the Dagsa Underpass.
 import base64
 import math
 import os
@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from redress import COLORS, GROUND_SHADER, ROOT, Look, f, merge, mix   # noqa: E402  (redress.py reads the repo root and the Godot binary from the same arguments)
 
-W, H = 64, 31
+W, H = 64, 22
 STREET = -6.0            # the street's height under the deck
 SEEN_SOUTH = -STREET / math.tan(math.radians(50))   # how far south of itself a point on the street is seen on the deck's plane
 
@@ -51,17 +51,16 @@ CATWALK_EAST = (41, 15, 42, 17)
 WEST_STALL = (9, 7, 11, 8)     # a vendor's alcove off each lane, its stall on the wall cells north of it
 EAST_STALL = (58, 7, 60, 8)
 ANNEX = (1, 1, 12, 5)          # T-1018: the station annex west of the concourse, open to it along its whole east side: the December horde's corner
-BAY = (5, 22, 58, 29)          # T-1018: the loading bay, a lower deck south of the catwalk. It stays clear of the two stairs, which go down past its ends
-BAY_WEST = (21, 20, 22, 21)    # its two ramps: each catwalk foot goes on south
-BAY_EAST = (41, 20, 42, 21)
 for area in (WEST_LANE, EAST_LANE, CONCOURSE, CONCOURSE_DOOR, LINK, MALL, MALL_DOOR, CATWALK, CATWALK_WEST, CATWALK_EAST, WEST_STALL, EAST_STALL,
-             ANNEX, BAY, BAY_WEST, BAY_EAST):
+             ANNEX):
     cells(*area, ".")
 cells(8, 6, 12, 6, "#")
 cells(57, 6, 61, 6, "#")
 WEST_STAIRS, EAST_STAIRS = (2, 15), (61, 15)   # a stair head south of each landing: the warp cell, one step off the landing so nobody takes it in passing
 grid[WEST_STAIRS[1]][WEST_STAIRS[0]] = "."
 grid[EAST_STAIRS[1]][EAST_STAIRS[0]] = "."
+UNDERPASS_STAIRS = (58, 15)    # T-1020: a third stair head, at the east landing's other end: down to the Dagsa Underpass, a party dungeon
+grid[UNDERPASS_STAIRS[1]][UNDERPASS_STAIRS[0]] = "."
 cells(22, 1, 23, 1, "#")       # the ticket booth
 PILLARS = [(17, 4), (28, 4), (42, 4), (50, 4)]
 for (x, y) in PILLARS:
@@ -75,6 +74,8 @@ RESPAWN = (4, 11)
 WEST_ARRIVAL, EAST_ARRIVAL = (2, 13), (61, 13)
 PLAZA = ("map.starter_meadow", 3, 19)          # where the west stairs let out on Sinag Plaza
 BASEMENT = ("map.thistle_hollow", 3, 11)       # where the east stairs let out in Basement Parking
+UNDERPASS = ("map.dagsa_underpass", 28, 2)      # T-1020: where the underpass stairs let out: the dungeon's entry room
+UNDERPASS_ARRIVAL = (58, 13)                   # and where the dungeon's way out arrives, on the east landing
 SPAWNS = [   # name, monster, x, y, w, h, count, respawn seconds
     ("umbrella_west", "monster.stray_umbrella", 7, 9, 12, 6, 5, 12),
     ("pigeon", "monster.rush_pigeon", 13, 9, 11, 6, 6, 12),
@@ -87,18 +88,6 @@ SPAWNS = [   # name, monster, x, y, w, h, count, respawn seconds
     ("umbrella_east", "monster.stray_umbrella", 49, 9, 8, 6, 4, 12),
     ("cable_catwalk", "monster.cable_tangle", 23, 18, 18, 2, 3, 18),
     ("exhaust_catwalk", "monster.exhaust_cloud", 26, 18, 12, 2, 2, 18),
-    # T-1018: the boss roster, placed here until the dungeons exist (T-1020). One boss to a bay of 2 x 2 cells; the bays are 6 to 7 cells apart, in two rows
-    # (x 12, 31, 51 on rows 23-24; x 5, 18, 25, 38, 45, 57 on rows 27-28), and none is nearer than 6 cells to a ramp's foot. The three that attack on sight
-    # (aggro range 3) stand at the two ends and in the middle of the north row. Minutes between respawns.
-    ("boss_dragon", "monster.tax_season_dragon", 5, 27, 2, 2, 1, 600),
-    ("boss_leviathan", "monster.gridlock_leviathan", 12, 23, 2, 2, 1, 540),
-    ("boss_scope", "monster.sudden_scope_creep", 18, 27, 2, 2, 1, 480),
-    ("boss_micromanager", "monster.unmuted_micromanager", 25, 27, 2, 2, 1, 360),
-    ("boss_revision", "monster.urgent_revision", 31, 23, 2, 2, 1, 420),
-    ("boss_email", "monster.per_my_last_email", 38, 27, 2, 2, 1, 420),
-    ("boss_marites", "monster.marites", 45, 27, 2, 2, 1, 300),
-    ("boss_trainee", "monster.ghosting_trainee", 51, 23, 2, 2, 1, 300),
-    ("boss_karen", "monster.karen", 57, 27, 2, 2, 1, 360),
     # The Horde of 15 Inaanaks: one area, fifteen slots. The monster keeps schedule.december, so the area is empty outside December (the spawner's rule).
     ("horde_inaanak", "monster.christmas_inaanak", 1, 1, 12, 5, 15, 180),
 ]
@@ -125,7 +114,7 @@ while queue:
                 queue.append(n)
 unreached = [(x, y) for y in range(H) for x in range(W) if walkable(x, y) and (x, y) not in seen]
 assert not unreached, unreached
-for cell in (RESPAWN, WEST_ARRIVAL, EAST_ARRIVAL, WEST_STAIRS, EAST_STAIRS):
+for cell in (RESPAWN, WEST_ARRIVAL, EAST_ARRIVAL, WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS, UNDERPASS_ARRIVAL):
     assert walkable(*cell), cell
 for (name, _, x, y, w, h, count, _) in SPAWNS:
     free = [(cx, cy) for cy in range(y, y + h) for cx in range(x, x + w) if walkable(cx, cy)]
@@ -138,7 +127,7 @@ for (sx, sy, sw, sh) in SAFE:
         for x in range(sx, sx + sw):
             sketch[y][x] = "s"
 sketch[RESPAWN[1]][RESPAWN[0]] = "*"
-for (x, y) in (WEST_STAIRS, EAST_STAIRS):
+for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS):
     sketch[y][x] = "W"
 print("\n".join("".join(r).replace(" ", "~") for r in sketch))
 
@@ -188,7 +177,7 @@ STREET_TILES = ((0.27, 0.28, 0.32), (0.262, 0.272, 0.312))
 
 cell_bytes = bytes((1 if grid[y][x] == "." else 2 if grid[y][x] == "#" else 0) for y in range(H) for x in range(W))
 L = Look("skywalk", {"width": W, "height": H, "cells": base64.b64encode(cell_bytes).decode(), "npcs": [],
-                     "warps": [{"cell": {"x": x, "y": y}} for (x, y) in (WEST_STAIRS, EAST_STAIRS)]})
+                     "warps": [{"cell": {"x": x, "y": y}} for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS)]})
 
 
 def area(a, color, y=0.0):
@@ -211,6 +200,7 @@ for stall in (WEST_STALL, EAST_STALL):
     L.flat(stall[0], stall[1], stall[2] + 1, stall[1] + 0.9, "terracotta", 0.006)      # a mat in front of the counter
 area((WEST_STAIRS[0], WEST_STAIRS[1], WEST_STAIRS[0], WEST_STAIRS[1]), "deck")
 area((EAST_STAIRS[0], EAST_STAIRS[1], EAST_STAIRS[0], EAST_STAIRS[1]), "deck")
+area((UNDERPASS_STAIRS[0], UNDERPASS_STAIRS[1], UNDERPASS_STAIRS[0], UNDERPASS_STAIRS[1]), "deck")
 area(CONCOURSE, "station_tile")
 area(CONCOURSE_DOOR, "station_tile")
 area(MALL, "mall_tile")
@@ -221,17 +211,10 @@ L.flat(13, 2.9, 33, 3.1, "sun", 0.008)                                          
 for x in range(MALL[0] + 3, MALL[2] + 1, 4):
     L.flat(x - 0.03, 1, x + 0.03, 8, "mall_line", 0.006)
 L.flat(37, 4.47, 56, 4.53, "mall_line", 0.006)
-for part in (LINK, CATWALK, CATWALK_WEST, CATWALK_EAST, BAY_WEST, BAY_EAST):
+for part in (LINK, CATWALK, CATWALK_WEST, CATWALK_EAST):
     area(part, "grate")
-# T-1018: the annex has the station's tiles; the loading bay is concrete with a painted line down its middle and a bay number's worth of paint at each bay.
+# T-1018: the annex has the station's tiles.
 area(ANNEX, "station_tile")
-area(BAY, "deck")
-L.flat(BAY[0], 25.45, BAY[2] + 1, 25.55, "sun", 0.008)
-for x in range(BAY[0] + 6, BAY[2] + 1, 6):
-    L.flat(x - 0.03, BAY[1], x + 0.03, BAY[3] + 1, "deck_joint", 0.008)
-for (_, monster_id, x, y, w, h, _, _) in SPAWNS:
-    if y >= BAY[1]:
-        L.flat(x - 0.5, y - 0.5, x + w + 0.5, y + h + 0.5, "deck_worn", 0.006)
 for x in range(CATWALK[0] + 2, CATWALK[2] + 1, 2):
     L.flat(x - 0.03, 18, x + 0.03, 20, "grate_line", 0.006)
 for x in (34, 35, 36):
@@ -438,6 +421,12 @@ for ((sx, sy), sign) in ((WEST_STAIRS, "sun"), (EAST_STAIRS, "p")):
     else:
         for (x0, z0, x1, z1) in ((0.3, 0.2, 0.42, 0.8), (0.42, 0.2, 0.7, 0.32), (0.58, 0.32, 0.7, 0.5), (0.42, 0.44, 0.7, 0.56)):
             L.flat(px + x0, sy - 1.0 + z0, px + x1, sy - 1.0 + z1, "white", 0.024)
+# T-1020: the underpass stairs are a hatch, not a flight: an amber frame on the landing in front of the stair head and an arrow down, so the two ways off the
+# east landing are told apart (blue: the basement; amber: the underpass, which takes a party).
+ux, uy = UNDERPASS_STAIRS
+L.flat(ux, uy - 1.0, ux + 1.0, uy, "amber", 0.02)
+L.flat(ux + 0.12, uy - 0.88, ux + 0.88, uy - 0.12, "deck_side", 0.022)
+L.poly([(ux + 0.25, 0.024, uy - 0.7), (ux + 0.75, 0.024, uy - 0.7), (ux + 0.5, 0.024, uy - 0.25)], (0, 1, 0), "amber")
 for cell in L.warps:
     L.warp_pad(cell)
 
@@ -502,7 +491,7 @@ a = ['[gd_scene format=3]', '[ext_resource type="PackedScene" path="res://themes
 for (name, monster, x, y, w, h, count, respawn) in SPAWNS:
     a.append('[node name="Spawn_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "spawn"\nmetadata/map_monster_id = "%s"\nmetadata/map_w = %d\nmetadata/map_h = %d\nmetadata/map_count = %d\nmetadata/map_respawn_seconds = %s'
              % (name, t3(x + 0.5, 0, y + 0.5), monster, w, h, count, "%.1f" % respawn))
-for (name, (x, y), (target, tx, ty)) in (("starter_meadow", WEST_STAIRS, PLAZA), ("thistle_hollow", EAST_STAIRS, BASEMENT)):
+for (name, (x, y), (target, tx, ty)) in (("starter_meadow", WEST_STAIRS, PLAZA), ("thistle_hollow", EAST_STAIRS, BASEMENT), ("dagsa_underpass", UNDERPASS_STAIRS, UNDERPASS)):
     a.append('[node name="Warp_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
              % (name, t3(x + 0.5, 0, y + 0.5), target, tx, ty))
 for (name, (x, y, w, h)) in zip(("west", "east"), SAFE):

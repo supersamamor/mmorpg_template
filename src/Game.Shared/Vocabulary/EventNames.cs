@@ -411,6 +411,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>DuoSkillRequested</c> (T-1019): the duo system asks combat to run a skill's effects for a player on its partner (the revive).</summary>
         public const string DuoSkillRequested = "DuoSkillRequested";
 
+        /// <summary><c>DungeonCleared</c> (T-1020): every monster a private map lists in <c>clear_monster_ids</c> has died in one instance; the players present get the credit.</summary>
+        public const string DungeonCleared = "DungeonCleared";
+
+        /// <summary><c>InstanceClosing</c> (T-1020): a private instance closes (an "Instance close reasons" term); the players inside are sent to its exit.</summary>
+        public const string InstanceClosing = "InstanceClosing";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -541,6 +547,8 @@ namespace Game.Shared.Vocabulary
             BossPhaseChanged,
             DuoCheckedIn,
             DuoRefused,
-            DuoSkillRequested);
+            DuoSkillRequested,
+            DungeonCleared,
+            InstanceClosing);
     }
 }

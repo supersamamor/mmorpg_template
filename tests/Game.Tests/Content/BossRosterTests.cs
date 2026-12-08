@@ -26,7 +26,11 @@ using Game.Tests.World;
 
 namespace Game.Tests.Content;
 
-/// <summary>The boss roster of T-1018 as the tests name it: ids, where each stands on the Sinag Skywalk until the dungeons exist (T-1020), and its phases.</summary>
+/// <summary>
+/// The boss roster of T-1018 as the tests name it: ids, names, levels, phases. T-1020 moved the nine from the Sinag Skywalk into two party dungeons: a row's
+/// <c>Map</c>, <c>X</c> and <c>Y</c> are the dungeon and the north-west cell of the boss's 2 x 2 cells there (<c>DungeonContentTests</c> has the dungeons' own rules).
+/// The December horde stays on the skywalk's annex.
+/// </summary>
 internal static class Bosses
 {
     public const string Map = "map.skywalk";
@@ -35,24 +39,25 @@ internal static class Bosses
         Dragon = "monster.tax_season_dragon", Inaanak = "monster.christmas_inaanak";
     public const string Manager = "monster.manager_on_duty", Rumor = "monster.loose_rumor", ChangeRequest = "monster.change_request";
 
-    /// <summary>The loading bay (the lower deck) and the station annex, as <c>tools/mapgen/skywalk.py</c> plans them.</summary>
-    public static readonly GridRect Bay = new(5, 22, 54, 8), Annex = new(1, 1, 12, 5);
-    public static readonly GridCell[] RampFeet = [new(21, 21), new(22, 21), new(41, 21), new(42, 21)];
+    public const string AfterHours = "map.after_hours_floor", Underpass = "map.dagsa_underpass";
 
-    public sealed record Row(string Id, string Name, int Level, int X, int Y, int RespawnSeconds, int[] Phases, string Trophy, string Race, bool Aggressive);
+    /// <summary>The station annex, as <c>tools/mapgen/skywalk.py</c> plans it: the horde's.</summary>
+    public static readonly GridRect Annex = new(1, 1, 12, 5);
 
-    /// <summary>The nine that stand alone, by level. X and Y: the north-west cell of the boss's 2 x 2 bay.</summary>
+    public sealed record Row(string Id, string Name, int Level, string Map, int X, int Y, int[] Phases, string Trophy, string Race, bool Aggressive);
+
+    /// <summary>The nine that stand alone, by level. Map, X and Y: the dungeon and the north-west cell of the boss's 2 x 2 cells (<c>tools/mapgen/dungeons.py</c>).</summary>
     public static readonly Row[] Roster =
     [
-        new(Trainee, "Ghosting Trainee, AWOL", 15, 51, 23, 300, [60, 30], "item.unsent_resignation", MonsterRaces.Humanoid, false),
-        new(Marites, "Marites, Pantry Queen", 17, 45, 27, 300, [66, 33], "item.chipped_royal_mug", MonsterRaces.Humanoid, false),
-        new(Micromanager, "Un-Muted Micromanager", 19, 25, 27, 360, [60, 30], "item.broken_mute_button", MonsterRaces.Humanoid, false),
-        new(Karen, "Karen, Destroyer of CSAT", 20, 57, 27, 360, [70, 35], "item.one_star_survey", MonsterRaces.Humanoid, true),
-        new(Email, "Mamser Per My Last Email", 22, 38, 27, 420, [65, 30], "item.printed_email_thread", MonsterRaces.Humanoid, false),
-        new(Revision, "4:59 PM Urgent Revision", 24, 31, 23, 420, [80, 60, 40, 20], "item.final_v9_printout", MonsterRaces.Formless, true),
-        new(ScopeCreep, "The Sudden Scope Creep", 25, 18, 27, 480, [75, 50, 25], "item.signed_change_order", MonsterRaces.Plant, false),
-        new(Leviathan, "Dagsa Gridlock Leviathan", 27, 12, 23, 540, [50, 25], "item.bent_license_plate", MonsterRaces.Beast, false),
-        new(Dragon, "Tax-Season Dragon", 30, 5, 27, 600, [70, 40, 15], "item.official_receipt_scale", MonsterRaces.Dragon, true),
+        new(Trainee, "Ghosting Trainee, AWOL", 15, AfterHours, 12, 2, [60, 30], "item.unsent_resignation", MonsterRaces.Humanoid, false),
+        new(Marites, "Marites, Pantry Queen", 17, AfterHours, 26, 2, [66, 33], "item.chipped_royal_mug", MonsterRaces.Humanoid, false),
+        new(Micromanager, "Un-Muted Micromanager", 19, AfterHours, 21, 10, [60, 30], "item.broken_mute_button", MonsterRaces.Humanoid, false),
+        new(Karen, "Karen, Destroyer of CSAT", 20, AfterHours, 9, 10, [70, 35], "item.one_star_survey", MonsterRaces.Humanoid, true),
+        new(Email, "Mamser Per My Last Email", 22, AfterHours, 26, 15, [65, 30], "item.printed_email_thread", MonsterRaces.Humanoid, false),
+        new(Revision, "4:59 PM Urgent Revision", 24, Underpass, 18, 2, [80, 60, 40, 20], "item.final_v9_printout", MonsterRaces.Formless, true),
+        new(ScopeCreep, "The Sudden Scope Creep", 25, Underpass, 9, 10, [75, 50, 25], "item.signed_change_order", MonsterRaces.Plant, false),
+        new(Leviathan, "Dagsa Gridlock Leviathan", 27, Underpass, 4, 2, [50, 25], "item.bent_license_plate", MonsterRaces.Beast, false),
+        new(Dragon, "Tax-Season Dragon", 30, Underpass, 4, 15, [70, 40, 15], "item.official_receipt_scale", MonsterRaces.Dragon, true),
     ];
 
     public static IEnumerable<object[]> Ids => Roster.Select(r => new object[] { r.Id });
@@ -222,36 +227,31 @@ public class BossRosterTests
         (Db.Items.Get("item.thank_you_drawing").Kind, Db.Items.Get("item.thank_you_drawing").SellPrice).ShouldBe((ItemKind.Material, 40L));
     }
 
+    /// <summary>
+    /// T-1020 changed this test with the bosses' move: it pinned each boss to a bay of the skywalk's loading bay with a respawn in minutes; now each stands once,
+    /// on its row's cells, in its row's dungeon and on no other map, and comes back only with a new instance. The horde's part is as T-1018 wrote it.
+    /// </summary>
     [Fact]
-    public void Each_boss_stands_alone_in_its_bay_of_the_loading_bay_away_from_the_arrivals_and_respawns_in_minutes()
+    public void Each_boss_stands_once_in_its_dungeon_and_the_horde_has_the_skywalk_s_annex()
     {
         var travel = new TravelMap(Db.Grids.Values);
         var respawn = new GridCell(Db.Maps.Get(Bosses.Map).Respawn!.X, Db.Maps.Get(Bosses.Map).Respawn!.Y);
-        GridCell[] arrivals = [new(2, 13), new(61, 13)];
+        GridCell[] arrivals = [new(2, 13), new(61, 13), new(58, 13)];   // T-1020: and where the Dagsa Underpass lets out
         foreach (var row in Bosses.Roster)
         {
-            var spawn = Grid.Spawns.Single(s => s.MonsterId == row.Id);
-            (spawn.Area, spawn.Count, spawn.RespawnSeconds).ShouldBe((new GridRect(row.X, row.Y, 2, 2), 1, (double)row.RespawnSeconds), row.Id);
-            spawn.RespawnSeconds.ShouldBeGreaterThanOrEqualTo(300, row.Id + ": several minutes");
-            Db.Grids.Values.Where(g => g.MapId != Bosses.Map).SelectMany(g => g.Spawns).ShouldNotContain(s => s.MonsterId == row.Id);
+            var dungeon = Db.GetGrid(row.Map);
+            var spawn = dungeon.Spawns.Single(s => s.MonsterId == row.Id);
+            (spawn.Area, spawn.Count).ShouldBe((new GridRect(row.X, row.Y, 2, 2), 1), row.Id);
+            spawn.RespawnSeconds.ShouldBeGreaterThan(Db.Maps.Get(row.Map).LifetimeSeconds, row.Id + ": once per instance");
+            Db.Grids.Values.Where(g => g.MapId != row.Map).SelectMany(g => g.Spawns).ShouldNotContain(s => s.MonsterId == row.Id);
             for (var y = spawn.Area.Y; y < spawn.Area.Y + 2; y++)
             for (var x = spawn.Area.X; x < spawn.Area.X + 2; x++)
             {
-                var cell = new GridCell(x, y);
-                Grid.IsWalkable(x, y).ShouldBeTrue($"{row.Id} at {cell}");
-                Bosses.Bay.Contains(x, y).ShouldBeTrue($"{row.Id} at {cell}");
-                Grid.Zones.ShouldNotContain(z => z.Kind == ZoneKinds.Safe && z.Area.Contains(x, y));
-                travel.Connected(Bosses.Map, respawn, cell).ShouldBeTrue($"{row.Id} at {cell}");
-                foreach (var arrival in arrivals) GridDistance.Chebyshev(cell, arrival).ShouldBeGreaterThanOrEqualTo(9, $"{row.Id} at {cell}: far beyond any aggro range of an arrival cell");
-                foreach (var foot in Bosses.RampFeet) GridDistance.Chebyshev(cell, foot).ShouldBeGreaterThanOrEqualTo(6, $"{row.Id} at {cell}: nobody steps off a ramp into a boss");
+                dungeon.IsWalkable(x, y).ShouldBeTrue($"{row.Id} at {x},{y}");
+                dungeon.Zones.ShouldNotContain(z => z.Kind == ZoneKinds.Safe && z.Area.Contains(x, y));
             }
         }
-        // The bays are six or more cells apart, so a party at one boss is outside the three cells the next one sees.
-        foreach (var a in Bosses.Roster)
-            foreach (var b in Bosses.Roster.Where(b => b != a))
-                GridDistance.Chebyshev(new GridCell(a.X, a.Y), new GridCell(b.X, b.Y)).ShouldBeGreaterThanOrEqualTo(6, a.Id + " and " + b.Id);
-        // Nothing else spawns in the loading bay, and no ordinary monster's spawn area is within its own aggro range of it.
-        Grid.Spawns.Where(s => Bosses.Bay.Contains(s.Area.X, s.Area.Y)).Select(s => s.MonsterId).ShouldBe(Bosses.Roster.Select(r => r.Id), ignoreOrder: true);
+        Grid.Spawns.ShouldNotContain(s => Bosses.Roster.Any(r => r.Id == s.MonsterId), "the skywalk is a hunting map again");
 
         var horde = Grid.Spawns.Single(s => s.MonsterId == Bosses.Inaanak);
         (horde.Area, horde.Count).ShouldBe((Bosses.Annex, 15));
@@ -844,28 +844,41 @@ public class BossRosterTests
             AutopilotRules.Fights(Db.Balance.AutoBattle, AutoBattleFilters.WithBosses, boss.Level, boss.Level, boss.Boss, false).ShouldBeTrue(boss.Id);
         }
 
-        // On the real map, beside the leviathan's bay, at its level: the run finds nothing it may fight and ends; the boss is never attacked.
-        var rig = new AutopilotRig(Db);
-        var anchor = new GridCell(14, 26);
+        // On a real map. T-1020 changed this part: it stood a character beside the leviathan's bay on the skywalk, and the nine now stand in private instances,
+        // where auto-battle does not run at all (InstanceTests). The bosses left on a shared map are the December horde, so the same rule is shown on them: in
+        // December, in the annex, at their level, auto-battle fights none of them, although they attack; asked for bosses, it does.
+        var december = Cal.Mnl(2026, 12, 7, 14);
+        var anchor = new GridCell(6, 3);
+        var rig = new Game.Tests.Instances.InstanceRig(Db, utcNowMs: december);
         var player = rig.Join(anchor, Bosses.Map);
-        rig.Progress(player).BaseLevel = leviathan.Level;
-        var bosses = rig.World.GetInstance(Bosses.Map).Entities.Where(e => e.Kind == EntityKind.Monster && Db.Monsters.Get(e.DefinitionId!).Boss).ToList();
-        bosses.Select(e => e.DefinitionId).ShouldBe(Bosses.Roster.Select(r => r.Id), ignoreOrder: true, "the nine stand on the map; the horde does not (no calendar here)");
-        bosses.Count(e => GridDistance.Chebyshev(e.Cell, anchor) <= Db.Balance.AutoBattle.RadiusCells).ShouldBeGreaterThanOrEqualTo(1, "a boss is inside the run's area");
-        rig.Battle(player);
+        rig.Progress(player).BaseLevel = Db.Monsters.Get(Bosses.Inaanak).Level;
+        Sturdy(rig, player);
+        var horde = rig.World.GetInstance(Bosses.Map).Entities.Where(e => e.Kind == EntityKind.Monster && e.DefinitionId == Bosses.Inaanak).ToList();
+        horde.Count.ShouldBe(15);
+        horde.Count(e => GridDistance.Chebyshev(e.Cell, anchor) <= Db.Balance.AutoBattle.RadiusCells).ShouldBeGreaterThanOrEqualTo(1, "a boss is inside the run's area");
+        rig.Send(new StartAutopilot(player, [], [], AutoBattleFilters.Nearby));
         rig.Ticks(400);
-        rig.Of<AttackStarted>().Where(a => a.Attacker == player).ShouldBeEmpty();
-        rig.Of<MonsterKilled>().ShouldBeEmpty();
-        bosses.ShouldAllBe(e => !e.Dead && e.Vitals!.Hp == e.Vitals.MaxHp);
+        var hordeIds = horde.Select(e => e.Id).ToHashSet();
+        rig.Of<AttackStarted>().Where(a => a.Attacker == player).ShouldAllBe(a => !hordeIds.Contains(a.Target), "it may fight the concourse's ordinary monsters that come near, never an inaanak");
+        rig.Of<MonsterKilled>().ShouldNotContain(k => k.MonsterId == Bosses.Inaanak);
+        horde.ShouldAllBe(e => !e.Dead && e.Vitals!.Hp == e.Vitals.MaxHp);
 
         // Asked for bosses, the same character fights the one in its area.
-        var asked = new AutopilotRig(Db);
+        var asked = new Game.Tests.Instances.InstanceRig(Db, utcNowMs: december);
         var second = asked.Join(anchor, Bosses.Map);
-        asked.Progress(second).BaseLevel = leviathan.Level;
-        asked.Battle(second, AutoBattleFilters.WithBosses);
-        asked.TickUntil(() => asked.Of<AttackStarted>().Any(a => a.Attacker == second), 600, "the fight it was asked for");
-        var target = asked.Of<AttackStarted>().First(a => a.Attacker == second).Target;
-        Db.Monsters.Get(asked.Get(target).DefinitionId!).Boss.ShouldBeTrue();
+        asked.Progress(second).BaseLevel = Db.Monsters.Get(Bosses.Inaanak).Level;
+        Sturdy(asked, second);
+        asked.Send(new StartAutopilot(second, [], [], AutoBattleFilters.WithBosses));
+        var askedHorde = asked.World.GetInstance(Bosses.Map).Entities.Where(e => e.Kind == EntityKind.Monster && e.DefinitionId == Bosses.Inaanak).Select(e => e.Id).ToHashSet();
+        asked.TickUntil(() => asked.Of<AttackStarted>().Any(a => a.Attacker == second && askedHorde.Contains(a.Target)), 1_200, "the fight with a boss it was asked for");
+    }
+
+    /// <summary>Enough HP that fifteen inaanaks do not end the run by killing or nearly killing the character.</summary>
+    private static void Sturdy(Game.Tests.Instances.InstanceRig rig, EntityId player)
+    {
+        rig.Get(player).Stats!.Modifiers.Add("test:sturdy", DerivedStats.MaxHp, ModifierOp.Flat, 5_000_000);
+        rig.Ticks();
+        rig.Get(player).Vitals!.Hp = rig.Get(player).Vitals!.MaxHp;
     }
 
     private static QuestRig At(long? utcMs, out WorldTime time)
@@ -895,7 +908,7 @@ public class BossRosterTests
         var rig = At(Cal.Mnl(2026, 11, 30, 23, 59), out var time);
         Horde(rig).ShouldBeEmpty();
         var others = Others(rig);
-        others.ShouldBe(50, "the map's 41 and the nine bosses are there in every month");
+        others.ShouldBe(41, "the map's 41 are there in every month (T-1020: the nine bosses are in the dungeons now)");
         rig.Of<LiveEventStarted>().ShouldBeEmpty();
 
         time.Advance(Cal.Mnl(2026, 12, 1, 0));
@@ -951,7 +964,7 @@ public class BossRosterTests
         var without = MapGrid.Create(file with { Spawns = file.Spawns.Where(s => s.MonsterId != Bosses.Inaanak).ToList() });
 
         var with = Spawned(grid);
-        with.Count.ShouldBe(50);
+        with.Count.ShouldBe(41);   // T-1020: 50 while the nine bosses stood here
         with.ShouldNotContain(m => m.Item1 == Bosses.Inaanak);
         with.ShouldBe(Spawned(without));
     }

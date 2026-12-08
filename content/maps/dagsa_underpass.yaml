@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.dagsa_underpass
+name: Dagsa Underpass
+scene_asset_key: scene.map.dagsa_underpass
+# The basement's music and ambience (a map names its sounds by key): a tunnel under the avenue sounds like the car park, and the stairs down from the
+# skywalk crossfade to it as the stairs to the basement do.
+music_asset_key: music.map.thistle_hollow
+ambience_asset_key: ambience.map.thistle_hollow
+# Generated logic grid; source: themes/default/maps/dagsa_underpass.authoring.tscn, written by tools/mapgen/dungeons.py (docs/MAP_AUTHORING.md).
+grid_file: dagsa_underpass.grid.json
+# A party dungeon (T-1020, ARCHITECTURE §5.3.1), entered by the amber stair head on the skywalk's east landing. See after_hours_floor.yaml for what each
+# number does.
+instance: party
+max_players: 5
+lifetime_seconds: 1800
+empty_grace_seconds: 120
+# Cleared when the Tax-Season Dragon, in the Bureau of Resibo's hall at the far end, is dead.
+clear_monster_ids: [monster.tax_season_dragon]
+cleared_grace_seconds: 60
+lockout: daily
+# The skywalk's east landing, a safe zone, beside the stair head.
+exit:
+  map_id: map.skywalk
+  x: 58
+  y: 13
+respawn:
+  x: 28
+  y: 2

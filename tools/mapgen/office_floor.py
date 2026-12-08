@@ -154,6 +154,11 @@ box("PmoBoard", 24, 1.12, 1.04, 3.6, 0.8, 0.08, "white")
 box("PmoBarA", 23.2, 1.34, 1.09, 1.4, 0.14, 0.06, "gold")
 box("PmoBarB", 24.1, 1.12, 1.09, 1.8, 0.14, 0.06, "berry")
 box("PmoBarC", 24.8, 0.9, 1.09, 1.2, 0.14, 0.06, "teal")
+# T-1020: the back door of meeting room A, on the north wall behind the table: the way into the After-Hours Floor, a party dungeon. A dark door with a
+# sun-yellow handle, and the warp's colour on the cell in front of it. Look only: the cell is a warp in the grid (DUNGEON_DOOR below).
+box("AfterHoursDoor", 30.5, 0.7, 1.04, 0.9, 1.4, 0.08, "navy")
+box("AfterHoursHandle", 30.82, 0.7, 1.09, 0.08, 0.16, 0.04, "sun")
+carpet("AfterHoursMat", 30, 1, 30, 1, "violet", 0.02)
 
 NPCS = [   # id, x, y, facing
     ("npc.receptionist", 20, 28, "s"),
@@ -177,6 +182,9 @@ CHECKPOINT = (22, 30, 6, 1, "dialogue.gatekeeper_check", "npc.gatekeeper")
 WARPS = [(23, 34), (24, 34)]
 PLAZA = ("map.starter_meadow", 3, 10)
 ARRIVAL = (24, 31)
+DUNGEON_DOOR = (30, 1)                           # T-1020: at the back of meeting room A, a dead end: nobody crosses it on the way to anything
+AFTER_HOURS = ("map.after_hours_floor", 3, 2)    # the dungeon's entry room
+DUNGEON_ARRIVAL = (30, 5)                        # where the dungeon's way out arrives: inside the meeting room, by its door to the floor
 TIME_CLOCK = (21, 29)
 
 # ---- the grid this plan bakes to, for the sketch and the checks (the real grid is the export's) ----
@@ -209,7 +217,7 @@ while queue:
             queue.append(n)
 for (npc, x, y, _) in NPCS:
     assert (x, y) in seen, npc
-for cell in WARPS + [TIME_CLOCK, ARRIVAL]:
+for cell in WARPS + [TIME_CLOCK, ARRIVAL, DUNGEON_DOOR, DUNGEON_ARRIVAL]:
     assert cell in seen, cell
 for y in range(CHECKPOINT[1], CHECKPOINT[1] + CHECKPOINT[3]):
     for x in range(CHECKPOINT[0], CHECKPOINT[0] + CHECKPOINT[2]):
@@ -331,6 +339,8 @@ a = ['[gd_scene format=3]', '[ext_resource type="PackedScene" path="res://themes
 for i, (x, y) in enumerate(WARPS):
     a.append('[node name="Warp_starter_meadow_%d" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
              % (i + 1, t3(x + 0.5, 0, y + 0.5), PLAZA[0], PLAZA[1], PLAZA[2]))
+a.append('[node name="Warp_after_hours_floor" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
+         % (t3(DUNGEON_DOOR[0] + 0.5, 0, DUNGEON_DOOR[1] + 0.5), AFTER_HOURS[0], AFTER_HOURS[1], AFTER_HOURS[2]))
 for (npc, x, y, facing) in NPCS:
     a.append('[node name="Npc_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "npc"\nmetadata/map_npc_id = "%s"\nmetadata/map_facing = "%s"'
              % (npc.split(".")[1], t3(x + 0.5, 0, y + 0.5), npc, facing))

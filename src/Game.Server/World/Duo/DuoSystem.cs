@@ -161,8 +161,15 @@ public sealed class DuoSystem : ITickSystem, Reload.IContentReloadable
             Refuse(context, player, intent, DuoReasons.PartnerAway);
             return;
         }
+        // T-1020: nobody teleports into a private instance: not into the partner's from outside, and not from one instance of a map into another. Inside the
+        // same instance the partner is an entity of this one, and the teleport is the same-map one.
+        if (_instance!.World.IsPrivate(map) && !(view.Partner is { } inside && _instance.TryGetEntity(inside, out _)))
+        {
+            Refuse(context, player, intent, DuoReasons.Instance);
+            return;
+        }
         var here = string.Equals(map, _instance!.MapId, StringComparison.Ordinal);
-        // A map of the world the caster has stood on before. (Instanced maps do not exist yet: when they do, a partner inside one is refused here too.)
+        // A map of the world the caster has stood on before.
         if (!here && !(_progressions.TryGet(player.Id, out var state) && state.ReachedMaps.Contains(map)))
         {
             Refuse(context, player, intent, DuoReasons.UnreachedMap);

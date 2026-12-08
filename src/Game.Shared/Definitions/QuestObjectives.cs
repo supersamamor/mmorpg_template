@@ -135,4 +135,20 @@ namespace Game.Shared.Definitions
         /// <inheritdoc />
         public override string Type => QuestObjectiveTypes.DuoCheckIn;
     }
+
+    /// <summary>
+    /// <c>clear_dungeon</c> (T-1020): be inside a private map's instance (<c>MapDef.instance: party</c>) when it is cleared (event <c>DungeonCleared</c>: every
+    /// monster of the map's <c>clear_monster_ids</c> has died there). Everyone present counts, dead or alive.
+    /// </summary>
+    public sealed record ClearDungeonObjective : QuestObjectiveDef
+    {
+        /// <inheritdoc />
+        public override string Type => QuestObjectiveTypes.ClearDungeon;
+
+        /// <summary>The map to clear (<c>map.*</c>, one with <c>instance: party</c> and a clear rule). Null (default): any.</summary>
+        public string? MapId { get; init; }
+
+        /// <summary>How many clears. Default 1.</summary>
+        public int Count { get; init; } = 1;
+    }
 }

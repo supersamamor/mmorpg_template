@@ -26,6 +26,13 @@ metadata/map_target_map_id = "map.starter_meadow"
 metadata/map_target_x = 3
 metadata/map_target_y = 10
 
+[node name="Warp_after_hours_floor" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.5, 0, 1.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.after_hours_floor"
+metadata/map_target_x = 3
+metadata/map_target_y = 2
+
 [node name="Npc_receptionist" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 28.5)
 metadata/map_marker = "npc"

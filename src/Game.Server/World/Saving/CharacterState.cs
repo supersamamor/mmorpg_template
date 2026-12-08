@@ -130,6 +130,9 @@ public sealed record CharacterState
     /// <summary>The maps it has been on (T-1019), in id order; empty in what was saved before the set existed.</summary>
     public IReadOnlyList<string> ReachedMaps { get; init; } = [];
 
+    /// <summary>The game day it last cleared each private map on (T-1020), by map id; empty in what was saved before the set existed.</summary>
+    public IReadOnlyDictionary<string, long> DungeonClears { get; init; } = new Dictionary<string, long>();
+
     // ---- how it looks ----
 
     /// <summary>Owned outfits (T-708), in id order, each once; ids the content has lost included.</summary>

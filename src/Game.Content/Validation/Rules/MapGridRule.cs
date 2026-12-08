@@ -30,6 +30,7 @@ public sealed class MapGridRule : IValidationRule
             if (map.Respawn is { } respawn)
                 RequireWalkable(grid, new GridCell(respawn.X, respawn.Y), "respawn", "respawn", (path, code, message) => context.Error(map.Id, path, code, message));
             CheckSafeZoneRule(context, map, grid);
+            CheckInstanceRule(context, db, map, grid);
             Check(context, db, file, grid);
         }
 
@@ -77,6 +78,45 @@ public sealed class MapGridRule : IValidationRule
             if (safe.Any(z => Overlap(z.Area, grid.Spawns[i].Area)))
                 context.Error(map.Id, "safe_zone_monsters", ValidationCodes.MapRuleInvalid,
                     $"spawns[{i}] ({grid.Spawns[i].MonsterId}, {grid.Spawns[i].Area}) overlaps a safe zone of {map.Id}: with safe_zone_monsters: {SafeZoneMonsterRules.Slay} its monsters would die as they appear");
+    }
+
+    /// <summary>
+    /// T-1020, <c>instance</c>: a known term. On a <c>party</c> map: the numbers in range, an <c>exit</c> on a walkable cell of a shared map, a <c>respawn</c> cell
+    /// (a wipe comes back inside), every monster of <c>clear_monster_ids</c> placed on the map, a known <c>lockout</c>, no NPC placed. An <c>exit</c> or
+    /// a <c>clear_monster_ids</c> on a shared map is refused too (it would silently do nothing).
+    /// </summary>
+    private static void CheckInstanceRule(ValidationContext context, Registry.ContentDatabase db, MapDef map, MapGrid grid)
+    {
+        void Error(string path, string message) => context.Error(map.Id, path, ValidationCodes.MapRuleInvalid, message);
+        if (!MapInstanceModes.All.Contains(map.Instance))
+        {
+            context.Error(map.Id, "instance", ValidationCodes.VocabUnknown, $"'{map.Instance}' is not a map instance mode ({string.Join(", ", MapInstanceModes.All)})");
+            return;
+        }
+        if (map.Instance == MapInstanceModes.Shared)
+        {
+            if (map.Exit is not null) Error("exit", $"exit needs instance: {MapInstanceModes.Party}");
+            if (map.ClearMonsterIds.Count > 0) Error("clear_monster_ids", $"clear_monster_ids needs instance: {MapInstanceModes.Party}");
+            return;
+        }
+        if (map.MaxPlayers < 1 || map.MaxPlayers > 50) Error("max_players", $"max_players must be from 1 to 50 (got {map.MaxPlayers})");
+        if (map.LifetimeSeconds < 60) Error("lifetime_seconds", $"lifetime_seconds must be 60 or more (got {map.LifetimeSeconds})");
+        if (map.EmptyGraceSeconds < 0) Error("empty_grace_seconds", $"empty_grace_seconds must be 0 or more (got {map.EmptyGraceSeconds})");
+        if (map.ClearedGraceSeconds < 0) Error("cleared_grace_seconds", $"cleared_grace_seconds must be 0 or more (got {map.ClearedGraceSeconds})");
+        if (!InstanceLockouts.All.Contains(map.Lockout))
+            context.Error(map.Id, "lockout", ValidationCodes.VocabUnknown, $"'{map.Lockout}' is not an instance lockout ({string.Join(", ", InstanceLockouts.All)})");
+        if (map.Respawn is null) Error("respawn", $"a map with instance: {MapInstanceModes.Party} needs a respawn cell: a player who dies inside comes back inside");
+        if (map.Exit is not { } exit) Error("exit", $"a map with instance: {MapInstanceModes.Party} needs an exit: where its players stand when the instance closes");
+        else if (db.Maps.TryGet(exit.MapId, out var outside))
+        {
+            if (outside.Instance != MapInstanceModes.Shared) Error("exit.map_id", $"{exit.MapId} is not a shared map: an exit leads out of every instance");
+            else if (db.Grids.TryGetValue(exit.MapId, out var outsideGrid))
+                RequireWalkable(outsideGrid, new GridCell(exit.X, exit.Y), "exit", "exit", (path, code, message) => context.Error(map.Id, path, code, message));
+        }
+        for (var i = 0; i < map.ClearMonsterIds.Count; i++)
+            if (!grid.Spawns.Any(s => string.Equals(s.MonsterId, map.ClearMonsterIds[i], StringComparison.Ordinal)))
+                Error($"clear_monster_ids[{i}]", $"'{map.ClearMonsterIds[i]}' is not placed on {map.Id}, so the map could never be cleared");
+        if (grid.Npcs.Count > 0) Error("instance", $"{map.Id} places NPCs: a map with instance: {MapInstanceModes.Party} has none (a save point or a shop inside an instance is not supported)");
     }
 
     private static bool Overlap(GridRect a, GridRect b) => a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H;

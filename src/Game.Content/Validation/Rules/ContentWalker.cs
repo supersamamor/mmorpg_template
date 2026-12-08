@@ -215,6 +215,7 @@ internal static class ContentWalker
                         case JobObjective j: yield return new(q.Id, p + ".job_id", j.JobId, RefKind.Job); break;
                         case UseItemObjective u: yield return new(q.Id, p + ".item_id", u.ItemId, RefKind.Item); break;
                         case EquipObjective eq: yield return new(q.Id, p + ".item_id", eq.ItemId, RefKind.Item); break;
+                        case ClearDungeonObjective { MapId: { Length: > 0 } clear }: yield return new(q.Id, p + ".map_id", clear, RefKind.Map); break;   // T-1020
                     }
                 }
             for (var i = 0; i < q.Rewards.Count; i++)
@@ -244,7 +245,12 @@ internal static class ContentWalker
             if (!string.IsNullOrEmpty(s.ShownOutfit)) yield return new(s.Id, "shown_outfit", s.ShownOutfit!, RefKind.Outfit);
 
         foreach (var m in db.Maps.All)   // T-1017: who is shown dealing with a monster slain in a safe zone
+        {
             if (!string.IsNullOrEmpty(m.SafeZoneGuardNpcId)) yield return new(m.Id, "safe_zone_guard_npc_id", m.SafeZoneGuardNpcId!, RefKind.Npc);
+            // T-1020: a private map's exit and the monsters whose deaths clear it
+            if (m.Exit is { } exit) yield return new(m.Id, "exit.map_id", exit.MapId, RefKind.Map);
+            for (var i = 0; i < m.ClearMonsterIds.Count; i++) yield return new(m.Id, $"clear_monster_ids[{i}]", m.ClearMonsterIds[i], RefKind.Monster);
+        }
 
         foreach (var t in db.Tracks.All)   // T-1016: a track names its daily quests, and its milestones what they pay
         {

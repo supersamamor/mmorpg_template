@@ -51,7 +51,8 @@ namespace Game.Shared.Definitions
             (QuestObjectiveTypes.UseItem, typeof(UseItemObjective)),
             (QuestObjectiveTypes.Equip, typeof(EquipObjective)),
             (QuestObjectiveTypes.Refine, typeof(RefineObjective)),
-            (QuestObjectiveTypes.DuoCheckIn, typeof(DuoCheckInObjective)));
+            (QuestObjectiveTypes.DuoCheckIn, typeof(DuoCheckInObjective)),
+            (QuestObjectiveTypes.ClearDungeon, typeof(ClearDungeonObjective)));
 
         /// <summary><see cref="RewardDef"/> subtypes by <see cref="RewardTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> Rewards = Table(

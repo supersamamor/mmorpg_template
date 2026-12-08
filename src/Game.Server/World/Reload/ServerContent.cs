@@ -38,6 +38,7 @@ public sealed class ServerContent
         LiveEvents = Game.Server.World.LiveEvents.LiveEventContent.From(database);   // and if an event or the bonus cap is (T-1015)
         Tracks = Game.Server.World.Tracks.TrackContent.From(database);   // and if a daily track is (T-1016)
         Duo = Game.Server.World.Duo.DuoContent.From(database);           // and if the duo bond's numbers are (T-1019)
+        Instances = Game.Server.World.Instances.InstanceContent.From(database);   // the private maps' rules (T-1020)
     }
 
     /// <summary>Builds the systems' content; throws (<see cref="ArgumentException"/>, <see cref="InvalidOperationException"/>, ...) when a number is unusable.</summary>
@@ -85,6 +86,9 @@ public sealed class ServerContent
 
     /// <summary>The duo bond's rules and names (T-1019).</summary>
     public Game.Server.World.Duo.DuoContent Duo { get; }
+
+    /// <summary>The private maps' rules (T-1020).</summary>
+    public Game.Server.World.Instances.InstanceContent Instances { get; }
 
     /// <summary>Autopilot numbers and journeys.</summary>
     public AutopilotContent Autopilot { get; }

@@ -71,7 +71,7 @@ public sealed class InstanceRunner
         var startTimestamp = Stopwatch.GetTimestamp();   // the pacer's slot 0, on the high-resolution counter
         var intervalTimestamps = Stopwatch.Frequency * pacer.IntervalMs / 1000;
         var lastReport = _clock.NowMilliseconds;
-        while (!token.IsCancellationRequested)
+        while (!token.IsCancellationRequested && !Instance.Dropped)   // T-1020: a private instance that has closed ends its own thread
         {
             var consumedBefore = pacer.SlotsConsumed;
             var step = pacer.Next(_clock.NowMilliseconds);
@@ -96,7 +96,7 @@ public sealed class InstanceRunner
             if (step.Skipped > 0)
                 _log.Warn($"[{Instance.MapId}] fell behind: skipped {step.Skipped} tick(s), catching up {step.Run}.");
 
-            for (var i = 0; i < step.Run && !token.IsCancellationRequested; i++)
+            for (var i = 0; i < step.Run && !token.IsCancellationRequested && !Instance.Dropped; i++)
             {
                 var started = Stopwatch.GetTimestamp();
                 try

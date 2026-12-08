@@ -48,6 +48,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>unreached_map</c>: the partner is on a map this character has never been on.</summary>
         public const string UnreachedMap = "unreached_map";
 
+        /// <summary><c>instance</c> (T-1020): the partner is inside a private instance; nobody teleports into one.</summary>
+        public const string Instance = "instance";
+
         /// <summary><c>already_there</c>: the partner stands on this character's cell.</summary>
         public const string AlreadyThere = "already_there";
 
@@ -62,7 +65,7 @@ namespace Game.Shared.Vocabulary
 
         /// <summary>Every reason, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(NotOnline, InvalidTarget, AlreadyBonded, AskPending, NoAsk, Cooldown, NotBonded, InvalidCard, Locked, PartnerAway,
-            TooFar, Dead, NotDead, InCombat, UnreachedMap, AlreadyThere, OnCooldown, RateLimited, Unavailable);
+            TooFar, Dead, NotDead, InCombat, UnreachedMap, Instance, AlreadyThere, OnCooldown, RateLimited, Unavailable);
     }
 
     /// <summary>What a <c>duo_notice</c> tells (T-1019, VOCABULARY.md "Duo notices"): news the <c>duo</c> message alone does not carry.</summary>

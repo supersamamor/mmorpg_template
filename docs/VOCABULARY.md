@@ -106,6 +106,32 @@ one: an `EntityDied` without a killer, no `MonsterKilled`, so no EXP, no drops a
 placed on the map, only with `slay`) names who is shown dealing with it: observers get one `hit` from the nearest NPC of that id for the HP the monster had. Looks
 only: the rule works with or without it.
 
+## Map instance modes
+`MapDef.instance` (T-1020, ARCHITECTURE §5.3.1): `shared` (the default: one instance of the map for the whole world), `party` (a **private map**: one instance per party,
+made when the party's first member walks in through a warp, and one alone for a player in no party). A private map has, with their defaults: `max_players` (5: the
+most characters one instance holds and the largest party that may enter; 1 to 50), `lifetime_seconds` (1800, from the instance's making; 60 or more),
+`empty_grace_seconds` (120: how long it waits with nobody inside), `cleared_grace_seconds` (60: how long a cleared instance stays open), `clear_monster_ids` (the
+completion rule: the map's monsters whose deaths, each at least once, clear the instance; empty: never cleared), `lockout` (below), `exit` (`map_id`, `x`, `y`: a
+walkable cell of a shared map, required: where a closing instance puts its players and where a character inside is saved) and needs a `respawn` cell (a player who
+dies inside comes back there, whatever its save point). It places no NPC. Every one of these on a `shared` map, a number out of range, an exit that is not on a shared
+map, or a listed monster the map does not place is `map.rule_invalid`; an unknown term is `vocab.unknown`. None of it is in the client bundle.
+
+## Instance lockouts
+`MapDef.lockout` (T-1020): `none` (a cleared map is started again at once), `daily` (the default: a character that was inside a private map's instance when it
+was cleared enters no instance of that map it is not already part of until the calendar's next game day; the day is kept per character and map, saved in the
+`quests` document's `dungeons` key). Without a known calendar nobody is locked out.
+
+## Instance reasons
+The `Reason` of a `WarpRejected` when a warp into a private map is refused (T-1020), sent to the owner as `rejected` with `intent` `move` and the warp's target cell.
+`party_too_large` (the party has more members than `max_players`), `instance_full` (the party's instance holds `max_players` characters, counting those let in
+and still on their way), `locked_out` (the lockout, for a character that is not part of the instance it would enter), `in_combat` (within
+`regen.out_of_combat_delay_ms` of dealing or taking damage), `instances_busy` (the world runs as many private instances as it may, 64 unless the server is built
+otherwise; only a new instance is refused). Checked in this order: `in_combat`, `party_too_large`, `locked_out`, `instance_full`, `instances_busy`. A warp to an unknown map or an unwalkable cell keeps its older plain-text reason and is not sent.
+
+## Instance close reasons
+The `Reason` of an `InstanceClosing` (T-1020): `expired` (the lifetime is over), `empty` (nobody inside or on the way in for the empty grace), `cleared` (cleared, and
+the cleared grace is over).
+
 ## Map authoring metadata
 Names on nodes of a map's authoring scene (ARCHITECTURE §5.3, `MapMeta`).
 Root: `map_id`, `map_width`, `map_height`, `map_slope_limit_degrees`, `map_overrides`.
@@ -658,7 +684,7 @@ Two-handed (`balance.yaml` `inventory.two_handed_weapon_types`): `sword_2h`, `st
 `consumable`, `equip`, `card`, `material`, `quest`, `ammo`
 
 ## Quest objective types
-`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`, `refine`, `duo_check_in`
+`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`, `refine`, `duo_check_in`, `clear_dungeon`
 
 How each counts (T-602, ARCHITECTURE §6.4), only while its step is current: `kill` (`MonsterKilled` for each player with **kill credit**: every player with a damage
 share in the monster who is still on the map, the same players who share its EXP), `collect` (the bag's carried quantity, live; `consume: true` takes the items when the
@@ -667,7 +693,10 @@ step is turned in), `talk` (`NpcTalked` with the NPC, counted only when every ot
 `equip` (`ItemEquipped`, or worn when the step starts; latched), `refine` (T-1016: `ItemRefined`, so every refine **try** the server accepted counts, whether the item went
 up, stayed, went down or broke: the material is used up either way; a refused try counts nothing. `count` tries, default 1; any item), `duo_check_in` (T-1019:
 `DuoCheckedIn`, raised when two bonded players stand near each other and either checks in from the duo panel; it counts for both, has no number and no target, and is
-latched. A player without a duo cannot meet it. The quest autopilot does not play it: it pauses, `no_source`).
+latched. A player without a duo cannot meet it. The quest autopilot does not play it: it pauses, `no_source`), `clear_dungeon` (T-1020: `DungeonCleared`, raised
+when every monster of a private map's `clear_monster_ids` has died in one instance; it counts for every player inside that instance then, standing or fallen, and
+for nobody outside it. `map_id` names the map, or is left out for any; `count` clears, default 1. A quest that names a map that is never cleared, or names none
+when no map is, is `quest.unreachable`. The quest autopilot does not play it: it pauses, `no_source`).
 
 ## Quest resets
 The `reset` of a quest (T-1016, ARCHITECTURE §6.14); left out, the quest never comes back: `daily` (at the calendar's daily reset, `balance.yaml` `calendar.daily_reset`, the
@@ -718,7 +747,8 @@ wanted item up; auto-battle: its own drops), `talking` (with the NPC, or turning
 Why a `start_autopilot` was refused, in `AutopilotRefused` and on the wire as `rejected` (`intent` `start_autopilot`, with the `quest` or `skill` it is about). Nothing changed: a run in
 progress goes on. Checked in this order: `disabled` (`autopilot.enabled` is false), `dead`, `time_limit` (today's `autopilot.daily_limit_minutes` are used up), `empty_queue`, `too_many_quests`
 (`autopilot.max_quests`), `unknown_quest`, `duplicate_quest`, `not_active` (the character does not have it), `too_many_skills` (`autopilot.max_skills`), `unknown_skill`, `not_learned`,
-`passive_skill`, `level_too_high` (above the learned level).
+`passive_skill`, `level_too_high` (above the learned level). Before all of them (T-1020): `instance` (the character is inside a private instance: neither the quest
+autopilot nor auto-battle starts there, and a run that walks or is carried into one ends with the stop `left_area`).
 
 ## Autopilot pauses
 The `reason` of an `autopilot` message with `mode` `paused`: `needs_level`, `needs_job`, `needs_equip`, `needs_item_use` (only the player may do what is left of the step), `no_source` (nothing
@@ -838,6 +868,11 @@ service's), `DuoRefused` (the duo system refused a check-in, a teleport or a rev
 cooldown still runs; the gateway sends its owner a `duo_refused`), `DuoSkillRequested` (the duo system checked that a player may use a duo skill on its partner and asks
 combat to run the skill's effects on it at level 1: caster, target, skill id; combat answers with `SkillUsed`). The duo system also raises `Teleported` for its teleport and
 `AuraCovered` / `AuraUncovered` for the shared-EXP status
+
+`DungeonCleared` (T-1020: every monster of a private map's `clear_monster_ids` has died in this instance: the map id and the players inside at that tick, dead or
+alive. Raised once per instance by the instance system; the quest system counts their `clear_dungeon` objectives), `InstanceClosing` (this private instance takes
+nobody in any more: the map id, an "Instance close reasons" term and the players it sends to the exit; the instance leaves the world when the last of them has
+gone). `WarpRejected` also carries the "Instance reasons" (above)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -1178,7 +1213,8 @@ was broken less than `duo.rebond_cooldown_ms` ago; `retry_after` for one's own w
 more tags than `duo.max_tags`), `locked` (the bond's level has not unlocked it), `partner_away` (the partner does not play now), `too_far` (on another map, or farther
 than `duo.range` for the check-in, the revive skill's range for the revive), `dead` (this character is dead; for the check-in, either is), `not_dead` (the partner is
 alive: nobody to revive), `in_combat` (the teleport, within `regen.out_of_combat_delay_ms` of dealing or taking damage), `unreached_map` (the teleport: the partner is on
-a map this character has never been on), `already_there` (the teleport: the two stand on one cell), `on_cooldown` (the teleport or the revive; `retry_after`),
+a map this character has never been on), `instance` (T-1020, the teleport: the partner is inside a private instance this character is not in; nobody teleports into
+one, from outside or from another instance: walk in through its door. Inside one instance the two teleport as on any map), `already_there` (the teleport: the two stand on one cell), `on_cooldown` (the teleport or the revive; `retry_after`),
 `rate_limited` (with `retry_after`), `unavailable` (the database did not answer, the tick's queue was full, or a dev login on a server with a database).
 
 ## Duo notices

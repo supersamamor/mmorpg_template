@@ -217,7 +217,6 @@ await using var calendar = new Game.Server.Calendar.CalendarService(wallClock, w
 var duos = new Game.Server.World.Duo.DuoRoster();   // T-1019: the duo service writes who is bonded with whom; every instance's duo system reads it and writes what the bonds earn
 var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
 var world = new GameWorld(content.Grids.Values, pipeline, seed, clock, log) { Keeper = keeper };
-var runners = world.Instances.Select(i => new InstanceRunner(i, clock, log, !options.LegacyTimer)).ToList();
 var contentHash = ClientBundleExporter.Hash(content); // the display bundle's hash: a client packed with another one must update (ARCHITECTURE §5.4)
 log.Info($"Content hash: {contentHash}");
 var tokens = new ResumeTokens();
@@ -341,13 +340,15 @@ void RequestStop(PosixSignalContext context)
 using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, RequestStop);
 using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, RequestStop);
 
+// T-1020: made last, so that a private instance's tick thread starts after everyone above has subscribed to its events.
+var runners = new InstanceRunners(world, clock, log, !options.LegacyTimer);
 log.Info($"Starting {runners.Count} map instance(s) at {TickRate.Hz} Hz, seed {seed}, {pipeline.Count} system(s): " +
          string.Join(", ", world.Instances.Select(i => $"{i.MapId} {i.Grid.Width}x{i.Grid.Height}")));
 calendar.Start();   // before the first tick, so it has a wall time
 var localNow = built.Calendar.LocalAt(calendar.Sample());
 log.Info($"Calendar: {built.Calendar.Zone.Id}, local time {localNow.Year:0000}-{localNow.Month:00}-{localNow.Day:00} {localNow.Hour:00}:{localNow.Minute:00}, game day {built.Calendar.GameDay(calendar.Sample())}, " +
          $"{built.Calendar.ScheduleCount} schedule(s){(options.CalendarNow is null ? "" : " (clock set by --calendar-now)")}");
-foreach (var runner in runners) runner.Start();
+runners.Start();
 reloader?.Start();
 gateway.Start();
 beacon?.Start(gateway, presence);   // T-819: the world's row every --world-heartbeat-ms, off the tick threads
@@ -385,8 +386,7 @@ if (saves is not null)
     unsaved = report.Failed.Count;
 }
 if (database is not null) await database.DisposeAsync();
-foreach (var runner in runners) runner.Stop();
-foreach (var runner in runners)
+foreach (var runner in runners.Stop())
     log.Info($"[{runner.Instance.MapId}] stopped after tick {runner.Instance.TickNumber}; lifetime: {runner.Lifetime}");
 log.Info($"Gateway: {gateway.Stats.Accepted} connection(s), {gateway.Stats.MessagesIn} message(s) in, {gateway.Stats.MessagesOut} out " +
          $"({gateway.Stats.BytesOut} bytes), sinks {gateway.Stats.SinkCalls} call(s) in {gateway.Stats.SinkTime.TotalMilliseconds:0.0} ms");

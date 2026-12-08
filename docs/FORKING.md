@@ -118,7 +118,8 @@ the NPC models, the things of the monsters'. A pack that gives the game its own 
 
 Their balance test is `tests/Game.Tests/Golden/BossBalanceTests.cs` (docs/BALANCING.md §8); the roster, each mechanic, the December horde and the auto-battle rule
 are in `BossRosterTests`, and the phases themselves in `BossPhaseTests`. A fork that renames a boss changes the `Bosses.Roster` table of `BossRosterTests`; one
-that moves a boss changes its row there and in `tools/mapgen/skywalk.py`.
+that moves a boss changes its row in `tools/mapgen/dungeons.py` and the `Dungeons` table of `DungeonContentTests` (T-1020: the nine stand in two party dungeons,
+ARCHITECTURE §5.3.1; a fork with dungeons of its own writes a map with `instance: party` and needs no code).
 
 Rig names are the placeholders' and are theme-internal: a pack's quadruped may have any bones, as long as its models and its library agree. The required clips
 are the same for every rig (THEMES.md §1.5).

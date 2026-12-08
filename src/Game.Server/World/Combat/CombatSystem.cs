@@ -438,7 +438,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private void Revive(TickContext context, Entity player)
     {
         if (player.Kind != EntityKind.Player || !player.Dead) return;
-        var (mapId, cell) = SavePointOf(player);
+        // T-1020: a player who dies inside a private instance comes back inside it, at the map's respawn cell, whatever its save point: a wipe does not end the run.
+        var (mapId, cell) = _instance!.Private is null ? SavePointOf(player) : _content.RespawnPointFor(_instance.MapId);
         Revive(context, player, _content.Balance.Death.RespawnHpPercent, mapId, cell);
     }
 

@@ -2,8 +2,8 @@
 id: dialogue.timekeeper_intro
 name: Manong Dado at the Bundy clock
 start: greet
-# The DTR's desk (T-1016, track.dtr): "Time in" is offered while quest.dtr_time_in is available (once a game day) and starts the day's five daily quests in one
-# choice (the fifth, the Duo Check-In, came with T-1019); the time-in itself completes on the spot. A task that was abandoned can be taken again the same day, each from its own choice. The chests and the PTO
+# The DTR's desk (T-1016, track.dtr): "Time in" is offered while quest.dtr_time_in is available (once a game day) and starts the day's six daily quests in one
+# choice (the fifth, the Duo Check-In, came with T-1019; the sixth, the Dungeon Run, with T-1020); the time-in itself completes on the spot. A task that was abandoned can be taken again the same day, each from its own choice. The chests and the PTO
 # Vouchers are claimed in the client's DTR panel, not here.
 nodes:
   greet:
@@ -27,6 +27,8 @@ nodes:
             quest_id: quest.dtr_upgrade
           - type: start_quest
             quest_id: quest.dtr_duo_check_in
+          - type: start_quest
+            quest_id: quest.dtr_dungeon_run
       - text: I lost one of today's tasks.
         next: again
         conditions:
@@ -38,7 +40,7 @@ nodes:
       - text: See you, Manong.
         next: null
   punched:
-    text: "Ka-chunk! You are in. Today: a coffee run, thirty spills, one upgrade and a check-in with your duo. Your DTR shows the KPI Points of each."
+    text: "Ka-chunk! You are in. Today: a coffee run, thirty spills, one upgrade, a duo check-in and a dungeon run. Your DTR shows the KPI Points of each."
     next: null
   again:
     text: It happens to the best of us. Which one do you need back?
@@ -79,6 +81,15 @@ nodes:
         actions:
           - type: start_quest
             quest_id: quest.dtr_duo_check_in
+      - text: The dungeon run.
+        next: null
+        conditions:
+          - type: quest_state
+            quest_id: quest.dtr_dungeon_run
+            state: available
+        actions:
+          - type: start_quest
+            quest_id: quest.dtr_dungeon_run
       - text: Never mind.
         next: null
   how:

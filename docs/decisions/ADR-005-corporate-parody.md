@@ -400,8 +400,8 @@ content: the engine knows a track, its points, a milestone and a voucher.
 
 | Id | Name on this branch | What it is |
 |----|---------------------|------------|
-| `track.dtr` | DTR | The Daily Time Record: five daily tasks that add up to 100 points (T-1019 added the Duo Check-In; before it, four of 25), four chests, two vouchers a week. Its points are "KPI Points", its voucher the "PTO Voucher" |
-| `npc.timekeeper` | Manong Dado, Bundy Clock | Stands at the time clock beside the front desk of 12F (21,29: the cell T-1032 kept). "Time in for today." starts the day's tasks (five since T-1019); a dropped task is taken again from him |
+| `track.dtr` | DTR | The Daily Time Record: six daily tasks that add up to 100 points (25, 25, 25, 10, 5 and 10: T-1019 added the Duo Check-In and T-1020 the Dungeon Run; before them, four of 25), four chests, two vouchers a week. Its points are "KPI Points", its voucher the "PTO Voucher" |
+| `npc.timekeeper` | Manong Dado, Bundy Clock | Stands at the time clock beside the front desk of 12F (21,29: the cell T-1032 kept). "Time in for today." starts the day's tasks (six since T-1020); a dropped task is taken again from him |
 | `dialogue.timekeeper_intro` | Manong Dado at the Bundy clock | The punch-in, the dropped tasks, and how the DTR and the vouchers work, in his words |
 | `quest.dtr_time_in` | Time-In | "Time-In at Bundy Clock": done on the spot when he hands the DTR over (a `reach` of his own cell) |
 | `quest.dtr_coffee_run` | Morning Coffee Run | Ask Kuya Ben on the plaza for the floor's order, bring it up to Ate Joy. Two talks; nothing is bought |
@@ -413,8 +413,8 @@ content: the engine knows a track, its points, a milestone and a voucher.
 | milestone at 100 | Perfect DTR Chest | 1 Upgrade Chip (tomorrow's upgrade), 60 pesos, 100 EXP and 60 job EXP |
 
 "Bundy clock" is the everyday Philippine word for an office time clock, used as a common noun; no maker or product is named. "Duo Check-In" joined with the duo
-bond (T-1019, below). "1 Dungeon Run" has nothing to be about yet (the dungeons are T-1020): it joins as a daily quest and a line of `content/tracks/dtr.yaml`, and
-the six entries' points are then re-divided to add up to 100. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
+bond (T-1019, below) and "1 Dungeon Run" (`quest.dtr_dungeon_run`, Dungeon Run) with the dungeons (T-1020, below): the six entries' points are 25, 25, 25 for
+the three anybody can do alone, 10 for the upgrade, 5 for the check-in and 10 for the dungeon run. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
 Dado wears the second placeholder NPC model, and the clock is one more box of the floor's blockout.
 
 ### The security guards (T-1017)
@@ -494,29 +494,48 @@ Mug (300), `item.broken_mute_button` Broken Mute Button (340), `item.one_star_su
 (620), `item.official_receipt_scale` Official Receipt Scale (760); the inaanak's is `item.thank_you_drawing` Thank-You Drawing (40, one time in two). Each
 boss also drops Upgrade Chips (4 times in 10) and Warm Pandesal, and from the shared `drop.tier3_supplies`; no equipment.
 
-**Where they stand until the dungeons exist (T-1020).** All on `map.skywalk`, in two places T-1018 added to it (`tools/mapgen/skywalk.py`): the **loading bay**, a
-lower deck south of the catwalk (cells 5,22 to 58,29) reached by a ramp from each foot of the catwalk, and the **station annex** west of the concourse (1,1 to
-12,5). The plaza and the basement were left alone: their spawn lists feed the seeded runs of most server tests, and the office floor is a safe zone. Each boss has
-a bay of 2 x 2 cells; the bays are six to seven cells apart and six or more from a ramp's foot; the three that attack on sight see three cells.
+**Where they stand (T-1020).** T-1018 stood all nine on `map.skywalk` until the dungeons existed, on a loading bay it added south of the catwalk. T-1020 moved
+each into one of two party dungeons ("The dungeons" below) and took the bay away again: the skywalk is back to 64 x 22 cells and is a hunting map. No boss of the
+nine stands on a shared map any more. The December horde stays where T-1018 put it, on the **station annex** west of the concourse (1,1 to 12,5): it is a seasonal
+event on an open map, fifteen weak monsters for whoever passes, not a fight a party books a dungeon for.
 
-| Boss | Bay (north-west cell) | Respawn |
-|------|-----------------------|---------|
-| Tax-Season Dragon | 5,27 | 10 min |
-| Dagsa Gridlock Leviathan | 12,23 | 9 min |
-| The Sudden Scope Creep | 18,27 | 8 min |
-| Un-Muted Micromanager | 25,27 | 6 min |
-| 4:59 PM Urgent Revision | 31,23 | 7 min |
-| Mamser Per My Last Email | 38,27 | 7 min |
-| Marites, Pantry Queen | 45,27 | 5 min |
-| Ghosting Trainee, AWOL | 51,23 | 5 min |
-| Karen, Destroyer of CSAT | 57,27 | 6 min |
-| Christmas Inaanak x 15 | the annex, 1,1 to 12,5 | 3 min each, in December |
+| Boss | Dungeon | Cells (north-west of its 2 x 2) | Respawn |
+|------|---------|----------------------------------|---------|
+| Ghosting Trainee, AWOL | After-Hours Floor, room 1 (the dark cubicles) | 12,2 | none within an instance (7200 s; an instance lives 1800) |
+| Marites, Pantry Queen | After-Hours Floor, room 2 (the pantry) | 26,2 | as above |
+| Un-Muted Micromanager | After-Hours Floor, room 3 (the meeting room) | 21,10 | as above |
+| Karen, Destroyer of CSAT | After-Hours Floor, room 4 (the help desk) | 9,10 | as above |
+| Mamser Per My Last Email | After-Hours Floor, the executive hall: **its death clears the floor** | 26,15 | as above |
+| 4:59 PM Urgent Revision | Dagsa Underpass, room 1 | 18,2 | as above |
+| Dagsa Gridlock Leviathan | Dagsa Underpass, room 2 (the long tunnel) | 4,2 | as above |
+| The Sudden Scope Creep | Dagsa Underpass, room 3 (the works) | 9,10 | as above |
+| Tax-Season Dragon | Dagsa Underpass, the Bureau of Resibo's hall: **its death clears the underpass** | 4,15 | as above |
+| Christmas Inaanak x 15 | `map.skywalk`, the annex, 1,1 to 12,5 | 3 min each, in December |
 
-T-1020 moves each into its dungeon: delete its row of `SPAWNS` in the script (and the bay and the annex when the last one has gone), run it and export the map.
-Nine bosses on one deck is a gallery, not a place: Marites is nowhere near a pantry and the Micromanager in no meeting room. They are drawn by the placeholder
+To move a boss: change its row of `spawns` in `tools/mapgen/dungeons.py`, run the script, `.\client\export-maps.ps1 -Map <map>`, and change `Dungeons` in
+`DungeonContentTests`. Marites is in a pantry now and the Micromanager in a meeting room. They are drawn by the placeholder
 models (`variant_of`): the people are the NPC model in a tint, a third to a half taller than a player, the things the blob, the sprout, the boar and the moth at
 2.4 to 2.6 times their size; twenty-two icons are the generator's coloured squares. The client has no boss HP bar: a boss reads as one by its size, its outline
 and its name plate.
+
+### The dungeons (T-1020)
+
+The owner's brief: "instanced 5-player dungeons", and on the daily checklist "1 Dungeon Run". A dungeon is a map with `instance: party` (ARCHITECTURE §5.3.1):
+every party that walks in gets the place to itself. Two were built, with the scripts' boxes and the placeholder models; both names are invented.
+
+| Id | Name | Entered from | What it is |
+|----|------|--------------|------------|
+| `map.after_hours_floor` | After-Hours Floor | The back door of meeting room A on 12F (`map.office_floor` 30,1; the way out arrives at 30,5, inside the room) | Sinag Tower after closing time: an entry room, the dark cubicles, the pantry, a meeting room, the help desk, a store room and the executive hall, in an S. The five people of the roster keep it, each where the office would have them. Wet Floor Signs, Runaway Trolleys, Cable Tangles and Broken Turnstiles on the way |
+| `map.dagsa_underpass` | Dagsa Underpass | The amber stair head on the skywalk's east landing (`map.skywalk` 58,15; the way out arrives at 58,13, on the landing) | The pedestrian tunnel under Dagsa Avenue, the leviathan's avenue, with the Bureau of Resibo's hall at its far end. The four things of the roster keep it. Exhaust Clouds, Broken Turnstiles, Cable Tangles and Stuck Escalators on the way |
+| `quest.dtr_dungeon_run` | Dungeon Run | Manong Dado, with the day's other tasks | "1 Dungeon Run": be inside either dungeon when its last boss falls |
+
+The rules, all on the two map files: five characters; thirty minutes from the first step inside; closed after two minutes with nobody in it; cleared by the last
+boss alone (the daily checklist is the brief's "15-25 minute" list, and five party fights in a row are not that: the four on the way are worth their trophies and
+may be walked past where they do not attack on sight); open one more minute for the drops; and once cleared, **once a day**: whoever was inside starts no other
+run of that dungeon until the noon reset. A player who dies inside comes back in the entry room, which is a safe zone. Nothing scales with the party: a dungeon is
+as hard for two as for five. The same plan of rooms serves both (the second mirrored), because the theme pack had room for little more than two small scenes
+(ARCHITECTURE §9); the trash is the existing roster's, and no monster, item or sound was made. What a dungeon still lacks is in ARCHITECTURE §5.3.1 "Known
+limits": no indicator of the time left, no boss HP bar, no gear tier to measure the fights against.
 
 ### The duo bond (T-1019)
 
@@ -593,9 +612,10 @@ All are children of `job.wanderer` (Trainee).
 7. The daily track (DTR) with its first four tasks, its chests and the PTO Vouchers: T-1016.
 8. The security guards, as data over six small primitives: T-1017.
 9. The art direction of the game's own theme, on record before any model is made: T-1037 (ADR-006).
-10. The boss roster, ten bosses as data over one new primitive, phases: T-1018. They stand on the skywalk until the dungeons exist.
+10. The boss roster, ten bosses as data over one new primitive, phases: T-1018. They stood on the skywalk until the dungeons existed.
 11. The duo bond: profile cards, Looking for Duo, affinity and its three unlocks, Break Bond, and the DTR's fifth task: T-1019.
-12. After that, each as its own task: more events of the calendar, the instanced 5-player dungeons, and the rest of the request.
+12. The instanced 5-player dungeons, private map instances per party with the nine bosses moved into two of them, and the DTR's sixth task: T-1020.
+13. After that, each as its own task: more events of the calendar and the rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct
