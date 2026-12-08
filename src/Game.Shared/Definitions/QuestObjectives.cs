@@ -125,4 +125,14 @@ namespace Game.Shared.Definitions
         /// <summary>How many tries. Default 1.</summary>
         public int Count { get; init; } = 1;
     }
+
+    /// <summary>
+    /// <c>duo_check_in</c> (T-1019): check in with the duo partner (event <c>DuoCheckedIn</c>): the two are bonded, alive and near each other on one map
+    /// and either of them checks in from the duo panel. It counts for both. It has no number and no target: one check-in completes it.
+    /// </summary>
+    public sealed record DuoCheckInObjective : QuestObjectiveDef
+    {
+        /// <inheritdoc />
+        public override string Type => QuestObjectiveTypes.DuoCheckIn;
+    }
 }

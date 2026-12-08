@@ -60,6 +60,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private static readonly int AspdStat = StatIndex.IndexOf(DerivedStats.Aspd);
     private static readonly int HpRegenStat = StatIndex.IndexOf(DerivedStats.HpRegen);
     private static readonly int SpRegenStat = StatIndex.IndexOf(DerivedStats.SpRegen);
+    private static readonly int ExpGainStat = StatIndex.IndexOf(DerivedStats.ExpGain);
     private const double FloorTolerance = 1e-9;   // as StatSheet: a sum of 0.1 steps that is 4.9999999999 means 5
 
     private CombatContent _content;
@@ -205,6 +206,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         if (_slay) SlayInSafeZones(context);
         ResolveRequests(context);
         ResolveSkills(context);
+        ResolveDuoSkills(context);
         ResolveTriggers(context);
         ResolveAuras();
         ResolveZones();
@@ -304,6 +306,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         events.Subscribe<Auras.AuraCovered>(e => _auraChanges.Add(new AuraChange(e.Bearer.Value, e.Target.Value, e.StatusId, e.Level)));
         events.Subscribe<Auras.AuraUncovered>(e => _auraChanges.Add(new AuraChange(0, e.Target.Value, e.StatusId, 0)));
         events.Subscribe<GroundZones.ZoneTriggered>(e => _zoneRuns.Add(e));
+        events.Subscribe<Duo.DuoSkillRequested>(e => _duoSkills.Add(e));
 
         // Entities that were there before combat first ran (tests, a system added late) join now.
         foreach (var entity in instance.Entities) Track(entity);
@@ -434,12 +437,22 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// <summary>A dead player comes back at its save point (see <see cref="SavePointOf"/>) with <c>death.respawn_hp_percent</c> of its max HP.</summary>
     private void Revive(TickContext context, Entity player)
     {
+        if (player.Kind != EntityKind.Player || !player.Dead) return;
+        var (mapId, cell) = SavePointOf(player);
+        Revive(context, player, _content.Balance.Death.RespawnHpPercent, mapId, cell);
+    }
+
+    /// <summary>
+    /// A dead player lives again on <paramref name="cell"/> of <paramref name="mapId"/> with <paramref name="hpPercent"/> of its max HP, at least 1 HP: the respawn at
+    /// the save point, and the <c>revive</c> effect where the player lies (T-1019). A warp either way (to its own cell too), so the owner gets a fresh view.
+    /// </summary>
+    private void Revive(TickContext context, Entity player, int hpPercent, string mapId, GridCell cell)
+    {
         if (player.Kind != EntityKind.Player || !player.Dead || player.Vitals is not { } vitals || player.Stats is not { } stats) return;
         vitals.Sync(stats);
-        var hp = (int)Math.Max(1, (long)vitals.MaxHp * _content.Balance.Death.RespawnHpPercent / 100);
+        var hp = (int)Math.Max(1, (long)vitals.MaxHp * hpPercent / 100);
         vitals.Hp = Math.Min(hp, Math.Max(1, vitals.MaxHp));
         player.Dead = false;
-        var (mapId, cell) = SavePointOf(player);
         context.Warp(player.Id, mapId, cell);
         context.Publish(new PlayerRespawned(player.Id, mapId, cell, vitals.Hp));
     }
@@ -929,6 +942,13 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         var bonuses = context.Bonuses;
         baseExp = Game.Shared.LiveEvents.LiveEventRules.Apply(baseExp, bonuses.Exp);
         jobExp = Game.Shared.LiveEvents.LiveEventRules.Apply(jobExp, bonuses.JobExp);
+        // T-1019: the player's own exp_gain (a status's modify_stat, such as the duo bond's) on top, floored, never below 0; at 0 the share is untouched.
+        if (player.Stats is { } sheet && sheet.Get(ExpGainStat) != 0)
+        {
+            var gain = sheet.GetMultiplier(ExpGainStat);
+            baseExp = (long)Math.Floor(baseExp * gain);
+            jobExp = (long)Math.Floor(jobExp * gain);
+        }
         var state = _progressions.GetOrCreate(player.Id, _newCharacter);
         var jobLevel = state.JobLevel;
         var baseResult = _progression.GainBaseExp(state, baseExp);

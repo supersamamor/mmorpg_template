@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.duo_tandem
+name: Tandem
+description: Your duo is near. A little more EXP from kills.
+debuff: false
+tags: [buff]
+# T-1019 (balance.yaml duo.exp_status): held on each of a bonded pair while they are near each other, by the duo system through the aura's hold, so it has no
+# timer and ends when they part, when one dies, and when the bond is broken. +5% base and job EXP from kills (the stat exp_gain); quest EXP is untouched.
+on_apply:
+  - type: modify_stat
+    modifier: { stat: exp_gain, op: flat, value: "5" }
+icon_asset_key: icon.status.duo_tandem
+vfx_asset_key: vfx.status.swift

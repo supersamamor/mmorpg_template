@@ -340,3 +340,62 @@ events:
   # T-1015: live events (content/events/). The bonuses of every event that is on add up per kind (EXP, job EXP, currency, drop rate, affinity), and the sum is cut
   # here: however many events overlap, nothing is ever more than doubled.
   max_bonus_percent: 100
+duo:
+  # T-1019: the duo bond (ARCHITECTURE 6.16): two characters who chose each other. "Looking for Duo" only: a profile card, a bond, affinity and what it unlocks.
+  # A card says only what is listed here: there is no free text, so nothing to moderate and no way to pass contact details. One playstyle, one shift, one voice
+  # answer, up to max_tags department tags; any of them may be left out.
+  playstyles:
+    - { id: playstyle.chill, name: Chill lang }
+    - { id: playstyle.grind, name: Grind mode }
+    - { id: playstyle.quests, name: Quest runner }
+    - { id: playstyle.bosses, name: Boss hunter }
+    - { id: playstyle.explore, name: Explorer }
+  shifts:
+    - { id: shift.day, name: Day shift }
+    - { id: shift.mid, name: Mid shift }
+    - { id: shift.night, name: Night shift }
+    - { id: shift.weekend, name: Weekends }
+    - { id: shift.flexi, name: Flexi }
+  voices:
+    - { id: voice.yes, name: "Yes" }
+    - { id: voice.sometimes, name: Sometimes }
+    - { id: voice.no, name: "No" }
+  tags:
+    - { id: dept.customer_service, name: Customer Service }
+    - { id: dept.clinic, name: Clinic }
+    - { id: dept.finance, name: Finance }
+    - { id: dept.projects, name: Projects }
+    - { id: dept.sales, name: Sales }
+    - { id: dept.qa, name: QA }
+    - { id: dept.procurement, name: Procurement }
+    - { id: dept.it, name: IT }
+    - { id: dept.hr, name: HR }
+  max_tags: 3
+  # Thirty seconds to answer an ask, as for a party invite.
+  ask_timeout_ms: 30000
+  # Break Bond is instant and costs nothing. Both then wait an hour before a new bond with anyone: long enough that a bond is not swapped for each teleport,
+  # short enough that a mistake is over by the next break.
+  rebond_cooldown_ms: 3600000
+  # "Near each other": alive, on one map and within 12 cells, the same reach as a party's shared kill (party.exp_range): who is near is who could see the fight.
+  range: 12
+  # Six cards a page: what the duo panel shows without scrolling on the smallest phone.
+  discover_page_size: 6
+  # Two points for a kill the two shared, forty for the day's check-in together, 120 points a day at most (a check-in and forty kills: about a DTR's worth of
+  # play). The cap counts the points before a live event's bonus, so Side-Hustle Surge's +50% is always on top: 180 on a full danger day. A kill is worth two
+  # points, not one, because each earning's bonus is rounded down: half of one point would be nothing.
+  affinity:
+    per_kill: 2
+    check_in: 40
+    daily_cap: 120
+  # A new bond is level 1. At the cap, without a bonus: two days to level 2, five to level 3, twelve to level 4. Affinity stops at the last level's start.
+  levels:
+    - { affinity: 0, name: Seatmates }
+    - { affinity: 200, name: Lunch Buddies }
+    - { affinity: 600, name: Carpool Crew }
+    - { affinity: 1400, name: Work Besties }
+  # A little more EXP from kills while the two are near each other (statuses/duo_tandem.yaml: +5%, through the stat exp_gain).
+  exp_status: { level: 2, status_id: status.duo_tandem }
+  # "Carpool / Sabay Uwi": to where the partner stands, on any map the caster has been on before. Not while in combat or dead. Ten minutes between rides.
+  teleport: { level: 3, name: Sabay Uwi, cooldown_ms: 600000 }
+  # On the partner only, and only while it is dead and within the skill's range (skills/duo_revive.yaml: 30% HP, 3 cells). Fifteen minutes between two.
+  revive: { level: 4, skill_id: skill.duo_revive, cooldown_ms: 900000 }

@@ -37,7 +37,8 @@ namespace Game.Shared.Definitions
             (EffectTypes.ReduceCooldown, typeof(ReduceCooldownEffect)),
             (EffectTypes.Zone, typeof(ZoneEffect)),
             (EffectTypes.Chain, typeof(ChainEffect)),
-            (EffectTypes.Random, typeof(RandomEffect)));
+            (EffectTypes.Random, typeof(RandomEffect)),
+            (EffectTypes.Revive, typeof(ReviveEffect)));
 
         /// <summary><see cref="QuestObjectiveDef"/> subtypes by <see cref="QuestObjectiveTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> QuestObjectives = Table(
@@ -49,7 +50,8 @@ namespace Game.Shared.Definitions
             (QuestObjectiveTypes.Job, typeof(JobObjective)),
             (QuestObjectiveTypes.UseItem, typeof(UseItemObjective)),
             (QuestObjectiveTypes.Equip, typeof(EquipObjective)),
-            (QuestObjectiveTypes.Refine, typeof(RefineObjective)));
+            (QuestObjectiveTypes.Refine, typeof(RefineObjective)),
+            (QuestObjectiveTypes.DuoCheckIn, typeof(DuoCheckInObjective)));
 
         /// <summary><see cref="RewardDef"/> subtypes by <see cref="RewardTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> Rewards = Table(

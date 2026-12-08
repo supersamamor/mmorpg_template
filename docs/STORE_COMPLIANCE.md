@@ -34,8 +34,15 @@ Store rules change. Everything marked "read" was read on **2026-11-25**; read th
 | Guilds (T-904): a guild's name, emblem (an asset key) and notice (text members wrote), its ranks (names and permissions), and its members: which character, at which rank, since when | `guilds`, `guild_ranks`, `guild_members` | The game: guilds, their ranks and notice | A member row: until the character leaves, is kicked, deleted or erased. The guild: until its last member goes (it is deleted, its name free). A notice is the guild's, not one player's: it stays while the guild does, whoever wrote it (it is not tied to an author) |
 | Guild storage (T-905): the entries and currency a guild holds; moves under way; the log of moves (who by character id, the move, item, entry id, units, currency, when) | `guild_storage_items`, `guild_storage_holds`, `guild_storage_log`, `guilds.storage_currency` | The game: a shared storage members fill and empty by rank, and a log so a guild can see who took what | Entries and currency: while the guild is. Holds: until the move lands or is undone (at most until the character's next sign-in). Log lines: `guild.storage.log_days` (30), then deleted; erasing an account keeps its moves in the log of guilds it was in **without the character id**, so a line no longer says who made it (the names shown are read from `characters` at that time, so none is left either). Everything goes with the guild |
 | Guild chat lines (T-904) | As chat lines: server **memory** only, 10 minutes, so they can be reported | Reports | As chat lines |
+| Duo profile cards (T-1019): per character, the playstyle, shift, voice chat answer and department tags it picked **from the game's own lists** (option ids, never text it typed), whether it is looking for a duo, when the card was stored, and when a bond of it was last broken | `duo_profiles` | The game: being found by others who look for a duo; the wait before a new bond | The character is deleted, or the account erased |
+| Duo bonds (T-1019): two characters' permanent ids, the bond's affinity (a number), the game day of its last points and check-in, and when it was made | `duo_bonds` | The game: the bond and what its level unlocks. Nothing else is shared between the two: no items, no storage, no chat of their own | Either breaks it (at once, in the app), either character is deleted, or either account is erased |
+| Maps a character has stood on (T-1019) | `character_states` (in the `quests` document, with the rest of its state) | The game: the duo teleport goes only to those | The account is erased |
 | IP address | Server **logs** only (sign-ins and connections), and in memory for the limits on guessing (`AccountGuard.cs`) | Security | The log's own lifetime: **the fork decides** and says so in its policy. The template writes to standard output and keeps no log files |
 | Preferences: sound volumes, UI size | On the device only (`user://preferences.json`) | Convenience | The app is removed |
+
+**Duo cards are not a dating profile** (T-1019, ADR-005): the game has "Looking for Duo" only, a way to find somebody to play with. A card has no free text, no photo,
+no age, no gender, no location and no contact details, and there is no romance mode, so no age gate is needed for it. A fork that adds any of those changes its
+rating answers and this table.
 
 **Not collected:** e-mail, real name, age, location, contacts, photos, microphone, camera, device or advertising identifiers, analytics, crash reports, payments. No third-party SDK is in the client and no tracking happens.
 Passwords and tokens are never logged and never written to the device.
@@ -51,6 +58,7 @@ Passwords and tokens are never logged and never written to the device.
 | **App activity ▸ Other actions** (gameplay) | Collected, required, not shared. Purpose: app functionality |
 | **App activity ▸ Other user-generated content** (character names; T-901: chat lines, which only a report stores) | Collected, required, not shared. Purpose: app functionality (moderation is part of it). Lines a player sends go to the other players who receive them: that is the app's function, not sharing with a third party |
 | **Messages ▸ Other in-app messages** (T-901: chat) | Collected (a line is kept in memory for 10 minutes, and stored only when another player reports it), not shared, optional (nobody has to chat). Purpose: app functionality |
+| **App activity ▸ Other actions** (T-1019: the duo profile card and the bond) | Covered by gameplay above: collected, optional (nobody has to fill in a card or bond), not shared with third parties. A card is shown to other players who look for a duo while its owner has Looking for Duo on: that is the app's function, not sharing. It holds choices from fixed lists only; a fork that adds free text, a photo or contact details to it must declare that and moderate it |
 | Location | No: the IP address is not used to find out where somebody is. If you start doing that, declare it |
 | Anything else | No |
 
@@ -113,6 +121,11 @@ names and ids that are left. Data a service of somebody else holds must be delet
    lose the character id (`PostgresGuildStorageStore.ForgetAsync`): the guild keeps the move (it is its stock's history), not who made it. A guild its last member's erasure ends goes with
    its storage. Deleting a character (not erasing the account) is refused while it is the last member of a guild whose storage holds anything (`guild_storage_not_empty`), so nothing a guild holds
    is deleted unasked. Tests: `The_last_member_cannot_leave_or_be_deleted_while_the_storage_holds_anything_and_erasure_keeps_only_the_moves` and the erasure test that reads every table.
+3d. **Duo** (T-1019): erasing takes the profile cards of the account's characters and their bonds in the same transaction (`PostgresDuoStore.ForgetAsync`); deleting a
+   character does the same for that character. The other side of a bond keeps its own card and may bond again at once: it broke nothing. A bond can also be ended
+   at any time in the app (**Break Bond**: one confirmation, then at once, no wait for the other side). The **export** (T-806) holds the account's cards (`duo_cards`:
+   the option ids, the flag, the times) and bonds (`duo_bonds`: which of its characters, the affinity, since when); the other side is not named. Tests (they need a
+   database): `Erasing_an_account_and_deleting_a_character_take_the_card_and_the_bond_and_leave_the_other_side_free`, and the erasure test that reads every table.
 4. What others got from the player (traded items) stays theirs. The app cannot tell the player that it is done, since it has no way to reach them; signing in then answers as if the account had never been.
 
 **Audit rows** (T-804, ARCHITECTURE §12.3). Erasing an account leaves the audit rows about it: nothing may change or delete them (the table's triggers refuse it, the server's own role included), so a staff

@@ -296,6 +296,9 @@ namespace Game.Shared.Quests
         /// <summary>The player tried to refine a piece of equipment (T-1016): counts every <c>refine</c> objective of the current step, whatever the result.</summary>
         public bool OnRefine(QuestProgress progress) => Bump(progress, o => o is RefineObjective);
 
+        /// <summary>The player checked in with its duo partner (T-1019): latches every <c>duo_check_in</c> objective of the current step.</summary>
+        public bool OnDuoCheckIn(QuestProgress progress) => Bump(progress, o => o is DuoCheckInObjective);
+
         /// <summary>The player put an item on: latches every <c>equip</c> objective of the current step for it.</summary>
         public bool OnEquip(QuestProgress progress, string itemId) => Bump(progress, o => o is EquipObjective e && e.ItemId == itemId);
 

@@ -203,6 +203,8 @@ public sealed class CharacterLoader
         // T-1016: the daily quests' day and the tracks, as they were. A track or an entry the content has lost is kept and counts for nothing, so it comes back with
         // the content; a save from before tracks existed has none, and its day 0 means "never", so the first arrival starts its first day.
         state.DailyQuestDay = saved.DailyQuestDay;
+        foreach (var map in saved.ReachedMaps)   // T-1019: as they were; a map the content has lost is kept and reaches nothing
+            if (!string.IsNullOrEmpty(map)) state.ReachedMaps.Add(map);
         foreach (var track in saved.Tracks)
         {
             if (string.IsNullOrEmpty(track.TrackId)) continue;

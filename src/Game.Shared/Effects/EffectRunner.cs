@@ -517,6 +517,14 @@ namespace Game.Shared.Effects
                     return;
             }
 
+            if (effect is CompiledPlain raise && raise.Def is ReviveEffect revive)
+            {
+                // T-1019: the one entity effect that needs a dead target, and only a player (a monster's death is the spawner's).
+                if (targetId != 0 && _world.TryGetActor(targetId, out var fallen) && fallen.Dead && fallen.Player)
+                    _world.Revive(caster.Id, fallen.Id, Math.Min(100, Math.Max(1, revive.HpPercent)));
+                return;
+            }
+
             if (!TryTarget(targetId, out var target)) return;   // entity effects need a living target
             switch (effect)
             {

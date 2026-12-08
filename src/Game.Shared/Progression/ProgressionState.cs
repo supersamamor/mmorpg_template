@@ -66,6 +66,12 @@ namespace Game.Shared.Progression
         public Dictionary<string, Tracks.TrackProgress> Tracks { get; } = new Dictionary<string, Tracks.TrackProgress>(StringComparer.Ordinal);
 
         /// <summary>
+        /// The maps the character has been on (T-1019): added to when it arrives on one. The duo bond's teleport takes it only to a map in here. Empty for a
+        /// character saved before the set existed: the maps it visits from then on are added.
+        /// </summary>
+        public HashSet<string> ReachedMaps { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
         /// True while something of the character still waits on the turn-in number <paramref name="token"/>: an active quest's step, or a track's claim being paid.
         /// The bag keeps a paid number for as long (<c>InventoryState.SettledTurnIns</c>).
         /// </summary>

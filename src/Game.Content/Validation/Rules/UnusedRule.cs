@@ -26,6 +26,7 @@ public sealed class UnusedRule : IValidationRule
             context.Warn(item.Id, "id", ValidationCodes.WarnUnusedItem, $"{item.Id} is not referenced by any drop table, quest, objective, refine step or start item");
 
         var usedStatuses = refs.Where(r => r.Kind == RefKind.Status).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        if (db.Balance.Duo.ExpStatus is { } duoStatus) usedStatuses.Add(duoStatus.StatusId);   // T-1019: the duo bond's shared-EXP status is a use (balance.yaml)
         foreach (var status in db.Statuses.All.Where(s => !usedStatuses.Contains(s.Id)))
             context.Warn(status.Id, "id", ValidationCodes.WarnUnusedStatus, $"{status.Id} is not applied or granted by any skill, item, status or quest");
 
@@ -34,6 +35,7 @@ public sealed class UnusedRule : IValidationRule
             .Concat(db.Monsters.All.SelectMany(m => m.Ai.Skills.Select(s => s.SkillId)))
             .Concat(db.Monsters.All.SelectMany(m => m.Phases.SelectMany(p => p.Skills.Select(s => s.SkillId))))   // T-1018: so is a phase's skill
             .ToHashSet(StringComparer.Ordinal);
+        if (db.Balance.Duo.Revive is { } duoRevive) usedSkills.Add(duoRevive.SkillId);   // T-1019: so is the duo bond's revive (balance.yaml): in no tree on purpose
         foreach (var skill in db.Skills.All.Where(s => !usedSkills.Contains(s.Id)))
             context.Warn(skill.Id, "id", ValidationCodes.WarnSkillNoJob, $"{skill.Id} is not in any job's skill tree or any monster's ai.skills");
 

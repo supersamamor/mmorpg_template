@@ -94,6 +94,12 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
     /// <summary>Guild storage log (T-905).</summary>
     public DbSet<GuildStorageLogRow> GuildStorageLog => Set<GuildStorageLogRow>();
 
+    /// <summary>Duo profile cards (T-1019).</summary>
+    public DbSet<DuoProfileRow> DuoProfiles => Set<DuoProfileRow>();
+
+    /// <summary>Duo bonds (T-1019).</summary>
+    public DbSet<DuoBondRow> DuoBonds => Set<DuoBondRow>();
+
     /// <summary>Personal storage: entries, currency and moves under way (T-818).</summary>
     public DbSet<AccountStorageRow> AccountStorage => Set<AccountStorageRow>();
 
@@ -424,6 +430,38 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.HasIndex(m => m.GuildId).HasDatabaseName("ix_guild_members_guild");
             e.HasOne<GuildRow>().WithMany().HasForeignKey(m => m.GuildId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<CharacterRow>().WithMany().HasForeignKey(m => m.CharacterId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<DuoProfileRow>(e =>
+        {
+            e.ToTable("duo_profiles");
+            e.HasKey(p => p.CharacterId);
+            e.Property(p => p.CharacterId).HasColumnName("character_id").ValueGeneratedNever();
+            e.Property(p => p.Playstyle).HasColumnName("playstyle").HasMaxLength(Game.Shared.Duo.DuoRules.MaxIdLength);
+            e.Property(p => p.Shift).HasColumnName("shift").HasMaxLength(Game.Shared.Duo.DuoRules.MaxIdLength);
+            e.Property(p => p.Voice).HasColumnName("voice").HasMaxLength(Game.Shared.Duo.DuoRules.MaxIdLength);
+            e.Property(p => p.Tags).HasColumnName("tags");
+            e.Property(p => p.Looking).HasColumnName("looking");
+            e.Property(p => p.UnbondedAt).HasColumnName("unbonded_at");
+            e.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+            e.HasOne<CharacterRow>().WithMany().HasForeignKey(p => p.CharacterId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<DuoBondRow>(e =>
+        {
+            e.ToTable("duo_bonds", t => t.HasCheckConstraint("ck_duo_bonds_sides", "character_a <> character_b AND affinity >= 0 AND day_points >= 0"));
+            e.HasKey(b => b.Id);
+            e.Property(b => b.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            e.Property(b => b.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength);
+            e.Property(b => b.CharacterA).HasColumnName("character_a");
+            e.Property(b => b.CharacterB).HasColumnName("character_b");
+            e.Property(b => b.Affinity).HasColumnName("affinity");
+            e.Property(b => b.Day).HasColumnName("day");
+            e.Property(b => b.DayPoints).HasColumnName("day_points");
+            e.Property(b => b.CheckInDay).HasColumnName("check_in_day");
+            e.Property(b => b.CreatedAt).HasColumnName("created_at");
+            e.HasIndex(b => b.CharacterA).IsUnique().HasDatabaseName("ux_duo_bonds_character_a");
+            e.HasIndex(b => b.CharacterB).IsUnique().HasDatabaseName("ux_duo_bonds_character_b");
+            e.HasOne<CharacterRow>().WithMany().HasForeignKey(b => b.CharacterA).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<CharacterRow>().WithMany().HasForeignKey(b => b.CharacterB).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<GuildStorageItemRow>(e =>
         {

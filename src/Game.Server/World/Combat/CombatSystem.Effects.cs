@@ -302,6 +302,13 @@ public sealed partial class CombatSystem
             return combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus);
         }
 
+        /// <summary>T-1019. A dead player of this instance lives again where it lies; anything else (alive, a monster, gone) is left alone.</summary>
+        public void Revive(long caster, long target, int hpPercent)
+        {
+            if (!combat._combatants.TryGetValue(target, out var t) || !t.Entity.Dead || t.Entity.Kind != EntityKind.Player) return;
+            combat.Revive(combat._context!, t.Entity, hpPercent, combat._instance!.MapId, t.Entity.Cell);
+        }
+
         /// <summary>
         /// T-1003. A player's cast is combat's own: a running one (its cast time has started) is marked and ends the next time combat looks at it, this tick when
         /// the interrupt came from a skill (skills resolve before the casts are pursued), with <c>SkillCastEnded</c> <c>interrupted</c> and <c>SkillInterrupted</c>.

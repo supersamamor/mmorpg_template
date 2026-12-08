@@ -63,6 +63,10 @@
 #   .\client\run-e2e.ps1 -Run chat                        two accounts' characters on one map talk and whisper through the chat panel; the second reports a line and blocks the first;
 #                                                         the script reads and closes the report and mutes the first through the admin API, whose next line is refused (T-901). Needs PostgreSQL like account
 #   .\client\run-e2e.ps1 -Run party                       two dev-login characters form a party by name, talk on the party channel, share a slime's EXP by party_exp, and one leaves
+#   .\client\run-e2e.ps1 -Run duo                         T-1019: two dev-login characters, no database: each saves a profile card that is looking for a duo, one finds the
+#                                                         other on the discover list and asks, they bond; a shared kill and a check-in raise the affinity to the teleport's
+#                                                         level; one walks off, the other teleports to it; Break Bond, and a new ask is refused while the wait runs (content
+#                                                         copy: weak monsters, low level thresholds; pictures -card, -discover and -bonded with -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -79,7 +83,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
@@ -245,6 +249,23 @@ function Get-BattleContent {
     return (Join-Path $script:battleTemp "content")
 }
 
+# The duo run's copy (T-1019): the weak monsters, and the bond's levels start at 2, 10 and 1000 affinity, so one shared kill reaches level 2 and the check-in the
+# teleport's level 3, while the revive's level 4 stays out of reach. The duo section is server-only data: the bundle hash does not change.
+$script:duoTemp = $null
+function Get-DuoContent {
+    if ($script:duoTemp) { return (Join-Path $script:duoTemp "content") }
+    $script:duoTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1019-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:duoTemp | Out-Null
+    Copy-Item (Get-EasyContent) (Join-Path $script:duoTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:duoTemp "themes") -Recurse
+    $balance = Join-Path $script:duoTemp "content/balance.yaml"
+    $text = [IO.File]::ReadAllText($balance)
+    $changed = $text -replace '\{ affinity: 200, name:', '{ affinity: 2, name:' -replace '\{ affinity: 600, name:', '{ affinity: 10, name:' -replace '\{ affinity: 1400, name:', '{ affinity: 1000, name:'
+    if ($changed -eq $text) { throw "balance.yaml's duo levels changed: teach the duo run's content copy its new thresholds." }
+    [IO.File]::WriteAllText($balance, $changed)
+    return (Join-Path $script:duoTemp "content")
+}
+
 # The quests run's copy (T-602): the weak monsters, and every Gel Slime drops one or two Gel Globs, so First Hunt's kill-and-collect takes a few minutes at
 # most. Drops are server-only data: the bundle hash does not change.
 $script:questsTemp = $null
@@ -298,12 +319,13 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
     elseif ($Wardrobe) { $arguments += (Get-WardrobeContent) }
     elseif ($Battle) { $arguments += (Get-BattleContent) }
+    elseif ($Duo) { $arguments += (Get-DuoContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
     elseif ($Statuses) { $arguments += (Get-StatusesContent) }
@@ -842,6 +864,29 @@ function Invoke-Scenario([string] $Name) {
                 if (Select-String -Path $server.Log -Pattern "e2esaid" -Quiet) { Write-Host "[run-e2e] A PLAYER'S LINE IS IN THE SERVER LOG"; return 1 }
                 return $result.Code
             }
+            "duo" {
+                # T-1019: two dev-login clients, no database (the server keeps cards and bonds in memory), the duo content copy. The asker asks for the partner by a marker
+                # naming its character; windowed with -Screenshot, pictures of the card, the discover list and the bond.
+                $server = Start-GameServer -Duo
+                $holder = @{ Second = $null }
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-duo", "e2e-duomate") @()) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 480 -OnMarker {
+                    param($marker)
+                    if ($marker -like "duo-second:*") {
+                        Write-Host "[run-e2e] starting the partner"
+                        $holder.Second = Start-GodotClient @("--e2e-duo-join", $marker.Substring(11), "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-duomate") -EngineArgs $engineArgs -Headless
+                    }
+                }
+                if (-not $holder.Second) { Write-Host "[run-e2e] the asker never asked for the partner"; return 1 }
+                $second = Wait-GodotClient $holder.Second 120
+                if ($second.Code -ne 0) { Write-Host "[run-e2e] the partner failed (exit code $($second.Code))"; return 1 }
+                $lines = @(Select-String -Path $server.Log -Pattern "\[duo\] bond \d+ (made|broken)")
+                Write-Host "[run-e2e] duo log lines: $(@($lines | ForEach-Object { ($_.Line -split '\[duo\] ')[1] }) -join '; ')"
+                if ($result.Code -eq 0 -and $lines.Count -ne 2) { Write-Host "[run-e2e] expected one bond made and one broken on the server log, found $($lines.Count)"; return 1 }
+                if (Select-String -Path $server.Log -Pattern "\[duo\].*(failed|could not|not stored)" -Quiet) { Write-Host "[run-e2e] the duo service logged a failure"; return 1 }
+                if (Select-String -Path $server.Log -Pattern "e2e-duomate" -SimpleMatch | Where-Object { $_.Line -match '\[duo\]' }) { Write-Host "[run-e2e] A NAME IS IN A DUO LOG LINE"; return 1 }
+                return $result.Code
+            }
             "minimap" {
                 # T-812: two dev-login clients, no database. The walker sees its mark move on the corner map as it walks, invites the ally and sees it as a party mark; windowed with
                 # -Screenshot, a picture of the corner map and of the full map.
@@ -1085,7 +1130,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1122,6 +1167,7 @@ finally {
     if ($script:itemsTemp) { Remove-Item $script:itemsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:skillsTemp) { Remove-Item $script:skillsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:battleTemp) { Remove-Item $script:battleTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:duoTemp) { Remove-Item $script:duoTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:wardrobeTemp) { Remove-Item $script:wardrobeTemp -Recurse -Force -ErrorAction SilentlyContinue }

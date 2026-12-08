@@ -9,7 +9,7 @@ namespace Game.Client.Scene;
 /// <summary>
 /// The party on the phone HUD (T-902, ARCHITECTURE §7.4 and §6.9). Three parts:
 /// <list type="bullet">
-/// <item><b>The panel</b>, opened from the chat panel's Party button (the HUD's columns have no room for another button, as the wardrobe opens from the bag): a heading with Close, the
+/// <item><b>The panel</b>, opened from the chat panel's Party button (the HUD's columns have no room for another button, as the wardrobe opens from the bag): a heading with Duo (T-1019: it opens the duo panel) and Close, the
 /// members in party order (the leader's mark, the name, where it is, HP and SP bars; Lead and Kick beside the others for the leader) in a scroll list, then a name field with Invite, the
 /// invite of a player tapped in the world beside it; Leave sits in the heading. At the top of the safe area.</item>
 /// <item><b>The invite prompt</b>: who asks and the seconds left, Join and No, at the top of the safe area while an invite waits; it comes up by itself.</item>
@@ -49,6 +49,7 @@ public sealed class PartyPanel
     private readonly Button _inviteTapped = new() { Text = UiText.PartyInviteTapped, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
     private readonly Button _leave = new() { Text = UiText.PartyLeave };
     private readonly Button _tradeTapped = new() { Text = UiText.TradeAskButton };   // T-903: ask the tapped player to trade
+    private readonly Button _duo = new() { Text = UiText.Duo };   // T-1019: opens the duo panel (the chat panel's row has no room for a fourth button)
     private readonly List<Row> _rows = new();
 
     // the invite prompt
@@ -85,6 +86,7 @@ public sealed class PartyPanel
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
         _panel.AddChild(_box);
         _head.AddChild(_title);
+        _head.AddChild(_duo);
         _head.AddChild(_leave);   // in the heading row, and the tapped player's invite beside the name field: one row fewer, so the list keeps a row on the smallest phone at the largest scale
         _head.AddChild(_close);
         _box.AddChild(_head);
@@ -115,6 +117,7 @@ public sealed class PartyPanel
         }
 
         _close.Pressed += () => { _tap(); SetOpen(false); };
+        _duo.Pressed += () => { _tap(); OpenDuo?.Invoke(); };
         _invite.Pressed += () => { _tap(); InviteTyped(); };
         _name.TextSubmitted += _ => InviteTyped();
         _inviteTapped.Pressed += () =>
@@ -132,11 +135,20 @@ public sealed class PartyPanel
         _leave.Pressed += () => { _tap(); _session.LeaveParty(); };
         _accept.Pressed += () => { _tap(); _session.AnswerParty(true); };
         _decline.Pressed += () => { _tap(); _session.AnswerParty(false); };
-        foreach (var control in new Control[] { _panel, _close, _name, _invite, _inviteTapped, _tradeTapped, _leave, _prompt, _accept, _decline }) _interactive.Add(control);
+        foreach (var control in new Control[] { _panel, _close, _duo, _name, _invite, _inviteTapped, _tradeTapped, _leave, _prompt, _accept, _decline }) _interactive.Add(control);
     }
 
     /// <summary>True while the panel is open.</summary>
     public bool Open => _area.Visible;
+
+    /// <summary>What the Duo button does (T-1019): the HUD closes this panel and opens the duo's.</summary>
+    public Action? OpenDuo { get; set; }
+
+    /// <summary>The Duo button (T-1019).</summary>
+    public Button DuoButton => _duo;
+
+    /// <summary>The invite prompt's height while it shows (canvas units), else 0: the duo ask's prompt goes under it (T-1019).</summary>
+    public float PromptHeight => _prompt.Visible ? _prompt.Size.Y : 0;
 
     /// <summary>The name field (for the scripted run).</summary>
     public LineEdit NameField => _name;
@@ -194,7 +206,7 @@ public sealed class PartyPanel
             style.SetCornerRadiusAll(Mathf.RoundToInt(dp(6)));
         }
         foreach (var box in new BoxContainer[] { _box, _head, _list, _inviteRow, _promptRow }) box.AddThemeConstantOverride("separation", gap);
-        foreach (var button in new[] { _close, _invite, _leave, _accept, _decline, _tradeTapped }) button.CustomMinimumSize = new Vector2(dp(72), target);
+        foreach (var button in new[] { _close, _duo, _invite, _leave, _accept, _decline, _tradeTapped }) button.CustomMinimumSize = new Vector2(dp(72), target);
         _inviteTapped.CustomMinimumSize = new Vector2(dp(96), target);
         _name.CustomMinimumSize = new Vector2(dp(96), target);
         foreach (var row in _rows) row.Apply(dp, target);

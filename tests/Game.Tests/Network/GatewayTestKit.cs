@@ -33,6 +33,8 @@ public sealed class GatewayRig : IAsyncDisposable
     public readonly GameWorld World;
     public readonly Game.Server.World.Calendar.WorldTime Time = new();   // T-1015: never set unless a test sets it, so the calendar stays unknown and no live event is on
     public readonly Gateway Gateway;
+    public readonly Game.Server.World.Duo.DuoRoster Duos = new();   // T-1019: what every instance's duo system reads; a test that runs the duo service gives it this one
+    public readonly Game.Shared.Time.IClock TickClock = new SystemClock();   // the clock the tick systems run on (item and duo cooldowns)
     public readonly NewCharacters Start;
     private readonly List<InstanceRunner> _runners;
     private readonly List<TestClient> _clients = new();
@@ -42,7 +44,7 @@ public sealed class GatewayRig : IAsyncDisposable
     private GatewayRig(GatewayOptions options, ContentDatabase content, AccountRigOptions? accounts)
     {
         Content = content;
-        var clock = new SystemClock();
+        var clock = TickClock;
         ContentHash = ClientBundleExporter.Hash(Content);
         var progressions = Progressions;
         CharacterKeeper? keeper = null;
@@ -55,7 +57,7 @@ public sealed class GatewayRig : IAsyncDisposable
             Inventories = new InMemoryInventoryStore(Saves.NextItemId);
             keeper = new CharacterKeeper(Saves, progressions, Inventories, SavePoints, clock, accounts.Time);
         }
-        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper, worldTime: Time), 1, clock, Log) { Keeper = keeper };
+        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper, worldTime: Time, duos: Duos), 1, clock, Log) { Keeper = keeper };
         Start = new NewCharacters(Content);
         ILoginService? login = null;
         var tokens = new ResumeTokens();

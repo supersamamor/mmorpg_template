@@ -33,6 +33,7 @@ public sealed class DtrRig
     public const string Coffee = "quest.dtr_coffee_run";
     public const string Inbox = "quest.dtr_clear_inbox";
     public const string Upgrade = "quest.dtr_upgrade";
+    public const string DuoCheckIn = "quest.dtr_duo_check_in";   // T-1019
     public static readonly GridCell ByClock = new(22, 30);   // within talk range of the timekeeper (21,29)
 
     public readonly FakeWallClock Wall = new();
@@ -86,7 +87,7 @@ public sealed class DtrRig
 
     public TrackProgress Track(EntityId player) => Play.Progress(player).Tracks[Dtr];
 
-    /// <summary>Punches in at the clock: the choice that starts the day's four tasks.</summary>
+    /// <summary>Punches in at the clock: the choice that starts the day's five tasks.</summary>
     public void PunchIn(EntityId player)
     {
         Play.Talk(player, "npc.timekeeper");
@@ -112,6 +113,9 @@ public sealed class DtrRig
             case Upgrade:
                 bus.Publish(new ItemRefined(player, 1, "item.leather_cap", RefineResults.Keep, 0));
                 break;
+            case DuoCheckIn:   // T-1019: what the duo system raises when the two check in near each other; it counts for the partner too
+                bus.Publish(new Game.Server.World.Duo.DuoCheckedIn(new EntityId(8_000_000), player));
+                break;
             default: throw new ArgumentException(questId);
         }
         Play.Ticks(4);
@@ -123,6 +127,7 @@ public sealed class DtrRig
         Finish(player, Coffee);
         Finish(player, Inbox);
         Finish(player, Upgrade);
+        Finish(player, DuoCheckIn);
     }
 
     public void Claim(EntityId player, int points)
@@ -150,12 +155,12 @@ public class TrackServerTests
     private static readonly long WednesdayNoon = Cal.Mnl(2026, 12, 9, 12);
     private static readonly long NextMondayNoon = Cal.Mnl(2026, 12, 14, 12);
 
-    private static readonly string[] Tasks = [DtrRig.Inbox, DtrRig.Coffee, DtrRig.TimeIn, DtrRig.Upgrade];   // by id
+    private static readonly string[] Tasks = [DtrRig.Inbox, DtrRig.Coffee, DtrRig.DuoCheckIn, DtrRig.TimeIn, DtrRig.Upgrade];   // by id (T-1019: the Duo Check-In is the fifth)
 
     // ---- the day's play ---------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Punching_in_starts_the_four_tasks_and_is_itself_the_first_one_done()
+    public void Punching_in_starts_the_days_tasks_and_is_itself_the_first_one_done()
     {
         var rig = new DtrRig(Tuesday);
         var player = rig.Employee();
@@ -166,7 +171,7 @@ public class TrackServerTests
         rig.Play.Of<QuestStarted>().Where(e => e.Player == player).Select(e => e.QuestId).OrderBy(q => q, StringComparer.Ordinal).ShouldBe(Tasks);
         var state = rig.Play.Progress(player);
         state.CompletedQuests.ShouldBe([DtrRig.TimeIn]);
-        state.ActiveQuests.Keys.OrderBy(q => q, StringComparer.Ordinal).ShouldBe([DtrRig.Inbox, DtrRig.Coffee, DtrRig.Upgrade]);
+        state.ActiveQuests.Keys.OrderBy(q => q, StringComparer.Ordinal).ShouldBe([DtrRig.Inbox, DtrRig.Coffee, DtrRig.DuoCheckIn, DtrRig.Upgrade]);
         var track = rig.Track(player);
         (track.Day, track.Points, track.Vouchers).ShouldBe((rig.GameDay, 25, 2));
         track.Done.ShouldBe([DtrRig.TimeIn]);
@@ -203,7 +208,7 @@ public class TrackServerTests
     }
 
     [Fact]
-    public void The_four_tasks_reach_every_chest_and_each_is_paid_once_in_one_bag_change()
+    public void The_days_tasks_reach_every_chest_and_each_is_paid_once_in_one_bag_change()
     {
         var rig = new DtrRig(Tuesday);
         var player = rig.Employee();
@@ -346,7 +351,7 @@ public class TrackServerTests
 
         var reset = rig.Play.Of<DailyQuestsReset>().Last(e => e.Player == player);
         (reset.FromDay, reset.GameDay).ShouldBe((today, today + 1));
-        reset.Dropped.ShouldBe([DtrRig.Inbox, DtrRig.Upgrade], "a daily task in progress is dropped at the boundary, counters and all");
+        reset.Dropped.ShouldBe([DtrRig.Inbox, DtrRig.DuoCheckIn, DtrRig.Upgrade], "a daily task in progress is dropped at the boundary, counters and all");
         state.DailyQuestDay.ShouldBe(today + 1);
         state.CompletedQuests.ShouldBe(["quest.first_hunt"]);
         state.ActiveQuests.ShouldBeEmpty();
@@ -547,7 +552,7 @@ public class TrackServerTests
         rig.Play.Progress(player).CompletedQuests.ShouldContain(DtrRig.Coffee);
         rig.Play.Of<DailyQuestsReset>().ShouldBeEmpty();
         rig.Finish(player, DtrRig.Upgrade);
-        rig.Track(player).Points.ShouldBe(100);
+        rig.Track(player).Points.ShouldBe(90, "T-1019: the upgrade is worth 15 since the Duo Check-In took 10 of its 25");
         rig.Claim(player, 75);
         rig.Track(player).Claimed.ShouldBe([25, 50, 75]);
     }
@@ -734,6 +739,6 @@ public class TrackServerTests
 
         rig.Play.Progress(player).CompletedQuests.ShouldContain(DtrRig.Upgrade);
         rig.Track(player).Done.ShouldBe([DtrRig.Upgrade]);
-        rig.Track(player).Points.ShouldBe(25);
+        rig.Track(player).Points.ShouldBe(15);   // T-1019: 15 since the Duo Check-In joined
     }
 }

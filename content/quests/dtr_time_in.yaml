@@ -2,7 +2,7 @@
 id: quest.dtr_time_in
 name: Time-In
 description: Punch in at the Bundy clock to start the day's DTR.
-# A DTR entry (T-1016, track.dtr): daily, taken from Manong Dado at the Bundy clock, whose "Time in" choice starts the day's four tasks. The reach objective is met
+# A DTR entry (T-1016, track.dtr): daily, taken from Manong Dado at the Bundy clock, whose "Time in" choice starts the day's tasks. The reach objective is met
 # where the player stands when it starts (its radius is past dialogue.talk_range), so punching in completes it at once.
 giver_npc_id: npc.timekeeper
 reset: daily

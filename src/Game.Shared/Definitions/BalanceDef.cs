@@ -96,6 +96,9 @@ namespace Game.Shared.Definitions
 
         /// <summary>Live events (T-1015, ARCHITECTURE §6.13): how much the bonuses of the events active at once may add up to.</summary>
         public LiveEventBalanceDef Events { get; init; } = new LiveEventBalanceDef();
+
+        /// <summary>The duo bond (T-1019): profile cards, the bond, affinity and what its levels unlock.</summary>
+        public DuoBalanceDef Duo { get; init; } = new DuoBalanceDef();
     }
 
     /// <summary>

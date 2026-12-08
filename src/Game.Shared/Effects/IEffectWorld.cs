@@ -154,6 +154,12 @@ namespace Game.Shared.Effects
         int Damage(in EffectActor caster, long target, AttackResult result, bool fromStatus);
 
         /// <summary>
+        /// A <c>revive</c> by <paramref name="caster"/> on <paramref name="target"/>, a dead player (T-1019): it lives again on the cell it lies on
+        /// with <paramref name="hpPercent"/> (1 to 100) of its max HP, at least 1 HP; raise <c>PlayerRespawned</c>. A world without death does nothing.
+        /// </summary>
+        void Revive(long caster, long target, int hpPercent);
+
+        /// <summary>
         /// An <c>interrupt</c> by <paramref name="caster"/> on <paramref name="target"/> (T-1003): end the target's running cast with the cast
         /// result <c>interrupted</c> and raise <c>SkillInterrupted</c>; nothing when it is not casting. A world without casts does nothing.
         /// </summary>

@@ -51,15 +51,16 @@ public sealed class TrackContentTests : IDisposable
     // ---- the sample content ---------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void The_dtr_has_four_daily_tasks_of_twenty_five_points_and_chests_at_25_50_75_and_100()
+    public void The_dtr_has_five_daily_tasks_that_add_up_to_100_and_chests_at_25_50_75_and_100()
     {
         var content = TestGrids.SampleContent;
         var dtr = content.Tracks.All.ShouldHaveSingleItem();
 
         (dtr.Id, dtr.Name, dtr.PointsName).ShouldBe(("track.dtr", "DTR", "KPI Points"));
-        dtr.Entries.Select(e => (e.QuestId, e.Points)).ShouldBe([("quest.dtr_time_in", 25), ("quest.dtr_coffee_run", 25), ("quest.dtr_clear_inbox", 25), ("quest.dtr_upgrade", 25)]);
+        dtr.Entries.Select(e => (e.QuestId, e.Points)).ShouldBe([("quest.dtr_time_in", 25), ("quest.dtr_coffee_run", 25), ("quest.dtr_clear_inbox", 25), ("quest.dtr_upgrade", 15),
+            ("quest.dtr_duo_check_in", 10)]);   // T-1019: the Duo Check-In joined, and the upgrade's 25 points were divided between the two
         dtr.Milestones.Select(m => m.Points).ShouldBe([25, 50, 75, 100]);
-        TrackRules.MaxPoints(dtr).ShouldBe(100, "every chest is reachable from the four entries");
+        TrackRules.MaxPoints(dtr).ShouldBe(100, "every chest is reachable from the five entries");
         dtr.Milestones.ShouldAllBe(m => !string.IsNullOrWhiteSpace(m.Name));
         (dtr.CatchUp!.VoucherName, dtr.CatchUp.VouchersPerWeek, dtr.CatchUp.MaxVouchers).ShouldBe(("PTO Voucher", 2, 2));
         TrackRules.Problems(dtr).ShouldBeEmpty();
@@ -171,9 +172,9 @@ public sealed class TrackContentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("- { quest_id: quest.dtr_upgrade, points: 25 }", "- { quest_id: quest.dtr_upgrade, points: 24 }", "milestones[3].points")]   // 99 a day: the chest at 100 is out of reach
-    [InlineData("- { quest_id: quest.dtr_upgrade, points: 25 }", "- { quest_id: quest.dtr_upgrade, points: 0 }", "entries[3].points")]
-    [InlineData("- { quest_id: quest.dtr_upgrade, points: 25 }", "- { quest_id: quest.dtr_time_in, points: 25 }", "entries[3].quest_id")]
+    [InlineData("- { quest_id: quest.dtr_upgrade, points: 15 }", "- { quest_id: quest.dtr_upgrade, points: 14 }", "milestones[3].points")]   // 99 a day: the chest at 100 is out of reach
+    [InlineData("- { quest_id: quest.dtr_upgrade, points: 15 }", "- { quest_id: quest.dtr_upgrade, points: 0 }", "entries[3].points")]
+    [InlineData("- { quest_id: quest.dtr_upgrade, points: 15 }", "- { quest_id: quest.dtr_time_in, points: 15 }", "entries[3].quest_id")]
     [InlineData("  - points: 50\n", "  - points: 25\n", "milestones[1].points")]
     [InlineData("vouchers_per_week: 2", "vouchers_per_week: 0", "catch_up.vouchers_per_week")]
     [InlineData("max_vouchers: 2", "max_vouchers: 1", "catch_up.max_vouchers")]

@@ -116,6 +116,11 @@ internal sealed class DuelWorld : IEffectWorld
         return lost;
     }
 
+    /// <summary>A duel ends at the first death: a <c>revive</c> does nothing in a simulated fight (T-1019).</summary>
+    public void Revive(long caster, long target, int hpPercent)
+    {
+    }
+
     /// <summary>The duel keeps its casts in its own loop (<see cref="Duel"/>), not in this world: an <c>interrupt</c> does nothing in a simulated fight (T-1003).</summary>
     public void Interrupt(long caster, long target)
     {

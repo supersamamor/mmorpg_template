@@ -119,6 +119,9 @@ public sealed class ClientSession
     /// <summary>The party of this session (T-902): what the server last said, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Party.PartyBook Party { get; } = new Game.Client.Core.Party.PartyBook();
 
+    /// <summary>The duo bond of this session (T-1019): what the server last said and the card being edited, in memory only, emptied at every new login and back on the login screen.</summary>
+    public Game.Client.Core.Duo.DuoBook Duo { get; } = new Game.Client.Core.Duo.DuoBook();
+
     /// <summary>The guild of this session (T-904): what the server last said, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Guild.GuildBook Guild { get; } = new Game.Client.Core.Guild.GuildBook();
 
@@ -240,6 +243,7 @@ public sealed class ClientSession
         Chat.Clear();
         Party.Clear();
         Guild.Clear();
+        Duo.Clear();
         Trade.Clear();
         Numbers.Clear();
         Connection.Login(name, wallNow);
@@ -259,6 +263,7 @@ public sealed class ClientSession
             Chat.Clear();        // T-901: no chat outlives its session on the device
             Party.Clear();       // T-902: nor a party
             Guild.Clear();       // T-904: nor a guild
+            Duo.Clear();         // T-1019: nor a duo bond's copy
             Trade.Clear();       // T-903: nor a trade
         }
         if (_characterId is null || Connection.Phase != ConnectionPhase.LoginScreen) return;
@@ -514,6 +519,7 @@ public sealed class ClientSession
         WatchLogin();
         Party.Expire(wallNow);   // T-902: an invite past its end is no longer offered
         Guild.Expire(wallNow);   // T-904: nor a guild's
+        Duo.Expire(wallNow);     // T-1019: nor a duo ask
         if (Connection.Phase == ConnectionPhase.Online && Guild.StorageRenewalDue(wallNow)) Send(new GuildStorageOpenMessage());   // T-810
         Trade.Expire(wallNow);   // T-903: nor an ask
         Accounts.Update();
@@ -695,6 +701,31 @@ public sealed class ClientSession
                 Party.Apply(partyRefused);
                 Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow);
                 PartyRefusedReceived?.Invoke(partyRefused);
+                break;
+            case DuoProfileMessage duoProfile:   // T-1019
+                Duo.Apply(duoProfile);
+                break;
+            case DuoMessage duo:
+                Duo.Apply(duo, wallNow);
+                DuoReceived?.Invoke(duo);
+                break;
+            case DuoListMessage duoList:
+                Duo.Apply(duoList);
+                DuoListReceived?.Invoke(duoList);
+                break;
+            case DuoAskedMessage duoAsked:
+                Duo.Apply(duoAsked, wallNow);
+                DuoAskedReceived?.Invoke(duoAsked);
+                break;
+            case DuoNoticeMessage duoNotice:
+                Duo.Apply(duoNotice);
+                Ui.OnParty(Duo.Notice!, viewNow);
+                DuoNoticeReceived?.Invoke(duoNotice);
+                break;
+            case DuoRefusedMessage duoRefused:
+                Duo.Apply(duoRefused);
+                Ui.OnParty(Duo.Notice!, viewNow);
+                DuoRefusedReceived?.Invoke(duoRefused);
                 break;
             case GuildMessage guild:   // T-904
                 if (Guild.Apply(guild) is { } notice) Ui.OnParty(notice, viewNow);   // the notice once, at sign-in and when it changed
@@ -1017,6 +1048,80 @@ public sealed class ClientSession
     public void WriteGuildNotice(string text)
     {
         if (Connection.Phase == ConnectionPhase.Online && Guild.InGuild) Send(new GuildNoticeMessage(text ?? string.Empty));
+    }
+
+    // ---- duo (T-1019): intents only; the server decides and says ----
+
+    /// <summary>Raised for every <c>duo</c> message (for the scripted run).</summary>
+    public event Action<DuoMessage>? DuoReceived;
+
+    /// <summary>Raised for every <c>duo_list</c> message (for the scripted run).</summary>
+    public event Action<DuoListMessage>? DuoListReceived;
+
+    /// <summary>Raised for every duo ask (for the scripted run).</summary>
+    public event Action<DuoAskedMessage>? DuoAskedReceived;
+
+    /// <summary>Raised for every duo notice (for the scripted run).</summary>
+    public event Action<DuoNoticeMessage>? DuoNoticeReceived;
+
+    /// <summary>Raised for every duo refusal (for the scripted run).</summary>
+    public event Action<DuoRefusedMessage>? DuoRefusedReceived;
+
+    /// <summary>Sends the card being edited; the server checks it and answers with the card it holds.</summary>
+    public void SaveDuoCard()
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Duo.HasProfile) Send(new DuoCardMessage(Duo.Draft));
+    }
+
+    /// <summary>Asks for a page of the characters looking for a duo.</summary>
+    public void DiscoverDuo(int page)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new DuoDiscoverMessage(Math.Max(0, page)));
+    }
+
+    /// <summary>Asks a character by name to be this character's duo.</summary>
+    public void AskDuo(string name)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (Connection.Phase == ConnectionPhase.Online && trimmed.Length > 0) Send(new DuoAskMessage(trimmed, null));
+    }
+
+    /// <summary>Asks a character of the discover list, by its entity id.</summary>
+    public void AskDuo(long entity)
+    {
+        if (Connection.Phase == ConnectionPhase.Online && entity > 0) Send(new DuoAskMessage(null, entity));
+    }
+
+    /// <summary>Answers the ask this character has.</summary>
+    public void AnswerDuo(bool accept)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || Duo.Ask is null) return;
+        Send(new DuoAnswerMessage(accept));
+        Duo.Answered();
+    }
+
+    /// <summary>Breaks the bond (the panel asked once before).</summary>
+    public void BreakDuo()
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoBreakMessage());
+    }
+
+    /// <summary>Checks in with the partner; the server decides whether the two are near.</summary>
+    public void CheckInDuo()
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoCheckInMessage());
+    }
+
+    /// <summary>Asks to teleport to the partner; the server decides.</summary>
+    public void TeleportToDuo()
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoTeleportMessage());
+    }
+
+    /// <summary>Asks to revive the partner; the server decides.</summary>
+    public void ReviveDuo()
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoReviveMessage());
     }
 
     /// <summary>Leaves the party.</summary>

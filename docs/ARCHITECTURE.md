@@ -167,6 +167,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | skill cooldowns (row 214), item cooldowns | yes, as time left; time away counts | signing in again must not reset them |
     | the autopilot's daily usage and when its day began (row 293) | yes | likewise |
     | the game day its daily quests are of; per daily track: its game day and points, the entries done, the milestones claimed, the vouchers and their week, the missed day, a claim being paid (T-1016, §6.14) | yes | a daily task or a chest must not come back by signing in again, and a claim is paid once |
+    | the maps it has stood on (T-1019, §6.16) | yes | the duo bond's teleport goes only to a map its caster has reached; signing in again must not forget them |
     | what the content has no place for ("Loading") | yes | nothing disappears |
     | an autopilot run; statuses; an open dialogue, service or shop; a cast, auto-attack, walk or pending pick-up; "in combat" | no | they belong to a moment and a map; statuses end on every map change too. An out-of-combat reset is possible right after signing in: accepted, the character is out of the fight |
     | owned outfits (each once), what each outfit slot shows, the hide switch (T-708) | yes | an id the content has lost is kept and ignored, and comes back with it |
@@ -175,7 +176,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
     column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved; T-1016 added two keys to the `quests` document, `day` and `tracks`, and no
-    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration), `character_items` (`id` primary key over **all** characters,
+    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added), `character_items` (`id` primary key over **all** characters,
     `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
     `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
     `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
@@ -356,6 +357,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Schedules (T-1014) | — | all of it: ids, names, windows; and the calendar's time zone and reset times |
 | Live events (T-1015) | — (the name, description and end time of the events that are on arrive in the `events` message, §6.13) | all of it: ids, schedules, bonus kinds and percents, the cap, announcements |
 | Daily tracks (T-1016) | — (names, today's numbers and marks arrive in the owner's `track` message, §6.14) | all of it: ids, entries and points, milestones and their rewards, the voucher numbers; a quest's `reset` |
+| Duo bond (T-1019) | — (the card's option lists with their names, the level's and the unlocks' names arrive in the owner's `duo_profile` and `duo` messages, §6.16) | all of it: affinity per kill and per check-in, the daily cap, every level's threshold, the range, the cooldowns |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -440,7 +442,8 @@ monster), where an `override` would ignore them. With no flat and no percent on 
 nobody debuffed has exactly the numbers of its file. An `override` modifier still wins over a listed value (a root's `move_speed` 0). Until T-1030 a monster's
 listed stats were `override` modifiers, and no flat or percent modifier moved them.
 **Bonus stats** (T-1001: `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`; T-1004: `threat`, read by the monster AI, §6.6; T-1006: `cooldown_mod` and `sp_cost_mod`, read where a player's cast is paid, §6.5; T-1009: `shop_buy_mod` and `shop_sell_mod`, read where a shop prices a purchase or a sale, and `item_power` and `item_cooldown_mod`, read where a consumable is used, §6.8; units in VOCABULARY "Derived stats")
-are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all thirteen (percent points, or cells), so they
+and T-1019's `exp_gain` (read where a kill's EXP share is granted, §6.7 and §6.16)
+are derived stats that need no formula: a derived stat without one has the base 0, and 0 is "no bonus" for all fourteen (percent points, or cells), so they
 change no number until a modifier moves them. That neutral base is the pipeline's own default, not a `balance.yaml` number: there is nothing to tune in
 "no bonus", and a fork that wants a base writes a `derived` formula for the stat. `StatSheet.GetMultiplier` turns a percent stat into
 (100 + value) / 100, never below 0.
@@ -711,7 +714,7 @@ event bus only (hard rule 7): it never calls combat, the inventory or dialogue. 
 - **Objectives** count only while their step is current (VOCABULARY "Quest objective types"): `kill` on `MonsterKilled` for every player with **kill credit** (§6.7: everyone with a
   damage share who is still on the map), `collect` the bag's carried quantity (live), `talk` on `NpcTalked`, `reach` a cell and radius on a map (`CellReached`, arrival; latched),
   `level` the base level and `job` the current job (both already met when the step starts), `use_item` on `ItemUsed`, `equip` on `ItemEquipped` or worn at the step's start,
-  `refine` on `ItemRefined` (T-1016: every try counts, §6.14).
+  `refine` on `ItemRefined` (T-1016: every try counts, §6.14), `duo_check_in` on `DuoCheckedIn` (T-1019: for both of a bonded pair, §6.16).
   A step completes when every objective is met.
 - **Turning in.** A `talk` objective counts only when every other objective of its step is met, so talking to that NPC is the step's turn-in; a step with only a `talk` completes when
   the player talks to the NPC. The step's `collect` objectives with `consume: true` are taken then, and for the last step the `item` and `currency` rewards are given, in **one**
@@ -1354,7 +1357,7 @@ What is on while a schedule (§6.12) is active: bonuses for everyone playing, an
   | `exp`, `job_exp` | `QuestSystem.Advance` | a completed quest's EXP reward, as it is written into what is owed (`OwedQuestRewards`), so paying later changes nothing |
   | `currency` | `QuestSystem.Evaluate` | a quest's currency reward, as the turn-in is asked (the bag pays a turn-in once, by its number) |
   | `drop_rate` | `DropRoller.Roll` (from `CombatSystem.DropLoot`) | every drop table entry's chance for that roll, never above 1; the number of random draws does not change |
-  | `affinity` | nothing yet | the duo bond's affinity (T-1019): declared and validated so content can say it now |
+  | `affinity` | `DuoSystem` (read), `DuoRules.Earn` (applied) | each earning of a duo bond, a shared kill or the check-in: the points counted under the daily cap, plus the percent of them (T-1019, §6.16) |
 
   Monsters drop no currency, so there is none to raise on a kill. Shop prices are left alone on purpose: a bonus on selling would let a round trip through a shop make
   currency (the arbitrage guard of T-1009 knows nothing of events). Dialogue exchanges give items, not currency.
@@ -1396,7 +1399,7 @@ What is on while a schedule (§6.12) is active: bonuses for everyone playing, an
 
 ### 6.14 Daily tracks (T-1016)
 A checklist on top of quests, not a second quest system: daily quests worth points, milestones that pay once a day, and vouchers for a missed day. The sample is the
-DTR (`track.dtr`): four daily tasks of 25 "KPI Points", chests at 25, 50, 75 and 100, two "PTO Vouchers" a week. Vocabulary: VOCABULARY "Quest resets", "Track terms",
+DTR (`track.dtr`): five daily tasks that add up to 100 "KPI Points" (T-1019 added the fifth, the Duo Check-In), chests at 25, 50, 75 and 100, two "PTO Vouchers" a week. Vocabulary: VOCABULARY "Quest resets", "Track terms",
 "Track reasons". Every name a player sees (the track, its points, a chest, a voucher) is content; no hour, date or id of it is in code.
 
 - **Daily quests** (`QuestDef.reset: daily`). A quest with it comes back at the calendar's daily reset (§6.12: `balance.yaml` `calendar.daily_reset` in
@@ -1420,8 +1423,10 @@ DTR (`track.dtr`): four daily tasks of 25 "KPI Points", chests at 25, 50, 75 and
   `TrackRules.Problems`, `track.invalid` with file and path): names; at least one entry, each worth at least 1 and listed once, each a quest with `reset: daily`;
   every milestone within the entries' sum, no two at the same points, with at least one reward in range; the catch-up numbers. An unknown quest or reward id is
   `ref.missing`; a misspelt key is the loader's `yaml.unknown_key`.
-  - **Adding an entry later** (the brief's "Duo Check-In", T-1019, and "1 Dungeon Run", T-1020) is content only: a quest with `reset: daily` and a line under
-    `entries`, with the points re-divided so the milestones stay within the sum (the load check says when they do not).
+  - **Adding an entry later** (the brief's "1 Dungeon Run", T-1020) is content only: a quest with `reset: daily` and a line under
+    `entries`, with the points re-divided so the milestones stay within the sum (the load check says when they do not). T-1019 did it for the "Duo Check-In"
+    (`quest.dtr_duo_check_in`, the new objective `duo_check_in`): the three tasks anybody can do alone keep 25 each, so punching in still opens the first chest and a
+    player without a duo still reaches 75; the upgrade is 15 and the check-in 10, so the chest at 100 is for a day with a duo.
 - **State** per character and track (`ProgressionState.Tracks`, `TrackProgress`): the game day it is for, that day's points, the entries done and the milestones
   claimed, the vouchers held and the game week of their last grant, the **missed day** (its day, points and claimed milestones), and a claim being paid. Saved with the
   character (§3). The rules are pure, `Game.Shared/Tracks/TrackRules`.
@@ -1464,7 +1469,7 @@ DTR (`track.dtr`): four daily tasks of 25 "KPI Points", chests at 25, 50, 75 and
   state in a word (Claim, Claimed, Locked: never colour alone; at least the touch target high), and the voucher row (how many, the missed day, and a button that asks
   once more before it spends one). It computes nothing that matters: a button only sends `track_claim`, and the page redraws when the server's `track` arrives.
 - **The sample.** Manong Dado stands at the Bundy clock on the office floor (`npc.timekeeper`, cell 21,29, the cell T-1032 kept). His "Time in for today" choice is
-  shown while `quest.dtr_time_in` is `available` and starts the day's four daily quests in one choice; the time-in is a `reach` of his own cell with a radius past the
+  shown while `quest.dtr_time_in` is `available` and starts the day's daily quests in one choice (five since T-1019); the time-in is a `reach` of his own cell with a radius past the
   talk range, so it completes on the spot (25 points). The coffee run is two talks (Kuya Ben on the plaza, Ate Joy at the front desk), the inbox 30 Coffee Spills, the
   upgrade one refine try at the IT asset desk. A task that was abandoned is taken again the same day from its own choice.
 - **Hot reload.** Tracks reload live (§5.5): the system takes the new rules; a character's standing is kept by track id.
@@ -1538,6 +1543,94 @@ of which this dialogue shows one more); 782 map triangles (780: the lane's paint
 buttons came on 5.0 to 5.2 s after the node arrived for a 5,000 ms wait. `-Run ui` (48 combinations per screen): 0 problems. On the server the slay check is one
 array lookup per monster and tick on a map that says `slay` and nothing elsewhere; the combat, monster and autopilot budget tests are unchanged and pass. The theme
 pack grew by 25 KB (the vest's model 17 KB, seven icons).
+
+### 6.16 Duo bond (T-1019)
+Two characters who chose each other: a profile card to be found by, a bond, affinity that levels the bond, and three things a level unlocks. "Looking for Duo" only:
+there is no romance mode and no romantic wording (ADR-005). Vocabulary: VOCABULARY "Duo card option namespaces", "Duo reasons", "Duo notices", "Duo unlocks", "Duo terms".
+
+`Game.Server/Duo` (`DuoService`, `DuoOptions`, `IDuoStore`, `MemoryDuoStore`; off the tick), `Game.Server/Persistence/PostgresDuoStore` (`duo_profiles`, `duo_bonds`,
+migration `20261207185954_Duo`), `Game.Server/World/Duo` (`DuoRoster`, `DuoSystem`, `DuoContent`, the intents and events; on the tick), the pure
+`Game.Shared/Duo/DuoRules`; the client's `DuoBook`, `DuoPanel`. Every number and every option is `balance.yaml` `duo`; how often an account may send duo messages is
+server configuration (`DuoOptions`, `--duo-<name>` or `GAME_DUO_<NAME>`: `intents-per-minute` 20, `intent-burst` 6, `looks-per-minute` 20, `look-burst` 5, `pulse-ms` 500).
+
+- **Not a service of its own.** The brief asked for a REST service; a duo is game state between two characters, like a party or a guild, so it is a service inside the
+  game server, on the same WebSocket, the same sessions and the same database (ADR-005 "Declined"). It needs no second login and no trusted road into the world.
+- **Where it lives.** Cards and bonds are stored (`IDuoStore`): PostgreSQL on a server with a database; this process's memory on one without (development's dev
+  login, whose characters are keyed by name there, so two dev logins can bond; a dev login on a server *with* a database has no duo: `unavailable`). The service keeps a
+  copy for the characters that play here and the tick reads the shared `DuoRoster` (who is bonded with whom, at which level), as it reads the party roster. One world
+  is one process (§3), so "plays here" is "plays on this world".
+- **The profile card** (`duo_card`): one playstyle, one shift, one voice chat answer, up to `duo.max_tags` department tags, and the Looking for Duo flag. Each value is
+  an option id of the content's lists (`duo.playstyles`, `shifts`, `voices`, `tags`), or left out; anything else is refused `invalid_card` (`DuoRules.CheckCard`).
+  **No free text**: nothing to moderate, nothing to report, and no way to pass a phone number or a handle. An option the content later drops is left out when a stored
+  card is read (`DuoRules.Clean`).
+- **The discover list** (`duo_discover`, a page number): the characters that play on this world now, have the flag on, have no bond, and are neither blocked by the
+  asker's account nor block it (T-901's blocks, either way); by name, `duo.discover_page_size` a page, with `more` when a page follows. Its own rate bucket
+  (`looks-per-minute`). A card on the list shows the option ids and the name, nothing else: no level, no map.
+- **Asking** (`duo_ask` by name or by a list entry's id, `duo_answer`): as a party invite (§6.9): the per-account rate limit, a block either way reads as `not_online`,
+  one waiting ask per asked character and one per asker, `duo.ask_timeout_ms`, held in memory. What is about the asker alone is refused first (`already_bonded`, its
+  own `cooldown` with the time left). The accept is decided by the store in one transaction that holds both characters' rows: **one bond per character**
+  (`already_bonded`), the wait after a break (`cooldown`), both of this world and not deleted (`unavailable`); a block made since the ask refuses it (`no_ask`).
+- **Affinity** (`DuoRules`, pure). A bond earns **points**: `duo.affinity.per_kill` for a monster either of the two has kill credit for while both are alive and within
+  `duo.range` of the death cell (once per kill), and `duo.affinity.check_in` for the game day's first check-in. At most `duo.affinity.daily_cap` points count in a
+  game day; the day is the calendar's (§6.12), so the count starts again at the daily reset (a bond away over several days starts anew once; without a calendar the
+  day is always 0 and never changes). Each earning becomes affinity as `points + floor(points * percent / 100)` with the live events' `affinity` bonus of the tick it
+  was earned on (§6.13: the sample's Side-Hustle Surge, +50%). **The cap counts the points, the bonus is on top**, so an event is worth having even on a full day.
+  Affinity stops at the last level's start. Nothing takes affinity away but breaking the bond.
+  - **On the tick and off it.** The instance's `DuoSystem` puts each earning in the roster (bond, game day, points, bonus percent); every `pulse-ms` the service has the
+    store count what came (`PostgresDuoStore.EarnAsync`: the bond's row `FOR UPDATE`, `DuoRules` on what it read, one transaction), then tells both. A database that
+    does not answer leaves the earnings queued for the next pulse; a crash loses at most a pulse of them.
+  - **Levels** (`duo.levels`): level 1 at 0; the level is the highest whose `affinity` the bond reached. The sample: Seatmates 0, Lunch Buddies 200, Carpool Crew 600,
+    Work Besties 1400, with 2 a kill, 40 a check-in and 120 a day: two, five and twelve days at the cap.
+- **The check-in** (`duo_check_in`): the service checks the bond and that the partner plays, the tick that both are alive and within `duo.range` on one map instance;
+  then `DuoCheckedIn` is raised (the quests' `duo_check_in` objective counts it for both: the DTR's "Duo Check-In", §6.14) and the day's first one earns its points.
+- **What a level unlocks** (`duo.exp_status`, `duo.teleport`, `duo.revive`: each with its `level`; left out, the content has none of it):
+  - **The shared-EXP status**: while the two are near each other, each holds `status_id` with the other as its applier. It is held through the aura's own road
+    (`AuraCovered` / `AuraUncovered`, §6.3: combat holds it, no timer, `aura_ended` when it goes), looked at every `--party-status-interval-ms`; it ends when they
+    part, when either dies, on a warp and when the bond is broken. The sample's "Tandem" is `modify_stat exp_gain +5`: a new bonus stat (§6.1) read where a kill's
+    EXP share is granted, after the live events' bonus. A load check wants a status that can be held without a timer (`EffectSupport.CheckHeld`).
+  - **The teleport** ("Sabay Uwi"; `duo_teleport`): to the partner's cell, on this map or another. Refused, in this order: `not_bonded`, `locked`, `on_cooldown`
+    (`retry_after`), `dead`, `in_combat` (within `regen.out_of_combat_delay_ms` of dealing or taking damage), `partner_away`, `unreached_map`, `already_there`. A
+    partner who is dead is not a refusal: that is how the revive gets there. **Reached maps**: a character's progression keeps the maps it has stood on
+    (`ProgressionState.ReachedMaps`, saved with it, §3), and the teleport goes to another map only when it is one of them: a bond does not carry a new character past
+    content it has not walked to. **Instanced maps** do not exist yet (T-1020); when they do, a partner inside one is refused at the same place.
+  - **The revive** (`duo_revive`): the effects of `skill_id` run at level 1 with the caster as caster and its dead partner as target; the sample's skill is one
+    `revive` effect (VOCABULARY "Effect types": alive again where it lies with `hp_percent` of max HP). Refused: `not_bonded`, `locked`, `on_cooldown`, `dead` (the
+    caster), `partner_away`, `too_far` (another map), `not_dead`, `too_far` (beyond the skill's `target.range`). It is the partner's only: the intent names no target,
+    and an ordinary cast cannot aim at the dead. The duo system asks combat over the bus (`DuoSkillRequested`); combat runs the list and raises `SkillUsed`, so others
+    see the skill's animation and effect. The skill's SP cost, cast time and own cooldown are not read: the bond's `cooldown_ms` paces it.
+  - **Cooldowns** are per character and kind, on the server's monotonic clock, in this process's memory: a new login does not clear them, a restart does (as it ends
+    every party). The owner is told the time left in its `duo` message and counts it down itself.
+- **Break Bond** (`duo_break`): at once, by either side, nothing asked of the other. The bond's row goes, both characters are stamped, and both wait
+  `duo.rebond_cooldown_ms` before a new bond with anyone (an hour in the sample: a bond is not swapped for each teleport). There is no other penalty.
+- **Nothing is shared.** No storage, no items, no currency, no gear unlock: a bond is two ids, four numbers and a time. So there is nothing to split when it ends and
+  nothing to steal through it. A deleted character and an erased account take their card and their bond with them (`PostgresDuoStore.ForgetAsync`, in the same
+  transaction; STORE_COMPLIANCE §6); the one who stays keeps its card and does not wait. The service learns it the next time it counts or breaks that bond.
+- **Persistence** (rule 10). `duo_profiles`: `character_id` (primary key), `playstyle`, `shift`, `voice`, `tags` (`text[]`), `looking`, `unbonded_at`, `updated_at`.
+  `duo_bonds`: `id`, `world_id`, `character_a`, `character_b` (each unique), `affinity`, `day`, `day_points`, `check_in_day`, `created_at`. Whatever makes or breaks a
+  bond locks the two character rows first (`FOR NO KEY UPDATE`, in id order), so "one bond per character" is checked on rows nobody else can bond meanwhile, on any
+  process; erasing and deleting hold their characters (`FOR UPDATE`) before they come here, so the two never wait on each other in a circle.
+- **What a client is told** (`Net/**`). Client to server: `duo_card`, `duo_discover`, `duo_ask`, `duo_answer`, `duo_break`, `duo_check_in`, `duo_teleport`,
+  `duo_revive`. Server to client: `duo_profile` (the option lists with their names, and the own card: at every welcome and after a card was stored), `duo` (the bond:
+  the partner's name and, while it plays, its entity id, map and whether it is dead; affinity, level and its name, the next level's start, today's points and the cap,
+  whether the two checked in today, each unlock with its name, level, state and cooldown left; without a bond the unlocks and the wait: at every welcome and when
+  any of it changes, never for a mere countdown), `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`. The three with structure nest it under `duo`, so their keys never
+  meet another message's. **No cell of the partner** (the teleport is the server's), no points-per-kill, no thresholds beyond the next one: display data only.
+- **The client** (`client/Core/Duo/DuoBook`, `client/Scene/DuoPanel`; §7.4): the party panel's heading has **Duo**, which opens the duo panel; an ask comes up as a
+  prompt at the top of the safe area. The client decides nothing: every button sends an intent.
+- **Logs.** `[duo] bond <n> made.` and `[duo] bond <n> broken.`: a number only, never a name or an id of a person.
+- **Hot reload** (§5.5): each instance's duo system takes the new rules; the service keeps its own until a restart, as the party and guild services do.
+- **Other server processes of one world** are not run (§3); the store's transactions hold across processes all the same.
+- **Measured** (§9; this machine, debug builds). Server: a tick without a duo intent costs the duo system one comparison; every `--party-status-interval-ms` it
+  looks once at each player of the instance (a dictionary read, and for a bonded one a small status record). The service's pulse builds the `duo` message of each
+  bonded member playing here and sends it only when its mark changed. Network: `duo_profile` about 1.1 KB with the sample's 22 options, once per welcome and per
+  stored card; `duo` about 430 bytes, on a change only (a kill that counted, a check-in, the partner's map or death, a cooldown's start and end). Client,
+  `run-e2e.ps1 -Run duo -Windowed` (1280x720, the plaza, 6 to 7 entities on screen): 51 draw calls with the HUD and the panel closed, 74 with the card page, 67 with
+  the discover page (one card), 80 with the bond page and its three unlocks (budget: 100); 523 UI nodes before the panel was first opened, 541 with every page
+  drawn once (rows are made when first needed and kept). The panel's refresh, which the HUD calls once a frame, allocated nothing in 1,000 calls with nothing new
+  from the server (the 40 bytes read are the loop's own) and took about 2 microseconds; it redraws only when the book's version moves, and once a second while a
+  cooldown or the wait after a break counts down. `-Run ui` (headless, the 48 screens x scales, each of the three pages filled with its longest words, nine options
+  a field, a full discover page, the break confirmation and the ask prompt): no layout problem; the run's quiet frames allocated 872 bytes in 98 frames, HUD
+  included (968 in 104 before the task). Two icons were added to the theme pack (about 2.4 KB); no model, no audio.
 
 ## 7. Client
 
@@ -1774,6 +1867,17 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   is left (`DisplayServer.VirtualKeyboardGetHeight`). The layout check runs the button in every "playing" combination, the last lines in the flash line's place ("chat lines shown"), and the
   open panel with its longest lines with and without a keyboard taking 60% of the screen's height (the field, Send, the switch and Close must stay above it); nothing of it may lie over
   another part of the HUD.
+- **Duo** (T-1019, §6.16; `client/Core/Duo/DuoBook.cs`, `client/Scene/DuoPanel.cs`): the party panel's heading has a **Duo** button, which closes it and opens the duo
+  panel (the chat panel's row of Party, Guild, Map and Close has no room for a fifth button on a 640x360 dp phone at 1.5). One panel, three pages chosen in its
+  heading (Bond, Card, Find), one scroll area. **Bond**: the partner with the level's name and where it is, the affinity as a bar and as words, today's points
+  and whether the two checked in, Check in and Break Bond, and a row per unlock whose button says its state in a word (Go, Revive, Locked, "On when near", or the
+  time left); without a bond, what to do, the wait after a broken bond and a name field with Ask. **Break Bond asks once** ("Break the bond with Bo? Affinity is
+  lost. Nothing else changes." with "Yes, break it" and "Keep it") and sends nothing before the yes. **Card**: a button per field that moves to the next choice at
+  a tap and back to "not said" after the last (no drop-down to open on a phone), Looking for Duo as a switch that says On or Off, the department tags as toggles
+  with a text mark (`[x]`), and Save, which is off until something changed; a full card takes no more tags. **Find**: a page of cards (name, the card in one line),
+  Ask on each, Back and More. An **ask** comes up as a prompt at the top of the safe area with the seconds left, Team up and No, under a party invite's prompt
+  when both wait. Nothing is typed but a name to ask. States are words, never colour alone; every button is at least the touch target at every UI scale (64 dp
+  wide, so 48 dp at 0.75); the rows clip long names. The client decides nothing: a button sends an intent and the panel redraws when the server's message arrives.
 - **Party** (T-902, §6.9; `PartyPanel`): the panel opens from the chat panel's **Party** button (the HUD's columns have no button to spare on a 640x360 dp phone at 1.5, as the wardrobe opens
   from the bag): the members in party order with the leader's mark, where each is (here, a map's name, fallen, away) and HP and SP bars, Lead and Kick for the leader, a name field with Invite, the
   invite of a player tapped in the world beside it (a tap on another player opens the panel and sends nothing), and Leave in the heading. The **invite prompt** (who asks, seconds left, Join and No) comes up by itself at
@@ -2468,6 +2572,10 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `storage_withdraw` | C→S | `entry` and `quantity`, or `currency`: as `storage_deposit` (T-818) |
   | `abandon_quest` | C→S | `quest`: drop an active quest, its progress is lost; may come back `rejected` (`not_active`, with `quest`) (T-602) |
   | `track_claim` | C→S | `track` and either `points` (claim that milestone of the daily track for today) or `voucher: true` (use a catch-up voucher on the track's missed day), never both; may come back `rejected` with a "Track reasons" term (T-1016, §6.14) |
+  | `duo_card` | C→S | `playstyle`, `shift`, `voice` (option ids, each may be left out), `tags` (option ids), `looking`: store the own profile card. `duo_refused` `invalid_card` for anything the content does not list (T-1019, §6.16) |
+  | `duo_discover` | C→S | `page`: a page of the characters looking for a duo; answered with `duo_list` |
+  | `duo_ask`, `duo_answer` | C→S | `name` or `target` (an entity id of the list), exactly one; `accept`: ask a character to bond, answer the ask one has |
+  | `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive` | C→S | no fields: break the bond at once; check in with the partner; teleport to it; revive it. A refusal is a `duo_refused` with a "Duo reasons" term |
   | `start_autopilot` | C→S | `quests` (active quest ids, in the order to play), `skills` (`[["skill.x",level],...]`: the shortcut slots in order; level 0 = the learned one; may be left out). Replaces a run in progress; may come back `rejected` with an "Autopilot reasons" term and the `quest` or `skill` (T-604). With `battle` (an "Auto-battle filters" term; `quests` then empty or left out) it starts auto-battle around the cell the character stands on; refusals may also carry an "Auto-battle reasons" term (T-811) |
   | `stop_autopilot` | C→S | none: switch it off; ignored when it is off (T-604) |
   | `set_outfit` | C→S | either `slot` (an "Outfit slots" term) and `outfit` (left out: nothing), or `hidden` (true hides every outfit, false shows the choices again); a request, it may come back `rejected` (`intent` `set_outfit`, an "Outfit reasons" term, `slot`, `item` the outfit) (T-708) |
@@ -2518,6 +2626,10 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `storage` | S→C (owner) | `size` (`storage.max_entries`), `currency`, `entries` (inventory entry records, oldest first): the account's personal storage, after `service_opened` for the `storage` service and after every landed move (T-818, §6.8.1) |
   | `quest_log` | S→C (owner) | `active` (`[{quest, step, objectives:[{type, target?, have, need}], held?}]`, by id; `step` indexes the bundle's step texts), `completed` (quest ids), `offer`, `turn_in` (NPC ids for the markers). After every snapshot and whenever the markers change; it replaces what the client had (T-602) |
   | `track` | S→C (owner) | `now` (the calendar's time, left out while unknown) and `tracks`: `[{id, name, points_name, points, max, resets_at?, entries:[{quest, points, done?}], milestones:[{points, name?, claimed?}], voucher_name?, vouchers?, missed?}]`, by id: the character's daily tracks, display only. After every snapshot when the content has a track, and whenever one changes (T-1016, §6.14) |
+  | `duo_profile` | S→C (owner) | `duo`: `{playstyles, shifts, voices, tags: [{id, name}], max_tags, card: {playstyle?, shift?, voice?, tags?, looking?}}`: what a card may say and the own card. At every welcome and after a card was stored (T-1019, §6.16) |
+  | `duo` | S→C (owner) | `duo`: `{partner?: {name, id?, online?, map?, dead?}, affinity, level, level_name?, level_at, next_at?, today, checked_in?, cap, unlocks: [{kind, name, level, unlocked?, cooldown_ms?}], rebond_ms?}`; without a bond only `cap`, `unlocks` and `rebond_ms`. At every welcome and whenever any of it changes; a cooldown's countdown is the client's |
+  | `duo_list` | S→C (owner) | `duo`: `{page, more?, entries: [{id, name, playstyle?, shift?, voice?, tags?}]}`: one page of the discover list |
+  | `duo_asked`, `duo_notice`, `duo_refused` | S→C | `from`, `name`, `expires_in`; `notice` (a "Duo notices" term), `name?`; `intent`, `reason` (a "Duo reasons" term), `retry_after?`, `name?` |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

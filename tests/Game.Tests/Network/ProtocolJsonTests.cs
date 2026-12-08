@@ -104,6 +104,18 @@ public class ProtocolJsonTests
         { "storage_deposit currency", new StorageDepositMessage(null, 0, 300), """{"type":"storage_deposit","currency":300}""" },
         { "storage_withdraw", new StorageWithdrawMessage(981, 2, 0), """{"type":"storage_withdraw","entry":981,"quantity":2}""" },
         { "storage_withdraw currency", new StorageWithdrawMessage(null, 0, 300), """{"type":"storage_withdraw","currency":300}""" },
+        // T-1019: the duo bond's intents. A card is option ids only; a field left out is "not said".
+        { "duo_card", new DuoCardMessage(new DuoCardRecord("playstyle.chill", "shift.night", "voice.sometimes", ["dept.finance", "dept.it"], true)),
+            """{"type":"duo_card","playstyle":"playstyle.chill","shift":"shift.night","voice":"voice.sometimes","tags":["dept.finance","dept.it"],"looking":true}""" },
+        { "duo_card that says nothing", new DuoCardMessage(new DuoCardRecord(null, null, null, [], false)), """{"type":"duo_card"}""" },
+        { "duo_discover", new DuoDiscoverMessage(2), """{"type":"duo_discover","page":2}""" },
+        { "duo_ask by name", new DuoAskMessage("Bo", null), """{"type":"duo_ask","name":"Bo"}""" },
+        { "duo_ask by id", new DuoAskMessage(null, 43), """{"type":"duo_ask","target":43}""" },
+        { "duo_answer", new DuoAnswerMessage(true), """{"type":"duo_answer","accept":true}""" },
+        { "duo_break", new DuoBreakMessage(), """{"type":"duo_break"}""" },
+        { "duo_check_in", new DuoCheckInMessage(), """{"type":"duo_check_in"}""" },
+        { "duo_teleport", new DuoTeleportMessage(), """{"type":"duo_teleport"}""" },
+        { "duo_revive", new DuoReviveMessage(), """{"type":"duo_revive"}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -384,7 +396,53 @@ public class ProtocolJsonTests
             """{"type":"storage","size":100,"currency":1200,"entries":[{"id":981,"item":"item.healing_draught","quantity":5}]}"""
         },
         { "storage empty", new StorageMessage(100, 0, []), """{"type":"storage","size":100,"currency":0,"entries":[]}""" },
+        // T-1019: the duo bond. Every duo message's own data is under "duo".
+        {
+            "duo_profile", new DuoProfileMessage([new DuoOptionRecord("playstyle.chill", "Chill lang")], [], [new DuoOptionRecord("voice.yes", "Yes")], [new DuoOptionRecord("dept.it", "IT")], 3,
+                new DuoCardRecord("playstyle.chill", null, null, ["dept.it"], true)),
+            """{"type":"duo_profile","duo":{"playstyles":[{"id":"playstyle.chill","name":"Chill lang"}],"shifts":[],"voices":[{"id":"voice.yes","name":"Yes"}],"tags":[{"id":"dept.it","name":"IT"}],"max_tags":3,"card":{"playstyle":"playstyle.chill","tags":["dept.it"],"looking":true}}}"""
+        },
+        {
+            "duo", new DuoMessage(new DuoPartnerRecord("Bo", 43, true, "map.plaza", true), 120, 2, "Lunch Buddies", 100, 300, 14, 60, true,
+                [new DuoUnlockRecord("exp_status", "Tandem", 2, true, 0), new DuoUnlockRecord("teleport", "Sabay Uwi", 3, false, 4500)], 0),
+            """{"type":"duo","duo":{"partner":{"name":"Bo","id":43,"online":true,"map":"map.plaza","dead":true},"affinity":120,"level":2,"level_name":"Lunch Buddies","level_at":100,"next_at":300,"today":14,"checked_in":true,"cap":60,"unlocks":[{"kind":"exp_status","name":"Tandem","level":2,"unlocked":true},{"kind":"teleport","name":"Sabay Uwi","level":3,"cooldown_ms":4500}]}}"""
+        },
+        { "duo with the partner away", new DuoMessage(new DuoPartnerRecord("Bo", null, false, null, false), 700, 4, null, 700, null, 0, 60, false, [], 0),
+            """{"type":"duo","duo":{"partner":{"name":"Bo"},"affinity":700,"level":4,"level_at":700,"today":0,"cap":60,"unlocks":[]}}""" },
+        { "duo without a bond", new DuoMessage(null, 0, 0, null, 0, null, 0, 60, false, [new DuoUnlockRecord("revive", "Duo Revive", 4, false, 0)], 3_600_000),
+            """{"type":"duo","duo":{"cap":60,"unlocks":[{"kind":"revive","name":"Duo Revive","level":4}],"rebond_ms":3600000}}""" },
+        {
+            "duo_list", new DuoListMessage(1, true, [new DuoListEntryRecord(43, "Bo", new DuoCardRecord("playstyle.chill", "shift.day", "voice.no", ["dept.it"], true)),
+                new DuoListEntryRecord(44, "Cy", new DuoCardRecord(null, null, null, [], true))]),
+            """{"type":"duo_list","duo":{"page":1,"more":true,"entries":[{"id":43,"name":"Bo","playstyle":"playstyle.chill","shift":"shift.day","voice":"voice.no","tags":["dept.it"]},{"id":44,"name":"Cy"}]}}"""
+        },
+        { "duo_list empty", new DuoListMessage(0, false, []), """{"type":"duo_list","duo":{"page":0,"entries":[]}}""" },
+        { "duo_asked", new DuoAskedMessage(42, "Ada", 30), """{"type":"duo_asked","from":42,"name":"Ada","expires_in":30}""" },
+        { "duo_notice", new DuoNoticeMessage("bonded", "Bo"), """{"type":"duo_notice","notice":"bonded","name":"Bo"}""" },
+        { "duo_notice card_saved", new DuoNoticeMessage("card_saved"), """{"type":"duo_notice","notice":"card_saved"}""" },
+        { "duo_refused", new DuoRefusedMessage("duo_teleport", "on_cooldown", 540), """{"type":"duo_refused","intent":"duo_teleport","reason":"on_cooldown","retry_after":540}""" },
+        { "duo_refused with a name", new DuoRefusedMessage("duo_ask", "already_bonded", null, "Bo"), """{"type":"duo_refused","intent":"duo_ask","reason":"already_bonded","name":"Bo"}""" },
     };
+
+    [Theory]   // T-1019: a duo message whose data is missing or of the wrong shape is malformed, and a card's fields take strings only
+    [InlineData("""{"type":"duo"}""")]
+    [InlineData("""{"type":"duo","duo":7}""")]
+    [InlineData("""{"type":"duo_list","duo":{"entries":[{"name":"Bo"}]}}""")]
+    [InlineData("""{"type":"duo_profile","duo":{"playstyles":[{"id":"playstyle.chill"}]}}""")]
+    public void A_duo_message_without_its_data_is_malformed(string json) =>
+        ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
+
+    [Theory]
+    [InlineData("""{"type":"duo_card","playstyle":7}""")]
+    [InlineData("""{"type":"duo_card","tags":"dept.it"}""")]
+    [InlineData("""{"type":"duo_card","tags":[1]}""")]
+    [InlineData("""{"type":"duo_card","looking":"yes"}""")]
+    [InlineData("""{"type":"duo_discover","page":"two"}""")]
+    [InlineData("""{"type":"duo_ask"}""")]
+    [InlineData("""{"type":"duo_ask","name":"Bo","target":43}""")]
+    [InlineData("""{"type":"duo_answer"}""")]
+    public void A_duo_intent_of_the_wrong_shape_is_malformed(string json) =>
+        ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
 
     [Theory]
     [MemberData(nameof(ClientGolden))]

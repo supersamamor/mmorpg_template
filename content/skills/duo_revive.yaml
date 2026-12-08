@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.duo_revive
+name: Duo Revive
+description: Get your duo back on their feet where they fell, with some HP.
+max_level: 1
+# T-1019 (balance.yaml duo.revive): in no job's tree. The duo system runs its effects on a bonded player's dead partner once the bond's level unlocked it; the range
+# is how near the caster must stand. It costs no SP and has no cast time; the bond's own cooldown (duo.revive.cooldown_ms) paces it.
+target: { range: 3, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "0"
+effects:
+  - type: revive
+    hp_percent: 30
+animation_id: cast
+icon_asset_key: icon.skill.duo_revive
+vfx_asset_key: vfx.skill.heal
+sfx_asset_key: sfx.skill.heal

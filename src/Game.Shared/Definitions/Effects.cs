@@ -279,6 +279,20 @@ namespace Game.Shared.Definitions
     }
 
     /// <summary>
+    /// <c>revive</c> (T-1019): the target, a dead player on the caster's map, comes back to life where it lies with <see cref="HpPercent"/> of its
+    /// max HP (at least 1 HP) and no SP change. Nothing happens to a living target or to a monster. An ordinary cast cannot aim at the dead
+    /// (<c>target_dead</c>), so it is reached through a list that is run on a dead target on purpose: the duo bond's revive skill.
+    /// </summary>
+    public sealed record ReviveEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.Revive;
+
+        /// <summary>The share of the target's max HP it comes back with, in percent: 1 to 100.</summary>
+        public int HpPercent { get; init; } = 100;
+    }
+
+    /// <summary>
     /// <c>taunt</c> (T-1004): the target, a monster of the wild side, fights the caster for <see cref="DurationMs"/> however it would choose its
     /// target otherwise, then goes back to its own rule. The monster may resist (<see cref="MonsterAiDef.TauntResist"/>). The latest taunt
     /// that lands wins. It ends early when the taunter dies, leaves the map instance or stands farther from the monster's home than its

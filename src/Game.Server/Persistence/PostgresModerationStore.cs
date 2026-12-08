@@ -184,6 +184,9 @@ public sealed class PostgresModerationStore(GameDatabase database) : IModeration
                             from r in ranks.DefaultIfEmpty()
                             orderby m.JoinedAt
                             select new { m.CharacterId, g.Name, RankName = r == null ? null : r.Name, m.Rank, m.JoinedAt, Founded = g.FoundedAt != null }).ToListAsync(cancellation).ConfigureAwait(false);
+        // T-1019: its characters' duo profile cards (option ids only) and bonds: the affinity and since when. The other side of a bond is not named.
+        var duoCards = await db.DuoProfiles.AsNoTracking().Where(p => ids.Contains(p.CharacterId)).OrderBy(p => p.CharacterId).ToListAsync(cancellation).ConfigureAwait(false);
+        var duoBonds = await db.DuoBonds.AsNoTracking().Where(b => ids.Contains(b.CharacterA) || ids.Contains(b.CharacterB)).OrderBy(b => b.Id).ToListAsync(cancellation).ConfigureAwait(false);
         var targets = ids.Select(i => i.ToString()).Append(account.ToString()).ToList();
         var audit = await db.Audit.AsNoTracking().Where(r => targets.Contains(r.TargetId)).OrderBy(r => r.Id)
             .Select(r => new { r.At, r.Action, r.TargetKind, r.TargetId, r.Before, r.After }).ToListAsync(cancellation).ConfigureAwait(false);
@@ -236,6 +239,15 @@ public sealed class PostgresModerationStore(GameDatabase database) : IModeration
             {
                 ["character_id"] = g.CharacterId.ToString(), ["guild"] = g.Name, ["rank"] = g.RankName, ["leader"] = g.Rank == 0 ? true : null, ["joined_at"] = g.JoinedAt,
                 ["founding"] = g.Founded ? null : true,
+            }).ToArray()),
+            ["duo_cards"] = new JsonArray(duoCards.Select(p => (JsonNode)new JsonObject
+            {
+                ["character_id"] = p.CharacterId.ToString(), ["playstyle"] = p.Playstyle, ["shift"] = p.Shift, ["voice"] = p.Voice,
+                ["tags"] = new JsonArray(p.Tags.Select(t => (JsonNode)JsonValue.Create(t)!).ToArray()), ["looking"] = p.Looking, ["updated_at"] = p.UpdatedAt, ["last_bond_broken_at"] = p.UnbondedAt,
+            }).ToArray()),
+            ["duo_bonds"] = new JsonArray(duoBonds.Select(b => (JsonNode)new JsonObject
+            {
+                ["character_id"] = (ids.Contains(b.CharacterA) ? b.CharacterA : b.CharacterB).ToString(), ["affinity"] = b.Affinity, ["since"] = b.CreatedAt,
             }).ToArray()),
             ["chat_blocks"] = new JsonArray(blocks.Select(b => (JsonNode)new JsonObject { ["character"] = b.Name, ["since"] = b.CreatedAt }).ToArray()),
             ["chat_reports_made"] = new JsonArray(reportsMade.Select(r => (JsonNode)new JsonObject

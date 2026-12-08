@@ -354,6 +354,27 @@ public class QuestRulesTests
     }
 
     [Fact]
+    public void A_duo_check_in_objective_is_met_by_one_check_in_and_only_on_its_own_step()
+    {
+        var checkIn = new QuestDef { Id = "quest.check_in", Name = "Check in", Reset = QuestResets.Daily, Steps = [Step(new DuoCheckInObjective()), Step(new TalkObjective { NpcId = "npc.giver" })] };
+        var rules = new QuestRules([checkIn, Hunt], 10);
+        var state = State();
+        var p = rules.Start(state, "quest.check_in", new Player());
+        (QuestRules.Need(checkIn.Steps[0].Objectives[0]), QuestRules.TargetOf(checkIn.Steps[0].Objectives[0])).ShouldBe((1, null));
+
+        rules.StepMet(p).ShouldBeFalse();
+        rules.OnDuoCheckIn(p).ShouldBeTrue();
+        rules.OnDuoCheckIn(p).ShouldBeFalse("it is met; a second check-in adds nothing");
+        rules.StepMet(p).ShouldBeTrue();
+        var entry = rules.Entry(p).Objectives.Single();
+        (entry.Type, entry.Target, entry.Have, entry.Need).ShouldBe((QuestObjectiveTypes.DuoCheckIn, null, 1, 1));
+
+        rules.Advance(state, p, new Player()).ShouldBeFalse();
+        rules.OnDuoCheckIn(p).ShouldBeFalse("the talk step has no such objective");
+        rules.OnDuoCheckIn(rules.Start(state, "quest.hunt", new Player())).ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_daily_reset_takes_the_completed_mark_away_and_drops_what_is_in_progress_and_touches_nothing_else()
     {
         var rules = new QuestRules([DailyUpgrade, OtherDaily, Hunt, Steps], 10);

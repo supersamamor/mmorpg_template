@@ -30,6 +30,8 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>refine</c>: Try to refine equipment N times (T-1016); a try counts whether it succeeds or fails.</summary>
         public const string Refine = "refine";
 
+        /// <summary><c>duo_check_in</c>: Check in with the duo partner (T-1019): the two stand near each other and one of them checks in.</summary>
+        public const string DuoCheckIn = "duo_check_in";
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Kill,
@@ -40,6 +42,7 @@ namespace Game.Shared.Vocabulary
             Job,
             UseItem,
             Equip,
-            Refine);
+            Refine,
+            DuoCheckIn);
     }
 }

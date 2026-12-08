@@ -26,6 +26,7 @@ if (options is null)
     Console.Error.WriteLine(PartyOptions.Usage);
     Console.Error.WriteLine(Game.Server.Trade.TradeOptions.Usage);
     Console.Error.WriteLine(Game.Server.Guild.GuildOptions.Usage);
+    Console.Error.WriteLine(Game.Server.Duo.DuoOptions.Usage);
     Console.Error.WriteLine(Game.Server.Worlds.WorldOptions.Usage);
     return 2;
 }
@@ -80,6 +81,14 @@ if (guildOptions is null)
     return 2;
 }
 
+var duoOptions = Game.Server.Duo.DuoOptions.Parse(options.DuoArgs, Environment.GetEnvironmentVariable, out var duoError);   // T-1019
+if (duoOptions is null)
+{
+    Console.Error.WriteLine(duoError);
+    Console.Error.WriteLine(Game.Server.Duo.DuoOptions.Usage);
+    return 2;
+}
+
 var worldOptions = Game.Server.Worlds.WorldOptions.Parse(options.WorldArgs, Environment.GetEnvironmentVariable, out var worldError);   // T-819
 if (worldOptions is null)
 {
@@ -113,7 +122,7 @@ if (options.Migrate) return 0;
 
 var netProblems = netOptions.Problems().Concat(chatOptions.Problems(netOptions.MaxMessageBytes).Select(p => "chat: " + p))
     .Concat(partyOptions.Problems().Select(p => "party: " + p)).Concat(tradeOptions.Problems().Select(p => "trade: " + p))
-    .Concat(guildOptions.Problems(netOptions.MaxMessageBytes).Select(p => "guild: " + p)).ToList();
+    .Concat(guildOptions.Problems(netOptions.MaxMessageBytes).Select(p => "guild: " + p)).Concat(duoOptions.Problems().Select(p => "duo: " + p)).ToList();
 netProblems.AddRange(options.CalendarClockProblems(development));   // T-1014
 if (options.HotReload) netProblems.AddRange(HotReloadGate.Problems(HotReloadGate.DebugBuild, development, netOptions.ListenAddress).Select(p => "--hot-reload: " + p));   // T-801
 if (netProblems.Count > 0)
@@ -205,7 +214,8 @@ var parties = new Game.Server.World.Party.PartyRoster();   // T-902: the party s
 var worldTime = new Game.Server.World.Calendar.WorldTime();
 var wallClock = options.CalendarNow is { } calendarNow ? Game.Server.Calendar.SystemWallClock.StartingAt(TimeProvider.System, calendarNow) : new Game.Server.Calendar.SystemWallClock(TimeProvider.System);
 await using var calendar = new Game.Server.Calendar.CalendarService(wallClock, worldTime, content.Balance.Calendar.CheckIntervalMs, log);
-var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
+var duos = new Game.Server.World.Duo.DuoRoster();   // T-1019: the duo service writes who is bonded with whom; every instance's duo system reads it and writes what the bonds earn
+var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
 var world = new GameWorld(content.Grids.Values, pipeline, seed, clock, log) { Keeper = keeper };
 var runners = world.Instances.Select(i => new InstanceRunner(i, clock, log, !options.LegacyTimer)).ToList();
 var contentHash = ClientBundleExporter.Hash(content); // the display bundle's hash: a client packed with another one must update (ARCHITECTURE §5.4)
@@ -231,6 +241,12 @@ await using var party = new PartyService(content.Balance.Party, partyOptions, pa
 chat.Register(Game.Shared.Vocabulary.ChatChannels.Party, party);
 gateway.Party = party;
 party.Start();
+// T-1019: the duo bond. Cards and bonds are the database's; a server without one (development's dev login) keeps them in memory, so two dev logins can bond.
+await using var duo = new Game.Server.Duo.DuoService(built.Duo, duoOptions, database is null ? new Game.Server.Duo.MemoryDuoStore() : new PostgresDuoStore(database, localWorld.Id), duos,
+    new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i) == EnqueueResult.Accepted, clock, () => worldTime.TryGet(out var utcMs) ? built.Calendar.GameDay(utcMs) : 0,
+    TimeProvider.System, log);
+gateway.Duo = duo;
+duo.Start();
 // T-903: trade asks are rate-limited per account and blocked like chat before the tick decides the rest; the trades themselves live on the tick.
 // T-904: guilds are the database's; without one (development's dev login) there are none, and guild messages are ignored.
 await using var guilds = database is null ? null : new Game.Server.Guild.GuildService(content.Balance.Guild, content.Balance.Characters, guildOptions,

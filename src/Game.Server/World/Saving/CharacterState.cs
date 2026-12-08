@@ -127,6 +127,9 @@ public sealed record CharacterState
     /// <summary>Its standing on each daily track it has met (T-1016), in track id order; empty in what was saved before tracks existed.</summary>
     public IReadOnlyList<SavedTrack> Tracks { get; init; } = [];
 
+    /// <summary>The maps it has been on (T-1019), in id order; empty in what was saved before the set existed.</summary>
+    public IReadOnlyList<string> ReachedMaps { get; init; } = [];
+
     // ---- how it looks ----
 
     /// <summary>Owned outfits (T-708), in id order, each once; ids the content has lost included.</summary>

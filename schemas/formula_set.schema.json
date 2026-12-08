@@ -44,7 +44,8 @@
           "shop_buy_mod",
           "shop_sell_mod",
           "item_power",
-          "item_cooldown_mod"
+          "item_cooldown_mod",
+          "exp_gain"
         ]
       },
       "description": "Formula per derived stat id (DerivedStats), e.g. max_hp."

@@ -56,6 +56,11 @@ public static class ProtocolJson
             string? battle = null;   // start_autopilot's auto-battle filter (T-811)
             string? track = null;    // track_claim (T-1016)
             int? points = null;
+            string? playstyle = null, shift = null, voice = null;   // duo_card (T-1019): option ids; its tags are read once the type is known
+            Utf8JsonReader tagsAt = default;
+            bool hasTags = false;
+            bool? looking = null;
+            int? page = null;        // duo_discover
             bool? voucher = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
@@ -115,6 +120,16 @@ public static class ProtocolJson
                         hasRanks = true;
                         reader.Skip();
                         break;
+                    case "playstyle": playstyle = String(ref reader); break;
+                    case "shift": shift = String(ref reader); break;
+                    case "voice": voice = String(ref reader); break;
+                    case "tags":
+                        tagsAt = reader;
+                        hasTags = true;
+                        reader.Skip();
+                        break;
+                    case "looking": looking = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
+                    case "page": page = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var pg) ? pg : throw Bad(); break;
                     default: reader.Skip(); break;
                 }
             }
@@ -200,6 +215,15 @@ public static class ProtocolJson
                     : currency is { } putIn ? new StorageDepositMessage(null, 0, putIn) : null,
                 MessageTypes.StorageWithdraw => entry is not null ? (quantity is { } fetched ? new StorageWithdrawMessage(entry, fetched, 0) : null)
                     : currency is { } fetchedCoins ? new StorageWithdrawMessage(null, 0, fetchedCoins) : null,
+                // T-1019: the shape only; the duo service and the tick decide the rest. A card field left out is "not said".
+                MessageTypes.DuoCard => new DuoCardMessage(new DuoCardRecord(playstyle, shift, voice, hasTags ? ReadStrings(ref tagsAt) : [], looking ?? false)),
+                MessageTypes.DuoDiscover => new DuoDiscoverMessage(page ?? 0),
+                MessageTypes.DuoAsk => (name is null) != (target is null) ? new DuoAskMessage(name, target) : null,
+                MessageTypes.DuoAnswer => accept is { } bonds ? new DuoAnswerMessage(bonds) : null,
+                MessageTypes.DuoBreak => new DuoBreakMessage(),
+                MessageTypes.DuoCheckIn => new DuoCheckInMessage(),
+                MessageTypes.DuoTeleport => new DuoTeleportMessage(),
+                MessageTypes.DuoRevive => new DuoReviveMessage(),
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -397,6 +421,19 @@ public static class ProtocolJson
                 break;
             case StorageWithdrawMessage storageWithdraw:
                 WriteStorageMove(w, storageWithdraw.Entry, storageWithdraw.Quantity, storageWithdraw.Currency);
+                break;
+            case DuoCardMessage duoCard:   // T-1019
+                WriteDuoCard(w, duoCard.Card, withLooking: true);
+                break;
+            case DuoDiscoverMessage duoDiscover:
+                w.WriteNumber("page", duoDiscover.Page);
+                break;
+            case DuoAskMessage duoAsk:
+                if (duoAsk.Name is not null) w.WriteString("name", duoAsk.Name);
+                if (duoAsk.Target is { } duoAsked) w.WriteNumber("target", duoAsked);
+                break;
+            case DuoAnswerMessage duoAnswer:
+                w.WriteBoolean("accept", duoAnswer.Accept);
                 break;
         }
         w.WriteEndObject();
@@ -849,6 +886,84 @@ public static class ProtocolJson
                 if (guildRefused.RetryAfterSeconds is { } guildWait) w.WriteNumber("retry_after", guildWait);
                 if (guildRefused.Name is not null) w.WriteString("name", guildRefused.Name);
                 break;
+            case DuoProfileMessage duoProfile:   // T-1019: every duo message's own data is under "duo", so its keys never meet another message's
+                w.WriteStartObject("duo");
+                WriteDuoOptions(w, "playstyles", duoProfile.Playstyles);
+                WriteDuoOptions(w, "shifts", duoProfile.Shifts);
+                WriteDuoOptions(w, "voices", duoProfile.Voices);
+                WriteDuoOptions(w, "tags", duoProfile.Tags);
+                w.WriteNumber("max_tags", duoProfile.MaxTags);
+                w.WriteStartObject("card");
+                WriteDuoCard(w, duoProfile.Card, withLooking: true);
+                w.WriteEndObject();
+                w.WriteEndObject();
+                break;
+            case DuoMessage duo:
+                w.WriteStartObject("duo");
+                if (duo.Partner is { } duoPartner)
+                {
+                    w.WriteStartObject("partner");
+                    w.WriteString("name", duoPartner.Name);
+                    if (duoPartner.Id is { } partnerId) w.WriteNumber("id", partnerId);
+                    if (duoPartner.Online) w.WriteBoolean("online", true);
+                    if (duoPartner.Map is not null) w.WriteString("map", duoPartner.Map);
+                    if (duoPartner.Dead) w.WriteBoolean("dead", true);
+                    w.WriteEndObject();
+                    w.WriteNumber("affinity", duo.Affinity);
+                    w.WriteNumber("level", duo.Level);
+                    if (duo.LevelName is not null) w.WriteString("level_name", duo.LevelName);
+                    w.WriteNumber("level_at", duo.LevelAt);
+                    if (duo.NextAt is { } nextAt) w.WriteNumber("next_at", nextAt);
+                    w.WriteNumber("today", duo.Today);
+                    if (duo.CheckedIn) w.WriteBoolean("checked_in", true);
+                }
+                w.WriteNumber("cap", duo.Cap);
+                w.WriteStartArray("unlocks");
+                foreach (var unlock in duo.Unlocks)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("kind", unlock.Kind);
+                    w.WriteString("name", unlock.Name);
+                    w.WriteNumber("level", unlock.Level);
+                    if (unlock.Unlocked) w.WriteBoolean("unlocked", true);
+                    if (unlock.CooldownMs > 0) w.WriteNumber("cooldown_ms", unlock.CooldownMs);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                if (duo.RebondMs > 0) w.WriteNumber("rebond_ms", duo.RebondMs);
+                w.WriteEndObject();
+                break;
+            case DuoListMessage duoList:
+                w.WriteStartObject("duo");
+                w.WriteNumber("page", duoList.Page);
+                if (duoList.More) w.WriteBoolean("more", true);
+                w.WriteStartArray("entries");
+                foreach (var listed in duoList.Entries)
+                {
+                    w.WriteStartObject();
+                    w.WriteNumber("id", listed.Id);
+                    w.WriteString("name", listed.Name);
+                    WriteDuoCard(w, listed.Card, withLooking: false);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                break;
+            case DuoAskedMessage duoAskedBy:
+                w.WriteNumber("from", duoAskedBy.From);
+                w.WriteString("name", duoAskedBy.Name);
+                w.WriteNumber("expires_in", duoAskedBy.ExpiresInSeconds);
+                break;
+            case DuoNoticeMessage duoNotice:
+                w.WriteString("notice", duoNotice.Notice);
+                if (duoNotice.Name is not null) w.WriteString("name", duoNotice.Name);
+                break;
+            case DuoRefusedMessage duoRefused:
+                w.WriteString("intent", duoRefused.Intent);
+                w.WriteString("reason", duoRefused.Reason);
+                if (duoRefused.RetryAfterSeconds is { } duoWait) w.WriteNumber("retry_after", duoWait);
+                if (duoRefused.Name is not null) w.WriteString("name", duoRefused.Name);
+                break;
             case StorageMessage storage:   // T-818
                 w.WriteNumber("size", storage.Size);
                 w.WriteNumber("currency", storage.Currency);
@@ -1066,6 +1181,8 @@ public static class ProtocolJson
             long? partner = null;   // trade (T-903)
             TradeSideRecord? mine = null, theirs = null;
             bool own = false;
+            Utf8JsonReader duoAt = default;   // duo (T-1019): where its object begins; it is read once the type is known
+            bool hasDuo = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -1073,6 +1190,11 @@ public static class ProtocolJson
                 switch (key)
                 {
                     case "type": type = String(ref reader); break;
+                    case "duo":
+                        duoAt = reader;
+                        hasDuo = true;
+                        reader.Skip();
+                        break;
                     case "version": version = reader.GetInt32(); break;
                     case "id": id = reader.GetInt64(); break;
                     case "map": map = String(ref reader); break;
@@ -1254,6 +1376,12 @@ public static class ProtocolJson
                 MessageTypes.GuildTags => new GuildTagsMessage((IReadOnlyList<GuildTagRecord>?)tags ?? Array.Empty<GuildTagRecord>()),
                 MessageTypes.GuildStorage => new GuildStorageMessage(storageSize, currency, (IReadOnlyList<InventoryEntryRecord>?)inventoryEntries ?? Array.Empty<InventoryEntryRecord>(), storageLog),
                 MessageTypes.Storage => new StorageMessage(storageSize, currency, (IReadOnlyList<InventoryEntryRecord>?)inventoryEntries ?? Array.Empty<InventoryEntryRecord>()),
+                MessageTypes.DuoProfile => hasDuo ? ReadDuoProfile(ref duoAt) : null,
+                MessageTypes.Duo => hasDuo ? ReadDuo(ref duoAt) : null,
+                MessageTypes.DuoList => hasDuo ? ReadDuoList(ref duoAt) : null,
+                MessageTypes.DuoAsked => from is null || name is null || expiresIn is null ? null : new DuoAskedMessage(from.Value, name, expiresIn.Value),
+                MessageTypes.DuoNotice => notice is null ? null : new DuoNoticeMessage(notice, name),
+                MessageTypes.DuoRefused => intent is null || reason is null ? null : new DuoRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.Bye => reason is null ? null : new ByeMessage(reason, retryAfter),
                 null => null,
                 _ => throw new UnknownTypeException(),
@@ -2215,6 +2343,217 @@ public static class ProtocolJson
             }
         }
         return new VitalsRecord(hp, maxHp, sp, maxSp);
+    }
+
+    // ---- duo (T-1019) ----
+
+    /// <summary>A card's fields into the object being written: the option ids it names, its tags when it has any, and <c>looking</c> when asked for and true.</summary>
+    private static void WriteDuoCard(Utf8JsonWriter w, DuoCardRecord card, bool withLooking)
+    {
+        if (card.Playstyle is not null) w.WriteString("playstyle", card.Playstyle);
+        if (card.Shift is not null) w.WriteString("shift", card.Shift);
+        if (card.Voice is not null) w.WriteString("voice", card.Voice);
+        if (card.Tags.Count > 0) WriteStrings(w, "tags", card.Tags);
+        if (withLooking && card.Looking) w.WriteBoolean("looking", true);
+    }
+
+    private static void WriteDuoOptions(Utf8JsonWriter w, string name, IReadOnlyList<DuoOptionRecord> options)
+    {
+        w.WriteStartArray(name);
+        foreach (var option in options)
+        {
+            w.WriteStartObject();
+            w.WriteString("id", option.Id);
+            w.WriteString("name", option.Name);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+    }
+
+    private static List<DuoOptionRecord> ReadDuoOptions(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        var list = new List<DuoOptionRecord>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+            string? id = null, name = null;
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var key = reader.GetString();
+                reader.Read();
+                switch (key)
+                {
+                    case "id": id = String(ref reader); break;
+                    case "name": name = String(ref reader); break;
+                    default: reader.Skip(); break;
+                }
+            }
+            list.Add(new DuoOptionRecord(id ?? throw Bad(), name ?? throw Bad()));
+        }
+        return list;
+    }
+
+    /// <summary>An object with a card's fields (a card, or an entry of the discover list, whose <c>id</c> and <c>name</c> come out too).</summary>
+    private static DuoCardRecord ReadDuoCard(ref Utf8JsonReader reader, out long? id, out string? name)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        id = null;
+        name = null;
+        string? playstyle = null, shift = null, voice = null;
+        List<string>? tags = null;
+        var looking = false;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = reader.GetInt64(); break;
+                case "name": name = String(ref reader); break;
+                case "playstyle": playstyle = String(ref reader); break;
+                case "shift": shift = String(ref reader); break;
+                case "voice": voice = String(ref reader); break;
+                case "tags": tags = ReadStrings(ref reader); break;
+                case "looking": looking = reader.GetBoolean(); break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new DuoCardRecord(playstyle, shift, voice, (IReadOnlyList<string>?)tags ?? Array.Empty<string>(), looking);
+    }
+
+    private static DuoProfileMessage ReadDuoProfile(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        List<DuoOptionRecord>? playstyles = null, shifts = null, voices = null, tags = null;
+        var maxTags = 0;
+        DuoCardRecord? card = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "playstyles": playstyles = ReadDuoOptions(ref reader); break;
+                case "shifts": shifts = ReadDuoOptions(ref reader); break;
+                case "voices": voices = ReadDuoOptions(ref reader); break;
+                case "tags": tags = ReadDuoOptions(ref reader); break;
+                case "max_tags": maxTags = reader.GetInt32(); break;
+                case "card": card = ReadDuoCard(ref reader, out _, out _); break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new DuoProfileMessage((IReadOnlyList<DuoOptionRecord>?)playstyles ?? Array.Empty<DuoOptionRecord>(), (IReadOnlyList<DuoOptionRecord>?)shifts ?? Array.Empty<DuoOptionRecord>(),
+            (IReadOnlyList<DuoOptionRecord>?)voices ?? Array.Empty<DuoOptionRecord>(), (IReadOnlyList<DuoOptionRecord>?)tags ?? Array.Empty<DuoOptionRecord>(), maxTags,
+            card ?? new DuoCardRecord(null, null, null, Array.Empty<string>(), false));
+    }
+
+    private static DuoMessage ReadDuo(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        DuoPartnerRecord? partner = null;
+        long affinity = 0, levelAt = 0, rebondMs = 0;
+        long? nextAt = null;
+        int level = 0, today = 0, cap = 0;
+        string? levelName = null;
+        var checkedIn = false;
+        var unlocks = new List<DuoUnlockRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "partner":
+                    {
+                        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+                        string? name = null, map = null;
+                        long? id = null;
+                        bool online = false, dead = false;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var field = reader.GetString();
+                            reader.Read();
+                            switch (field)
+                            {
+                                case "name": name = String(ref reader); break;
+                                case "id": id = reader.GetInt64(); break;
+                                case "online": online = reader.GetBoolean(); break;
+                                case "map": map = String(ref reader); break;
+                                case "dead": dead = reader.GetBoolean(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        partner = new DuoPartnerRecord(name ?? throw Bad(), id, online, map, dead);
+                        break;
+                    }
+                case "affinity": affinity = reader.GetInt64(); break;
+                case "level": level = reader.GetInt32(); break;
+                case "level_name": levelName = String(ref reader); break;
+                case "level_at": levelAt = reader.GetInt64(); break;
+                case "next_at": nextAt = reader.GetInt64(); break;
+                case "today": today = reader.GetInt32(); break;
+                case "cap": cap = reader.GetInt32(); break;
+                case "checked_in": checkedIn = reader.GetBoolean(); break;
+                case "rebond_ms": rebondMs = reader.GetInt64(); break;
+                case "unlocks":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                    {
+                        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+                        string? kind = null, name = null;
+                        var needs = 0;
+                        var unlocked = false;
+                        long cooldownMs = 0;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var field = reader.GetString();
+                            reader.Read();
+                            switch (field)
+                            {
+                                case "kind": kind = String(ref reader); break;
+                                case "name": name = String(ref reader); break;
+                                case "level": needs = reader.GetInt32(); break;
+                                case "unlocked": unlocked = reader.GetBoolean(); break;
+                                case "cooldown_ms": cooldownMs = reader.GetInt64(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        unlocks.Add(new DuoUnlockRecord(kind ?? throw Bad(), name ?? string.Empty, needs, unlocked, cooldownMs));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new DuoMessage(partner, affinity, level, levelName, levelAt, nextAt, today, cap, checkedIn, unlocks, rebondMs);
+    }
+
+    private static DuoListMessage ReadDuoList(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        var page = 0;
+        var more = false;
+        var entries = new List<DuoListEntryRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "page": page = reader.GetInt32(); break;
+                case "more": more = reader.GetBoolean(); break;
+                case "entries":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                    {
+                        var card = ReadDuoCard(ref reader, out var id, out var name);
+                        entries.Add(new DuoListEntryRecord(id ?? throw Bad(), name ?? throw Bad(), card));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new DuoListMessage(page, more, entries);
     }
 
     /// <summary>A string, or null for a JSON null; anything else is malformed.</summary>

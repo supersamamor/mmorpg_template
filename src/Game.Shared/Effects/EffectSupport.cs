@@ -187,6 +187,11 @@ namespace Game.Shared.Effects
                             percent.ToString("R", CultureInfo.InvariantCulture);
                     if (ConstantZero(reduce.Ms) && ConstantZero(reduce.Percent)) return "reduce_cooldown needs ms or percent above 0: it takes nothing off as it is";
                     break;
+                case ReviveEffect revive:
+                    if (site != EffectSite.EntitySkill || inArea || parent != null || skillFriendly != true)
+                        return "revive brings a dead player of the caster's side back: it is allowed only directly in a skill aimed at an entity with target.friendly";
+                    if (revive.HpPercent < 1 || revive.HpPercent > 100) return "hp_percent is the share of max HP the target comes back with: it must be from 1 to 100";
+                    break;
                 case InterruptEffect _:
                     if (onSelf) return "interrupt ends its target's cast: the target here is the caster itself";
                     break;

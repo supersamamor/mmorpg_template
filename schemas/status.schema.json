@@ -264,7 +264,8 @@
                       "shop_buy_mod",
                       "shop_sell_mod",
                       "item_power",
-                      "item_cooldown_mod"
+                      "item_cooldown_mod",
+                      "exp_gain"
                     ],
                     "description": "Primary or derived stat id (Stats), e.g. str, atk."
                   },
@@ -621,6 +622,19 @@
             },
             "additionalProperties": false,
             "description": "random (T-1008): picks exactly one of Choices by weight, with the instance's random source (one draw), and runs its effects where the random stands: on the same target, with the same caster and level."
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "revive"
+              },
+              "hp_percent": {
+                "type": "integer",
+                "description": "The share of the target's max HP it comes back with, in percent: 1 to 100."
+              }
+            },
+            "additionalProperties": false,
+            "description": "revive (T-1019): the target, a dead player on the caster's map, comes back to life where it lies with HpPercent of its max HP (at least 1 HP) and no SP change. Nothing happens to a living target or to a monster. An ordinary cast cannot aim at the dead (target_dead), so it is reached through a list that is run on a dead target on purpose: the duo bond's revive skill."
           }
         ],
         "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."

@@ -111,6 +111,12 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string ItemCooldownMod = "item_cooldown_mod";
 
+        /// <summary>
+        /// <c>exp_gain</c>: percent more (or, negative, less) base and job EXP its bearer gets from a kill (T-1019), on top of the live events'
+        /// bonuses: the share × (100 + value) / 100, floored, never below 0. Not quest EXP. Base 0.
+        /// </summary>
+        public const string ExpGain = "exp_gain";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -140,14 +146,15 @@ namespace Game.Shared.Vocabulary
             ShopBuyMod,
             ShopSellMod,
             ItemPower,
-            ItemCooldownMod);
+            ItemCooldownMod,
+            ExpGain);
 
         /// <summary>
-        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006; <c>shop_buy_mod</c>, <c>shop_sell_mod</c>, <c>item_power</c> and <c>item_cooldown_mod</c> T-1009): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006; <c>shop_buy_mod</c>, <c>shop_sell_mod</c>, <c>item_power</c> and <c>item_cooldown_mod</c> T-1009; <c>exp_gain</c> T-1019): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
         /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
         /// </summary>
         public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat, CooldownMod, SpCostMod,
-            ShopBuyMod, ShopSellMod, ItemPower, ItemCooldownMod);
+            ShopBuyMod, ShopSellMod, ItemPower, ItemCooldownMod, ExpGain);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

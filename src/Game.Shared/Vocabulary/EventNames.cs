@@ -402,6 +402,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>TrackRefused</c> (T-1016): a milestone claim or a voucher was refused; nothing changed.</summary>
         public const string TrackRefused = "TrackRefused";
 
+        /// <summary><c>DuoCheckedIn</c> (T-1019): two bonded players, near each other, checked in; the quest system counts their <c>duo_check_in</c> objectives.</summary>
+        public const string DuoCheckedIn = "DuoCheckedIn";
+
+        /// <summary><c>DuoRefused</c> (T-1019): the duo system refused a check-in, a teleport or a revive, with a "Duo reasons" term.</summary>
+        public const string DuoRefused = "DuoRefused";
+
+        /// <summary><c>DuoSkillRequested</c> (T-1019): the duo system asks combat to run a skill's effects for a player on its partner (the revive).</summary>
+        public const string DuoSkillRequested = "DuoSkillRequested";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -529,6 +538,9 @@ namespace Game.Shared.Vocabulary
             TrackChanged,
             TrackRefused,
             MonsterSlain,
-            BossPhaseChanged);
+            BossPhaseChanged,
+            DuoCheckedIn,
+            DuoRefused,
+            DuoSkillRequested);
     }
 }

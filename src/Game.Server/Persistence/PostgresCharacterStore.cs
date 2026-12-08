@@ -243,14 +243,16 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
 
     /// <summary>
     /// The <c>quests</c> column's document. T-1016 added <c>day</c> (the daily quests' game day) and <c>tracks</c> (the daily tracks): a document written before
-    /// has neither and reads as day 0 and no tracks, which is "never seen a day"; no migration is needed.
+    /// has neither and reads as day 0 and no tracks, which is "never seen a day"; no migration is needed. T-1019 added <c>maps</c> (the maps the character has
+    /// been on, for the duo bond's teleport): a document without it reads as none.
     /// </summary>
     internal sealed record QuestsJson(List<SavedQuest> Active, List<string> Done, List<string> Unlocked, List<long> Paid, List<OwedQuestRewards> Owed, long Day = 0,
-        List<SavedTrack>? Tracks = null);
+        List<SavedTrack>? Tracks = null, List<string>? Maps = null);
 
     /// <summary>Writes the <c>quests</c> column of a state.</summary>
     internal static string WriteQuests(CharacterState s) => JsonSerializer.Serialize(new QuestsJson(s.ActiveQuests.ToList(), s.CompletedQuests.ToList(),
-        s.UnlockedJobs.ToList(), s.SettledTurnIns.ToList(), s.OwedRewards.ToList(), s.DailyQuestDay, s.Tracks.Count == 0 ? null : s.Tracks.ToList()), Json);
+        s.UnlockedJobs.ToList(), s.SettledTurnIns.ToList(), s.OwedRewards.ToList(), s.DailyQuestDay, s.Tracks.Count == 0 ? null : s.Tracks.ToList(),
+        s.ReachedMaps.Count == 0 ? null : s.ReachedMaps.ToList()), Json);
 
     /// <summary>Reads a <c>quests</c> column, old or new.</summary>
     internal static QuestsJson ReadQuests(string json) => Parse<QuestsJson>(json, Json);
@@ -321,6 +323,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
             OwedRewards = quests.Owed,
             DailyQuestDay = quests.Day,
             Tracks = (IReadOnlyList<SavedTrack>?)quests.Tracks ?? [],
+            ReachedMaps = (IReadOnlyList<string>?)quests.Maps ?? [],
             Items = items.Where(i => i.Aside is null).Select(Entry).ToList(),
             Currency = row.Currency,
             SettledTurnIns = quests.Paid,

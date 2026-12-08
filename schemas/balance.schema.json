@@ -877,6 +877,182 @@
       },
       "additionalProperties": false,
       "description": "Live events (T-1015, ARCHITECTURE §6.13): how much the bonuses of the events active at once may add up to."
+    },
+    "duo": {
+      "type": "object",
+      "properties": {
+        "playstyles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The option's id, with its list's prefix (playstyle., shift., voice., dept.); unique in its list."
+              },
+              "name": {
+                "type": "string",
+                "description": "Display name."
+              }
+            },
+            "additionalProperties": false,
+            "description": "One choice of a profile card's field (T-1019): its id and the words a player sees.",
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "description": "What a card may say about how its owner plays (playstyle.*). One or none per card."
+        },
+        "shifts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/duo/properties/playstyles/items"
+          },
+          "description": "What a card may say about when its owner plays (shift.*). One or none per card."
+        },
+        "voices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/duo/properties/playstyles/items"
+          },
+          "description": "What a card may say about voice chat (voice.*). One or none per card."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/duo/properties/playstyles/items"
+          },
+          "description": "The department tags a card may carry (dept.*). Up to MaxTags per card."
+        },
+        "max_tags": {
+          "type": "integer",
+          "description": "Most tags on one card. 0 or more."
+        },
+        "ask_timeout_ms": {
+          "type": "integer",
+          "description": "How long an ask waits for an answer, in milliseconds; then it expires and both are told. Above 0."
+        },
+        "rebond_cooldown_ms": {
+          "type": "integer",
+          "description": "How long after a bond was broken either of the two must wait before it bonds again (with anyone), in milliseconds. 0 or more."
+        },
+        "range": {
+          "type": "integer",
+          "description": "\"Near each other\": the two are alive, on one map instance and at most this many cells apart (Chebyshev). For shared kills (both that near the death cell), the check-in and the shared-EXP status. 0 or more."
+        },
+        "discover_page_size": {
+          "type": "integer",
+          "description": "How many cards one page of the discover list holds. 1 to 20."
+        },
+        "affinity": {
+          "type": "object",
+          "properties": {
+            "per_kill": {
+              "type": "integer",
+              "description": "Points for a monster either of the two has kill credit for, while both are near the death cell. 0 or more."
+            },
+            "check_in": {
+              "type": "integer",
+              "description": "Points for the day's first check-in together. 0 or more."
+            },
+            "daily_cap": {
+              "type": "integer",
+              "description": "Most points a bond counts in one game day (kills and the check-in together). Above 0."
+            }
+          },
+          "additionalProperties": false,
+          "description": "How affinity is earned."
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "affinity": {
+                "type": "integer",
+                "description": "The affinity the level starts at. The first level's is 0; each next one's is higher."
+              },
+              "name": {
+                "type": "string",
+                "description": "Display name."
+              }
+            },
+            "additionalProperties": false,
+            "description": "One level of a bond (T-1019).",
+            "required": [
+              "name"
+            ]
+          },
+          "description": "The bond's levels, lowest first: level 1 is the first entry and starts at affinity 0. Affinity never passes the last entry's."
+        },
+        "exp_status": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "level": {
+              "type": "integer",
+              "description": "The level (1-based) that unlocks it."
+            },
+            "status_id": {
+              "type": "string",
+              "pattern": "^status\\.[a-z0-9_]+$",
+              "description": "The status held (status.*): one that can be held without a timer."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The shared-EXP status, or null for none."
+        },
+        "teleport": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "level": {
+              "type": "integer",
+              "description": "The level (1-based) that unlocks it."
+            },
+            "name": {
+              "type": "string",
+              "description": "Display name."
+            },
+            "cooldown_ms": {
+              "type": "integer",
+              "description": "How long after a teleport the caster waits for the next, in milliseconds. 0 or more."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The teleport to the partner, or null for none."
+        },
+        "revive": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "level": {
+              "type": "integer",
+              "description": "The level (1-based) that unlocks it."
+            },
+            "skill_id": {
+              "type": "string",
+              "pattern": "^skill\\.[a-z0-9_]+$",
+              "description": "The skill whose effects run, at level 1, with the caster as caster and the dead partner as target (skill.*): a skill aimed at a friendly entity. Its name is shown; its target.range is how near the caster must stand. Its SP cost, cast time and own cooldown are not read."
+            },
+            "cooldown_ms": {
+              "type": "integer",
+              "description": "How long after a revive the caster waits for the next, in milliseconds. 0 or more."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The revive of the partner, or null for none."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The duo bond (T-1019): profile cards, the bond, affinity and what its levels unlock."
     }
   },
   "additionalProperties": false,

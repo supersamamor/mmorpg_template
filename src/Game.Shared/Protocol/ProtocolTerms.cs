@@ -330,6 +330,48 @@ namespace Game.Shared.Protocol
         /// <summary><c>storage</c> (T-818, server to client, own only): the personal storage's entries and currency, when its service opens and after every move that landed.</summary>
         public const string Storage = "storage";
 
+        /// <summary><c>duo_card</c> (T-1019, client to server): store this character's profile card (option ids only).</summary>
+        public const string DuoCard = "duo_card";
+
+        /// <summary><c>duo_discover</c> (T-1019, client to server): ask for one page of the characters looking for a duo.</summary>
+        public const string DuoDiscover = "duo_discover";
+
+        /// <summary><c>duo_ask</c> (T-1019, client to server): ask a character to bond, by name or by entity id.</summary>
+        public const string DuoAsk = "duo_ask";
+
+        /// <summary><c>duo_answer</c> (T-1019, client to server): accept or decline the ask.</summary>
+        public const string DuoAnswer = "duo_answer";
+
+        /// <summary><c>duo_break</c> (T-1019, client to server): break the bond at once.</summary>
+        public const string DuoBreak = "duo_break";
+
+        /// <summary><c>duo_check_in</c> (T-1019, client to server): check in with the partner.</summary>
+        public const string DuoCheckIn = "duo_check_in";
+
+        /// <summary><c>duo_teleport</c> (T-1019, client to server): teleport to the partner.</summary>
+        public const string DuoTeleport = "duo_teleport";
+
+        /// <summary><c>duo_revive</c> (T-1019, client to server): revive the dead partner.</summary>
+        public const string DuoRevive = "duo_revive";
+
+        /// <summary><c>duo_profile</c> (T-1019, server to client, own only): what a card may say and this character's own card.</summary>
+        public const string DuoProfile = "duo_profile";
+
+        /// <summary><c>duo</c> (T-1019, server to client, own only): the bond: the partner, affinity, level, today's points and the unlocks.</summary>
+        public const string Duo = "duo";
+
+        /// <summary><c>duo_list</c> (T-1019, server to client, the asker only): one page of the discover list.</summary>
+        public const string DuoList = "duo_list";
+
+        /// <summary><c>duo_asked</c> (T-1019, server to client, the asked only): who asks, and for how long.</summary>
+        public const string DuoAsked = "duo_asked";
+
+        /// <summary><c>duo_notice</c> (T-1019, server to client): a "Duo notices" term, such as a declined ask.</summary>
+        public const string DuoNotice = "duo_notice";
+
+        /// <summary><c>duo_refused</c> (T-1019, server to client, own only): a duo intent refused, with a "Duo reasons" term.</summary>
+        public const string DuoRefused = "duo_refused";
+
         /// <summary><c>announcement</c> (server → client, T-806): staff's words, or a coming maintenance, for everyone playing on this server.</summary>
         public const string Announcement = "announcement";
 
@@ -343,10 +385,10 @@ namespace Game.Shared.Protocol
         public const string Bye = "bye";
 
         /// <summary>Types a client may send.</summary>
-        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw);
+        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive);
 
         /// <summary>Types the server sends.</summary>
-        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, ContentChanged, Pong, Bye);
+        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, ContentChanged, Pong, Bye);
 
         /// <summary>Every message type, client → server first.</summary>
         public static readonly VocabularySet All = VocabularySet.Union(ClientToServer, ServerToClient);

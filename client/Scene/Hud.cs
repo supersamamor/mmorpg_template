@@ -109,6 +109,7 @@ public sealed partial class Hud
     private ChatPanel? _chatPanel;   // T-901: the strip above the flash line, and the panel at the top
     private GuildPanel? _guildPanel;   // T-904: opened from the chat panel beside Party; the invite prompt
     private PartyPanel? _partyPanel;   // T-902: opened from the chat panel; the invite prompt and the marks of members off the screen
+    private DuoPanel? _duoPanel;       // T-1019: opened from the party panel's Duo button; the ask prompt
     private TradePanel? _tradePanel;   // T-903: the trade window while a trade is open, and the ask prompt
     private StoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
     private StoragePanel? _storagePanel;        // T-818: the personal storage, opened by a storage NPC's service
@@ -349,6 +350,8 @@ public sealed partial class Hud
         }
         if (session is not null && bundle is not null) _questPanel = new QuestPanel(_safe, session, bundle, _interactive, Tap, Clocks.Wall);
         if (session is not null) _partyPanel = new PartyPanel(_safe, session, bundle, _interactive, Tap);
+        if (session is not null) _duoPanel = new DuoPanel(_safe, session, bundle, _interactive, Tap);   // T-1019
+        if (_partyPanel is not null) _partyPanel.OpenDuo = () => { _partyPanel.SetOpen(false); _duoPanel?.SetOpen(true); };
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _guildPanel = new GuildPanel(_safe, session, bundle?.GuildEmblems ?? [], _interactive, Tap);   // T-904
         if (session is not null) _guildStoragePanel = new StoragePanel(_safe, session, new Game.Client.Core.Storage.GuildStorageSource(session), bundle, _interactive, Tap);   // T-905
@@ -496,6 +499,9 @@ public sealed partial class Hud
     public bool SampleChatLines { get; set; }
 
     private long _tappedShown;
+
+    /// <summary>The duo panel (T-1019), or null without a session.</summary>
+    public DuoPanel? Duo => _duoPanel;
 
     /// <summary>The guild panel (T-904), or null without a session.</summary>
     public GuildPanel? Guild => _guildPanel;
@@ -841,6 +847,7 @@ public sealed partial class Hud
         _skillPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height), _theme.DefaultFontSize);
         _questPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height), _theme.DefaultFontSize);
         _partyPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _duoPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildStoragePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _storagePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -952,6 +959,7 @@ public sealed partial class Hud
                 _statsPanel?.SetOpen(false);
                 _wardrobe?.SetOpen(false);
                 _partyPanel?.SetOpen(false);
+                _duoPanel?.SetOpen(false);
                 _guildPanel?.SetOpen(false);
                 _guildStoragePanel?.SetOpen(false);
                 _storagePanel?.SetOpen(false);
@@ -1017,6 +1025,11 @@ public sealed partial class Hud
         if (_session.Party.Tapped != 0 && _partyPanel is { Open: false } && _tappedShown != _session.Party.Tapped) _partyPanel.SetOpen(true);   // T-902: a player was tapped
         _tappedShown = _session.Party.Tapped;
         _partyPanel?.Refresh(connection.Phase);
+        if (_duoPanel is not null)
+        {
+            _duoPanel.SetPromptTop(_partyPanel is { PromptShown: true } party ? party.PromptHeight : 0);   // T-1019: a duo ask's prompt goes under a party invite's
+            _duoPanel.Refresh(connection.Phase);
+        }
         _guildPanel?.Refresh(connection.Phase);
         _guildStoragePanel?.Refresh(connection.Phase);
         _storagePanel?.Refresh(connection.Phase);
@@ -1025,6 +1038,7 @@ public sealed partial class Hud
         var trading = _tradePanel?.Open ?? false;
         _tradePanel?.Refresh(connection.Phase);
         if (_tradePanel is { Open: true } && !trading) _partyPanel?.SetOpen(false);   // T-903: the trade window takes the party panel's place when a trade opens
+        if (_tradePanel is { Open: true } && !trading) _duoPanel?.SetOpen(false);
         RefreshAutopilot();
         if (_indicatorCramped && _indicatorWanted) _autopilot.Visible = !FlashAreaBusy();   // T-811: a bool or two a frame, only in the cramped layout
         RefreshMinimap(connection.Phase == ConnectionPhase.Online && !ui.Dead);

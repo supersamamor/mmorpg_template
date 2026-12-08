@@ -332,6 +332,9 @@
   "icon.skill.cleanse": {
     "file": "icons/skill/cleanse.png"
   },
+  "icon.skill.duo_revive": {
+    "file": "icons/skill/duo_revive.png"
+  },
   "icon.skill.ember_bolt": {
     "file": "icons/skill/ember_bolt.png"
   },
@@ -670,6 +673,9 @@
   },
   "icon.status.watched": {
     "file": "icons/status/watched.png"
+  },
+  "icon.status.duo_tandem": {
+    "file": "icons/status/duo_tandem.png"
   },
   "icon.status.micromanaged": {
     "file": "icons/status/micromanaged.png"

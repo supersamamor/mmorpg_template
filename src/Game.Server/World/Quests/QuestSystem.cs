@@ -212,6 +212,7 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<PlayerProgressed>(e => _events.Add(e));
         events.Subscribe<QuestItemsResolved>(e => _events.Add(e));
         events.Subscribe<ItemRefined>(e => _events.Add(e));                 // T-1016: the refine objective
+        events.Subscribe<Duo.DuoCheckedIn>(e => _events.Add(e));            // T-1019: the duo_check_in objective
         events.Subscribe<Calendar.DailyReset>(_ => _dayBegan = true);       // T-1016: a new game day for everyone playing here
     }
 
@@ -240,6 +241,10 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
                 break;
             case ItemUsed used: Count(used.Player, p => _rules.OnUse(p, used.ItemId)); break;
             case ItemRefined refined: Count(refined.Player, _rules.OnRefine); break;
+            case Duo.DuoCheckedIn checkedIn:
+                Count(checkedIn.Player, _rules.OnDuoCheckIn);
+                Count(checkedIn.Partner, _rules.OnDuoCheckIn);
+                break;
             case ItemEquipped equipped: Count(equipped.Player, p => _rules.OnEquip(p, equipped.ItemId)); break;
             case NpcTalked talked: Count(talked.Player, p => _rules.OnTalk(p, talked.NpcId)); break;
             case CellReached reached: RefreshAll(reached.Entity, retryHeld: false); break;

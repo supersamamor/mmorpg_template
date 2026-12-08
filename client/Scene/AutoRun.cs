@@ -49,6 +49,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-chat") >= 0 || Array.IndexOf(args, "--e2e-chat-listen") >= 0 ||
         Array.IndexOf(args, "--e2e-party") >= 0 || Array.IndexOf(args, "--e2e-party-join") >= 0 ||
         Array.IndexOf(args, "--e2e-minimap") >= 0 || Array.IndexOf(args, "--e2e-minimap-join") >= 0 ||
+        Array.IndexOf(args, "--e2e-duo") >= 0 || Array.IndexOf(args, "--e2e-duo-join") >= 0 ||
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
@@ -108,6 +109,8 @@ public sealed partial class AutoRun
             else if (Value("--e2e-party-battle") is { } mate) await PartyBattleRunAsync(mate, true);
             else if (PartyRuns.Args(_args, "--e2e-party-join") is { } join) await new PartyRuns(_main, _monster ?? string.Empty).AllyAsync(join.Name, join.Base, join.Job);   // T-902
             else if (PartyRuns.Args(_args, "--e2e-party") is { } lead) await new PartyRuns(_main, _monster ?? throw new InvalidOperationException("the party run needs --e2e-monster")).LeaderAsync(lead.Name, lead.Base, lead.Job);
+            else if (Value("--e2e-duo-join") is { } asker) await new DuoRuns(_main, _monster ?? string.Empty, ShotAsync, RenderCostAsync).PartnerAsync(asker);   // T-1019
+            else if (Value("--e2e-duo") is { } duoPartner) await new DuoRuns(_main, _monster ?? string.Empty, ShotAsync, RenderCostAsync).AskerAsync(duoPartner);
             else if (Value("--e2e-minimap-join") is { } walker) await new MinimapRuns(_main, ShotAsync).AllyAsync(walker);   // T-812
             else if (Value("--e2e-minimap") is { } ally) await new MinimapRuns(_main, ShotAsync).WalkerAsync(ally);
             else if (Value("--e2e-trade-join") is { } trader) await TradeRunsOf().PartnerAsync(trader);   // T-903

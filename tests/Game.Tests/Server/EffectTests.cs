@@ -516,6 +516,8 @@ public class EffectTests
 
         public void Interrupt(long caster, long target) { }
 
+        public void Revive(long caster, long target, int hpPercent) { }
+
         public void Taunt(long caster, long target, long durationMs) { }
 
         public void ReduceCooldown(long caster, long target, string? skillId, long ms, double percent) { }

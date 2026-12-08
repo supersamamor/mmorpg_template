@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dtr_duo_check_in
+name: Duo Check-In
+description: Meet up with your duo and check in together.
+# A DTR entry (T-1019, track.dtr): daily, taken at the Bundy clock. The brief's "Duo Check-In": the two stand near each other and either taps Check in on the duo
+# panel; it counts for both, and the day's first one also gives the bond its check-in affinity (balance.yaml duo.affinity.check_in).
+giver_npc_id: npc.timekeeper
+reset: daily
+prerequisites:
+  min_base_level: 1
+steps:
+  - description: Stand near your duo and tap Check in on the Duo panel.
+    objectives:
+      - { type: duo_check_in }
+rewards:
+  - { type: exp, base: 20, job: 15 }

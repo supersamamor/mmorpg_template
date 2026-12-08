@@ -57,6 +57,8 @@ public class StatusPresentationTests
     {
         UiText.StatusLeft(1, 7).ShouldBe("7s");
         UiText.StatusLeft(3, 12).ShouldBe("x3 12s");
+        UiText.StatusLeft(1, 2_147_483).ShouldBe(string.Empty, "T-1019: a held status (the duo bond's Tandem, an aura's) has no timer to count down");
+        UiText.StatusLeft(2, 2_147_483).ShouldBe("x2");
         UiText.StatusLetter("Poison").ShouldBe("P");
         UiText.Held(AttackReasons.CannotAttack).ShouldNotBeEmpty();
         UiText.Held("cannot_move").ShouldNotBeEmpty();

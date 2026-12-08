@@ -137,13 +137,15 @@ public sealed class CombatRig
     public readonly InMemoryProgressionStore Progressions = new();
     public readonly MonsterCatalog Catalog;
     public readonly CombatContent Content;
+    public readonly ManualClock Clock = new();   // the world's monotonic clock: a test moves it (T-1019: the duo cooldowns)
 
     public CombatRig(MapGrid grid, IEnumerable<MonsterDef> monsters, BalanceDef? balance = null, IEnumerable<DropTableDef>? drops = null,
         bool ai = false, ulong seed = 1, AiBalanceDef? aiBalance = null, int bucketSize = 4, int viewRadius = 1,
         Func<ITickSystem, ITickSystem>? wrap = null, bool aoi = false, IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null,
         int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default, Game.Shared.Effects.EffectLibrary? effects = null,
         MapGrid[]? moreMaps = null, Game.Server.World.Party.PartyRoster? parties = null, bool triggers = false,
-        Game.Content.Registry.ContentDatabase? content = null, bool auras = false, bool zones = false, IReadOnlyDictionary<string, string?>? slayMaps = null)
+        Game.Content.Registry.ContentDatabase? content = null, bool auras = false, bool zones = false, IReadOnlyDictionary<string, string?>? slayMaps = null,
+        Game.Server.World.Duo.DuoRoster? duos = null, Game.Server.World.Duo.DuoContent? duo = null)
     {
         _mapId = grid.MapId;
         Catalog = effects is null ? TestMonsters.Catalog(monsters.ToArray()) : new MonsterCatalog(monsters.ToArray(), TestMonsters.Catalog().CreateStats, effects);
@@ -162,8 +164,10 @@ public sealed class CombatRig
         // T-1008: the ground zone system, where the server has it (after the aura system).
         if (zones) pipeline.Add(() => wrap(new Game.Server.World.GroundZones.GroundZoneSystem(Content.Effects, Content.Balance.Zones)));
         if (parties is not null) pipeline.Add(() => new Game.Server.World.Party.PartySystem(parties, Content.Balance.Party, 1));   // T-902
+        // T-1019: the duo system, where the server has it (beside the party system); it looks at who is near every tick here.
+        if (duos is not null) pipeline.Add(() => new Game.Server.World.Duo.DuoSystem(duos, duo ?? Game.Server.World.Duo.DuoContent.None, Progressions, Clock, 1));
         if (aoi) pipeline.Add(() => new AoiSystem(bucketSize, viewRadius, maxVisible, capHysteresis, reservations));
-        World = new GameWorld([grid, .. moreMaps ?? []], pipeline, seed, new ManualClock(), Log);
+        World = new GameWorld([grid, .. moreMaps ?? []], pipeline, seed, Clock, Log);
         Instance.Events.SubscribeAll(e => Events.Add((Instance.TickNumber, e)));
     }
 

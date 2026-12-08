@@ -214,6 +214,189 @@ public static class UiText
         _ => "Chat is not available right now. Try again later.",   // unavailable, and anything newer
     };
 
+    // ---- duo (T-1019): plain and friendly; a duo is two colleagues who team up ----
+
+    /// <summary>The party panel's button that opens the duo panel, and the duo panel's heading.</summary>
+    public const string Duo = "Duo";
+
+    /// <summary>The duo panel's page with the bond.</summary>
+    public const string DuoBondPage = "Bond";
+
+    /// <summary>The duo panel's page with the own profile card.</summary>
+    public const string DuoCardPage = "Card";
+
+    /// <summary>The duo panel's page with the discover list.</summary>
+    public const string DuoFindPage = "Find";
+
+    /// <summary>The bond page without a bond.</summary>
+    public const string DuoNone = "No duo yet. Fill in your card, then find a duo or ask someone by name.";
+
+    /// <summary>The bond page's name field.</summary>
+    public const string DuoNameHint = "Name";
+
+    /// <summary>Ask someone to be one's duo.</summary>
+    public const string DuoAsk = "Ask";
+
+    /// <summary>Accept an ask.</summary>
+    public const string DuoAccept = "Team up";
+
+    /// <summary>Decline an ask.</summary>
+    public const string DuoDecline = "No";
+
+    /// <summary>The daily check-in with the partner.</summary>
+    public const string DuoCheckIn = "Check in";
+
+    /// <summary>The button that starts breaking the bond.</summary>
+    public const string DuoBreak = "Break Bond";
+
+    /// <summary>The one confirmation's yes.</summary>
+    public const string DuoBreakYes = "Yes, break it";
+
+    /// <summary>The one confirmation's no.</summary>
+    public const string DuoBreakNo = "Keep it";
+
+    /// <summary>Store the card.</summary>
+    public const string DuoSave = "Save card";
+
+    /// <summary>An unlock the bond's level has not reached, on its button.</summary>
+    public const string DuoLocked = "Locked";
+
+    /// <summary>The teleport's button when it may be used.</summary>
+    public const string DuoGo = "Go";
+
+    /// <summary>The revive's button when it may be used.</summary>
+    public const string DuoReviveNow = "Revive";
+
+    /// <summary>The shared-EXP status's state once unlocked: it needs no button.</summary>
+    public const string DuoStatusOn = "On when near";
+
+    /// <summary>The discover list with nobody on it.</summary>
+    public const string DuoListEmpty = "Nobody is looking for a duo right now. Turn on Looking for Duo on your card so others find you.";
+
+    /// <summary>The discover list before the server answered.</summary>
+    public const string DuoListLoading = "Looking...";
+
+    /// <summary>The discover list's page buttons.</summary>
+    public const string DuoPrevious = "Back";
+
+    /// <summary>The discover list's next page.</summary>
+    public const string DuoNext = "More";
+
+    /// <summary>A card field nobody filled in.</summary>
+    public const string DuoNotSaid = "not said";
+
+    /// <summary>The ask prompt, e.g. <c>Ada asks to be your duo (25 s)</c>.</summary>
+    public static string DuoAsked(string name, int secondsLeft) =>
+        name + " asks to be your duo (" + Math.Max(0, secondsLeft).ToString(CultureInfo.InvariantCulture) + " s)";
+
+    /// <summary>A picker of the card page: the field and what it is set to, e.g. <c>Playstyle: Chill lang</c>. A tap moves it to the next choice.</summary>
+    public static string DuoField(string field, string? value) => field + ": " + (value ?? DuoNotSaid);
+
+    /// <summary>The card page's field names.</summary>
+    public const string DuoPlaystyle = "Playstyle";
+
+    /// <summary>The shift field.</summary>
+    public const string DuoShift = "Shift";
+
+    /// <summary>The voice chat field.</summary>
+    public const string DuoVoice = "Voice chat";
+
+    /// <summary>The looking-for-duo switch: its state in words, never colour alone.</summary>
+    public static string DuoLooking(bool on) => "Looking for Duo: " + (on ? "On" : "Off");
+
+    /// <summary>A department tag's toggle: a text mark and the name.</summary>
+    public static string DuoTag(string name, bool on) => (on ? "[x] " : "[ ] ") + name;
+
+    /// <summary>The line over the tags, e.g. <c>Departments (2 of 3)</c>.</summary>
+    public static string DuoTagsTitle(int chosen, int max) =>
+        "Departments (" + chosen.ToString(CultureInfo.InvariantCulture) + " of " + max.ToString(CultureInfo.InvariantCulture) + ")";
+
+    /// <summary>A card in one line for the discover list: what it says, in the fields' order; a card that says nothing reads so.</summary>
+    public static string DuoCardLine(string? playstyle, string? shift, string? voice, IReadOnlyList<string> tags)
+    {
+        var parts = new List<string>();
+        if (playstyle is { Length: > 0 }) parts.Add(playstyle);
+        if (shift is { Length: > 0 }) parts.Add(shift);
+        if (voice is { Length: > 0 }) parts.Add("Voice: " + voice);
+        if (tags.Count > 0) parts.Add(string.Join(", ", tags));
+        return parts.Count == 0 ? "Card not filled in" : string.Join(" · ", parts);
+    }
+
+    /// <summary>The discover list's heading, e.g. <c>Looking for Duo, page 2</c>.</summary>
+    public static string DuoListTitle(int page) => "Looking for Duo, page " + (page + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The partner's line, e.g. <c>Bo: Lunch Buddies (level 2)</c>.</summary>
+    public static string DuoPartner(string name, string? levelName, int level) =>
+        name + ": " + (levelName is { Length: > 0 } ? levelName + " (level " + level.ToString(CultureInfo.InvariantCulture) + ")" : "level " + level.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>Where the partner is, under its name: its map (the bundle's name), fallen, or not playing.</summary>
+    public static string DuoWhere(bool online, bool dead, string? mapName, bool sameMap) =>
+        !online ? "Not playing now" : dead ? "Fallen" + (sameMap ? ", on this map" : mapName is { Length: > 0 } ? ", " + mapName : string.Empty) : sameMap ? "On this map" : mapName ?? "Elsewhere";
+
+    /// <summary>The affinity under its bar, e.g. <c>Affinity 120 / 300</c>; at the last level only the number.</summary>
+    public static string DuoAffinity(long affinity, long? nextAt) =>
+        "Affinity " + affinity.ToString(CultureInfo.InvariantCulture) + (nextAt is { } next ? " / " + next.ToString(CultureInfo.InvariantCulture) : " (top level)");
+
+    /// <summary>Today's points and the check-in, e.g. <c>Today 14 / 60. Checked in.</c></summary>
+    public static string DuoToday(int today, int cap, bool checkedIn) =>
+        "Today " + today.ToString(CultureInfo.InvariantCulture) + " / " + cap.ToString(CultureInfo.InvariantCulture) + (checkedIn ? ". Checked in." : ". Not checked in yet.");
+
+    /// <summary>An unlock's line, e.g. <c>Sabay Uwi (level 3)</c>.</summary>
+    public static string DuoUnlock(string name, int level) => name + " (level " + level.ToString(CultureInfo.InvariantCulture) + ")";
+
+    /// <summary>What an unlock is, under its name.</summary>
+    public static string DuoUnlockAbout(string kind) => kind switch
+    {
+        DuoUnlocks.ExpStatus => "A little more EXP while you two are near.",
+        DuoUnlocks.Teleport => "Travel to your duo, on maps you have been to.",
+        DuoUnlocks.Revive => "Get your fallen duo back up when you stand close.",
+        _ => string.Empty,
+    };
+
+    /// <summary>The wait before a new bond, e.g. <c>You can team up again in 45m.</c>; empty when there is none.</summary>
+    public static string DuoRebond(double seconds) => EventLeft(seconds) is { Length: > 0 } left ? "You can team up again in " + left + "." : string.Empty;
+
+    /// <summary>The one confirmation before a bond is broken.</summary>
+    public static string DuoBreakConfirm(string name) => "Break the bond with " + name + "? Affinity is lost. Nothing else changes.";
+
+    /// <summary>The words of a "Duo notices" term, e.g. <c>You and Bo are a duo now.</c></summary>
+    public static string DuoNotice(string notice, string? name) => notice switch
+    {
+        DuoNotices.AskSent => "Asked " + (name ?? "them") + " to be your duo.",
+        DuoNotices.Declined => (name ?? "They") + " said no.",
+        DuoNotices.Expired => "The duo ask ran out.",
+        DuoNotices.Bonded => "You and " + (name ?? "your partner") + " are a duo now.",
+        DuoNotices.Broken => name is { Length: > 0 } ? "Your bond with " + name + " is over." : "Your bond is over.",
+        DuoNotices.CheckedIn => "Checked in with " + (name ?? "your duo") + ".",
+        DuoNotices.LevelUp => "Your bond is now " + (name ?? "a level higher") + ".",
+        DuoNotices.CardSaved => "Card saved.",
+        _ => "Your duo changed.",
+    };
+
+    /// <summary>The words of a "Duo reasons" term (a <c>duo_refused</c>); <paramref name="intent"/> says what was asked for.</summary>
+    public static string DuoRefused(string intent, string reason, long? retryAfterSeconds, string? name) => reason switch
+    {
+        DuoReasons.NotOnline => (name is { Length: > 0 } ? name : "That character") + " is not online.",
+        DuoReasons.InvalidTarget => "You cannot team up with yourself.",
+        DuoReasons.AlreadyBonded => "One of you has a duo already.",
+        DuoReasons.AskPending => "There is an ask waiting for an answer first.",
+        DuoReasons.NoAsk => "That ask is no longer there.",
+        DuoReasons.Cooldown => retryAfterSeconds is { } wait ? "You can team up again in " + BanTimeSeconds(wait) + "." : "It is too soon after a broken bond.",
+        DuoReasons.NotBonded => "You have no duo.",
+        DuoReasons.InvalidCard => "That card has a choice the game does not know.",
+        DuoReasons.Locked => "Your bond's level has not unlocked that yet.",
+        DuoReasons.PartnerAway => "Your duo is not playing now.",
+        DuoReasons.TooFar => "Your duo is too far away.",
+        DuoReasons.Dead => intent == MessageTypes.DuoCheckIn ? "Both of you must be standing." : "You cannot do that while fallen.",
+        DuoReasons.NotDead => "Your duo is fine.",
+        DuoReasons.InCombat => "Not while you are fighting.",
+        DuoReasons.UnreachedMap => "You have not been to that map yet.",
+        DuoReasons.AlreadyThere => "You are with your duo already.",
+        DuoReasons.OnCooldown => retryAfterSeconds is { } left ? "Ready again in " + BanTimeSeconds(left) + "." : "Not ready yet.",
+        DuoReasons.RateLimited => retryAfterSeconds is { } slow ? "Too fast. Wait " + BanTimeSeconds(slow) + "." : "Too fast.",
+        _ => "Duo is not available right now.",
+    };
+
     // ---- party (T-902) ----
 
     /// <summary>The chat panel's button that opens the party panel (the HUD has no room for one of its own).</summary>
@@ -953,10 +1136,15 @@ public static class UiText
 
     /// <summary>
     /// Under a status icon in the HUD (T-501): its stacks when above 1 and the whole seconds left, e.g. <c>"x2 7s"</c>; a status with no time
-    /// shown yet reads just its stacks.
+    /// shown yet reads just its stacks. T-1019: so does a status that is held with no timer (an aura's, the duo bond's shared-EXP status), which the server sends
+    /// with the longest time there is: more than <see cref="StatusNoTimerSeconds"/> is "no timer", not a countdown.
     /// </summary>
     public static string StatusLeft(int stacks, int seconds) =>
-        (stacks > 1 ? "x" + stacks.ToString(CultureInfo.InvariantCulture) + " " : string.Empty) + seconds.ToString(CultureInfo.InvariantCulture) + "s";
+        (stacks > 1 ? "x" + stacks.ToString(CultureInfo.InvariantCulture) + (seconds > StatusNoTimerSeconds ? string.Empty : " ") : string.Empty) +
+        (seconds > StatusNoTimerSeconds ? string.Empty : seconds.ToString(CultureInfo.InvariantCulture) + "s");
+
+    /// <summary>A status with more seconds left than this (a week) has no timer: it lasts while something holds it.</summary>
+    public const int StatusNoTimerSeconds = 7 * 86_400;
 
     /// <summary>The chat log's line for a live event that was already on at login (T-1015): its name and what it gives.</summary>
     public static string EventOn(string name, string? text) => string.IsNullOrEmpty(text) ? "Event on now: " + name : "Event on now: " + name + ". " + text;
@@ -1450,6 +1638,7 @@ public static class UiText
             QuestObjectiveTypes.UseItem => "Use " + target + " " + count,
             QuestObjectiveTypes.Equip => "Wear " + target + done,
             QuestObjectiveTypes.Refine => "Try an upgrade " + count,
+            QuestObjectiveTypes.DuoCheckIn => "Check in with your duo" + done,
             _ => target + " " + count,
         };
     }

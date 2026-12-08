@@ -117,6 +117,18 @@ public sealed class UiRuns
         Check(Hud.Blocks(party.LeaveButton.GetGlobalRect().GetCenter()), "a touch on the party panel never reaches the world");
         Check(Hud.Blocks(party.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the invite prompt never reaches the world");
         party.ClearSamples();
+        // T-1019: the duo panel's three pages with the longest words: a bond with every unlock and the break confirmation open, a card with nine options a field of the
+        // longest names, and a full page of the discover list; the ask prompt over each.
+        var duo = Hud.Duo!;
+        foreach (var page in new[] { DuoPanel.Page.Bond, DuoPanel.Page.Card, DuoPanel.Page.Find })
+        {
+            duo.ShowSamples(page);
+            await FramesAsync(3);
+            await LayoutMatrixAsync("duo panel, " + page.ToString().ToLowerInvariant() + " page, and the ask prompt");
+        }
+        Check(Hud.Blocks(duo.CloseButton.GetGlobalRect().GetCenter()), "a touch on the duo panel never reaches the world");
+        Check(Hud.Blocks(duo.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the duo ask prompt never reaches the world");
+        duo.ClearSamples();
         // T-904: the guild panel with the longest guild, rank and member names, a notice of the longest length, the leader's buttons on every row and the invite prompt over it;
         // then the founding form with the emblem picker.
         var guild = Hud.Guild!;

@@ -35,6 +35,17 @@ Options defined inside `content/appearance.yaml` (ARCHITECTURE §7.5.1), not reg
 | `skin.`      | Skin tone    | `skin.fair`          |
 | `haircolor.` | Hair colour  | `haircolor.chestnut` |
 
+## Duo card option namespaces
+Options defined inside `content/balance.yaml` `duo` (T-1019, ARCHITECTURE §6.16), not registry definitions: what a profile card may say. Unique in their list;
+lower-case letters, digits and underscores after the prefix, 40 characters in all. A card holds ids only, never text a player typed.
+
+| Prefix       | Option                | Example            |
+|--------------|-----------------------|--------------------|
+| `playstyle.` | How its owner plays   | `playstyle.chill`  |
+| `shift.`     | When its owner plays  | `shift.night`      |
+| `voice.`     | Voice chat            | `voice.sometimes`  |
+| `dept.`      | A department tag      | `dept.finance`     |
+
 ## Genders
 `male`, `female` (character creation; one body type and rig each; cosmetic only)
 
@@ -122,9 +133,9 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
 `aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
 `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`, `cooldown_mod`, `sp_cost_mod`,
-`shop_buy_mod`, `shop_sell_mod`, `item_power`, `item_cooldown_mod`
+`shop_buy_mod`, `shop_sell_mod`, `item_power`, `item_cooldown_mod`, `exp_gain`
 
-**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006; `shop_buy_mod`, `shop_sell_mod`, `item_power` and `item_cooldown_mod` T-1009): the last thirteen. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006; `shop_buy_mod`, `shop_sell_mod`, `item_power` and `item_cooldown_mod` T-1009; `exp_gain` T-1019): the last fourteen. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
 move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
 A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
 
@@ -143,6 +154,7 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 | `shop_sell_mod` | percent | T-1009. What an NPC shop pays its bearer per unit is the item's `sell_price` × (100 + value) / 100, **rounded down**, never below 1 for an item a shop takes: 25 is "sells for a quarter more". The value counts only within `shop.sell_mod_min` .. `shop.sell_mod_max`. Content is refused at load when, at `buy_mod_min` and `sell_mod_max`, any shop would sell an item for less than shops pay for it (the arbitrage guard, ARCHITECTURE §6.8) |
 | `item_power` | percent | T-1009. The amount of the `heal` and `restore_sp` effects of a **consumable its bearer uses** is multiplied by (100 + value) / 100, never below 0: first, before `heal_power` and `heal_taken`, with one flooring at the end. Only the item's own effect list (the children of its `area`, `chain` and `random` included): not a skill's heal, not regeneration, and not what a status the item applies does (`on_apply`, `on_tick`). No bounds |
 | `item_cooldown_mod` | percent | T-1009. The cooldown of a consumable its bearer uses (`cooldown_ms`, per item id) is multiplied by (100 + value) / 100 when the use starts it, floored. The value counts only within `balance.yaml` `inventory.item_cooldown_mod_min` .. `inventory.item_cooldown_mod_max`, so a cooldown is never negative. A cooldown already running is not changed |
+| `exp_gain` | percent | T-1019. The base and job EXP its bearer gets from a **kill** (its share, after the damage and party split and the live events' `exp` / `job_exp` bonuses) is multiplied by (100 + value) / 100, floored, never below 0. Not a quest's EXP reward, not a track's. No bounds. The duo bond's shared-EXP status is `modify_stat { stat: exp_gain, op: flat, value: "5" }` |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -184,12 +196,13 @@ Sizes: `small`, `medium`, `large`
 | `zone`           | Leave a timed area on the ground that acts on who enters it, stands in it or is there when it ends (T-1008, "Ground zones, chains and random picks") |
 | `chain`          | Run child effects on the target, then jump to the nearest entities not yet hit: `jumps`, `range`, `falloff` (T-1008) |
 | `random`         | Run the child effects of one of its `choices`, picked by `weight` (T-1008) |
+| `revive`         | Bring a dead player back to life where it lies: `hp_percent` (T-1019, below) |
 
-All nineteen run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All twenty run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
 the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a `reduce_cooldown` takes something off (`ms` or `percent` above 0; a constant `ms` below 0 or `percent` outside 0 to 100 is refused); a `damage` with `amount` takes no option the amount switches off; in a trigger's effects (T-1006) no `teleport`, `summon`, `modify_stat` or reset, and with `target: self` or `party` nothing that must aim at somebody else; a status never applies itself; a `zone` only directly in a skill's `effects`, a `chain` never in an `area`, a `chain` or a ground skill's own list, a `random` never in a `random` (T-1008: the whole list under "Ground zones, chains and random picks"); `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status, an `area` or a `random`, and they act on the
-user only. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
+user only; a `revive` only directly in a skill aimed at a friendly entity, with `hp_percent` from 1 to 100. **Save point**: until save points exist (T-601), a player's is the respawn point of the map it is on.
 
 **`damage` options** (T-1001), all optional: `ignore_def` (an expression from 0 to 1, default `0`: the share of the target's `def` and `mdef` the damage
 formula does not see; a constant outside 0 to 1 is a load error, a computed value is clamped), `always_crit` (bool: a hit that lands is critical, no crit roll
@@ -200,6 +213,12 @@ of going through the damage formula: it always lands, never crits and draws no r
 `combat.min_damage` applies. The target's statuses still act on it (shields, immunity, redirect: the damage intake). The options that shape the formula's result
 (`magic`, `multiplier`, `element`, `hits`, `ignore_def`, `always_crit`, `true_damage`) are a load error beside it; `leech_hp`, `leech_sp` and `stacks_of` are
 allowed. A constant below 1 is a load error. This is how a fixed or an echoed amount is written: `{ type: damage, amount: "event_amount * 0.15" }`.
+
+**`revive`** (T-1019): `hp_percent` (1 to 100, default 100). The target, a **dead player** on the caster's map instance, lives again **on the cell it lies on** with
+that share of its max HP (at least 1 HP); its SP is as it was, its statuses ended when it died, and no EXP comes back. It is announced as a respawn
+(`PlayerRespawned`, the owner's `respawned`). A living target and a monster are left alone: it is not a heal. It is the one entity effect that needs a dead target, and
+an ordinary cast cannot aim at the dead (`target_dead`), so it is reached only through a list that is run on a dead target on purpose: today the duo bond's revive
+(`balance.yaml` `duo.revive.skill_id`, ARCHITECTURE §6.16). `stats --duel` ends at the first death and ignores it.
 
 ## Status rules (T-1003)
 All data, all optional. With them a sleep, an interrupt, "strip 1 buff", a detonate and a drain tether are YAML.
@@ -639,14 +658,16 @@ Two-handed (`balance.yaml` `inventory.two_handed_weapon_types`): `sword_2h`, `st
 `consumable`, `equip`, `card`, `material`, `quest`, `ammo`
 
 ## Quest objective types
-`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`, `refine`
+`kill`, `collect`, `talk`, `reach`, `level`, `job`, `use_item`, `equip`, `refine`, `duo_check_in`
 
 How each counts (T-602, ARCHITECTURE §6.4), only while its step is current: `kill` (`MonsterKilled` for each player with **kill credit**: every player with a damage
 share in the monster who is still on the map, the same players who share its EXP), `collect` (the bag's carried quantity, live; `consume: true` takes the items when the
 step is turned in), `talk` (`NpcTalked` with the NPC, counted only when every other objective of its step is met: talking is the turn-in), `reach` (standing within
 `radius` cells, Chebyshev, of the cell on the map; latched), `level` (the base level; met at once if already reached), `job` (the current job), `use_item` (`ItemUsed`),
 `equip` (`ItemEquipped`, or worn when the step starts; latched), `refine` (T-1016: `ItemRefined`, so every refine **try** the server accepted counts, whether the item went
-up, stayed, went down or broke: the material is used up either way; a refused try counts nothing. `count` tries, default 1; any item).
+up, stayed, went down or broke: the material is used up either way; a refused try counts nothing. `count` tries, default 1; any item), `duo_check_in` (T-1019:
+`DuoCheckedIn`, raised when two bonded players stand near each other and either checks in from the duo panel; it counts for both, has no number and no target, and is
+latched. A player without a duo cannot meet it. The quest autopilot does not play it: it pauses, `no_source`).
 
 ## Quest resets
 The `reset` of a quest (T-1016, ARCHITECTURE §6.14); left out, the quest never comes back: `daily` (at the calendar's daily reset, `balance.yaml` `calendar.daily_reset`, the
@@ -810,7 +831,13 @@ reasons" term; nothing changed). The track system raises the last two; a claim's
 NPC entity shown dealing with it or none, and the HP it had. Raised by combat with the monster's `EntityDied`, which has no killer; no `MonsterKilled` follows),
 `BossPhaseChanged` (T-1018: a monster's HP was at or below a phase's `at_hp_percent` for the first time in its fight: the monster, its monster id, the phase's number from 1,
 the threshold. Raised by the monster AI once per phase, in list order when one hit crossed several, each followed in the same tick by a `SkillRequested` per skill of the
-phase, marked `Phase` so that a silence does not refuse it. The trigger system feeds it to `boss_phase`. Server bus only: no client is told a phase)
+phase, marked `Phase` so that a silence does not refuse it. The trigger system feeds it to `boss_phase`. Server bus only: no client is told a phase),
+`DuoCheckedIn` (T-1019: a bonded player checked in with its partner, both alive and within `duo.range` on one map instance: the player and the partner. Raised by the
+duo system for every accepted check-in; the quest system counts both players' `duo_check_in` objectives; affinity counts only the first of a game day, which is the duo
+service's), `DuoRefused` (the duo system refused a check-in, a teleport or a revive: the player, the `duo_*` message type, a "Duo reasons" term, and the milliseconds a
+cooldown still runs; the gateway sends its owner a `duo_refused`), `DuoSkillRequested` (the duo system checked that a player may use a duo skill on its partner and asks
+combat to run the skill's effects on it at level 1: caster, target, skill id; combat answers with `SkillUsed`). The duo system also raises `Teleported` for its teleport and
+`AuraCovered` / `AuraUncovered` for the shared-EXP status
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -937,8 +964,8 @@ Functions: `min`, `max`, `floor`, `ceil`, `round`, `clamp`, `pow`, `sqrt`
 
 ## Message types (wire protocol)
 Every message is a JSON object whose `type` field is one of these (shapes in ARCHITECTURE §10; constants in `Game.Shared/Protocol`).
-Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `track_claim`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`
-Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `track`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
+Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `track_claim`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`, `duo_card`, `duo_discover`, `duo_ask`, `duo_answer`, `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive`
+Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `track`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `duo_profile`, `duo`, `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
 Party (T-902): client → server `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`; server → client `party`, `party_members`, `party_invited`, `party_notice`,
 `party_refused`. Only to the members: `party`, `party_members`; only to the invited: `party_invited`; own only: `party_refused`.
 Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`; server → client `trade_asked`,
@@ -948,6 +975,8 @@ Guild (T-904): client → server `guild_found`, `guild_invite`, `guild_answer`, 
 `guild_tags`. Storage (T-905): client → server `guild_storage_open`, `guild_deposit`, `guild_withdraw`; server → client, own only: `guild_storage`.
 Personal storage (T-818): client → server `storage_deposit`, `storage_withdraw` (while a `storage` service is open); server → client, own only: `storage` (a refusal is a `rejected` with a
 "Storage reasons" term).
+Duo (T-1019): client → server `duo_card`, `duo_discover`, `duo_ask`, `duo_answer`, `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive`; server → client `duo_profile`, `duo`,
+`duo_list`, `duo_asked`, `duo_notice`, `duo_refused`. Own only: `duo_profile`, `duo`, `duo_list`, `duo_refused`; only to the asked: `duo_asked`; to one or both of a bond: `duo_notice`.
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
@@ -1013,7 +1042,9 @@ adds points to today. **Checklist**: the client's page for a track, opened from 
 ## Bonus kinds
 The `kind` of a live event's `bonuses` entry (T-1015, ARCHITECTURE §6.13); `percent` is in percent points (20 is +20%), 1 to 1000:
 `exp` (base EXP of a kill's share and of a quest's reward), `job_exp` (job EXP likewise), `currency` (the currency of a quest's reward; not a shop's prices),
-`drop_rate` (the chance of every drop table entry, never above 1), `affinity` (the duo bond's affinity: declared and validated, read by nothing until the duo bond exists, T-1019).
+`drop_rate` (the chance of every drop table entry, never above 1), `affinity` (T-1019: the affinity a duo bond gains from each earning, a shared kill or the check-in:
+the points counted, plus `floor(points * percent / 100)`. The daily cap counts the points before the bonus, so the bonus is always on top; an earning of 1 point gains
+nothing from a bonus below 100).
 
 ## Live event terms
 (T-1015, ARCHITECTURE §6.13.) **Live event**: an `event.*` definition (`content/events/`): `schedule_id` (the schedule it is on with), `name` and `description` (shown to players
@@ -1138,6 +1169,38 @@ The `notice` of a `party_notice` (T-902): `invite_sent`, `declined`, `expired`, 
 kicks and hands over; when it leaves, the earliest-joined member who plays now. **Invite**: one pending question to one character, ending after `party.invite_timeout_ms`. **Away**: a member in
 its disconnect grace period; still a member until the grace period ends. **Sharing a kill**: the members alive, on the kill's map instance and within `party.exp_range` of the death cell, whose
 base levels differ by at most `party.exp_level_gap`. **Members' state**: the others' HP and SP (whole percent), map and cell, sent to members only.
+
+## Duo reasons
+The `reason` of a `duo_refused` (T-1019, ARCHITECTURE §6.16): `not_online` (nobody of that name plays now, or either of the two blocks the other: the same answer, so a
+block does not show), `invalid_target` (oneself), `already_bonded` (this character or the one asked has a bond), `ask_pending` (the one asked has an ask to answer, or
+this character's own ask still waits), `no_ask` (nothing to answer: none came, it expired, its asker left, or a block was made since), `cooldown` (a bond of either
+was broken less than `duo.rebond_cooldown_ms` ago; `retry_after` for one's own wait), `not_bonded`, `invalid_card` (an option the content does not list, a tag twice,
+more tags than `duo.max_tags`), `locked` (the bond's level has not unlocked it), `partner_away` (the partner does not play now), `too_far` (on another map, or farther
+than `duo.range` for the check-in, the revive skill's range for the revive), `dead` (this character is dead; for the check-in, either is), `not_dead` (the partner is
+alive: nobody to revive), `in_combat` (the teleport, within `regen.out_of_combat_delay_ms` of dealing or taking damage), `unreached_map` (the teleport: the partner is on
+a map this character has never been on), `already_there` (the teleport: the two stand on one cell), `on_cooldown` (the teleport or the revive; `retry_after`),
+`rate_limited` (with `retry_after`), `unavailable` (the database did not answer, the tick's queue was full, or a dev login on a server with a database).
+
+## Duo notices
+The `notice` of a `duo_notice` (T-1019): `ask_sent`, `declined`, `expired` (to both), `bonded` (to both, with the other's name), `broken` (to both, with the other's name;
+also when the other's character was deleted or its account erased), `checked_in` (to both for the day's first, to the one who pressed for a later one), `level_up` (to
+both; the name is the level's), `card_saved`.
+
+## Duo unlocks
+The `kind` of an entry of the `duo` message's `unlocks` (T-1019), each at the bond level `balance.yaml` `duo` gives it: `exp_status` (`duo.exp_status`: a status held on
+both while they are near each other), `teleport` (`duo.teleport`: to the partner's cell), `revive` (`duo.revive`: a skill's effects on the dead partner). Nothing else is
+ever unlocked or shared: no storage, no items, no gear.
+
+## Duo terms
+(T-1019.) **Profile card**: what a character says about itself to those looking for a duo: one playstyle, one shift, one voice chat answer, up to `duo.max_tags`
+department tags and the **Looking for Duo** flag; every value is an option id of `balance.yaml` `duo`, never typed text. **Discover list**: the characters playing on
+this world's server that are looking, have no bond, and neither block the asker nor are blocked by it. **Ask**: one pending question to one character, ending after
+`duo.ask_timeout_ms`. **Bond**: two characters of one world who accepted each other; one per character; stored. **Affinity**: the bond's points, from kills the two
+shared and the daily check-in. **Daily cap**: `duo.affinity.daily_cap` points a game day (before any bonus), starting again at the calendar's daily reset. **Level**: the
+highest entry of `duo.levels` whose `affinity` the bond has reached (level 1 at 0); affinity stops at the last level's start. **Near each other**: both alive, on one map
+instance, within `duo.range` cells (Chebyshev). **Sharing a kill**: either has kill credit and both are near the death cell. **Check-in**: either taps it while the two
+are near each other; the day's first gives `duo.affinity.check_in`. **Break Bond**: either ends the bond at once; affinity is gone, nothing else changes, and both wait
+`duo.rebond_cooldown_ms` before a new one. **Reached map**: a map the character has stood on (saved with it); the teleport goes only to those.
 
 ## Trade reasons
 The `reason` of a `trade_refused` (T-903, ARCHITECTURE §6.10); nothing changed: `not_online` (the asked character does not play now or is not on the asker's map instance, or its account

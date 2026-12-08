@@ -752,6 +752,108 @@ namespace Game.Server.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Game.Server.Persistence.DuoBondRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("Affinity")
+                        .HasColumnType("bigint")
+                        .HasColumnName("affinity");
+
+                    b.Property<Guid>("CharacterA")
+                        .HasColumnType("uuid")
+                        .HasColumnName("character_a");
+
+                    b.Property<Guid>("CharacterB")
+                        .HasColumnType("uuid")
+                        .HasColumnName("character_b");
+
+                    b.Property<long>("CheckInDay")
+                        .HasColumnType("bigint")
+                        .HasColumnName("check_in_day");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("Day")
+                        .HasColumnType("bigint")
+                        .HasColumnName("day");
+
+                    b.Property<int>("DayPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_points");
+
+                    b.Property<string>("WorldId")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("world_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterA")
+                        .IsUnique()
+                        .HasDatabaseName("ux_duo_bonds_character_a");
+
+                    b.HasIndex("CharacterB")
+                        .IsUnique()
+                        .HasDatabaseName("ux_duo_bonds_character_b");
+
+                    b.ToTable("duo_bonds", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_duo_bonds_sides", "character_a <> character_b AND affinity >= 0 AND day_points >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.DuoProfileRow", b =>
+                {
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("character_id");
+
+                    b.Property<bool>("Looking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("looking");
+
+                    b.Property<string>("Playstyle")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("playstyle");
+
+                    b.Property<string>("Shift")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("shift");
+
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
+
+                    b.Property<DateTime?>("UnbondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unbonded_at");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Voice")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("voice");
+
+                    b.HasKey("CharacterId");
+
+                    b.ToTable("duo_profiles", (string)null);
+                });
+
             modelBuilder.Entity("Game.Server.Persistence.GuildMemberRow", b =>
                 {
                     b.Property<long>("Id")
@@ -1382,6 +1484,30 @@ namespace Game.Server.Persistence.Migrations
                     b.HasOne("Game.Server.Persistence.CharacterRow", null)
                         .WithMany()
                         .HasForeignKey("SenderCharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.DuoBondRow", b =>
+                {
+                    b.HasOne("Game.Server.Persistence.CharacterRow", null)
+                        .WithMany()
+                        .HasForeignKey("CharacterA")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Game.Server.Persistence.CharacterRow", null)
+                        .WithMany()
+                        .HasForeignKey("CharacterB")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.DuoProfileRow", b =>
+                {
+                    b.HasOne("Game.Server.Persistence.CharacterRow", null)
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

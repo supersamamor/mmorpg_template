@@ -400,8 +400,8 @@ content: the engine knows a track, its points, a milestone and a voucher.
 
 | Id | Name on this branch | What it is |
 |----|---------------------|------------|
-| `track.dtr` | DTR | The Daily Time Record: four daily tasks of 25 points, four chests, two vouchers a week. Its points are "KPI Points", its voucher the "PTO Voucher" |
-| `npc.timekeeper` | Manong Dado, Bundy Clock | Stands at the time clock beside the front desk of 12F (21,29: the cell T-1032 kept). "Time in for today." starts the day's four tasks; a dropped task is taken again from him |
+| `track.dtr` | DTR | The Daily Time Record: five daily tasks that add up to 100 points (T-1019 added the Duo Check-In; before it, four of 25), four chests, two vouchers a week. Its points are "KPI Points", its voucher the "PTO Voucher" |
+| `npc.timekeeper` | Manong Dado, Bundy Clock | Stands at the time clock beside the front desk of 12F (21,29: the cell T-1032 kept). "Time in for today." starts the day's tasks (five since T-1019); a dropped task is taken again from him |
 | `dialogue.timekeeper_intro` | Manong Dado at the Bundy clock | The punch-in, the dropped tasks, and how the DTR and the vouchers work, in his words |
 | `quest.dtr_time_in` | Time-In | "Time-In at Bundy Clock": done on the spot when he hands the DTR over (a `reach` of his own cell) |
 | `quest.dtr_coffee_run` | Morning Coffee Run | Ask Kuya Ben on the plaza for the floor's order, bring it up to Ate Joy. Two talks; nothing is bought |
@@ -412,9 +412,9 @@ content: the engine knows a track, its points, a milestone and a voucher.
 | milestone at 75 | Overtime Chest | 2 Warm Pandesal, 40 pesos, 60 EXP and 40 job EXP |
 | milestone at 100 | Perfect DTR Chest | 1 Upgrade Chip (tomorrow's upgrade), 60 pesos, 100 EXP and 60 job EXP |
 
-"Bundy clock" is the everyday Philippine word for an office time clock, used as a common noun; no maker or product is named. "Duo Check-In" and "1 Dungeon Run" have
-nothing to be about yet (the duo bond is T-1019, the dungeons T-1020): each joins as a daily quest and a line of `content/tracks/dtr.yaml`, and the six entries'
-points are then re-divided to add up to 100. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
+"Bundy clock" is the everyday Philippine word for an office time clock, used as a common noun; no maker or product is named. "Duo Check-In" joined with the duo
+bond (T-1019, below). "1 Dungeon Run" has nothing to be about yet (the dungeons are T-1020): it joins as a daily quest and a line of `content/tracks/dtr.yaml`, and
+the six entries' points are then re-divided to add up to 100. A day of chests is 150 pesos, a few snacks and 160 EXP: less than one bounty day of T-1015. No art was added: Manong
 Dado wears the second placeholder NPC model, and the clock is one more box of the floor's blockout.
 
 ### The security guards (T-1017)
@@ -518,6 +518,29 @@ models (`variant_of`): the people are the NPC model in a tint, a third to a half
 2.4 to 2.6 times their size; twenty-two icons are the generator's coloured squares. The client has no boss HP bar: a boss reads as one by its size, its outline
 and its name plate.
 
+### The duo bond (T-1019)
+
+The owner's brief: "Profile cards (playstyle, shift hours, voice-chat preference, department tags, Looking for Duo), affinity progression unlocking 'Carpool / Sabay
+Uwi' (teleport to partner's map channel), shared EXP buffs, Duo Revive; NO shared bank/auto-unlocked gear; instant Break Bond button", and later: "remove romance mode
+for now". So a duo is two colleagues who team up (ARCHITECTURE §6.16), and every name below is content (`balance.yaml` `duo` and three definitions). The wording
+rule of this task: **plain and friendly, never romantic**: no hearts, no dates, no couples; a bond's levels are about sharing a desk, lunch and the ride home.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `duo.levels` | Seatmates, Lunch Buddies, Carpool Crew, Work Besties | The bond's four levels, at 0, 200, 600 and 1400 affinity (2 a shared kill, 40 the daily check-in, 120 points a day) |
+| `duo.playstyles` | Chill lang, Grind mode, Quest runner, Boss hunter, Explorer | "Playstyle" on a profile card (`playstyle.*`) |
+| `duo.shifts` | Day shift, Mid shift, Night shift, Weekends, Flexi | "Shift hours": when a player usually plays (`shift.*`). A choice, not a clock time |
+| `duo.voices` | Yes, Sometimes, No | "Voice-chat preference" (`voice.*`). The game has no voice chat: it says whether a player is happy to talk elsewhere |
+| `duo.tags` | Customer Service, Clinic, Finance, Projects, Sales, QA, Procurement, IT, HR | "Department tags" (`dept.*`), after the thirteen jobs' departments; up to three a card |
+| `status.duo_tandem` | Tandem | The "shared EXP buff": 5% more EXP from kills while the two are near each other, from level 2 |
+| `duo.teleport` | Sabay Uwi | The brief's "Carpool / Sabay Uwi" ("going home together"): a teleport to where the partner stands, from level 3, ten minutes apart |
+| `skill.duo_revive` | Duo Revive | The brief's name: the fallen partner gets up where it lies with 30% HP, from level 4, fifteen minutes apart |
+| `quest.dtr_duo_check_in` | Duo Check-In | The DTR's fifth task: stand near your duo and tap Check in. 10 KPI Points (the upgrade keeps 15 of its 25) |
+| the client's words | Duo, Looking for Duo, Ask, Team up, Check in, Break Bond | The panel's own words (`UiText`), in the same register |
+
+"Teleport to partner's map channel": there are no map channels (ADR-005 "Deferred": hub channels), so Sabay Uwi goes to the partner's cell on its map. "Shared EXP
+buffs" is one small status, not a second party bonus. Nothing is shared but the bond itself. No art was added but two generated placeholder icons.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -544,13 +567,19 @@ All are children of `job.wanderer` (Trainee).
 |--------------------|------------------|
 | Jobs and skills as Godot `.tres` resource classes | Content is server-side YAML validated against schemas (locked decision). A resource in the client would put rules and numbers in the client binary: hard rules 1 (the server is authoritative), 2 (no game content in code) and 11 (the client binary is hostile; it gets the display bundle only) |
 | The Compatibility renderer, and Windows as a shipping platform | Locked: the Mobile renderer, Android and iOS (ADR-001). Desktop builds are for development only |
-| A separate REST service for the duo system | A duo is game state between two characters, like a party or a guild. It will be a server-side service beside `PartyService` and `GuildService`, on the same WebSocket and the same database transactions (hard rule 10), not a second service with its own API and consistency problems |
+| A separate REST service for the duo system | A duo is game state between two characters, like a party or a guild. It is a server-side service beside `PartyService` and `GuildService` (T-1019: `DuoService`, ARCHITECTURE §6.16), on the same WebSocket and the same database transactions (hard rule 10), not a second service with its own API, its own login and consistency problems |
+| Shared bank and auto-unlocked gear for a duo | The owner's own rule ("NO shared bank/auto-unlocked gear"): a bond shares nothing. Its levels unlock a small EXP status, a teleport to the partner and a revive of the partner; there is nothing to split or steal when it is broken (T-1019) |
+
+## Removed for now by the owner
+
+| Feature | Why |
+|---------|-----|
+| Romance mode with an 18+ gate, and ceremonies | The owner, with T-1019: "remove romance mode for now". The duo system is **Looking for Duo only**: two players who team up. No romance mode, no ceremonies, and no romantic wording anywhere in the game (names, texts, UI). It was listed here as deferred, pending a legal and store-rating decision (the game collects no age, docs/STORE_COMPLIANCE.md); it is not planned now, and bringing it back would need that decision first |
 
 ## Deferred, each pending a decision
 
 | Feature | Waits for |
 |---------|-----------|
-| Romance mode with an 18+ gate, and ceremonies | A legal and store-rating decision: the game collects no age today (docs/STORE_COMPLIANCE.md), and an age gate changes the stores' ratings and the privacy forms |
 | Guild war | ARCHITECTURE §13 lists it for v2 |
 | Hub channels (several copies of one plaza) | Population numbers: channels are worth their cost only when one copy of a hub is too full |
 
@@ -565,8 +594,8 @@ All are children of `job.wanderer` (Trainee).
 8. The security guards, as data over six small primitives: T-1017.
 9. The art direction of the game's own theme, on record before any model is made: T-1037 (ADR-006).
 10. The boss roster, ten bosses as data over one new primitive, phases: T-1018. They stand on the skywalk until the dungeons exist.
-11. After that, each as its own task: more events of the calendar, the duo bond, the instanced 5-player dungeons, and the
-   rest of the request.
+11. The duo bond: profile cards, Looking for Duo, affinity and its three unlocks, Break Bond, and the DTR's fifth task: T-1019.
+12. After that, each as its own task: more events of the calendar, the instanced 5-player dungeons, and the rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct

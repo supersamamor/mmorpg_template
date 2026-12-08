@@ -1,17 +1,20 @@
 # yaml-language-server: $schema=../../schemas/track.schema.json
 id: track.dtr
 name: DTR
-description: Your Daily Time Record. Four tasks a day, a chest every 25 points.
+description: Your Daily Time Record. Five tasks a day, a chest every 25 points.
 points_name: KPI Points
 # The owner's daily checklist (T-1016, ARCHITECTURE §6.14): "15-25 minute daily checklist awarding KPI Points (chests at 25, 50, 75, 100 KPI)". An entry is a daily
 # quest (reset: daily) and what it is worth on the day it is completed; the day and the week are the calendar's (balance.yaml calendar: noon, Asia/Manila, Monday).
-# Four entries of 25 make the four chests reachable today. The brief's "Duo Check-In" (T-1019) and "1 Dungeon Run" (T-1020) join by adding their daily quest and a
-# line here, and lowering the points so the six still add up to 100 (the check: no milestone above the entries' sum).
+# Five entries add up to 100, so the four chests stay reachable. The "Duo Check-In" joined with the duo bond (T-1019), and the points were re-divided: the three
+# tasks anybody can do alone keep 25 each (punching in still opens the first chest, and a player without a duo still reaches 75), and the last 25 are the
+# upgrade's 15 and the check-in's 10: the Perfect DTR Chest is for a day with a duo. The brief's "1 Dungeon Run" (T-1020) joins by adding its daily quest and a
+# line here, and re-dividing again so the six still add up to 100 (the check: no milestone above the entries' sum).
 entries:
   - { quest_id: quest.dtr_time_in, points: 25 }
   - { quest_id: quest.dtr_coffee_run, points: 25 }
   - { quest_id: quest.dtr_clear_inbox, points: 25 }
-  - { quest_id: quest.dtr_upgrade, points: 25 }
+  - { quest_id: quest.dtr_upgrade, points: 15 }
+  - { quest_id: quest.dtr_duo_check_in, points: 10 }
 # Modest on purpose: snacks, a little pay and EXP, and at 100 the Upgrade Chip that tomorrow's upgrade uses. A chest is claimed once a day; a live event's
 # bonus does not touch it.
 milestones:

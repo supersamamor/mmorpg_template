@@ -60,6 +60,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>random</c>: Run the child effects of one choice, picked by weight (T-1008).</summary>
         public const string Random = "random";
 
+        /// <summary><c>revive</c>: Bring a dead player back to life where it lies, with a share of its max HP (T-1019).</summary>
+        public const string Revive = "revive";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -80,6 +83,7 @@ namespace Game.Shared.Vocabulary
             ReduceCooldown,
             Zone,
             Chain,
-            Random);
+            Random,
+            Revive);
     }
 }

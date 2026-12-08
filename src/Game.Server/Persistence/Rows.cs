@@ -755,3 +755,70 @@ public sealed class AccountStorageRow
     /// <summary>When the row was made (UTC).</summary>
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// Table <c>duo_profiles</c> (T-1019): a character's profile card (option ids of <c>balance.yaml</c> <c>duo</c> only: nothing a player typed), whether it is looking
+/// for a duo, and when a bond of it was last broken (for the wait before the next). A row exists once the character stored a card or broke a bond. Goes when the
+/// character is deleted or its account erased.
+/// </summary>
+public sealed class DuoProfileRow
+{
+    /// <summary>The character (permanent id).</summary>
+    public Guid CharacterId { get; set; }
+
+    /// <summary>A <c>playstyle.*</c> option, or null (not said).</summary>
+    public string? Playstyle { get; set; }
+
+    /// <summary>A <c>shift.*</c> option, or null.</summary>
+    public string? Shift { get; set; }
+
+    /// <summary>A <c>voice.*</c> option, or null.</summary>
+    public string? Voice { get; set; }
+
+    /// <summary>The <c>dept.*</c> tags.</summary>
+    public string[] Tags { get; set; } = [];
+
+    /// <summary>True when it is looking for a duo.</summary>
+    public bool Looking { get; set; }
+
+    /// <summary>When a bond of it was last broken (UTC), or null.</summary>
+    public DateTime? UnbondedAt { get; set; }
+
+    /// <summary>When the card was last stored (UTC); null while the row only holds <see cref="UnbondedAt"/>.</summary>
+    public DateTime? UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// Table <c>duo_bonds</c> (T-1019): two characters of one world and their affinity: the total, the game day the day's points are of, those points, and the game day of
+/// the last check-in (-1 before the first). A character is in at most one row, as either side (checked in the transaction that adds a row, on the two locked
+/// character rows). Nothing else is shared between the two: no items, no storage. Goes when either breaks it, is deleted or its account is erased.
+/// </summary>
+public sealed class DuoBondRow
+{
+    /// <summary>From an identity sequence.</summary>
+    public long Id { get; set; }
+
+    /// <summary>The world both characters are of (ADR-004).</summary>
+    public string WorldId { get; set; } = Game.Shared.Vocabulary.WorldIds.Main;
+
+    /// <summary>The one who asked (permanent id).</summary>
+    public Guid CharacterA { get; set; }
+
+    /// <summary>The one who accepted (permanent id).</summary>
+    public Guid CharacterB { get; set; }
+
+    /// <summary>The affinity.</summary>
+    public long Affinity { get; set; }
+
+    /// <summary>The game day <see cref="DayPoints"/> are of.</summary>
+    public long Day { get; set; }
+
+    /// <summary>The points counted on <see cref="Day"/>, before any bonus.</summary>
+    public int DayPoints { get; set; }
+
+    /// <summary>The game day of the last check-in, or -1.</summary>
+    public long CheckInDay { get; set; }
+
+    /// <summary>When it was made (UTC).</summary>
+    public DateTime CreatedAt { get; set; }
+}

@@ -101,6 +101,31 @@ public sealed class BalanceRule : IValidationRule
         Skills(context, balance.Skills);
         Auras(context, balance.Auras);
         Zones(context, balance.Zones);
+        Duo(context, balance.Duo);
+    }
+
+    /// <summary>
+    /// The duo bond (T-1019): what <see cref="Game.Shared.Duo.DuoRules.Problems"/> reports of the section by itself (the option lists, the numbers, the levels, the
+    /// unlocks' levels), that the shared-EXP status exists and can be held without a timer (as an aura's status must), and that the revive's skill exists and is
+    /// one aimed at a friendly entity (its effects run on the partner; its range is how near the caster stands).
+    /// </summary>
+    private static void Duo(ValidationContext context, DuoBalanceDef duo)
+    {
+        foreach (var problem in Game.Shared.Duo.DuoRules.Problems(duo)) Range(context, problem.Path, problem.Message);
+        if (duo.ExpStatus is { } exp)
+        {
+            if (!context.Database.Statuses.TryGet(exp.StatusId, out var status))
+                context.ErrorInFile(File, "duo.exp_status.status_id", ValidationCodes.RefMissing, $"balance.yaml duo.exp_status refers to unknown status '{exp.StatusId}'.");
+            else if (Game.Shared.Effects.EffectSupport.CheckHeld(status) is { } why)
+                Range(context, "duo.exp_status.status_id", $"{exp.StatusId} cannot be held while the two are near each other: {why}.");
+        }
+        if (duo.Revive is { } revive)
+        {
+            if (!context.Database.Skills.TryGet(revive.SkillId, out var skill))
+                context.ErrorInFile(File, "duo.revive.skill_id", ValidationCodes.RefMissing, $"balance.yaml duo.revive refers to unknown skill '{revive.SkillId}'.");
+            else if (skill.Passive || skill.Target.Ground || skill.Target.Range < 1 || !skill.Target.Friendly)
+                Range(context, "duo.revive.skill_id", $"{revive.SkillId} must be an active skill aimed at a friendly entity (target.range at least 1, friendly, not ground): its effects run on the partner.");
+        }
     }
 
     /// <summary>Ground zones (T-1008): each count leaves room for at least one zone, a radius is not negative, and a zone may last at least 1 ms.</summary>

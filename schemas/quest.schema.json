@@ -261,6 +261,15 @@
                   },
                   "additionalProperties": false,
                   "description": "refine (T-1016): try to refine equipment a number of times (event ItemRefined). Every try the server accepted counts, whether the item went up, stayed, went down or broke: the material is used up either way, and a daily task must not hang on luck. A refused try (no service, no material) counts nothing."
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "duo_check_in"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "duo_check_in (T-1019): check in with the duo partner (event DuoCheckedIn): the two are bonded, alive and near each other on one map and either of them checks in from the duo panel. It counts for both. It has no number and no target: one check-in completes it."
                 }
               ],
               "description": "One condition of a quest step (ARCHITECTURE §6.4). Objectives listen to event bus events. Selected by the type key; the table is QuestObjectives."

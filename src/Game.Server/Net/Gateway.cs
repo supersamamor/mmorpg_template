@@ -232,6 +232,9 @@ public sealed class Gateway : IChatDirectory
             // T-1016, owner only: the daily tracks after anything that changes them, and a refused claim or voucher as rejected.
             events.Subscribe<Game.Server.World.Tracks.TrackChanged>(e => Owner(e.Player)?.Post(e.Message));
             events.Subscribe<Game.Server.World.Tracks.TrackRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(MessageTypes.TrackClaim, e.Reason, null)));
+            // The duo bond (T-1019): a check-in, a teleport or a revive the tick refused, to its owner. Everything else of a bond is the duo service's to say.
+            events.Subscribe<Game.Server.World.Duo.DuoRefused>(e =>
+                Owner(e.Player)?.Post(new DuoRefusedMessage(e.Intent, e.Reason, e.RetryMs > 0 ? Math.Max(1, (e.RetryMs + 999) / 1000) : null)));
             events.Subscribe<QuestRewarded>(e =>
             {
                 PostExp(e.Player);
@@ -255,6 +258,9 @@ public sealed class Gateway : IChatDirectory
 
     /// <summary>Parties (T-902): set once, before sessions arrive; null when the server has none (then party messages are ignored).</summary>
     public Game.Server.Party.PartyService? Party { get; set; }
+
+    /// <summary>The duo bond (T-1019): set once, before sessions arrive; null when the server has none (then duo messages are ignored).</summary>
+    public Game.Server.Duo.DuoService? Duo { get; set; }
 
     /// <summary>
     /// The account's presence across worlds (T-819): set once, before sessions arrive, on a server with a database. A login writes it before its character is claimed, so the account's game
@@ -434,6 +440,7 @@ public sealed class Gateway : IChatDirectory
                     PostChatState(session, link.AccountId);   // T-901
                     Party?.Welcomed(link.Character);           // T-902: its party and invite again
                     Guild?.Welcomed(link.Character);           // T-904: its guild and invite again
+                    Duo?.Welcomed(link.Character);             // T-1019: its card, its bond and any ask again
                     Enqueue(new Game.Server.World.Trade.TradeCancel(link.Character, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: two clients never share a trade
                     Enqueue(new StopAutopilot(link.Character, AutopilotStops.Disconnected));   // T-604: the new session has not asked for it
                     Enqueue(new AttachView(link.Character, session));
@@ -640,6 +647,7 @@ public sealed class Gateway : IChatDirectory
             session.OnJoinedOnTick(entity, token);
             PostChatState(session, login.AccountId);   // T-901: right after its welcome
             if (login.CharacterId is not null) Guild?.Welcomed(entity.Id);   // T-904: its guild, with the notice (read in the background)
+            Duo?.Welcomed(entity.Id);                  // T-1019: what a card may say, its own card and its bond (read in the background)
         }, entered?.Ticket);
         Log.Info($"[net] {session.Peer} joined as '{session.DisplayName}' ({id} on {map})");
         return id;
@@ -682,6 +690,7 @@ public sealed class Gateway : IChatDirectory
                     PostChatState(session, link.AccountId);   // T-901
                     Party?.Welcomed(id);                       // T-902: its party and invite again
                     Guild?.Welcomed(id);                       // T-904: its guild and invite again
+                    Duo?.Welcomed(id);                         // T-1019: its card, its bond and any ask again
                     Enqueue(new Game.Server.World.Trade.TradeCancel(id, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: a resume never finds a trade under way
                     Enqueue(new StopAutopilot(id, AutopilotStops.Disconnected));   // T-604: a resume never plays on (a dropped session's run ended with its grace period's start)
                     Enqueue(new AttachView(id, session));
