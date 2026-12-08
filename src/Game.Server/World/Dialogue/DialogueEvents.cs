@@ -23,7 +23,7 @@ public sealed record DialogueShown(EntityId Player, EntityId Npc, string Dialogu
     public string Name => EventNames.DialogueShown;
 }
 
-/// <summary><c>DialogueEnded</c>: <c>Player</c>'s dialogue (and any service it opened) with <c>Npc</c> ended for a <c>DialogueEndReasons</c> term.</summary>
+/// <summary><c>DialogueEnded</c>: <c>Player</c>'s dialogue (and any service it opened) with <c>Npc</c> ended for a <c>DialogueEndReasons</c> term; also a service a skill opened (T-1022: <c>Npc</c> is <see cref="ServiceOpened.NoNpc"/>).</summary>
 public sealed record DialogueEnded(EntityId Player, EntityId Npc, string Reason) : IGameEvent
 {
     /// <inheritdoc />
@@ -39,12 +39,26 @@ public sealed record DialogueRefused(EntityId Player, string Intent, string Reas
 
 /// <summary>
 /// <c>ServiceOpened</c>: an <c>open_service</c> action opened <c>Service</c> (a <c>ServiceIds</c> term) of the NPC entity <c>Npc</c> for <c>Player</c>; <c>ShopId</c> is the
-/// action's <c>shop_id</c> (T-603), set for the <c>shop</c> service.
+/// action's <c>shop_id</c> (T-603), set for the <c>shop</c> service. A service a skill opened (T-1022, <see cref="ServiceRequested"/>) has no NPC: <c>Npc</c> is
+/// <see cref="NoNpc"/>.
 /// </summary>
 public sealed record ServiceOpened(EntityId Player, EntityId Npc, string Service, string? ShopId = null) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.ServiceOpened;
+
+    /// <summary>The <c>Npc</c> of a service that has none (T-1022: a skill opened it): no entity has this id.</summary>
+    public static readonly EntityId NoNpc = default;
+}
+
+/// <summary>
+/// <c>ServiceRequested</c> (T-1022): an <c>open_service</c> effect of <c>Player</c>'s skill asks for <c>Service</c> (a <c>ServiceIds.BySkill</c> term) to be opened for it,
+/// with no NPC. Raised by combat; the dialogue system opens it (<see cref="ServiceOpened"/>) on its next tick, unless the player is dead or gone by then.
+/// </summary>
+public sealed record ServiceRequested(EntityId Player, string Service) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.ServiceRequested;
 }
 
 /// <summary><c>QuestStartRequested</c>: a <c>start_quest</c> action asks for <c>QuestId</c> to start for <c>Player</c>, offered by the NPC <c>NpcId</c>. Nobody handles it until T-602.</summary>

@@ -194,10 +194,10 @@ public sealed class PersonalStorageDatabaseTests(DatabaseFixture fixture) : ICla
         var account = await AccountAsync();
         var me = await CharacterAsync(account);
         var saver = await ClaimAsync(me, [], 0);
-        var blade = new InventoryEntry(NewId(), "item.iron_blade", 1) { Refine = 2, Cards = ["item.gelcap_card"] };
+        var blade = new InventoryEntry(NewId(), "item.iron_blade", 1) { Refine = 2, Cards = ["item.gelcap_card"], Crafter = Guid.NewGuid() };   // T-1022: and its crafter's stamp
         await DepositAsync(account, me, blade);
         var withdrawal = await Store.HoldWithdrawAsync(account, me, blade.Id, 1, 0, NewId, Now, default);
-        withdrawal.Entry.ShouldBe(blade, "a whole entry keeps its id, cards and refine");
+        withdrawal.Entry.ShouldBe(blade, "a whole entry keeps its id, cards, refine and crafter's stamp");
         await Store.ReleaseAsync(withdrawal.Hold, default);   // as if undone meanwhile
         (await Store.ReadAsync(account, default)).Entries.ShouldHaveSingleItem().ShouldBe(blade);
 

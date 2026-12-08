@@ -89,7 +89,7 @@ public sealed class PostgresGuildStorageStore(GameDatabase database) : IGuildSto
                 row.Quantity -= quantity;   // part of a stack: a new entry with a new id
                 taken = new InventoryEntry(newId(), row.ItemId, quantity);
             }
-            (hold.EntryId, hold.ItemId, hold.Quantity, hold.Cards, hold.Refine) = (taken.Id, taken.ItemId, taken.Quantity, taken.Cards.ToArray(), taken.Refine);
+            (hold.EntryId, hold.ItemId, hold.Quantity, hold.Cards, hold.Refine, hold.Crafter) = (taken.Id, taken.ItemId, taken.Quantity, taken.Cards.ToArray(), taken.Refine, taken.Crafter);
         }
         else
         {
@@ -138,7 +138,7 @@ public sealed class PostgresGuildStorageStore(GameDatabase database) : IGuildSto
             if (!await db.Guilds.AnyAsync(g => g.Id == move.Guild, cancellation).ConfigureAwait(false)) return;
             if (move.Entry is { } entry)
                 db.GuildStorageItems.Add(new GuildStorageItemRow
-                    { Id = entry.Id, GuildId = move.Guild, ItemId = entry.ItemId, Quantity = entry.Quantity, Cards = entry.Cards.ToArray(), Refine = entry.Refine });
+                    { Id = entry.Id, GuildId = move.Guild, ItemId = entry.ItemId, Quantity = entry.Quantity, Cards = entry.Cards.ToArray(), Refine = entry.Refine, Crafter = entry.Crafter });
             if (move.Currency > 0)
                 await db.Database.ExecuteSqlAsync($"UPDATE guilds SET storage_currency = storage_currency + {move.Currency} WHERE id = {move.Guild}", cancellation).ConfigureAwait(false);
         }
@@ -220,12 +220,12 @@ public sealed class PostgresGuildStorageStore(GameDatabase database) : IGuildSto
         {
             if (row is { EntryId: { } id, ItemId: { } item })
             {
-                var stack = row.Cards.Length == 0 && row.Refine == 0
+                var stack = row.Cards.Length == 0 && row.Refine == 0 && row.Crafter == null
                     ? await db.GuildStorageItems.FirstOrDefaultAsync(i => i.GuildId == row.GuildId && i.ItemId == item && i.Cards.Length == 0 && i.Refine == 0 && i.Id != id, cancellation)
                         .ConfigureAwait(false)
                     : null;
                 if (stack is not null && (long)stack.Quantity + row.Quantity <= int.MaxValue) stack.Quantity += row.Quantity;
-                else db.GuildStorageItems.Add(new GuildStorageItemRow { Id = id, GuildId = row.GuildId, ItemId = item, Quantity = row.Quantity, Cards = row.Cards, Refine = row.Refine });
+                else db.GuildStorageItems.Add(new GuildStorageItemRow { Id = id, GuildId = row.GuildId, ItemId = item, Quantity = row.Quantity, Cards = row.Cards, Refine = row.Refine, Crafter = row.Crafter });
             }
             if (row.Currency > 0)
                 await db.Database.ExecuteSqlAsync($"UPDATE guilds SET storage_currency = storage_currency + {row.Currency} WHERE id = {row.GuildId}", cancellation).ConfigureAwait(false);
@@ -238,7 +238,7 @@ public sealed class PostgresGuildStorageStore(GameDatabase database) : IGuildSto
         (await db.GuildRanks.AsNoTracking().Where(r => r.GuildId == guild).OrderBy(r => r.Position).ToListAsync(cancellation).ConfigureAwait(false))
         .Select(r => new GuildRankRecord(r.Name, r.Permissions)).ToList();
 
-    private static InventoryEntry Entry(GuildStorageItemRow i) => new(i.Id, i.ItemId, i.Quantity) { Cards = i.Cards, Refine = i.Refine };
+    private static InventoryEntry Entry(GuildStorageItemRow i) => new(i.Id, i.ItemId, i.Quantity) { Cards = i.Cards, Refine = i.Refine, Crafter = i.Crafter };
 
     private async Task<T> RunAsync<T>(Func<GameDb, Task<T>> work)
     {

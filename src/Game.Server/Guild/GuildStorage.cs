@@ -30,6 +30,9 @@ public sealed class GuildStorage(GuildStorageDef settings, IGuildStorageStore st
     /// </summary>
     public Action<long, Guid?, string>? Changed { get; set; }
 
+    /// <summary>T-1022: told the crafter's stamp of an entry on its way into a bag, so its name is known when the bag shows it. Null: nothing is told.</summary>
+    public Game.Server.World.Inventory.CrafterDirectory? Crafters { get; set; }
+
     /// <summary>The storage of <paramref name="me"/>'s guild as it may see it (and which guild that is), or a refusal.</summary>
     public async Task<(string? Refusal, GuildStorageMessage? Storage, long Guild)> OpenAsync(Guid me, CancellationToken cancellation)
     {
@@ -53,6 +56,7 @@ public sealed class GuildStorage(GuildStorageDef settings, IGuildStorageStore st
         if (!Valid(message.Entry, message.Quantity, message.Currency)) return GuildReasons.ItemGone;
         var hold = await store.HoldWithdrawAsync(me, message.Entry, message.Quantity, message.Currency, newId, Now, cancellation).ConfigureAwait(false);
         if (hold.Refusal is not null) return hold.Refusal;
+        if (Crafters is not null && hold.Entry?.Crafter is { } crafter) await Crafters.PrimeAsync([crafter], CancellationToken.None).ConfigureAwait(false);   // the hold is made: not given up with the connection
         var transfer = new GuildStorageTransfer(entity, hold.Hold, hold.Guild, GuildStorageMoves.Withdraw, null, 0, hold.Entry, message.Entry is null ? message.Currency : 0);
         return await RunAsync(me, transfer).ConfigureAwait(false);
     }

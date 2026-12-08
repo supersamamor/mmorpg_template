@@ -299,6 +299,12 @@ public class ProtocolJsonTests
             """{"id":1,"item":"item.iron_blade","quantity":1,"slot":"weapon","cards":["item.gelcap_card"],"refine":3}]}"""
         },
         {
+            "inventory with a crafter's name on a refined weapon (T-1022: display text, left out when there is none)",
+            new InventoryMessage(8, 100, 45, 2040, "normal", [new InventoryEntryRecord(1, "item.iron_blade", 1, "weapon", null, 3, "Mika"), new InventoryEntryRecord(2, "item.padded_vest", 1)]),
+            """{"type":"inventory","rev":8,"slots":100,"weight":45,"weight_limit":2040,"load":"normal","currency":0,"entries":[""" +
+            """{"id":1,"item":"item.iron_blade","quantity":1,"slot":"weapon","refine":3,"crafter":"Mika"},{"id":2,"item":"item.padded_vest","quantity":1}]}"""
+        },
+        {
             "inventory_changed after a refine", new InventoryChangedMessage(9, "refined", "item.padded_vest", 43, 2040, "normal",
                 [new InventoryEntryRecord(3, "item.padded_vest", 1, null, null, 2)], [5]),
             """{"type":"inventory_changed","rev":9,"cause":"refined","item":"item.padded_vest","weight":43,"weight_limit":2040,"load":"normal","currency":0,""" +
@@ -378,6 +384,10 @@ public class ProtocolJsonTests
                 new TradeSideRecord([new TradeItemRecord(1207, "item.iron_blade", 1, ["item.gelcap_card"], 4), new TradeItemRecord(1300, "item.healing_draught", 3)], 0, true, false),
                 new TradeSideRecord([], 250, true, true)),
             """{"type":"trade","partner":43,"name":"Bo","version":7,"mine":{"items":[{"entry":1207,"item":"item.iron_blade","quantity":1,"cards":["item.gelcap_card"],"refine":4},{"entry":1300,"item":"item.healing_draught","quantity":3}],"currency":0,"locked":true},"theirs":{"items":[],"currency":250,"locked":true,"confirmed":true}}""" },
+        { "trade with a crafter's name on an offered item (T-1022)", new TradeMessage(43, "Bo", 8,
+                new TradeSideRecord([new TradeItemRecord(1207, "item.iron_blade", 1, null, 4, "Mika")], 0, false, false),
+                new TradeSideRecord([new TradeItemRecord(1400, "item.padded_vest", 1)], 0, false, false)),
+            """{"type":"trade","partner":43,"name":"Bo","version":8,"mine":{"items":[{"entry":1207,"item":"item.iron_blade","quantity":1,"refine":4,"crafter":"Mika"}],"currency":0},"theirs":{"items":[{"entry":1400,"item":"item.padded_vest","quantity":1}],"currency":0}}""" },
         { "trade_notice", new TradeNoticeMessage("declined", "Bo"), """{"type":"trade_notice","notice":"declined","name":"Bo"}""" },
         { "trade_closed", new TradeClosedMessage("too_far", "Bo", true), """{"type":"trade_closed","reason":"too_far","name":"Bo","own":true}""" },
         { "trade_closed done", new TradeClosedMessage("done", "Bo"), """{"type":"trade_closed","reason":"done","name":"Bo"}""" },

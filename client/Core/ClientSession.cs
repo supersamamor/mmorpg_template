@@ -628,7 +628,7 @@ public sealed class ClientSession
                 if (Dialogue.Service == Game.Shared.Vocabulary.ServiceIds.Storage) Storage.Apply(storage);
                 break;
             case ServiceOpenedMessage service:
-                Dialogue.ServiceOpened(service.Service);
+                Dialogue.ServiceOpened(service.Service, bySkill: service.Npc == 0);   // T-1022: a service with no NPC is the player's own skill's
                 ServiceOpened?.Invoke(service);
                 break;
             case AutopilotMessage autopilot:

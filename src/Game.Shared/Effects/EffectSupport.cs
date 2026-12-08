@@ -144,6 +144,13 @@ namespace Game.Shared.Effects
                     if (summon.Count < 1) return "count must be at least 1";
                     if (summon.DurationMs.HasValue && summon.DurationMs.Value <= 0) return "duration_ms must be above 0 when given";
                     return null;
+                case OpenServiceEffect open:
+                    if (site != EffectSite.SelfSkill || inArea || parent != null)
+                        return "open_service opens a panel for its caster: it is allowed only directly in a skill the caster uses on itself (target.range 0, not ground)";
+                    // An unknown service is the vocabulary rule's error (vocab.unknown); a known one must be one a skill can open.
+                    if (ServiceIds.All.Contains(open.Service) && !ServiceIds.BySkill.Contains(open.Service))
+                        return "the service '" + open.Service + "' needs its NPC: a skill can open only " + string.Join(", ", ServiceIds.BySkill.Ordered);
+                    return null;
                 case ResetStatsEffect _:
                 case ResetSkillsEffect _:
                     return (site == EffectSite.Item || site == EffectSite.Service) && !inArea && parent == null

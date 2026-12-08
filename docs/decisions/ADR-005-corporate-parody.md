@@ -176,8 +176,8 @@ The three quests were given by `npc.trainer` (TL Carmela) until T-1032 gave each
 ### The game's own ids (T-1012: Sales and Marketing, Quality Assurance, Accounts Payable, Procurement)
 
 The four damage jobs, by the same rules. Seven of the brief's skill names are shortened to the skill-name limit (point 6); the id keeps the brief's words.
-"BIR" in the brief is a real government agency (point 4): the passive is "Tax Exempt". Accounts Payable has three skills: the brief's fourth, Asset Appraisal
-(refining and repairing other players' gear), is not content yet, because it needs the player refine service; its vending stall is a later task too.
+"BIR" in the brief is a real government agency (point 4): the passive is "Tax Exempt". Accounts Payable had three skills in T-1012; the brief's fourth, Asset Appraisal,
+came with the player refine service (T-1022, "Asset Appraisal" below); its vending stall is a later task.
 
 | Id | Name on this branch | Brief name, if different | What it is |
 |----|---------------------|--------------------------|------------|
@@ -196,6 +196,7 @@ The four damage jobs, by the same rules. Seven of the brief's skill names are sh
 | `skill.filing_cabinet_ram` | Cabinet Ram | Filing Cabinet Ram | Accounts Payable: an area hit that pushes back and may stun, stronger with the weight carried |
 | `skill.petty_cash_liquidation` | Petty Cash | Petty Cash Liquidation | Accounts Payable: a blow that costs pesos and ignores most DEF |
 | `skill.tax_exemption` | Tax Exempt | BIR Tax Exemption | Accounts Payable, passive: cheaper shops, better sell prices, ATK for the party near |
+| `skill.asset_appraisal` | Appraisal | Asset Appraisal | Accounts Payable (T-1022): opens the refine service anywhere, with a better chance per level, and puts the caster's name on what it refines |
 | `skill.bulk_order_barrage` | Bulk Order | Bulk Order Barrage | Procurement: area damage on a spot, and a slow |
 | `skill.canvass_and_bid` | Canvass & Bid | | Procurement: a hit and one of four debuffs by chance |
 | `skill.emergency_restock` | Rush Restock | Emergency Restock | Procurement: a crate on the ground that serves three allies HP, SP and a buff |
@@ -559,6 +560,24 @@ rule of this task: **plain and friendly, never romantic**: no hearts, no dates, 
 
 "Teleport to partner's map channel": there are no map channels (ADR-005 "Deferred": hub channels), so Sabay Uwi goes to the partner's cell on its map. "Shared EXP
 buffs" is one small status, not a second party bonus. Nothing is shared but the bond itself. No art was added but two generated placeholder icons.
+
+### Asset Appraisal (T-1022)
+
+The brief: "Asset Appraisal (refine +1 to +10 and repair player gear, stamping crafter name)", the fourth skill of **Accounts Payable** (its kit: Filing Cabinet Ram,
+Petty Cash Liquidation, BIR Tax Exemption, Asset Appraisal). It is on `job.accounts_payable`, after Tax Exempt level 2, five levels. The name is "Appraisal": the brief's is
+15 characters and the skill-name limit is 14 (point 6); the id keeps the brief's words.
+
+- **What it does.** Casting it (1.5 s, 12 SP, 5 s cooldown) opens the IT asset desk's refine service on the caster, anywhere, with no NPC; the bag opens as at the desk. The
+  steps, the Upgrade Chips they use and what a failure does are the desk's (`content/refine.yaml`, unchanged). Knowing the skill adds 2 percentage points per level to the chance
+  of a refine opened through it (`refine_bonus`; +10 at level 5, which is the table's `skill_bonus_cap`), never past 100%, and never at the desk.
+- **The name on the item.** A refine through the skill that succeeds puts the caster's character on the item: its owner's bag and a trade window show "Refined by <name>". The
+  item stores the character's id, not its name: a character name is something a player typed (point 3, real people; it went through the name rules when the character was made),
+  and it is personal data on somebody else's item, so it is resolved when shown and gone with the character (STORE_COMPLIANCE §2 and §6 point 3e). The next successful skill refine
+  by someone else replaces it. The words "Refined by" are the game's; nothing here is typed by a player.
+- **Not built, and why.** *Other players' gear*: v1 refines the caster's own items only, so today the stamp reaches others by trade, drop or the guild storage; refining an item
+  another player hands over needs a two-sided window like the trade's and is a task of its own. *"+1 to +10"*: the refine table ends at +7, and +8 to +10 are balance numbers
+  (chances, materials, what +10 armour and weapons do to the roster), so a balance task. *"Repair"*: gear has no durability, so there is nothing to repair.
+- **Art.** One generated placeholder icon (`icon.skill.asset_appraisal`); the cast uses the existing buff effect and sound keys.
 
 ### The job roles (T-1021)
 

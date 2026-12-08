@@ -293,6 +293,21 @@ namespace Game.Shared.Definitions
     }
 
     /// <summary>
+    /// <c>open_service</c> (T-1022): opens <see cref="Service"/> for the caster, as an NPC's <c>open_service</c> dialogue action does, but with no NPC: the
+    /// service stays open until the caster dies, leaves the map, talks to an NPC, closes it or casts again. Only a service that needs no NPC
+    /// (<see cref="ServiceIds.BySkill"/>: <c>refine</c>), only directly in a skill the caster uses on itself, and only for a player. The service's own
+    /// rules are unchanged and stay on the server; a refine opened this way counts the caster's <c>refine_bonus</c> and stamps the item (ARCHITECTURE §6.8).
+    /// </summary>
+    public sealed record OpenServiceEffect : EffectDef
+    {
+        /// <inheritdoc />
+        public override string Type => EffectTypes.OpenService;
+
+        /// <summary>The service to open: a "Service ids" term a skill can open (<c>refine</c>).</summary>
+        public string Service { get; init; } = string.Empty;
+    }
+
+    /// <summary>
     /// <c>taunt</c> (T-1004): the target, a monster of the wild side, fights the caster for <see cref="DurationMs"/> however it would choose its
     /// target otherwise, then goes back to its own rule. The monster may resist (<see cref="MonsterAiDef.TauntResist"/>). The latest taunt
     /// that lands wins. It ends early when the taunter dies, leaves the map instance or stands farther from the monster's home than its

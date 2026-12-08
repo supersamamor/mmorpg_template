@@ -809,7 +809,8 @@ namespace Game.Shared.Protocol
 
     /// <summary>
     /// One inventory entry on the wire: <c>{"id":12,"item":"item.x","quantity":3}</c>, with <c>"slot":"weapon"</c> while worn, and for equipment
-    /// <c>"cards":["item.c"]</c> and <c>"refine":2</c> when it has any (owner only: other players never see them).
+    /// <c>"cards":["item.c"]</c> and <c>"refine":2</c> when it has any (owner only: other players never see them), and
+    /// <c>"crafter":"Name"</c> when it carries a crafter's stamp whose character still exists (T-1022: display text only).
     /// </summary>
     /// <param name="Id">Entry id (equipment: its instance id); what <c>use_item</c>, <c>equip</c> and <c>drop_item</c> name.</param>
     /// <param name="Item">The item id (name and icon come from the bundle).</param>
@@ -817,7 +818,12 @@ namespace Game.Shared.Protocol
     /// <param name="Slot">The "Equipment slots" term it is worn in, or null.</param>
     /// <param name="Cards">The card item ids socketed in it, in socket order; null or empty when none.</param>
     /// <param name="Refine">Its refine level (0 when not refined).</param>
-    public sealed record InventoryEntryRecord(long Id, string Item, int Quantity, string? Slot = null, IReadOnlyList<string>? Cards = null, int Refine = 0)
+    /// <param name="Crafter">
+    /// T-1022: the current name of the character whose skill-opened refine last succeeded on it ("Refined by ..."), or null: no stamp, or that character is
+    /// gone. The server resolves it from the stamp's id each time the entry is sent; the client only shows it. Only in a player's own <c>inventory</c> and
+    /// <c>inventory_changed</c>, never in a storage's entries.
+    /// </param>
+    public sealed record InventoryEntryRecord(long Id, string Item, int Quantity, string? Slot = null, IReadOnlyList<string>? Cards = null, int Refine = 0, string? Crafter = null)
     {
         /// <summary>How many cards it holds.</summary>
         public int CardCount => Cards?.Count ?? 0;
@@ -935,7 +941,10 @@ namespace Game.Shared.Protocol
         public override string Type => MessageTypes.DialogueEnded;
     }
 
-    /// <summary><c>service_opened</c> (T-601, owner only): the NPC <see cref="Npc"/> opened <see cref="Service"/> (a "Service ids" term) for the character; the client opens its panel.</summary>
+    /// <summary>
+    /// <c>service_opened</c> (T-601, owner only): the NPC <see cref="Npc"/> opened <see cref="Service"/> (a "Service ids" term) for the character; the client opens its panel.
+    /// <see cref="Npc"/> is 0 when no NPC did but the character's own skill (T-1022, the <c>open_service</c> effect).
+    /// </summary>
     public sealed record ServiceOpenedMessage(string Service, long Npc) : ServerMessage
     {
         /// <inheritdoc />
@@ -1234,9 +1243,9 @@ namespace Game.Shared.Protocol
 
     /// <summary>
     /// One offered entry in a <see cref="TradeSideRecord"/> (T-903): the entry id on the giver's side, the item, the units offered, and for equipment its cards and refine level (what the
-    /// receiver would get).
+    /// receiver would get), and (T-1022) the name its crafter's stamp resolves to, as in <see cref="InventoryEntryRecord"/> (<c>"crafter":"Name"</c>; left out when none).
     /// </summary>
-    public sealed record TradeItemRecord(long Entry, string Item, int Quantity, IReadOnlyList<string>? Cards = null, int Refine = 0);
+    public sealed record TradeItemRecord(long Entry, string Item, int Quantity, IReadOnlyList<string>? Cards = null, int Refine = 0, string? Crafter = null);
 
     /// <summary>One side of a <see cref="TradeMessage"/> (T-903): what it offers, and whether it locked and confirmed.</summary>
     public sealed record TradeSideRecord(IReadOnlyList<TradeItemRecord> Items, long Currency, bool Locked, bool Confirmed);

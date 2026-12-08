@@ -6,7 +6,7 @@ namespace Game.Shared.Definitions
 {
     /// <summary>
     /// A skill. Active skills run <see cref="Effects"/> on their target; passive skills apply
-    /// <see cref="PassiveModifiers"/> while learned. Costs and timings are formulas of <c>level</c>.
+    /// <see cref="PassiveModifiers"/> while learned, and so does an active skill that has any (T-1022). Costs and timings are formulas of <c>level</c>.
     /// </summary>
     public sealed record SkillDef : IDefinition
     {
@@ -56,7 +56,10 @@ namespace Game.Shared.Definitions
         /// <summary>Effects applied to the target when the skill resolves.</summary>
         public IReadOnlyList<EffectDef> Effects { get; init; } = Empty.List<EffectDef>();
 
-        /// <summary>Modifiers applied while a passive skill is learned; values may scale with <c>level</c>.</summary>
+        /// <summary>
+        /// Modifiers applied while the skill is learned; values may scale with <c>level</c>. What a passive skill is for; an active skill may have them too
+        /// (T-1022: what it gives while it is not being cast, e.g. the <c>refine_bonus</c> of a skill that opens the refine service).
+        /// </summary>
         public IReadOnlyList<ModifierDef> PassiveModifiers { get; init; } = Empty.List<ModifierDef>();
 
         /// <summary>

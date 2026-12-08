@@ -5,9 +5,9 @@ using Game.Shared.Vocabulary;
 namespace Game.Shared.Items
 {
     /// <summary>
-    /// One inventory entry: a stack of one item, or one equipment item with its own instance id, its cards and its refine level. Immutable:
+    /// One inventory entry: a stack of one item, or one equipment item with its own instance id, its cards, its refine level and its crafter's stamp. Immutable:
     /// a change replaces the entry in <see cref="InventoryState"/>, so a copy handed to another thread (an event, a message) never changes. A
-    /// <c>with</c> copy (equip, unequip) keeps the cards and the refine level. Equal when every field is, the cards compared in order.
+    /// <c>with</c> copy (equip, unequip) keeps the cards, the refine level and the stamp. Equal when every field is, the cards compared in order.
     /// </summary>
     /// <param name="Id">Permanent and unique over every character and every server run (equipment: its instance id, for dupe auditing, ARCHITECTURE §11, T-702).</param>
     /// <param name="ItemId">The item (<c>item.*</c>).</param>
@@ -23,12 +23,18 @@ namespace Game.Shared.Items
         /// <summary>The refine level, 0 to <c>refine.yaml</c> <c>max_level</c> (the formula variable <c>refine</c>); 0 for anything else.</summary>
         public int Refine { get; init; }
 
+        /// <summary>
+        /// The crafter's stamp (T-1022): the permanent id of the character whose skill-opened refine last succeeded on this equipment, or null. An id,
+        /// never a name: whoever shows the item resolves it then, so a deleted character shows nothing. It stays with the item wherever it goes.
+        /// </summary>
+        public Guid? Crafter { get; init; }
+
         /// <inheritdoc />
         public bool Equals(InventoryEntry? other)
         {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;
-            if (Id != other.Id || Quantity != other.Quantity || Refine != other.Refine || !string.Equals(ItemId, other.ItemId, StringComparison.Ordinal)
+            if (Id != other.Id || Quantity != other.Quantity || Refine != other.Refine || Crafter != other.Crafter || !string.Equals(ItemId, other.ItemId, StringComparison.Ordinal)
                 || !string.Equals(Slot, other.Slot, StringComparison.Ordinal) || Cards.Count != other.Cards.Count) return false;
             for (var i = 0; i < Cards.Count; i++)
                 if (!string.Equals(Cards[i], other.Cards[i], StringComparison.Ordinal)) return false;

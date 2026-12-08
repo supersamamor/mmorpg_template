@@ -201,9 +201,9 @@ Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 `max_hp`, `max_sp`, `atk`, `matk`, `def`, `mdef`, `hit`, `flee`, `crit`,
 `aspd`, `move_speed`, `cast_time_mod`, `hp_regen`, `sp_regen`, `weight_limit`,
 `crit_damage`, `damage_dealt`, `damage_taken`, `heal_power`, `heal_taken`, `skill_range`, `threat`, `cooldown_mod`, `sp_cost_mod`,
-`shop_buy_mod`, `shop_sell_mod`, `item_power`, `item_cooldown_mod`, `exp_gain`
+`shop_buy_mod`, `shop_sell_mod`, `item_power`, `item_cooldown_mod`, `exp_gain`, `refine_bonus`
 
-**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006; `shop_buy_mod`, `shop_sell_mod`, `item_power` and `item_cooldown_mod` T-1009; `exp_gain` T-1019): the last fourteen. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
+**Bonus stats** (T-1001; `threat` T-1004; `cooldown_mod` and `sp_cost_mod` T-1006; `shop_buy_mod`, `shop_sell_mod`, `item_power` and `item_cooldown_mod` T-1009; `exp_gain` T-1019; `refine_bonus` T-1022): the last fifteen. They need no formula in `formulas.yaml`: without one their base is 0, which means "no bonus", so only modifiers
 move them (a job's `stat_bonuses`, equipment, cards, passives, a status's `modify_stat`, a monster's `stats`). Use `flat` modifiers: a `percent` of 0 is 0.
 A fork that wants a base gives the stat a formula under `derived` like any other derived stat.
 
@@ -223,6 +223,7 @@ A fork that wants a base gives the stat a formula under `derived` like any other
 | `item_power` | percent | T-1009. The amount of the `heal` and `restore_sp` effects of a **consumable its bearer uses** is multiplied by (100 + value) / 100, never below 0: first, before `heal_power` and `heal_taken`, with one flooring at the end. Only the item's own effect list (the children of its `area`, `chain` and `random` included): not a skill's heal, not regeneration, and not what a status the item applies does (`on_apply`, `on_tick`). No bounds |
 | `item_cooldown_mod` | percent | T-1009. The cooldown of a consumable its bearer uses (`cooldown_ms`, per item id) is multiplied by (100 + value) / 100 when the use starts it, floored. The value counts only within `balance.yaml` `inventory.item_cooldown_mod_min` .. `inventory.item_cooldown_mod_max`, so a cooldown is never negative. A cooldown already running is not changed |
 | `exp_gain` | percent | T-1019. The base and job EXP its bearer gets from a **kill** (its share, after the damage and party split and the live events' `exp` / `job_exp` bonuses) is multiplied by (100 + value) / 100, floored, never below 0. Not a quest's EXP reward, not a track's. No bounds. The duo bond's shared-EXP status is `modify_stat { stat: exp_gain, op: flat, value: "5" }` |
+| `refine_bonus` | percentage points | T-1022. Added to a refine step's `success_percent` when its bearer refines through a service **its own skill opened** (the `open_service` effect), counted only within 0 .. `refine.yaml` `skill_bonus_cap`; the chance never passes 100, and a failure does what the step says. An NPC's refine never counts it. Granted by a skill's `passive_modifiers` (which an active skill may have too: they are on the sheet while the skill is learned). Content that grants more than the cap is a load error (`refine.range`). ARCHITECTURE §6.8 |
 
 ## Modifier ops
 `flat`, `percent`, `override`
@@ -265,8 +266,9 @@ Sizes: `small`, `medium`, `large`
 | `chain`          | Run child effects on the target, then jump to the nearest entities not yet hit: `jumps`, `range`, `falloff` (T-1008) |
 | `random`         | Run the child effects of one of its `choices`, picked by `weight` (T-1008) |
 | `revive`         | Bring a dead player back to life where it lies: `hp_percent` (T-1019, below) |
+| `open_service`   | Open a service for the caster with no NPC: `service` (T-1022, below; today only `refine`) |
 
-All twenty run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
+All twenty-one run in the one effect runner (T-501, ARCHITECTURE §6.3). Where each may stand is checked at load (`EffectSupport`, validation code `effect.unsupported`):
 `modify_stat` only directly in a status's `on_apply` (its modifier has the source `status:<id>` and lasts as long as the status); `teleport` and `summon` only
 directly in a skill or a consumable; no `area` inside an `area`; a ground skill's own effects aim at a cell (`area`, `summon`, `teleport`); `knockback` never on
 the caster itself, and neither is `pull`, `interrupt`, `taunt` or a `damage` with a leech (a consumable, a self skill or an `on_lethal` outside an `area` aims at its own caster); `taunt` never in a friendly skill or a friendly `area` (its targets are enemies), and its constant `duration_ms` is at least 1; `knockback` and `pull` move at least 1 cell; a `teleport` with a `mode` takes no destination, `behind_target` stands only in a skill aimed at an entity and takes no `cells`, `away` needs `cells` of at least 1, and `cells` without `mode: away` is refused; a `reduce_cooldown` takes something off (`ms` or `percent` above 0; a constant `ms` below 0 or `percent` outside 0 to 100 is refused); a `damage` with `amount` takes no option the amount switches off; in a trigger's effects (T-1006) no `teleport`, `summon`, `modify_stat` or reset, and with `target: self` or `party` nothing that must aim at somebody else; a status never applies itself; a `zone` only directly in a skill's `effects`, a `chain` never in an `area`, a `chain` or a ground skill's own list, a `random` never in a `random` (T-1008: the whole list under "Ground zones, chains and random picks"); `reset_stats` and `reset_skills` only directly in a consumable or a dialogue `run_effects` action (an NPC service, T-601), never in a skill, a status, an `area` or a `random`, and they act on the
@@ -281,6 +283,12 @@ of going through the damage formula: it always lands, never crits and draws no r
 `combat.min_damage` applies. The target's statuses still act on it (shields, immunity, redirect: the damage intake). The options that shape the formula's result
 (`magic`, `multiplier`, `element`, `hits`, `ignore_def`, `always_crit`, `true_damage`) are a load error beside it; `leech_hp`, `leech_sp` and `stacks_of` are
 allowed. A constant below 1 is a load error. This is how a fixed or an echoed amount is written: `{ type: damage, amount: "event_amount * 0.15" }`.
+
+**`open_service`** (T-1022): `service`, a "Service ids" term that needs no NPC (`refine`; `shop` and `storage` are a load error, `effect.unsupported`, and a term that
+does not exist is `vocab.unknown`). Only directly in a skill its caster uses on itself (`target.range` 0, not `ground`): not in an `area`, a `chain`, a `random`, a status, a trigger,
+a consumable or a dialogue. It opens the service for the **caster only**, a living player, on the tick after the cast (`ServiceRequested` → `ServiceOpened` with no NPC; the
+owner's `service_opened` with `npc` 0). The service's own rules stay on the server and are the NPC's. It has no range and stays open until the caster dies, leaves the map,
+talks to an NPC, closes it or casts again; the autopilot never casts such a skill, and a simulated duel ignores it. What a `refine` opened this way adds: "Service ids".
 
 **`revive`** (T-1019): `hp_percent` (1 to 100, default 100). The target, a **dead player** on the caster's map instance, lives again **on the cell it lies on** with
 that share of its max HP (at least 1 HP); its SP is as it was, its statuses ended when it died, and no EXP comes back. It is announced as a respawn
@@ -832,6 +840,9 @@ The `type` of a choice's `actions` entry (T-601); they run in order when the cho
 ## Service ids
 What an `open_service` action opens: `refine`, `shop` (T-603: buying and selling; the action's `shop_id` names the shop, and `shop_buy` / `shop_sell` work while it is open), `storage` (T-818:
 the account's personal storage; `storage_deposit` / `storage_withdraw` work while it is open, and opening it costs `storage.open_fee`, taken with the choice). A service stays open until the player walks beyond `dialogue.talk_range` of the NPC, warps, dies, closes or talks to someone else.
+**Opened by a skill** (T-1022): the `open_service` effect opens `refine` (and only it) for its caster with no NPC and no range. The refine is the same server path with the same steps, materials and
+failure outcomes; the caster's `refine_bonus` is added to the chance (within `refine.yaml` `skill_bonus_cap`), and a **success** writes the **crafter's stamp** on the item: the refiner's permanent
+character id, shown as "Refined by <name>" to whoever sees the item's details (its owner, a trade partner), the name resolved on the server when the item is sent.
 
 ## Dialogue reasons
 In `DialogueRefused` and on the wire as `rejected` (`intent` `talk` or `dialogue_choice`); nothing changed (ARCHITECTURE §6.4):
@@ -855,7 +866,7 @@ Any reason other than `finished` ends the services the dialogue opened too.
 `CardInserted`, `ItemRefined`, `StatusRemoved`, `HpRestored`, `SpRestored`, `KnockedBack`, `Teleported`, `SummonRequested`, `MonsterSummoned`, `AreaApplied`,
 `SkillCastStarted`, `SkillRequested`, `SkillUsed`, `SkillRefused`, `SkillCostRequested`, `SkillCostResolved` (T-1009: a player's cast ended on a skill with a `currency_cost`, and combat asks the inventory to take it: player, skill, amount; the inventory's answer: taken, or `cannot_afford` and nothing changed. Server bus only: the owner hears of the cost as `inventory_changed` `skill_cost`), `SkillCastEnded`, `SkillCooldownStarted`, `SkillLearnRefused`, `JobChangeRefused`,
 `StatRaised`, `StatRaiseRefused`, `StatsReset`, `SkillsReset`,
-`DialogueShown`, `DialogueEnded`, `DialogueRefused`, `ServiceOpened`, `ShopOpened`, `QuestStartRequested`, `SavePointSet`, `DialogueEffectsRequested`, `DialogueItemsRequested`, `DialogueItemsResolved`,
+`DialogueShown`, `DialogueEnded`, `DialogueRefused`, `ServiceOpened`, `ServiceRequested` (T-1022: an `open_service` effect ran, and combat asks the dialogue system to open the service for its caster with no NPC: player, service. Server bus only), `ShopOpened`, `QuestStartRequested`, `SavePointSet`, `DialogueEffectsRequested`, `DialogueItemsRequested`, `DialogueItemsResolved`,
 `QuestProgressed`, `QuestAbandoned`, `QuestRefused`, `QuestItemsRequested`, `QuestItemsResolved`, `QuestRewardsRequested`, `QuestRewarded`, `QuestMarkersChanged`,
 `AutopilotChanged`, `AutopilotRefused`,
 `OutfitGranted`, `WardrobeChanged`, `OutfitRefused`,
@@ -968,7 +979,7 @@ Shops (T-603), for `intent` `shop_buy` and `shop_sell`: `service_required` (no `
 `not_in_stock` (the open shop does not sell the item), `invalid_quantity` (below 1, or more than the entry holds when selling), `quantity_limit` (more than `shop.max_buy_quantity`),
 `cannot_afford` (the total is beyond the balance, or beyond the number range), `inventory_full` and `too_heavy` (the bag cannot take the purchase), `item_gone` (no such entry), `item_equipped`,
 `not_sellable` (a quest item, or `sell_price` 0), `currency_full` (the proceeds would pass the number range). A refusal changes nothing: items and currency move together or not at all.
-`service_required` (T-601): `refine` works only while an NPC's `refine` service is open and in reach (`dialogue.refine_needs_service`).
+`service_required` (T-601): `refine` works only while an NPC's `refine` service is open and in reach, or one the player's own skill opened (T-1022) is (`dialogue.refine_needs_service`).
 Reset items (T-503): `reset_in_combat` and `reset_dead` follow `progression.reset`; `nothing_to_reset` means no stat was raised (or no skill learned). All three leave the item in the bag.
 `card_does_not_fit`: none of the card's `slots` is one of the equipment's. `no_free_socket`: its `card_slots` are full (or it has none).
 `at_max_refine`: at `refine.yaml` `max_level`. `missing_material`: fewer carried units of the next step's material than its quantity.

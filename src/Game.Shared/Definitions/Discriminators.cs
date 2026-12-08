@@ -38,7 +38,8 @@ namespace Game.Shared.Definitions
             (EffectTypes.Zone, typeof(ZoneEffect)),
             (EffectTypes.Chain, typeof(ChainEffect)),
             (EffectTypes.Random, typeof(RandomEffect)),
-            (EffectTypes.Revive, typeof(ReviveEffect)));
+            (EffectTypes.Revive, typeof(ReviveEffect)),
+            (EffectTypes.OpenService, typeof(OpenServiceEffect)));
 
         /// <summary><see cref="QuestObjectiveDef"/> subtypes by <see cref="QuestObjectiveTypes"/> value.</summary>
         public static readonly IReadOnlyDictionary<string, System.Type> QuestObjectives = Table(

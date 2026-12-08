@@ -986,6 +986,9 @@ public static class UiText
     /// <summary>The longest item line the trade window may show, for the layout check.</summary>
     public static string LongestTradeLine => TradeLine(new string('W', 24), 99, 10, 4);
 
+    /// <summary>T-1022: the longest offered entry a trade's side may show, for the layout check: the longest line with the longest crafter's name under it.</summary>
+    public static string LongestTradeLineWithCrafter => WithCrafter(LongestTradeLine, new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed));
+
     private static string BanTimeSeconds(long seconds) => seconds < 60 ? (seconds == 1 ? "a second" : seconds.ToString(CultureInfo.InvariantCulture) + " seconds") : BanTime(seconds);
 
     /// <summary>The longest speaker the log may show, for the layout check: a whisper between two names of the longest length.</summary>
@@ -1566,6 +1569,18 @@ public static class UiText
             + "% chance. Uses " + material + " x" + quantity.ToString(CultureInfo.InvariantCulture) + " (you have " + carried.ToString(CultureInfo.InvariantCulture)
             + "), success or not. If it fails, " + outcome + ".";
     }
+
+    /// <summary>
+    /// T-1022: under the refine offer while the refine service was opened by the player's own skill. The chance above is the bundle's (the NPC's); the server adds
+    /// the skill's bonus, which the client is not told as a number, so the text says only that it is better.
+    /// </summary>
+    public const string RefineBySkill = "Opened by your skill: your refine bonus is added to this chance, and your name goes on the item if it works.";
+
+    /// <summary>T-1022: the crafter's stamp of an item, as the server named it, e.g. <c>Refined by Mika</c>.</summary>
+    public static string RefinedBy(string crafter) => "Refined by " + crafter;
+
+    /// <summary>T-1022: an item's line with its crafter's stamp on a second line when it has one (the bag's selected item, a trade's offered entry).</summary>
+    public static string WithCrafter(string line, string? crafter) => string.IsNullOrEmpty(crafter) ? line : line + "\n" + RefinedBy(crafter);
 
     /// <summary>Refining is over for this item.</summary>
     public static string RefineMaxed(string item) => item + " cannot be refined any further.";

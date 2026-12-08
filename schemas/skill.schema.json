@@ -312,7 +312,8 @@
                       "shop_sell_mod",
                       "item_power",
                       "item_cooldown_mod",
-                      "exp_gain"
+                      "exp_gain",
+                      "refine_bonus"
                     ],
                     "description": "Primary or derived stat id (Stats), e.g. str, atk."
                   },
@@ -682,6 +683,22 @@
             },
             "additionalProperties": false,
             "description": "revive (T-1019): the target, a dead player on the caster's map, comes back to life where it lies with HpPercent of its max HP (at least 1 HP) and no SP change. Nothing happens to a living target or to a monster. An ordinary cast cannot aim at the dead (target_dead), so it is reached through a list that is run on a dead target on purpose: the duo bond's revive skill."
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "open_service"
+              },
+              "service": {
+                "type": "string",
+                "description": "The service to open: a \"Service ids\" term a skill can open (refine)."
+              }
+            },
+            "additionalProperties": false,
+            "description": "open_service (T-1022): opens Service for the caster, as an NPC's open_service dialogue action does, but with no NPC: the service stays open until the caster dies, leaves the map, talks to an NPC, closes it or casts again. Only a service that needs no NPC (BySkill: refine), only directly in a skill the caster uses on itself, and only for a player. The service's own rules are unchanged and stay on the server; a refine opened this way counts the caster's refine_bonus and stamps the item (ARCHITECTURE §6.8).",
+            "required": [
+              "service"
+            ]
           }
         ],
         "description": "One unit of gameplay behavior (ARCHITECTURE §6.3). Skills, consumables, cards and statuses are lists of effects. In content each effect is a map whose type key selects the concrete record; the discriminator → type table is Effects. Type is computed from the concrete record, so it can never disagree with the record's shape."
@@ -730,7 +747,8 @@
               "shop_sell_mod",
               "item_power",
               "item_cooldown_mod",
-              "exp_gain"
+              "exp_gain",
+              "refine_bonus"
             ],
             "description": "Primary or derived stat id (Stats), e.g. str, atk."
           },
@@ -753,7 +771,7 @@
           "stat"
         ]
       },
-      "description": "Modifiers applied while a passive skill is learned; values may scale with level."
+      "description": "Modifiers applied while the skill is learned; values may scale with level. What a passive skill is for; an active skill may have them too (T-1022: what it gives while it is not being cast, e.g. the refine_bonus of a skill that opens the refine service)."
     },
     "triggers": {
       "type": "array",
@@ -895,7 +913,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "A skill. Active skills run Effects on their target; passive skills apply PassiveModifiers while learned. Costs and timings are formulas of level.",
+  "description": "A skill. Active skills run Effects on their target; passive skills apply PassiveModifiers while learned, and so does an active skill that has any (T-1022). Costs and timings are formulas of level.",
   "required": [
     "id",
     "name"

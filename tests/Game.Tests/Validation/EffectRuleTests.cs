@@ -104,7 +104,28 @@ public class EffectRuleTests
         { "a fixed amount beside ignore_def", new DamageEffect { Amount = "5", IgnoreDef = "0.5" }, EffectSite.EntitySkill, false },
         { "a fixed amount beside hits", new DamageEffect { Amount = "5", Hits = 3 }, EffectSite.EntitySkill, false },
         { "stacks in a fixed amount without stacks_of", new DamageEffect { Amount = "5 * t_stacks" }, EffectSite.EntitySkill, false },
+        // T-1022
+        { "open_service in a skill aimed at somebody", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.EntitySkill, false },
+        { "open_service aimed at a cell", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.GroundSkill, false },
+        { "open_service in a consumable", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.Item, false },
+        { "open_service in a dialogue's run_effects", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.Service, false },
+        { "open_service in a status", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.StatusOnApply, false },
+        { "open_service in a trigger", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.TriggerSelf, false },
+        { "open_service in an area", new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, true },
+        { "open_service of a shop, which sells its NPC's stock", new OpenServiceEffect { Service = ServiceIds.Shop }, EffectSite.SelfSkill, false },
+        { "open_service of the storage, which is a place", new OpenServiceEffect { Service = ServiceIds.Storage }, EffectSite.SelfSkill, false },
     };
+
+    [Fact]
+    public void Allows_open_service_of_refine_directly_in_a_skill_the_caster_uses_on_itself_and_nowhere_inside_another_effect()
+    {
+        EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, false).ShouldBeNull();
+        ServiceIds.BySkill.Ordered.ShouldBe([ServiceIds.Refine]);
+        // A service that does not exist is the vocabulary rule's error (vocab.unknown), reported once, not here as well.
+        EffectSupport.Check(new OpenServiceEffect { Service = "forge" }, EffectSite.SelfSkill, false).ShouldBeNull();
+        EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, false, parent: EffectTypes.Random).ShouldNotBeNull("one of a random's choices");
+        EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, false, parent: EffectTypes.Chain).ShouldNotBeNull("in a chain");
+    }
 
     [Theory]
     [MemberData(nameof(Refused))]

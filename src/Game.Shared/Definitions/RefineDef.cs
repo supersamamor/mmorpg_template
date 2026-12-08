@@ -20,6 +20,13 @@ namespace Game.Shared.Definitions
         /// <summary>One step per level, 1 to <see cref="MaxLevel"/>, in order.</summary>
         public IReadOnlyList<RefineLevelDef> Levels { get; init; } = Empty.List<RefineLevelDef>();
 
+        /// <summary>
+        /// The most percentage points the stat <c>refine_bonus</c> adds to a step's <c>success_percent</c> when the refine was opened through a skill
+        /// (T-1022), 0 to 100. 0 (default): a skill's refine has the NPC's chances. Whatever it is, a chance never passes 100, and an NPC's refine
+        /// never counts the stat.
+        /// </summary>
+        public int SkillBonusCap { get; init; }
+
         /// <summary>The step that reaches <paramref name="level"/>, or null when there is none.</summary>
         public RefineLevelDef? StepTo(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
     }

@@ -162,7 +162,7 @@ public sealed class BalanceSimulator
         }
         var scratch = new FormulaContext();
         foreach (var pair in skills ?? new Dictionary<string, int>())
-            if (Db.Skills.Contains(pair.Key) && Db.Skills.Get(pair.Key).Passive)
+            if (Db.Skills.Contains(pair.Key) && Game.Shared.Skills.SkillRules.HasPassiveModifiers(Db.Skills.Get(pair.Key)))
                 Game.Shared.Skills.SkillRules.ApplyPassive(sheet, Db.Skills.Get(pair.Key), pair.Value, scratch);
         return new SimCharacter(jobId, baseLevel, jobLevel, primary, pointsLeft, weapon, refine, sheet, gear, skills);
     }

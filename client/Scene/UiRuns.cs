@@ -196,6 +196,7 @@ public sealed class UiRuns
         var trade = Hud.Trade!;
         trade.ShowSamples(picker: false);
         await FramesAsync(3);
+        await SampleShotAsync("-trade-crafter", "the trade window, every entry with a crafter's line (T-1022)");
         await LayoutMatrixAsync("trade window and ask prompt");
         Check(Hud.Blocks(trade.ConfirmButton.GetGlobalRect().GetCenter()), "a touch on the trade window never reaches the world");
         Check(Hud.Blocks(trade.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the ask prompt never reaches the world");
@@ -338,6 +339,7 @@ public sealed class UiRuns
         var scaleBefore = Hud.Scale;
         bag.ShowSamples(LongName);
         await FramesAsync(3);
+        await SampleShotAsync("-bag-crafter", "the bag's samples with a crafter's line (T-1022)");
         await LayoutMatrixAsync("bag open");
         bag.ClearSamples();
         Hud.SetScale(scaleBefore, false);
@@ -873,6 +875,13 @@ public sealed class UiRuns
             frames++;
         }
         return frames > 0 ? sum / frames : 0;
+    }
+
+    /// <summary>A picture of the samples on screen right now, on the real screen before a layout matrix lays out fake ones; nothing headless or without -Screenshot.</summary>
+    private async Task SampleShotAsync(string suffix, string what)
+    {
+        if (_screenshot is null || DisplayServer.GetName() == "headless") return;
+        await SaveAsync(System.IO.Path.ChangeExtension(_screenshot, null) + suffix + System.IO.Path.GetExtension(_screenshot), what);
     }
 
     private async Task ShotAsync()

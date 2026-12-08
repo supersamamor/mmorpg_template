@@ -187,7 +187,7 @@ public sealed class Gateway : IChatDirectory
             // Inventory, owner only: each change, each refine's outcome (after its change), and each refused item intent as rejected.
             events.Subscribe<InventoryChanged>(e =>
             {
-                Owner(e.Player)?.Post(OwnInventory.Message(e));
+                Owner(e.Player)?.Post(OwnInventory.Message(e, Inventory?.Crafters));
                 if (e.Cause is Game.Shared.Vocabulary.InventoryChanges.Equipped or Game.Shared.Vocabulary.InventoryChanges.Unequipped or Game.Shared.Vocabulary.InventoryChanges.CardInserted or Game.Shared.Vocabulary.InventoryChanges.Refined)
                     PostStats(instance.MapId, e.Player);   // gear changes the derived stats
             });
@@ -646,6 +646,7 @@ public sealed class Gateway : IChatDirectory
         {
             entity.Stats = loaded is null ? _start.CreateStats() : _start.CreateStats(loaded.Progression);
             entity.DefinitionId = loaded?.Progression.JobId ?? _start.JobId;
+            entity.CrafterId = Inventory?.Crafters.Enter(login.CharacterId, session.DisplayName);   // T-1022: what its refines stamp, and the name that stamp shows
             entity.Appearance = login.Appearance ?? _start.Appearance;   // T-705: from the account's character (stored, as content shows it), else the defaults (dev login); fixed from here
             if (entity.Save is not null) _keeper!.Enter(entity, loaded);   // before any system sees it, and whatever has become of the session: it is saved as it leaves
             string? token = null;
@@ -881,15 +882,16 @@ public sealed class Gateway : IChatDirectory
     /// <summary>The character name of a character the gateway holds (T-903's messages name the other side), or an empty string.</summary>
     private string NameOf(EntityId character) => _links.TryGetValue(character, out var link) ? link.DisplayName ?? string.Empty : string.Empty;
 
-    /// <summary>One side of a trade as its owner and its partner see it (T-903): every offered entry with its cards and refine level, the currency, the flags.</summary>
-    private static TradeSideRecord TradeSide(Game.Server.World.Trade.TradeSideView side)
+    /// <summary>One side of a trade as its owner and its partner see it (T-903): every offered entry with its cards, refine level and crafter's name (T-1022), the currency, the flags.</summary>
+    private TradeSideRecord TradeSide(Game.Server.World.Trade.TradeSideView side)
     {
         var lines = side.Offer.Lines;
         var items = new TradeItemRecord[lines.Count];
         for (var i = 0; i < items.Length; i++)
         {
             var entry = lines[i].Entry;
-            items[i] = new TradeItemRecord(entry.Id, entry.ItemId, lines[i].Quantity, entry.Cards.Count > 0 ? entry.Cards : null, entry.Refine);
+            items[i] = new TradeItemRecord(entry.Id, entry.ItemId, lines[i].Quantity, entry.Cards.Count > 0 ? entry.Cards : null, entry.Refine,
+                Inventory?.Crafters.NameOf(entry.Crafter));   // T-1022: who refined it, as its owner sees it
         }
         return new TradeSideRecord(items, side.Offer.Currency, side.Locked, side.Confirmed);
     }

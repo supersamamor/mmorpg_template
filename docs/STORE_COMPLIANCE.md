@@ -37,6 +37,7 @@ Store rules change. Everything marked "read" was read on **2026-11-25**; read th
 | Duo profile cards (T-1019): per character, the playstyle, shift, voice chat answer and department tags it picked **from the game's own lists** (option ids, never text it typed), whether it is looking for a duo, when the card was stored, and when a bond of it was last broken | `duo_profiles` | The game: being found by others who look for a duo; the wait before a new bond | The character is deleted, or the account erased |
 | Duo bonds (T-1019): two characters' permanent ids, the bond's affinity (a number), the game day of its last points and check-in, and when it was made | `duo_bonds` | The game: the bond and what its level unlocks. Nothing else is shared between the two: no items, no storage, no chat of their own | Either breaks it (at once, in the app), either character is deleted, or either account is erased |
 | Maps a character has stood on (T-1019) | `character_states` (in the `quests` document, with the rest of its state) | The game: the duo teleport goes only to those | The account is erased |
+| Crafter's stamps (T-1022): on an equipment item, the permanent **id** of the character whose skill refine last succeeded on it. Never a name: the name is read from `characters` when the item is shown ("Refined by ..."), to the item's owner and to a trade partner. **A character name on other players' items is personal data** | `character_items.crafter`, `guild_storage_items.crafter`, `guild_storage_holds.crafter`, `account_storage.crafter` | The game: who refined the item | The item is refined through a skill by someone else, or is gone; or the crafter's character is deleted or its account erased (the stamp is blanked on every stored item, the items stay) |
 | IP address | Server **logs** only (sign-ins and connections), and in memory for the limits on guessing (`AccountGuard.cs`) | Security | The log's own lifetime: **the fork decides** and says so in its policy. The template writes to standard output and keeps no log files |
 | Preferences: sound volumes, UI size | On the device only (`user://preferences.json`) | Convenience | The app is removed |
 
@@ -126,6 +127,15 @@ names and ids that are left. Data a service of somebody else holds must be delet
    at any time in the app (**Break Bond**: one confirmation, then at once, no wait for the other side). The **export** (T-806) holds the account's cards (`duo_cards`:
    the option ids, the flag, the times) and bonds (`duo_bonds`: which of its characters, the affinity, since when); the other side is not named. Tests (they need a
    database): `Erasing_an_account_and_deleting_a_character_take_the_card_and_the_bond_and_leave_the_other_side_free`, and the erasure test that reads every table.
+3e. **Crafter's stamps** (T-1022): an item a character refined through its skill carries that character's id, and other players who own the item are shown its name. Erasing the
+   account, and deleting a character, set the stamp to NULL on every stored item wherever it lies (a bag, a guild's storage, a move under way, an account's storage), in the same
+   transaction (`PostgresCharacterStore.ForgetCraftersAsync`): the items stay with their owners and their refine levels, the name is gone. The stamp has no foreign key and is
+   only ever resolved through `characters` (not deleted), so a copy of the id that a running server still holds in memory, or writes back with a later save of the item's
+   owner, names nobody: nothing is shown for it (a running server reads a name again after at most 10 minutes). Such a left-over id is a random number that points at no row once
+   the account is erased. The **export** (T-806) holds the character's name with the character; it does not list other players' items that carry it. Tests (they need a database):
+   `Erasing_an_account_or_deleting_a_character_blanks_its_stamps_on_other_players_items_and_leaves_the_items`,
+   `A_stamped_item_keeps_its_crafters_stamp_in_and_out_of_the_storage_and_erasing_the_crafter_blanks_it`, `A_stamps_name_is_the_characters_current_one_and_nobodys_once_it_is_deleted`; without one:
+   `CrafterDirectoryTests`.
 4. What others got from the player (traded items) stays theirs. The app cannot tell the player that it is done, since it has no way to reach them; signing in then answers as if the account had never been.
 
 **Audit rows** (T-804, ARCHITECTURE §12.3). Erasing an account leaves the audit rows about it: nothing may change or delete them (the table's triggers refuse it, the server's own role included), so a staff

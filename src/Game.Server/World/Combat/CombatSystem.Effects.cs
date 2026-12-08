@@ -490,6 +490,13 @@ public sealed partial class CombatSystem
         public void Summon(long caster, SummonEffect effect, GridCell near) =>
             Publish(new SummonRequested(new EntityId(caster), effect.MonsterId, effect.Count, near, effect.DurationMs));
 
+        /// <summary>T-1022. Which services are open is the dialogue system's, so combat only asks (<c>ServiceRequested</c>, hard rule 7). Players only.</summary>
+        public void OpenService(long caster, string service)
+        {
+            if (combat._combatants.TryGetValue(caster, out var c) && c.Entity.Kind == EntityKind.Player && !c.Entity.Dead)
+                Publish(new Dialogue.ServiceRequested(c.Entity.Id, service));
+        }
+
         public void ResetStats(long caster, long target)
         {
             if (combat._combatants.TryGetValue(target, out var t) && !t.Entity.Dead) combat.ResetStatsOf(combat._context!, t.Entity);

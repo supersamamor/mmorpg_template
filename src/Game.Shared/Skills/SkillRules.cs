@@ -140,24 +140,29 @@ namespace Game.Shared.Skills
             return (int)Math.Max(MinAimedRange, Math.Min((long)target.Range + caster.GetInt(SkillRangeStat), int.MaxValue));
         }
 
-        /// <summary>The modifier source of a passive skill: <c>skill:&lt;id&gt;</c>.</summary>
+        /// <summary>The modifier source of a skill's <c>passive_modifiers</c>: <c>skill:&lt;id&gt;</c>.</summary>
         public static string PassiveSource(string skillId) => "skill:" + skillId;
 
         /// <summary>
-        /// Brings the sheet's passive modifiers in line with the learned levels: for every learned passive skill the <c>skill:&lt;id&gt;</c> modifiers are
-        /// removed and added again with the skill's level (so a level change updates them). Values are formulas of <c>level</c> and the sheet's own variables.
+        /// Brings the sheet's passive modifiers in line with the learned levels: for every learned skill that has <c>passive_modifiers</c> the
+        /// <c>skill:&lt;id&gt;</c> modifiers are removed and added again with the skill's level (so a level change updates them). Values are formulas of
+        /// <c>level</c> and the sheet's own variables. A passive skill, or an active one (T-1022: what a learned skill gives while it is not being cast,
+        /// such as the <c>refine_bonus</c> of a skill that opens the refine service).
         /// </summary>
         public static void ApplyPassives(StatSheet sheet, IReadOnlyDictionary<string, int> learned, IProgressionContent content, FormulaContext scratch)
         {
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
             foreach (var pair in learned)
             {
-                if (!content.TryGetSkill(pair.Key, out var skill) || skill == null || !skill.Passive) continue;
+                if (!content.TryGetSkill(pair.Key, out var skill) || skill == null || !HasPassiveModifiers(skill)) continue;
                 ApplyPassive(sheet, skill, pair.Value, scratch);
             }
         }
 
-        /// <summary>One passive skill at <paramref name="level"/> (0 removes it).</summary>
+        /// <summary>Whether learning <paramref name="skill"/> puts modifiers on the sheet: a passive skill, or an active one with <c>passive_modifiers</c> (T-1022).</summary>
+        public static bool HasPassiveModifiers(SkillDef skill) => skill != null && (skill.Passive || skill.PassiveModifiers.Count > 0);
+
+        /// <summary>One skill's <c>passive_modifiers</c> at <paramref name="level"/> (0 removes them).</summary>
         public static void ApplyPassive(StatSheet sheet, SkillDef skill, int level, FormulaContext scratch)
         {
             var source = PassiveSource(skill.Id);

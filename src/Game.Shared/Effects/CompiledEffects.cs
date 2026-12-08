@@ -44,6 +44,7 @@ namespace Game.Shared.Effects
                 case ResetSkillsEffect r: return new CompiledPlain(r);
                 case InterruptEffect i: return new CompiledPlain(i);
                 case ReviveEffect v: return new CompiledPlain(v);
+                case OpenServiceEffect o: return new CompiledPlain(o);
                 case TauntEffect t: return new CompiledTaunt(t);
                 case ReduceCooldownEffect r: return new CompiledReduceCooldown(r);
                 case AreaEffect a: return new CompiledArea(a, CompileList(a.Effects));

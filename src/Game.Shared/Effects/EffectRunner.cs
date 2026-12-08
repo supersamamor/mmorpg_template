@@ -515,6 +515,9 @@ namespace Game.Shared.Effects
                 case CompiledPlain plain when plain.Def is SummonEffect summon:
                     _world.Summon(caster.Id, summon, cell ?? (TryTarget(targetId, out var near) ? near.Cell : caster.Cell));
                     return;
+                case CompiledPlain plain when plain.Def is OpenServiceEffect service:
+                    _world.OpenService(caster.Id, service.Service);   // T-1022: the caster's own, whatever the skill aimed at
+                    return;
             }
 
             if (effect is CompiledPlain raise && raise.Def is ReviveEffect revive)

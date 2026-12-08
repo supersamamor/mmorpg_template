@@ -91,6 +91,7 @@ namespace Game.Shared.Autopilot
             foreach (var effect in effects)
             {
                 if (effect is TeleportEffect || effect is SummonEffect || effect is ResetStatsEffect || effect is ResetSkillsEffect) return true;
+                if (effect is OpenServiceEffect) return true;   // T-1022: a panel for its player to use, never a move in a fight
                 if (effect is AreaEffect area && HasUnsafe(area.Effects)) return true;
                 if (effect is RandomEffect random)   // T-1008: a choice may hold what the autopilot never casts
                     foreach (var choice in random.Choices)

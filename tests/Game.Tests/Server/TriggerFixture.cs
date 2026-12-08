@@ -622,6 +622,7 @@ public static partial class TriggerFixture
         foreach (var (file, yaml) in AuraFiles) Files.Add(file, yaml);
         foreach (var (file, yaml) in ZoneFiles) Files.Add(file, yaml);   // T-1008 (ZoneFixture.cs)
         foreach (var (file, yaml) in CostFiles) Files.Add(file, yaml);   // T-1009 (CostFixture.cs)
+        foreach (var (file, yaml) in RefineFiles) Files.Add(file, yaml); // T-1022 (RefineFixture.cs)
     }
 
     private static readonly Lazy<(ContentDatabase Db, ValidationReport Report, EffectLibrary Effects)> Loaded = new(Load);

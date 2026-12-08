@@ -42,6 +42,9 @@ public sealed class DialogueView
     /// <summary>The NPC service the server last opened and has not closed (a <c>ServiceIds</c> term), or null.</summary>
     public string? Service { get; private set; }
 
+    /// <summary>T-1022: true while <see cref="Service"/> was opened by the player's own skill, not by an NPC.</summary>
+    public bool ServiceBySkill { get; private set; }
+
     /// <summary>A <c>dialogue</c> arrived: show the node.</summary>
     public void Apply(DialogueMessage message)
     {
@@ -62,14 +65,18 @@ public sealed class DialogueView
     public void Ended(string reason)
     {
         Open = false;
-        if (reason != DialogueEndReasons.Finished) Service = null;
+        if (reason != DialogueEndReasons.Finished) (Service, ServiceBySkill) = (null, false);
         Version++;
     }
 
-    /// <summary>A <c>service_opened</c> arrived.</summary>
-    public void ServiceOpened(string service)
+    /// <summary>
+    /// A <c>service_opened</c> arrived. <paramref name="bySkill"/> (T-1022): no NPC opened it but the player's own skill (the message names no NPC), so the
+    /// panel can say that the skill's bonus counts.
+    /// </summary>
+    public void ServiceOpened(string service, bool bySkill = false)
     {
         Service = service;
+        ServiceBySkill = bySkill;
         Version++;
     }
 
@@ -77,7 +84,7 @@ public sealed class DialogueView
     public void ServiceClosed()
     {
         if (Service is null) return;
-        Service = null;
+        (Service, ServiceBySkill) = (null, false);
         Version++;
     }
 

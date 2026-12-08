@@ -117,6 +117,13 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string ExpGain = "exp_gain";
 
+        /// <summary>
+        /// <c>refine_bonus</c>: percentage points added to the success chance of a refine its bearer opened through a skill (T-1022: the
+        /// <c>open_service</c> effect), within 0 .. <c>skill_bonus_cap</c> of <c>refine.yaml</c>; the chance never passes 100 and a failure does what
+        /// the step says. An NPC's refine never counts it. Base 0.
+        /// </summary>
+        public const string RefineBonus = "refine_bonus";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             MaxHp,
@@ -147,14 +154,15 @@ namespace Game.Shared.Vocabulary
             ShopSellMod,
             ItemPower,
             ItemCooldownMod,
-            ExpGain);
+            ExpGain,
+            RefineBonus);
 
         /// <summary>
-        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006; <c>shop_buy_mod</c>, <c>shop_sell_mod</c>, <c>item_power</c> and <c>item_cooldown_mod</c> T-1009; <c>exp_gain</c> T-1019): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
+        /// The bonus stats (T-1001; <c>threat</c> T-1004; <c>cooldown_mod</c> and <c>sp_cost_mod</c> T-1006; <c>shop_buy_mod</c>, <c>shop_sell_mod</c>, <c>item_power</c> and <c>item_cooldown_mod</c> T-1009; <c>exp_gain</c> T-1019; <c>refine_bonus</c> T-1022): they need no formula in <c>formulas.yaml</c>. Without one their base is 0, which is neutral (no bonus), so only
         /// modifiers move them; use <c>flat</c> modifiers, since a percent of 0 is 0.
         /// </summary>
         public static readonly VocabularySet Bonuses = new VocabularySet(CritDamage, DamageDealt, DamageTaken, HealPower, HealTaken, SkillRange, Threat, CooldownMod, SpCostMod,
-            ShopBuyMod, ShopSellMod, ItemPower, ItemCooldownMod, ExpGain);
+            ShopBuyMod, ShopSellMod, ItemPower, ItemCooldownMod, ExpGain, RefineBonus);
 
         /// <summary>The derived stats the stats panel shows and the <c>stats</c> message carries (T-503), in display order.</summary>
         public static readonly VocabularySet Panel = new VocabularySet(Atk, Matk, Def, Hit, Flee, Aspd, MaxHp, MaxSp);

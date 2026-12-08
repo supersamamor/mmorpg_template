@@ -314,6 +314,9 @@ public sealed class ItemRow
     /// <summary>Refine level.</summary>
     public int Refine { get; set; }
 
+    /// <summary>The crafter's stamp (T-1022): the character whose skill-opened refine last succeeded on it, or null. No foreign key: an id whose character is gone names nobody.</summary>
+    public Guid? Crafter { get; set; }
+
     /// <summary>Why it is kept out of the bag (the content does not have it), or null.</summary>
     public string? Aside { get; set; }
 }
@@ -627,6 +630,9 @@ public sealed class GuildStorageItemRow
 
     /// <summary>Refine level.</summary>
     public int Refine { get; set; }
+
+    /// <summary>The crafter's stamp (T-1022): the character whose skill-opened refine last succeeded on it, or null. No foreign key: an id whose character is gone names nobody.</summary>
+    public Guid? Crafter { get; set; }
 }
 
 /// <summary>
@@ -663,6 +669,9 @@ public sealed class GuildStorageHoldRow
 
     /// <summary>Refine level of the entry.</summary>
     public int Refine { get; set; }
+
+    /// <summary>The crafter's stamp (T-1022): the character whose skill-opened refine last succeeded on the entry, or null. No foreign key: an id whose character is gone names nobody.</summary>
+    public Guid? Crafter { get; set; }
 
     /// <summary>Currency moving.</summary>
     public long Currency { get; set; }
@@ -739,6 +748,9 @@ public sealed class AccountStorageRow
 
     /// <summary>Refine level of the entry.</summary>
     public int Refine { get; set; }
+
+    /// <summary>The crafter's stamp (T-1022): the character whose skill-opened refine last succeeded on the entry, or null. No foreign key: an id whose character is gone names nobody.</summary>
+    public Guid? Crafter { get; set; }
 
     /// <summary>The head's currency, or currency under way.</summary>
     public long Currency { get; set; }

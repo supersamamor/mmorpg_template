@@ -440,6 +440,9 @@
   "icon.skill.tax_exemption": {
     "file": "icons/skill/tax_exemption.png"
   },
+  "icon.skill.asset_appraisal": {
+    "file": "icons/skill/asset_appraisal.png"
+  },
   "icon.skill.bulk_order_barrage": {
     "file": "icons/skill/bulk_order_barrage.png"
   },

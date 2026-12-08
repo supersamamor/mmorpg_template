@@ -164,7 +164,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | map, cell, facing; HP and SP | yes (inside a private instance, T-1020: the instance's exit, §5.3.1) | HP 0 (dead) comes back as if it had pressed respawn: at its save point, else the map's respawn point, with `death.respawn_hp_percent`; the EXP penalty was paid at death |
     | save point; levels, EXP, job, points, stats, skills; unlocked jobs | yes | |
     | active quests (step, counters, turn-in number), completed quests, the turn-in counter, rewards owed but not paid yet | yes | see "Nothing is split" |
-    | inventory entries (id, item, quantity, slot, cards, refine), currency, the turn-ins the bag has paid | yes | |
+    | inventory entries (id, item, quantity, slot, cards, refine, the crafter's stamp: T-1022), currency, the turn-ins the bag has paid | yes | |
     | skill cooldowns (row 214), item cooldowns | yes, as time left; time away counts | signing in again must not reset them |
     | the autopilot's daily usage and when its day began (row 293) | yes | likewise |
     | the game day its daily quests are of; per daily track: its game day and points, the entries done, the milestones claimed, the vouchers and their week, the missed day, a claim being paid (T-1016, §6.14) | yes | a daily task or a chest must not come back by signing in again, and a claim is paid once |
@@ -179,7 +179,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
     column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved; T-1016 added two keys to the `quests` document, `day` and `tracks`, and no
     column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added; T-1020 added `dungeons` (the game day of its last clear of each private map, for the daily lockout, §5.3.1): a document without it reads as none), `character_items` (`id` primary key over **all** characters,
-    `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
+    `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `crafter` (T-1022: a nullable `uuid` with no foreign key, also on `guild_storage_items`, `guild_storage_holds` and `account_storage`; migration `CrafterStamp`, old rows are NULL), `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
     `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
     `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
     `open_for_characters`, `instance`, `started_at`, `seen_at`, `stopped_at`) and `account_presence` (`account_id`, `world_id`, `since`: the world of the account's newest game).
@@ -902,7 +902,7 @@ Dialogue graphs, NPCs and their services are T-601; quests are T-602. The sectio
     to it; a character without one uses the respawn point of the map it is on (`CombatContent.RespawnPointFor`). It is forgotten when the character leaves the world.
   - **Services.** `open_service` sets `Entity.OpenService` (and, for `shop`, `Entity.OpenShopId` and `Entity.OpenServiceNpc`) and sends `service_opened`; it stays open until the player walks beyond the talk range, warps, dies, closes or talks to someone else (a
     finished graph leaves it open). **Refine:** with `dialogue.refine_needs_service` (on in `balance.yaml`) the `refine` intent is refused `service_required` unless a `refine` service is open;
-    the starter meadow's smith opens it. `insert_card` stays free anywhere. **Resets:** Odalys offers a free stat reset and skill reset to characters below base level 10 (`base_level` condition and
+    the starter meadow's smith opens it, and so does a skill with the `open_service` effect, for its caster (T-1022, §6.8 "Refining through a skill"). `insert_card` stays free anywhere. **Resets:** Odalys offers a free stat reset and skill reset to characters below base level 10 (`base_level` condition and
     `run_effects`), the same line as `progression.reset.free_below_base_level`; the reset items stay. Since T-602 the choices also need `out_of_combat`, the window of `progression.reset.refuse_in_combat`.
     **Shop** (T-603): a service that needs data takes it from a field of the action, not from a generic parameter bag: `open_service` with `service: shop` also names `shop_id: shop.*`
     (required for `shop`, refused for any other service; checked at load). The shop is data (`content/shops/*.yaml`, `ShopDef`): its stock, each row an item id and an optional own `price`
@@ -1012,7 +1012,7 @@ in the progression store (saved with the character, §3): skill points, learned 
   used up (`InventorySystem.CheckReset`, which reads the shared progression store and `Entity.InCombatUntilMs`, both plain data): `refuse_when_dead` → `reset_dead`, `refuse_in_combat`
   (a hit dealt or taken within `regen.out_of_combat_delay_ms`) → `reset_in_combat`, nothing allocated or learned → `nothing_to_reset`; below `free_below_base_level` the reset runs and the
   item is **kept** (its cooldown still runs). A reset costs the item itself: there is no currency yet (T-601 adds NPC services that reuse the same effects).
-- **Passives.** A learned `passive` skill adds its `passive_modifiers` to the stat sheet with the source `skill:<id>` (formulas of `level` and the sheet's own variables),
+- **Passives.** A learned `passive` skill (and since T-1022 a learned active skill that has any) adds its `passive_modifiers` to the stat sheet with the source `skill:<id>` (formulas of `level` and the sheet's own variables),
   removed and added again on every level change and when the character enters a map; it cannot be cast (`passive_skill`).
 - **Passive triggers** (T-1006). A passive skill may also carry `triggers` (§6.3 "Triggers"): effects that run when something happens to the player, at the learned level.
 - **Passive auras** (T-1007). A passive skill may also carry `auras` (§6.3 "Auras"): a status held on the party or the enemies near the player, at the learned level.
@@ -1219,6 +1219,24 @@ derived stat `weight_limit` (`formulas.yaml`).
     (`Entity.Weapon`). `ItemRefined` → the owner's `refine_result`. **Armour rule:** refine affects armour only through the item's own modifiers, which may use
     the formula variable `refine` (Padded Vest `def: 4 + refine * 2`, Wooden Buckler `def: 2 + refine`); no formula change. Refining costs no currency until currency exists.
     Sample data: max +7; +1 and +2 always succeed, then 90/75/60/45/30 %, Temper Shards ×1–3, failures keep up to +4, down at +5 and +6, break at +7.
+  - *Refining through a skill* (T-1022). A skill's `open_service` effect (`service: refine`, VOCABULARY "Effect types") opens the refine service for its **caster only**, with no NPC:
+    combat raises `ServiceRequested` (hard rule 7), and the dialogue system, which owns what is open, opens it on its next tick for a living player on the map
+    (`Entity.OpenService` = `refine`, `Entity.ServiceBySkill` = true, `ServiceOpened` with no NPC → the owner's `service_opened` with `npc` 0), ending a dialogue or an NPC's
+    service the player had (`replaced`). It has no range; it ends (`DialogueEnded`) when the player dies, leaves the map, starts a dialogue or closes it, and a cast while it is open
+    keeps it. v1 refines the caster's **own** items only. The `refine` intent is the one above, unchanged: the same gate (`service_required` without an open service), checks,
+    material, single roll and failure outcomes. Two things differ while `ServiceBySkill` is set, both in `InventoryRules` (`SkillRefine`):
+    - **The chance** is `success_percent` + the refiner's stat `refine_bonus`, the stat counted within 0 .. `refine.yaml` `skill_bonus_cap` and the sum never above 100
+      (`InventoryRules.SuccessPercent`). The stat comes from the skill's own `passive_modifiers` (an active skill may have them since T-1022: they are on the sheet while it is learned).
+      Sample data: `skill_bonus_cap: 10`; Asset Appraisal gives 2 per level, so +10 at level 5 (90/75/60/45/30 % become 100/85/70/55/40 %). An NPC's refine never reads the stat.
+    - **The crafter's stamp.** A **success** sets the entry's `Crafter` to the refiner's permanent character id (`Entity.CrafterId`), replacing an earlier stamp; a failure, and any NPC's
+      refine, neither writes nor removes one. The stamp is part of the entry, so it goes wherever the entry goes: a trade, a drop and pick-up (on the ground item, never sent), the
+      personal and the guild storage, a save and a load. Only an id is stored. `CrafterDirectory` turns it into a name **when the item is sent**: it knows every character that joined
+      this server run, and asks the database for the ids on a loaded character's items and on a storage withdrawal before they are shown; a name from the database is read again
+      after 10 minutes. So a renamed character shows its new name, and a deleted or erased one shows nothing (deleting a character or erasing an account also blanks its stamps on
+      every stored item in the same transaction, STORE_COMPLIANCE §6 point 3e). The name is in the owner's `inventory` / `inventory_changed` entry and in a `trade`'s item as `crafter`, display text only; a
+      storage's entry list does not carry it. A character that is not stored (a dev login on a server with a database) stamps nothing; without a database a dev login gets an id
+      made from its name, for the run.
+    The client is told no number of the bonus: the refine offer shows the bundle's chance and says that the skill adds to it.
 - **What other systems read** (hard rule 7, no calls): the sheet's modifiers; `Entity.Weapon` (type, `weapon_atk`, refine, range, element) for combat;
   `Entity.Look` (weapon type and the worn item ids that have a worn visual, in slot order) for the AOI; `Entity.Load` for combat; `Entity.Currency` (T-1009) for combat's check of a
   skill's `currency_cost` (§6.7).
@@ -1937,7 +1955,7 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
 - **Dialogue** (T-601, `client/Scene/DialoguePanel.cs`, view model `client/Core/Dialogue/DialogueView.cs`). A panel at the bottom of the safe area, so the world stays in view: the speaker's
   portrait (the theme's `portrait.*` texture, else the first letter of the name, §7.7), name and title (from the display bundle), the line, and the choices as buttons of at least the touch
   target (48 dp), in a scroll container; a Close button. It only sends `dialogue_choice` and `dialogue_close`; it closes when the server says `dialogue_ended`. A `service_opened` for `refine`
-  opens the bag, where the refine button is; `rejected` `service_required` is said on the flash line.
+  opens the bag, where the refine button is (also when the character's own skill opened it, T-1022: the offer then says that the skill's bonus is added, and a selected item that is stamped shows "Refined by <name>" as a line at the top of the bag's scrolling part, since the fixed part has no room on the smallest screen; a trade's entry shows it as a second line); `rejected` `service_required` is said on the flash line.
 - **Shop** (T-603, `client/Scene/ShopPanel.cs`, view model `client/Core/Shop/ShopBook.cs`). A panel the size of the bag's, opened by the `shop` message and closed when the server ends the dialogue or the service
   (the panel follows `Dialogue.Service`; a `rejected` `service_required` / `out_of_range` closes it too). Header with the currency balance and a Close button (which sends `dialogue_close`); a Buy tab (the stock with
   its prices) and a Sell tab (the carried bag with what the shop pays, "not bought" and disabled where it will not take the item); a picker (minus, the count with the total, plus, Max) and the Buy / Sell button.
@@ -2790,12 +2808,12 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `level_up` | S→C (owner) | `base_level` or `job_level` (one message per level reached) |
   | `you_died` | S→C (owner) | `killer` (entity id, if any); send `respawn` to come back |
   | `respawned` | S→C (owner) | `map`, `cell`, `hp`; a snapshot of the respawn point follows |
-  | `inventory` | S→C (owner) | `rev`, `slots` (most entries), `weight`, `weight_limit`, `load` (a "Weight states" term), `currency` (T-602), `entries` (`[{id, item, quantity, slot?, cards?, refine?}]`, by id; `cards` and `refine` only when the equipment has any, and only ever to the owner). After every snapshot (join, resume, warp, resync); it replaces what the client had |
+  | `inventory` | S→C (owner) | `rev`, `slots` (most entries), `weight`, `weight_limit`, `load` (a "Weight states" term), `currency` (T-602), `entries` (`[{id, item, quantity, slot?, cards?, refine?, crafter?}]`, by id; `cards` and `refine` only when the equipment has any, and only ever to the owner; `crafter` (T-1022) is the current name of the character whose skill refine last succeeded on it, left out when there is no stamp or that character is gone). After every snapshot (join, resume, warp, resync); it replaces what the client had |
   | `inventory_changed` | S→C (owner) | `rev` (one more than the last), `cause` (an "Inventory changes" term), `item`, `weight`, `weight_limit`, `load`, `currency` (T-602), `entries` (added or changed, as they are now), `removed` (ids); empty lists left out. A client that sees a gap in `rev` keeps what it has until the next `inventory` |
   | `refine_result` | S→C (owner) | `entry`, `item`, `result` (a "Refine results" term: `success`, `keep`, `down`, `break`), `refine` (the level now; what it had when it broke) |
   | `dialogue` | S→C (owner) | `npc` (entity id), `speaker` (an `npc.*` id: name, title and portrait are in the display bundle), `portrait` (a key overriding the speaker's, if any), `text`, `choices` (`[{index,text}]`, the shown ones), `more` (only with no choices: the dialogue goes on after this node), `wait_ms` (T-1017, only when above 0: milliseconds before the server takes a choice or a continue of this node, §6.15) (T-601) |
   | `dialogue_ended` | S→C (owner) | `reason` (a "Dialogue end reasons" term) (T-601) |
-  | `service_opened` | S→C (owner) | `service` (a "Service ids" term), `npc` (T-601) |
+  | `service_opened` | S→C (owner) | `service` (a "Service ids" term), `npc` (T-601; 0 when the character's own skill opened it, T-1022) |
   | `shop` | S→C (owner) | `npc`, `shop` (the `shop.*` id), `max_quantity`, `stock` (`[{item, price}]`, in display order), `sell` (`[{item, price}]`: what a shop pays per unit for every item it buys). Sent right after `service_opened` for the `shop` service (T-603) |
   | `storage` | S→C (owner) | `size` (`storage.max_entries`), `currency`, `entries` (inventory entry records, oldest first): the account's personal storage, after `service_opened` for the `storage` service and after every landed move (T-818, §6.8.1) |
   | `quest_log` | S→C (owner) | `active` (`[{quest, step, objectives:[{type, target?, have, need}], held?}]`, by id; `step` indexes the bundle's step texts), `completed` (quest ids), `offer`, `turn_in` (NPC ids for the markers). After every snapshot and whenever the markers change; it replaces what the client had (T-602) |
@@ -2824,7 +2842,7 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `party_notice` | S→C | `notice` (a "Party notices" term), `name` (whom it is about) |
   | `party_refused` | S→C (own) | `intent` (a `party_*` type), `reason` (a "Party reasons" term), `retry_after` (`rate_limited`), `name` (the name an invite named) |
   | `trade_asked` | S→C (the asked) | `from` (entity id), `name`, `expires_in` (seconds) |
-  | `trade` | S→C (the two) | `partner` (entity id), `name`, `version`, `mine` and `theirs` (`{"items":[{"entry":1207,"item":"item.x","quantity":3,"cards":[...],"refine":4}],"currency":0,"locked":true,"confirmed":true}`, flags and cards only when set): after every change |
+  | `trade` | S→C (the two) | `partner` (entity id), `name`, `version`, `mine` and `theirs` (`{"items":[{"entry":1207,"item":"item.x","quantity":3,"cards":[...],"refine":4,"crafter":"Mika"}],"currency":0,"locked":true,"confirmed":true}`, flags, cards and `crafter` (T-1022: the crafter's name, as in `inventory`) only when set): after every change |
   | `trade_notice` | S→C (own) | `notice` (a "Trade notices" term), `name` (the other character) |
   | `trade_closed` | S→C (the two) | `reason` (a "Trade ends" term), `name` (the other side), `own` (true when this side caused it); after the swap's `inventory_changed` |
   | `trade_refused` | S→C (own) | `intent` (a `trade_*` type), `reason` (a "Trade reasons" term), `retry_after` (`rate_limited`) |

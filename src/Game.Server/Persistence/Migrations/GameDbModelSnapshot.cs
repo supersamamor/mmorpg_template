@@ -176,6 +176,10 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("cards");
 
+                    b.Property<Guid?>("Crafter")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crafter");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1005,6 +1009,10 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("character_id");
 
+                    b.Property<Guid?>("Crafter")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crafter");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1065,6 +1073,10 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("cards");
 
+                    b.Property<Guid?>("Crafter")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crafter");
+
                     b.Property<long>("GuildId")
                         .HasColumnType("bigint")
                         .HasColumnName("guild_id");
@@ -1084,6 +1096,10 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnName("refine");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Crafter")
+                        .HasDatabaseName("ix_guild_storage_items_crafter")
+                        .HasFilter("crafter IS NOT NULL");
 
                     b.HasIndex("GuildId")
                         .HasDatabaseName("ix_guild_storage_items_guild");
@@ -1169,6 +1185,10 @@ namespace Game.Server.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("character_id");
 
+                    b.Property<Guid?>("Crafter")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crafter");
+
                     b.Property<string>("ItemId")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -1193,6 +1213,10 @@ namespace Game.Server.Persistence.Migrations
 
                     b.HasIndex("CharacterId")
                         .HasDatabaseName("ix_character_items_character_id");
+
+                    b.HasIndex("Crafter")
+                        .HasDatabaseName("ix_character_items_crafter")
+                        .HasFilter("crafter IS NOT NULL");
 
                     b.HasIndex("CharacterId", "Slot")
                         .IsUnique()

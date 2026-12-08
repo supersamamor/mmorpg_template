@@ -154,7 +154,8 @@
               "shop_sell_mod",
               "item_power",
               "item_cooldown_mod",
-              "exp_gain"
+              "exp_gain",
+              "refine_bonus"
             ],
             "description": "Primary or derived stat id (Stats), e.g. str, atk."
           },

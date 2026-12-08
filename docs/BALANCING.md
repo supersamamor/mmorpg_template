@@ -312,3 +312,26 @@ area skills, chains and zones are what it is for. Each comes back after 3 minute
 
 No change to `formulas.yaml`, `balance.yaml`, jobs, player skills or any earlier monster; sections 5 to 7 and their tests are as they were (two assertions of
 section 7's test now leave the bosses out of the skywalk's ladder).
+
+## 9. Refining through a skill (T-1022, the game's branch)
+
+`content/refine.yaml` got one number, `skill_bonus_cap: 10`, and no other changed: the steps are +1 and +2 at 100%, then 90/75/60/45/30%, with the materials and failure
+outcomes they had (`The_games_refine_table_is_unchanged_for_the_npc_and_ten_points_better_through_the_top_level_skill` holds them as golden values). The cap is the most
+percentage points the stat `refine_bonus` adds to a step when the refine was opened through a skill; Asset Appraisal (`skill.asset_appraisal`, Accounts Payable) grants
+2 per level, so level 5 is exactly the cap, and the validator refuses content that grants more than the cap (the rest would never count).
+
+| Step | NPC | Skill level 1 (+2) | Skill level 5 (+10) | Failure |
+|------|-----|--------------------|---------------------|---------|
+| +1, +2 | 100% | 100% | 100% | keep |
+| +3 | 90% | 92% | 100% | keep |
+| +4 | 75% | 77% | 85% | keep |
+| +5 | 60% | 62% | 70% | down |
+| +6 | 45% | 47% | 55% | down |
+| +7 | 30% | 32% | 40% | break |
+
+What that is worth, computed from the table: taking one item from +4 to +6 costs 18.0 Upgrade Chips on average at the desk and 12.5 through the level-5 skill (about
+30% fewer, since a failure at +5 or +6 drops a level that must be bought again), and the last step breaks 6 times in 10 instead of 7. That is a real edge for one job
+on the hard steps, and it is all the skill does: a failure is never softened and no step is added. Whether 10 is the right cap is for the pass that sets +8 to +10.
+`derived_stats.json` grew by one row per job and level
+(`refine_bonus`, 0 for every job: the stat is a skill's, and the snapshot's builds learn no skills). The brief's "+1 to +10" is not built: +8 to +10 need chances,
+materials and a look at what +10 gear does to the roster (sections 5 to 8), which is a balance task.

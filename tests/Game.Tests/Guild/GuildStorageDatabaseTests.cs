@@ -386,6 +386,30 @@ public sealed class GuildStorageDatabaseTests(DatabaseFixture fixture) : IClassF
     // ---- property: random sequences on the real store ----------------------------------------------------------------------------------------
 
     /// <summary>
+    /// T-1022: the crafter's stamp of a deposited item is in the storage, on a withdrawal's hold and back in the storage when the hold is undone; erasing the crafter's account
+    /// blanks it there and leaves the item.
+    /// </summary>
+    [DatabaseFact]
+    public async Task A_stamped_item_keeps_its_crafters_stamp_in_and_out_of_the_storage_and_erasing_the_crafter_blanks_it()
+    {
+        var (_, leader, _) = await CharacterAsync();
+        await GuildAsync(leader);
+        var (crafterAccount, crafter, _) = await CharacterAsync();
+        var blade = new InventoryEntry(NewId(), "item.iron_blade", 1) { Refine = 3, Crafter = crafter };
+        await DepositAsync(leader, blade);
+        (await ViewAsync(leader)).Entries.ShouldHaveSingleItem().ShouldBe(blade);
+
+        var withdrawal = await Store.HoldWithdrawAsync(leader, blade.Id, 1, 0, NewId, Now, default);
+        withdrawal.Entry.ShouldBe(blade, "a whole entry keeps its id, refine and crafter's stamp");
+        await Store.ReleaseAsync(withdrawal.Hold, default);
+        (await ViewAsync(leader)).Entries.ShouldHaveSingleItem().ShouldBe(blade, "undone: back as it was");
+
+        (await Accounts.TryRequestErasureAsync(crafterAccount, "hash", Now, Now, default)).ShouldNotBeNull();
+        (await Accounts.EraseAsync(crafterAccount, Now, default)).ShouldBe(EraseOutcome.Erased);
+        (await ViewAsync(leader)).Entries.ShouldHaveSingleItem().ShouldBe(blade with { Crafter = null }, "the item stays, the stamp goes");
+    }
+
+    /// <summary>
     /// Random deposits and withdrawals of three members on two stores, each landing or never landing (then undone by a release or by a claim), with the bags as the saves left them: after every
     /// step every item id is in exactly one place (a bag, the storage, or a hold under way) and units and coins add up.
     /// </summary>

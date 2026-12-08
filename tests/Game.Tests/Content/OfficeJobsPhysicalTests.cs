@@ -48,12 +48,12 @@ public class OfficeJobsPhysicalTests
     private const int PlainHit = 40;     // 100 * 100 / (100 + 50 * 3)
     private const int PiercingHit = 76;  // 100 * 100 / (100 + 50 * 0.2 * 3), floored
 
-    /// <summary>The skills the brief gives each job, in tree order. Accounts Payable has three: Asset Appraisal waits for the player refine service.</summary>
+    /// <summary>The skills the brief gives each job, in tree order. Accounts Payable's fourth, Asset Appraisal, came with the player refine service (T-1022).</summary>
     private static readonly IReadOnlyDictionary<string, string[]> BriefSkills = new Dictionary<string, string[]>
     {
         [Sales] = ["skill.cold_call", "skill.overpromise", "skill.viral_campaign", "skill.commission_driven"],
         [Qa] = ["skill.zero_tolerance_shot", "skill.defect_spotter", "skill.auto_fail_compliance", "skill.eagle_eyed_calibration"],
-        [Payables] = ["skill.filing_cabinet_ram", "skill.petty_cash_liquidation", "skill.tax_exemption"],
+        [Payables] = ["skill.filing_cabinet_ram", "skill.petty_cash_liquidation", "skill.tax_exemption", "skill.asset_appraisal"],
         [Procurement] = ["skill.bulk_order_barrage", "skill.canvass_and_bid", "skill.emergency_restock", "skill.wholesale_master"],
     };
 

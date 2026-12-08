@@ -179,9 +179,22 @@ public sealed class Entity
 
     /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
-    /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>.
+    /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>. A skill may open one too (T-1022, <see cref="ServiceBySkill"/>):
+    /// that one has no NPC and no range, and ends when the player dies, leaves the map, talks to an NPC, closes it or opens it again.
     /// </summary>
     public string? OpenService { get; set; }
+
+    /// <summary>
+    /// True while <see cref="OpenService"/> was opened by the player's own skill (T-1022, the <c>open_service</c> effect) and not by an NPC: then a refine counts the
+    /// player's <c>refine_bonus</c> and stamps the item. Set and cleared with <see cref="OpenService"/> by the dialogue system.
+    /// </summary>
+    public bool ServiceBySkill { get; set; }
+
+    /// <summary>
+    /// What a crafter's stamp names this player by (T-1022): its permanent character id, or for a character that is not stored (a dev login) an id that holds for the
+    /// run of the server. Null: its refines stamp nothing. Set when it joins the world and fixed from there; it travels with the entity.
+    /// </summary>
+    public Guid? CrafterId { get; set; }
 
     /// <summary>The shop (<c>shop.*</c>) the open <c>shop</c> service sells from (T-603), or null. Set and cleared with <see cref="OpenService"/>.</summary>
     public string? OpenShopId { get; set; }

@@ -277,8 +277,10 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(i => i.Slot).HasColumnName("slot").HasMaxLength(32);
             e.Property(i => i.Cards).HasColumnName("cards");
             e.Property(i => i.Refine).HasColumnName("refine");
+            e.Property(i => i.Crafter).HasColumnName("crafter");   // T-1022: no foreign key on purpose, an erased character's id names nobody
             e.Property(i => i.Aside).HasColumnName("aside").HasMaxLength(64);
             e.HasIndex(i => i.CharacterId).HasDatabaseName("ix_character_items_character_id");
+            e.HasIndex(i => i.Crafter).HasFilter("crafter IS NOT NULL").HasDatabaseName("ix_character_items_crafter");   // erasing an account blanks its stamps
             e.HasIndex(i => new { i.CharacterId, i.Slot }).IsUnique().HasFilter("slot IS NOT NULL").HasDatabaseName(ItemSlotIndex);
             e.HasOne<CharacterStateRow>().WithMany().HasForeignKey(i => i.CharacterId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -473,7 +475,9 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(i => i.Quantity).HasColumnName("quantity");
             e.Property(i => i.Cards).HasColumnName("cards");
             e.Property(i => i.Refine).HasColumnName("refine");
+            e.Property(i => i.Crafter).HasColumnName("crafter");
             e.HasIndex(i => i.GuildId).HasDatabaseName("ix_guild_storage_items_guild");
+            e.HasIndex(i => i.Crafter).HasFilter("crafter IS NOT NULL").HasDatabaseName("ix_guild_storage_items_crafter");
             e.HasOne<GuildRow>().WithMany().HasForeignKey(i => i.GuildId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<GuildStorageHoldRow>(e =>
@@ -489,6 +493,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(h => h.Quantity).HasColumnName("quantity");
             e.Property(h => h.Cards).HasColumnName("cards");
             e.Property(h => h.Refine).HasColumnName("refine");
+            e.Property(h => h.Crafter).HasColumnName("crafter");
             e.Property(h => h.Currency).HasColumnName("currency");
             e.Property(h => h.CreatedAt).HasColumnName("created_at");
             e.HasIndex(h => h.GuildId).HasDatabaseName("ix_guild_storage_holds_guild");
@@ -524,6 +529,7 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.Property(s => s.Quantity).HasColumnName("quantity");
             e.Property(s => s.Cards).HasColumnName("cards");
             e.Property(s => s.Refine).HasColumnName("refine");
+            e.Property(s => s.Crafter).HasColumnName("crafter");
             e.Property(s => s.Currency).HasColumnName("currency");
             e.Property(s => s.HoldId).HasColumnName("hold_id");
             e.Property(s => s.HoldCharacterId).HasColumnName("hold_character_id");

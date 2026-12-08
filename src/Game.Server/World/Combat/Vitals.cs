@@ -93,8 +93,9 @@ public sealed class Vitals
 /// <param name="InstanceId">An equipment item a player dropped: its entry id, which it keeps when picked up again; 0 for a new item.</param>
 /// <param name="Cards">An equipment item a player dropped: its socketed cards, which it keeps (null for none). Never sent to clients.</param>
 /// <param name="Refine">An equipment item a player dropped: its refine level, which it keeps. Never sent to clients.</param>
+/// <param name="Crafter">An equipment item a player dropped: its crafter's stamp (T-1022), which it keeps (null for none). Never sent to clients.</param>
 public sealed record GroundItem(string ItemId, int Quantity, EntityId Monster, EntityId? Owner, long DroppedAtMs, long OwnerUntilMs, long ExpiresAtMs,
-    long InstanceId = 0, IReadOnlyList<string>? Cards = null, int Refine = 0)
+    long InstanceId = 0, IReadOnlyList<string>? Cards = null, int Refine = 0, Guid? Crafter = null)
 {
     /// <summary>
     /// An item a saved character put down (T-702): the save of that character without the item, which must land before any save of whoever picks it up. Null for anything else.

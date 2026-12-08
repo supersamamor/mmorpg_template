@@ -199,6 +199,11 @@ internal sealed class DuelWorld : IEffectWorld
     {
     }
 
+    /// <summary>A duel has no services: an <c>open_service</c> does nothing in a simulated fight (T-1022).</summary>
+    public void OpenService(long caster, string service)
+    {
+    }
+
     /// <summary>A duel has no ground and nobody walks: a <c>zone</c> places nothing in a simulated fight (T-1008).</summary>
     public void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs)
     {

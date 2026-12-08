@@ -213,6 +213,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>ServiceOpened</c> (T-601): an <c>open_service</c> action opened an NPC service for a player.</summary>
         public const string ServiceOpened = "ServiceOpened";
 
+        /// <summary>
+        /// <c>ServiceRequested</c> (T-1022): an <c>open_service</c> effect ran: combat asks the dialogue system to open a service for its caster, with
+        /// no NPC. Answered with <c>ServiceOpened</c> (its <c>Npc</c> is no entity).
+        /// </summary>
+        public const string ServiceRequested = "ServiceRequested";
+
         /// <summary><c>ShopOpened</c> (T-603): the <c>shop</c> service opened a shop for a player, with its priced stock (what the owner is sent as <c>shop</c>).</summary>
         public const string ShopOpened = "ShopOpened";
 
@@ -491,6 +497,7 @@ namespace Game.Shared.Vocabulary
             DialogueEnded,
             DialogueRefused,
             ServiceOpened,
+            ServiceRequested,
             ShopOpened,
             QuestStartRequested,
             SavePointSet,

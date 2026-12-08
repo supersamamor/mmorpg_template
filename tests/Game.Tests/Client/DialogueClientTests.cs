@@ -182,4 +182,58 @@ public class DialogueClientTests
         json.ShouldNotContain("dialogues");
         json.ShouldNotContain("start_quest");
     }
+    // ---- T-1022: a service the player's own skill opened, and the crafter's line ----
+
+    [Fact]
+    public void A_service_opened_with_no_npc_is_the_players_own_skills_and_any_ending_or_an_npcs_service_clears_that()
+    {
+        var (session, socket) = Playing();
+        ServiceOpenedMessage? raised = null;
+        session.ServiceOpened += m => raised = m;
+
+        socket.Push(new ServiceOpenedMessage(ServiceIds.Refine, 0));
+        session.Update(1, 1);
+        (session.Dialogue.Service, session.Dialogue.ServiceBySkill).ShouldBe((ServiceIds.Refine, true));
+        raised.ShouldBe(new ServiceOpenedMessage(ServiceIds.Refine, 0), "the same event the smith's service raises: the bag opens on it");
+
+        socket.Push(new ServiceOpenedMessage(ServiceIds.Refine, 12));   // the smith's
+        session.Update(2, 2);
+        (session.Dialogue.Service, session.Dialogue.ServiceBySkill).ShouldBe((ServiceIds.Refine, false));
+
+        socket.Push(new ServiceOpenedMessage(ServiceIds.Refine, 0));
+        socket.Push(new DialogueEndedMessage(DialogueEndReasons.Died));
+        session.Update(3, 3);
+        (session.Dialogue.Service, session.Dialogue.ServiceBySkill).ShouldBe((null, false));
+
+        socket.Push(new ServiceOpenedMessage(ServiceIds.Refine, 0));
+        session.Update(4, 4);
+        socket.Push(new RejectedMessage(MessageTypes.Refine, ItemReasons.ServiceRequired, null, Entry: 5));
+        session.Update(5, 5);
+        (session.Dialogue.Service, session.Dialogue.ServiceBySkill).ShouldBe((null, false));
+    }
+
+    [Fact]
+    public void The_bag_keeps_the_crafters_name_the_server_sent_and_shows_it_as_a_second_line()
+    {
+        var (session, socket) = Playing();
+        socket.Push(new InventoryMessage(1, 100, 45, 2040, WeightStates.Normal,
+            [new InventoryEntryRecord(7, "item.iron_blade", 1, EquipSlots.Weapon, null, 3, "Mika"), new InventoryEntryRecord(8, "item.padded_vest", 1, null, null, 1)]));
+        session.Update(1, 1);
+
+        session.Inventory.Find(7)!.Crafter.ShouldBe("Mika");
+        session.Inventory.Find(8)!.Crafter.ShouldBeNull();
+
+        // A change replaces the entry: the name follows what the server says now (a rename, or a crafter who is gone).
+        socket.Push(new InventoryChangedMessage(2, InventoryChanges.Refined, "item.iron_blade", 45, 2040, WeightStates.Normal,
+            [new InventoryEntryRecord(7, "item.iron_blade", 1, EquipSlots.Weapon, null, 4)], []));
+        session.Update(2, 2);
+        session.Inventory.Find(7)!.Crafter.ShouldBeNull();
+
+        UiText.RefinedBy("Mika").ShouldBe("Refined by Mika");
+        UiText.WithCrafter("Iron Blade +3", "Mika").ShouldBe("Iron Blade +3\nRefined by Mika");
+        UiText.WithCrafter("Iron Blade +3", null).ShouldBe("Iron Blade +3");
+        UiText.WithCrafter("Iron Blade +3", "").ShouldBe("Iron Blade +3");
+        UiText.LongestTradeLineWithCrafter.ShouldBe(UiText.LongestTradeLine + "\nRefined by " + new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed));
+        UiText.RefineBySkill.ShouldNotBeEmpty();
+    }
 }

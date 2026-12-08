@@ -94,6 +94,12 @@ public sealed class CharacterSaves
     /// <summary>The server lost a character (or one that depends on it): its session must end and it must leave. Raised off the tick threads, not under the lock.</summary>
     public event Action<CharacterTicket>? Lost;
 
+    /// <summary>
+    /// T-1022: told the crafters' stamps on a loaded character's items before it enters (<see cref="Inventory.CrafterDirectory.PrimeAsync"/>), so their names are known
+    /// when its inventory is first sent. Null: nothing is told.
+    /// </summary>
+    public Inventory.CrafterDirectory? Crafters { get; init; }
+
     /// <summary>The options.</summary>
     public CharacterSaveOptions Options => _options;
 
@@ -193,6 +199,8 @@ public sealed class CharacterSaves
             ticket.LandedVersion = claim.Version;
             var loaded = claim.State is { } state ? _loader!.Load(state, _time.GetUtcNow().UtcDateTime) : null;
             foreach (var note in loaded?.Notes ?? []) _log.Warn($"[saves] character {character}: {note}.");
+            if (Crafters is not null && claim.State is { } saved)   // T-1022: a store that is away leaves the stamps without names, never the login refused
+                await Crafters.PrimeAsync(saved.Items.Select(i => i.Crafter).Concat(saved.AsideItems.Select(a => a.Entry.Crafter)), cancellation).ConfigureAwait(false);
             return new EnterResult(ticket, loaded, null);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

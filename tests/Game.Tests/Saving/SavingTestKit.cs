@@ -316,6 +316,9 @@ public static class SavedContent
             outfits: new Registry<OutfitDef>(db.Outfits.All.Where(o => !gone.Contains(o.Id))));
     }
 
+    /// <summary>T-1022: the character id the sample's crafter's stamps carry (nobody: no test needs it to resolve to a name).</summary>
+    public static readonly Guid Crafter = new("0c7afe00-1022-4000-8000-000000001022");
+
     /// <summary>A state with something in every field, of sample content.</summary>
     public static CharacterState Full(Func<long> newId, DateTime at) => new()
     {
@@ -348,7 +351,7 @@ public static class SavedContent
         OutfitsHidden = true,
         Items =
         [
-            new InventoryEntry(newId(), "item.bone_dirk", 1, "weapon") { Refine = 3 },
+            new InventoryEntry(newId(), "item.bone_dirk", 1, "weapon") { Refine = 3, Crafter = Crafter },   // T-1022: a crafter's stamp, worn
             new InventoryEntry(newId(), "item.padded_vest", 1) { Cards = ["item.gelcap_card"], Refine = 2 },
             new InventoryEntry(newId(), "item.healing_draught", 7),
             new InventoryEntry(newId(), "item.gel_glob", 3),
@@ -359,7 +362,7 @@ public static class SavedContent
         ItemCooldowns = new Dictionary<string, long> { ["item.healing_draught"] = 2_500 },
         AutopilotUsedMs = 123_456,
         AutopilotDayStartedAt = at.AddHours(-3),
-        AsideItems = [new SetAsideItem(new InventoryEntry(newId(), "item.long_gone", 2), "unknown item")],
+        AsideItems = [new SetAsideItem(new InventoryEntry(newId(), "item.long_gone", 2) { Crafter = Crafter }, "unknown item")],
         Aside = [new SetAside(SetAsideKinds.Job, "job.long_gone", [5, 12], "unknown job"), new SetAside(SetAsideKinds.ActiveQuest, "quest.long_gone", [1, 3, 2, 0], "unknown quest")],
     };
 

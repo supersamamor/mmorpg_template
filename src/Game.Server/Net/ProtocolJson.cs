@@ -1106,6 +1106,7 @@ public static class ProtocolJson
             w.WriteNumber("quantity", item.Quantity);
             if (item.Cards is { Count: > 0 } cards) WriteStrings(w, "cards", cards);
             if (item.Refine > 0) w.WriteNumber("refine", item.Refine);
+            if (!string.IsNullOrEmpty(item.Crafter)) w.WriteString(CrafterField, item.Crafter);   // T-1022
             w.WriteEndObject();
         }
         w.WriteEndArray();
@@ -1135,6 +1136,7 @@ public static class ProtocolJson
                         long entry = 0;
                         string? item = null;
                         int quantity = 0, refine = 0;
+                        string? crafter = null;
                         List<string>? cards = null;
                         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
                         {
@@ -1147,10 +1149,11 @@ public static class ProtocolJson
                                 case "quantity": quantity = reader.GetInt32(); break;
                                 case "refine": refine = reader.GetInt32(); break;
                                 case "cards": cards = ReadStrings(ref reader); break;
+                                case CrafterField: crafter = String(ref reader); break;
                                 default: reader.Skip(); break;
                             }
                         }
-                        items.Add(new TradeItemRecord(entry, item ?? throw Bad(), quantity, cards, refine));
+                        items.Add(new TradeItemRecord(entry, item ?? throw Bad(), quantity, cards, refine, crafter));
                     }
                     break;
                 case "currency": currency = reader.GetInt64(); break;
@@ -1789,6 +1792,9 @@ public static class ProtocolJson
         w.WriteEndArray();
     }
 
+    /// <summary>The optional field of an inventory entry and of a trade's item that names its crafter (T-1022): display text, left out when there is none.</summary>
+    private const string CrafterField = "crafter";
+
     private static void WriteEntry(Utf8JsonWriter w, InventoryEntryRecord e)
     {
         w.WriteStartObject();
@@ -1798,6 +1804,7 @@ public static class ProtocolJson
         if (e.Slot is not null) w.WriteString("slot", e.Slot);
         if (e.Cards is { Count: > 0 } cards) WriteStrings(w, "cards", cards);
         if (e.Refine != 0) w.WriteNumber("refine", e.Refine);
+        if (!string.IsNullOrEmpty(e.Crafter)) w.WriteString(CrafterField, e.Crafter);
         w.WriteEndObject();
     }
 
@@ -1808,7 +1815,7 @@ public static class ProtocolJson
         while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
         {
             long id = 0;
-            string? item = null, slot = null;
+            string? item = null, slot = null, crafter = null;
             var quantity = 0;
             var refine = 0;
             List<string>? cards = null;
@@ -1824,10 +1831,11 @@ public static class ProtocolJson
                     case "slot": slot = String(ref reader); break;
                     case "cards": cards = ReadStrings(ref reader); break;
                     case "refine": refine = reader.GetInt32(); break;
+                    case CrafterField: crafter = String(ref reader); break;
                     default: reader.Skip(); break;
                 }
             }
-            list.Add(new InventoryEntryRecord(id, item ?? throw Bad(), quantity, slot, cards, refine));
+            list.Add(new InventoryEntryRecord(id, item ?? throw Bad(), quantity, slot, cards, refine, crafter));
         }
         return list;
     }

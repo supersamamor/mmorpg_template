@@ -138,7 +138,7 @@ public sealed partial class CombatSystem
 
     private void ApplyPassive(Entity player, ProgressionState state, string skillId)
     {
-        if (player.Stats is not { } sheet || !_content.Progression.TryGetSkill(skillId, out var skill) || skill is null || !skill.Passive) return;
+        if (player.Stats is not { } sheet || !_content.Progression.TryGetSkill(skillId, out var skill) || skill is null || !SkillRules.HasPassiveModifiers(skill)) return;
         SkillRules.ApplyPassive(sheet, skill, state.SkillLevel(skillId), _skillFormula);
         player.Vitals?.Sync(sheet);
     }

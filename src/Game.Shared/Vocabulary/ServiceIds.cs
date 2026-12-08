@@ -1,6 +1,9 @@
 namespace Game.Shared.Vocabulary
 {
-    /// <summary>NPC services an <c>open_service</c> dialogue action can open, and the client opens a panel for. VOCABULARY.md: "Service ids".</summary>
+    /// <summary>
+    /// Services an <c>open_service</c> dialogue action can open (an NPC's), and the client opens a panel for; those in <see cref="BySkill"/> can also be opened
+    /// by a skill's <c>open_service</c> effect (T-1022). VOCABULARY.md: "Service ids".
+    /// </summary>
     public static class ServiceIds
     {
         /// <summary><c>refine</c>: refining equipment. While it is open, the <c>refine</c> intent works (when <c>dialogue.refine_needs_service</c> is on).</summary>
@@ -17,5 +20,11 @@ namespace Game.Shared.Vocabulary
 
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(Refine, Shop, Storage);
+
+        /// <summary>
+        /// The services a skill's <c>open_service</c> effect can open (T-1022): those that need no NPC to stand beside. A shop sells an NPC's stock and the
+        /// storage is a place with a fee, so only <c>refine</c>.
+        /// </summary>
+        public static readonly VocabularySet BySkill = new VocabularySet(Refine);
     }
 }

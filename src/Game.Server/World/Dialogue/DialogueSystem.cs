@@ -32,6 +32,12 @@ namespace Game.Server.World.Dialogue;
 /// the dialogue moves on. <c>run_effects</c> is an event combat runs (rule 7), so its effects apply one tick later, like a consumable's.</para>
 /// <para><b>Services.</b> <c>open_service</c> sets <see cref="Entity.OpenService"/>; it stays until the player leaves talking range, warps, dies, closes
 /// or talks to someone else, even after the graph has finished.</para>
+/// <para><b>Services a skill opens</b> (T-1022). The <c>open_service</c> effect of a player's skill asks for one (<see cref="ServiceRequested"/>, raised by combat); on the
+/// next tick it is opened for that player with no NPC (<see cref="ServiceOpened"/> with <see cref="ServiceOpened.NoNpc"/>, <see cref="Entity.ServiceBySkill"/>), ending a
+/// dialogue or NPC service it had (<c>replaced</c>). Only a service that needs no NPC (<c>ServiceIds.BySkill</c>) and only for a living player on the map: where an NPC
+/// would not serve (the dead), neither does the skill; like an NPC's, it is not refused in combat or in a trade. It has no range. It ends (<see cref="DialogueEnded"/>)
+/// when the player dies (<c>died</c>), leaves the map (<c>warped</c>, <c>disconnected</c>), starts a dialogue (<c>replaced</c>) or closes it (<c>closed</c>); a cast
+/// while it is open keeps it. A checkpoint does not open for a player who holds one.</para>
 /// <para><b>NPCs with a schedule</b> (T-1017). An NPC whose definition has a <c>schedule_id</c> stands on its cell only while that schedule is active on the instance's
 /// calendar (<see cref="TickContext.Calendar"/>): it is spawned or despawned on the tick after <c>ScheduleStarted</c> / <c>ScheduleEnded</c>, and when the map's NPCs
 /// are placed (boot, a reload) it is there or not by what the calendar says then; while the calendar is unknown it is not there. A dialogue or service open with it
@@ -55,9 +61,12 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     private readonly IInventoryStore? _inventories;
     private readonly SortedDictionary<long, Session> _sessions = new();
     private readonly SortedDictionary<long, Walk> _walks = new();
+    private readonly SortedDictionary<long, Entity> _skillServices = new();   // T-1022: players holding a service their own skill opened (no session, no NPC)
+    private readonly List<ServiceRequested> _serviceRequests = new();          // asked for by combat since the last tick, in order
     private List<DialogueItemsResolved> _resolved = new();
     private List<DialogueItemsResolved> _resolving = new();
     private readonly List<Session> _scratch = new();
+    private readonly List<long> _scratchIds = new();
     private PlayerView _view;
     private readonly SortedSet<long> _stale = new();   // players whose quest standing or levels changed: their open node's choices are checked again
     private MapInstance? _instance;
@@ -104,6 +113,9 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     /// <summary>Players in a dialogue (or holding an open service) on this instance.</summary>
     public int SessionCount => _sessions.Count;
 
+    /// <summary>Players holding a service their own skill opened (T-1022).</summary>
+    public int SkillServiceCount => _skillServices.Count;
+
     /// <summary>Players walking to an NPC to talk.</summary>
     public int WalkingCount => _walks.Count;
 
@@ -133,6 +145,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             }
         }
 
+        OpenSkillServices();
         if (_scheduled.Count > 0 && (_npcSchedulesDue || _calendarKnown != context.Calendar.Known)) KeepSchedules(context);
         RunWalks();
         OpenCheckpoints();
@@ -151,6 +164,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<MovementStopped>(OnMovementStopped);
         events.Subscribe<MoveRejected>(OnMoveRejected);
         events.Subscribe<DialogueItemsResolved>(e => _resolved.Add(e));
+        events.Subscribe<ServiceRequested>(e => _serviceRequests.Add(e));   // T-1022: opened on the next tick, here
         // The choices on screen follow the quest log (T-602): a talk that turned a quest in, a start, an abandon, a level or a job change shows the node again.
         events.Subscribe<QuestStarted>(e => _stale.Add(e.Player.Value));
         events.Subscribe<QuestStepCompleted>(e => _stale.Add(e.Player.Value));
@@ -255,6 +269,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             if (!_instance!.TryGetEntity(new EntityId(playerId), out var player) || player.Kind != EntityKind.Player || player.Dead) continue;
             if (!checkpoint.Area.Contains(player.Cell.X, player.Cell.Y)) continue;                       // already through
             if (_sessions.ContainsKey(playerId) || _walks.ContainsKey(playerId)) continue;               // talking, shopping or on the way to a talk
+            if (_skillServices.ContainsKey(playerId)) continue;                                          // T-1022: holding a service its own skill opened
             if (player.Autopilot is { Active: true }) continue;                                          // the autopilot answers no questions it did not ask
             if (NearestNpc(checkpoint.Npc.Id, player.Cell) is not { } npc) continue;                     // nobody on duty
             var session = new Session(player, npc.Id, checkpoint.Npc, checkpoint.Dialogue) { Zone = checkpoint.Area };
@@ -353,6 +368,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     private void Begin(Entity player, Entity npc, NpcDef def)
     {
         End(player.Id.Value, DialogueEndReasons.Replaced);
+        EndSkillService(player.Id.Value, DialogueEndReasons.Replaced);
         _content.TryGetDialogue(def.DialogueId!, out var dialogue);
         var session = new Session(player, npc.Id, def, dialogue);
         _sessions[player.Id.Value] = session;
@@ -535,6 +551,46 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     {
         _walks.Remove(player.Id.Value);
         End(player.Id.Value, DialogueEndReasons.Closed);
+        EndSkillService(player.Id.Value, DialogueEndReasons.Closed);
+    }
+
+    // ---- services a skill opens (T-1022) ------------------------------------------------------------------------------------------------
+
+    /// <summary>Opens what combat asked for since the last tick (class remarks): for a living player here, a service that needs no NPC.</summary>
+    private void OpenSkillServices()
+    {
+        if (_serviceRequests.Count == 0) return;
+        for (var i = 0; i < _serviceRequests.Count; i++)
+        {
+            var request = _serviceRequests[i];
+            if (!ServiceIds.BySkill.Contains(request.Service)) continue;   // the validator refuses it first: a shop or the storage needs its NPC
+            if (!_instance!.TryGetEntity(request.Player, out var player) || player.Kind != EntityKind.Player || player.Dead) continue;
+            var id = player.Id.Value;
+            _walks.Remove(id);
+            End(id, DialogueEndReasons.Replaced);
+            if (_skillServices.ContainsKey(id) && player.ServiceBySkill && string.Equals(player.OpenService, request.Service, StringComparison.Ordinal))
+            {
+                _context!.Publish(new ServiceOpened(player.Id, ServiceOpened.NoNpc, request.Service));   // open already: said again, so the panel opens again
+                continue;
+            }
+            _skillServices[id] = player;
+            player.OpenService = request.Service;
+            player.OpenShopId = null;
+            player.OpenServiceNpc = null;
+            player.ServiceBySkill = true;
+            _context!.Publish(new ServiceOpened(player.Id, ServiceOpened.NoNpc, request.Service));
+        }
+        _serviceRequests.Clear();
+    }
+
+    private void EndSkillService(long playerId, string reason)
+    {
+        if (!_skillServices.Remove(playerId, out var player)) return;
+        player.OpenService = null;
+        player.OpenShopId = null;
+        player.OpenServiceNpc = null;
+        player.ServiceBySkill = false;
+        _context!.Publish(new DialogueEnded(player.Id, ServiceOpened.NoNpc, reason));
     }
 
     // ---- ending -------------------------------------------------------------------------------------------------------------------------
@@ -551,6 +607,15 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
     /// <summary>Every tick: a session ends when its player died, its NPC is gone or the player is farther than the talk range.</summary>
     private void CheckSessions()
     {
+        if (_skillServices.Count > 0)
+        {
+            // T-1022: a service a skill opened has no NPC and no range; only its player's death ends it here (leaving the map is OnLeft).
+            _scratchIds.Clear();
+            foreach (var pair in _skillServices)
+                if (pair.Value.Dead) _scratchIds.Add(pair.Key);
+            foreach (var id in _scratchIds) EndSkillService(id, DialogueEndReasons.Died);
+            _scratchIds.Clear();
+        }
         if (_sessions.Count == 0) return;
         _scratch.Clear();
         _scratch.AddRange(_sessions.Values);
@@ -573,6 +638,7 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
         if (e.Kind != EntityKind.Player) return;
         var gone = _instance.World.LocationOf(e.Entity) is null;
         if (_sessions.TryGetValue(e.Entity.Value, out var session)) End(e.Entity.Value, gone ? DialogueEndReasons.Disconnected : DialogueEndReasons.Warped);
+        EndSkillService(e.Entity.Value, gone ? DialogueEndReasons.Disconnected : DialogueEndReasons.Warped);   // T-1022
         if (gone) _savePoints.Release(e.Entity);
     }
 

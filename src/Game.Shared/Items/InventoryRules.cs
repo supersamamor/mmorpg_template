@@ -53,6 +53,13 @@ namespace Game.Shared.Items
     public sealed record RefinePlan(InventoryEntry Entry, ItemDef Item, RefineLevelDef Step);
 
     /// <summary>
+    /// A refine opened through a skill (T-1022, the <c>open_service</c> effect) rather than at an NPC: what the refiner brings to it.
+    /// </summary>
+    /// <param name="Bonus">The refiner's stat <c>refine_bonus</c>, as its sheet has it (whole percentage points; counted within 0 .. <c>skill_bonus_cap</c>).</param>
+    /// <param name="Crafter">The refiner's permanent character id, stamped on the item when the refine succeeds; null stamps nothing.</param>
+    public sealed record SkillRefine(int Bonus, Guid? Crafter);
+
+    /// <summary>
     /// The inventory rules as plain functions on an <see cref="InventoryState"/> (ARCHITECTURE §6.8), shared by the server and the tests. Every
     /// operation checks everything first and returns an <see cref="ItemReasons"/> term without touching the state when it refuses; only then does
     /// it change the state, in steps that cannot fail. So an operation applies fully or not at all, and the state is whole whenever a tick ends, which is when it
@@ -127,11 +134,11 @@ namespace Game.Shared.Items
         /// (<c>too_heavy</c>) or the new entries do not fit <c>inventory.max_entries</c> (<c>inventory_full</c>); also <c>item_gone</c> for an unknown
         /// item and <c>invalid_quantity</c> below 1. New entries take ids from <paramref name="newId"/>, except that a single equipment item
         /// keeps <paramref name="instanceId"/> when it is above 0 (an item dropped and picked up again). A single equipment item also gets
-        /// <paramref name="cards"/> and <paramref name="refine"/> (what it had when it was dropped). With <paramref name="separate"/> true nothing goes into existing stacks:
+        /// <paramref name="cards"/>, <paramref name="refine"/> and <paramref name="crafter"/> (what it had when it was dropped). With <paramref name="separate"/> true nothing goes into existing stacks:
         /// every unit is in new entries with new ids (T-806: items staff make, so their ids tell them apart).
         /// </summary>
         public string? TryAdd(InventoryState state, string itemId, int quantity, int weightLimit, Func<long> newId, InventoryDelta delta, long instanceId = 0,
-            IReadOnlyList<string>? cards = null, int refine = 0, bool separate = false)
+            IReadOnlyList<string>? cards = null, int refine = 0, bool separate = false, Guid? crafter = null)
         {
             if (newId == null) throw new ArgumentNullException(nameof(newId));
             if (!_items.TryGet(itemId, out var item)) return ItemReasons.ItemGone;
@@ -172,8 +179,8 @@ namespace Game.Shared.Items
                 var put = Math.Min(left, limit);
                 var id = first && instanceId > 0 && quantity == 1 && state.Find(instanceId) == null ? instanceId : newId();
                 var entry = new InventoryEntry(id, itemId, put);
-                if (first && quantity == 1 && item.Kind == ItemKind.Equip && (refine > 0 || cards is { Count: > 0 }))
-                    entry = entry with { Cards = cards is { Count: > 0 } ? Copy(cards) : entry.Cards, Refine = Math.Max(0, refine) };
+                if (first && quantity == 1 && item.Kind == ItemKind.Equip && (refine > 0 || crafter != null || cards is { Count: > 0 }))
+                    entry = entry with { Cards = cards is { Count: > 0 } ? Copy(cards) : entry.Cards, Refine = Math.Max(0, refine), Crafter = crafter };
                 first = false;
                 state.Put(entry);
                 delta.Upsert(entry);
@@ -475,8 +482,11 @@ namespace Game.Shared.Items
         /// (carried stacks, lowest id first), then one roll of <paramref name="random"/> decides: below <c>success_percent</c> the level goes up by one,
         /// otherwise the step's <c>failure</c> applies (<c>keep</c>, <c>down</c> one level but not below 0, or <c>break</c>: the entry is gone, cards and all).
         /// Exactly one value is drawn from <paramref name="random"/>, so a seeded source gives the same outcome every time.
+        /// <para>With <paramref name="bySkill"/> (T-1022: the refine was opened through a skill) the chance is <see cref="SuccessPercent"/> and a success
+        /// stamps the entry with the refiner (<see cref="InventoryEntry.Crafter"/>, replacing an earlier stamp); a failure does exactly what the step says and
+        /// leaves an earlier stamp alone. Without it (an NPC's refine) the chance is the step's and no stamp is written or removed.</para>
         /// </summary>
-        public string ApplyRefine(InventoryState state, RefinePlan plan, IRandom random, InventoryDelta delta)
+        public string ApplyRefine(InventoryState state, RefinePlan plan, IRandom random, InventoryDelta delta, SkillRefine? bySkill = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
             var left = plan.Step.MaterialQuantity;
@@ -494,13 +504,13 @@ namespace Game.Shared.Items
                 if (take < entry.Quantity) i++;   // a whole entry taken shifts the next one into place i
             }
 
-            var success = random.Next(100) < plan.Step.SuccessPercent;
+            var success = random.Next(100) < SuccessPercent(plan.Step, bySkill);
             var result = success ? RefineResults.Success : plan.Step.Failure;
             var current = state.Find(plan.Entry.Id) ?? plan.Entry;
             switch (result)
             {
                 case RefineResults.Success:
-                    Replace(state, current with { Refine = current.Refine + 1 }, delta);
+                    Replace(state, current with { Refine = current.Refine + 1, Crafter = bySkill?.Crafter ?? current.Crafter }, delta);
                     break;
                 case RefineResults.Down:
                     if (current.Refine > 0) Replace(state, current with { Refine = current.Refine - 1 }, delta);
@@ -513,6 +523,23 @@ namespace Game.Shared.Items
             }
             return result;
         }
+
+        /// <summary>
+        /// The chance, in whole percent, that the attempt of <paramref name="step"/> succeeds. An NPC's refine (<paramref name="bySkill"/> null): the step's
+        /// <c>success_percent</c>. A refine opened through a skill (T-1022): that plus the refiner's <c>refine_bonus</c>, counted within
+        /// 0 .. <c>skill_bonus_cap</c> of <c>refine.yaml</c> (so the stat never lowers a chance), and never above 100.
+        /// </summary>
+        public int SuccessPercent(RefineLevelDef step, SkillRefine? bySkill = null)
+        {
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            if (bySkill == null) return step.SuccessPercent;
+            var cap = Math.Max(0, Math.Min(MaxPercent, _refine.SkillBonusCap));
+            var bonus = Math.Max(0, Math.Min(cap, bySkill.Bonus));
+            return Math.Min(MaxPercent, step.SuccessPercent + bonus);
+        }
+
+        /// <summary>A refine chance is whole percent of this.</summary>
+        public const int MaxPercent = 100;
 
         private static void Replace(InventoryState state, InventoryEntry entry, InventoryDelta delta)
         {

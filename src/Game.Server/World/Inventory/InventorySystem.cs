@@ -38,6 +38,9 @@ namespace Game.Server.World.Inventory;
 /// refuses; so the items and the currency move together or not at all, in one <see cref="InventoryChanged"/>. Opening a shop is answered with <see cref="ShopOpened"/> (its priced stock).</para>
 /// <para><b>Time:</b> ground items use the instance's simulated time, like combat's drops; cooldowns use the injected server clock, so they hold
 /// across maps. <b>Randomness:</b> a refine draws one value from the instance's seeded random source.</para>
+/// <para><b>Refining through a skill (T-1022).</b> While the open <c>refine</c> service is the player's own skill's (<see cref="Entity.ServiceBySkill"/>), a refine's chance is the
+/// step's plus the player's <c>refine_bonus</c> within <c>refine.yaml</c> <c>skill_bonus_cap</c> (<see cref="InventoryRules.SuccessPercent"/>), and a success stamps the entry
+/// with <see cref="Entity.CrafterId"/>. Everything else is the NPC's refine: the same checks, material, failure outcomes and single roll.</para>
 /// </remarks>
 public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
 {
@@ -45,6 +48,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer)];
     private static readonly int WeightLimitStat = StatIndex.IndexOf(DerivedStats.WeightLimit);
     private static readonly int ShopBuyModStat = StatIndex.IndexOf(DerivedStats.ShopBuyMod);
+    private static readonly int RefineBonusStat = StatIndex.IndexOf(DerivedStats.RefineBonus);
     private static readonly int ShopSellModStat = StatIndex.IndexOf(DerivedStats.ShopSellMod);
     private static readonly int ItemCooldownModStat = StatIndex.IndexOf(DerivedStats.ItemCooldownMod);
     private const int PickupGraceTicks = 3;   // a pick-up whose walk never started within this many ticks has no way there
@@ -425,7 +429,11 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         var worn = plan!.Entry.Slot is not null;
         var sheet = holder.Entity.Stats!;
         _delta.Clear();
-        var result = _rules.ApplyRefine(state, plan, context.Random, _delta);
+        // T-1022: a service the player's own skill opened counts its refine_bonus and stamps the item; an NPC's (or none, when no service is needed) does neither.
+        var bySkill = holder.Entity.ServiceBySkill && string.Equals(holder.Entity.OpenService, ServiceIds.Refine, StringComparison.Ordinal)
+            ? new SkillRefine(sheet.GetInt(RefineBonusStat), holder.Entity.CrafterId)
+            : null;
+        var result = _rules.ApplyRefine(state, plan, context.Random, _delta, bySkill);
         var now = state.Find(plan.Entry.Id);
         if (worn)
         {
@@ -476,7 +484,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         _delta.Clear();
         _rules.TryRemove(state, entryId, quantity, _delta);
         var ground = new GroundItem(entry.ItemId, quantity, player.Id, null, _nowMs, _nowMs, _nowMs + _content.Balance.Inventory.DroppedLifetimeMs,
-            equipment ? entry.Id : 0, equipment && entry.Cards.Count > 0 ? entry.Cards : null, equipment ? entry.Refine : 0)
+            equipment ? entry.Id : 0, equipment && entry.Cards.Count > 0 ? entry.Cards : null, equipment ? entry.Refine : 0, equipment ? entry.Crafter : null)
         {
             Source = player.Save?.PutDown(),   // T-702: this save goes before that of whoever picks it up
         };
@@ -1097,7 +1105,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
             return;
         }
         _delta.Clear();
-        var reason = _rules.TryAdd(holder.State, item.ItemId, item.Quantity, holder.State.WeightLimit, _newId, _delta, item.InstanceId, item.Cards, item.Refine);
+        var reason = _rules.TryAdd(holder.State, item.ItemId, item.Quantity, holder.State.WeightLimit, _newId, _delta, item.InstanceId, item.Cards, item.Refine, crafter: item.Crafter);
         if (reason is not null)
         {
             Refuse(context, holder, MessageTypes.PickUp, reason, target: target.Id.Value);

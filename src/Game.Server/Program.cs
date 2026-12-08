@@ -190,10 +190,13 @@ var progressions = new InMemoryProgressionStore(); // combat writes it; the gate
 // Saved characters (T-702): with a database, accounts' characters are loaded before they enter and saved as they play and leave, and item ids are unique for ever.
 CharacterSaves? saves = null;
 CharacterLoader? loader = null;
-if (database is not null)
+PostgresCharacterStore? characterStore = database is null ? null : new PostgresCharacterStore(database);
+// T-1022: who the crafters' stamps on items name. The database's characters when there is one; else only who joined this run (dev logins).
+var crafters = new Game.Server.World.Inventory.CrafterDirectory(characterStore, TimeProvider.System);
+if (characterStore is not null)
 {
-    saves = new CharacterSaves(new PostgresCharacterStore(database),
-        new CharacterSaveOptions { IntervalMs = options.SaveIntervalSeconds * 1_000, ShutdownWaitMs = options.SaveShutdownWaitSeconds * 1_000 }, clock, TimeProvider.System, log);
+    saves = new CharacterSaves(characterStore,
+        new CharacterSaveOptions { IntervalMs = options.SaveIntervalSeconds * 1_000, ShutdownWaitMs = options.SaveShutdownWaitSeconds * 1_000 }, clock, TimeProvider.System, log) { Crafters = crafters };
     try
     {
         await saves.StartAsync();
@@ -225,7 +228,7 @@ var devLogin = new DevLogin(development, netOptions.MaxNameLength, tokens);
 var accounts = database is null ? null : new AccountService(new PostgresAccountStore(database), new Argon2idHasher(), HashQueue.Default(), new AccountLimits { EraseWait = TimeSpan.FromDays(options.AccountEraseDays) }, content.Balance, content.Appearance, clock,
     TimeProvider.System, log, localWorld) { Worlds = worldStore };
 var gateway = new Gateway(world, new NewCharacters(() => live.Current), netOptions, clock, log, contentHash, accounts is null ? devLogin : new AccountLogin(accounts, devLogin), tokens,
-    progress: new OwnProgress(() => live.Current, progressions), inventory: new OwnInventory(content.Balance.Inventory, inventories), keeper: keeper); // subscribes to instance events: before ticking
+    progress: new OwnProgress(() => live.Current, progressions), inventory: new OwnInventory(content.Balance.Inventory, inventories, crafters), keeper: keeper); // subscribes to instance events: before ticking
 
 // T-806: bans and mutes are the database's, so every server with one asks it (sign-in, hello, the ban watch), admin API or not.
 var moderation = database is null ? null : new PostgresModerationStore(database);
@@ -261,7 +264,7 @@ if (guilds is not null)
 {
     // T-905: the guild storage's moves are held in the database, moved on the tick and landed with the character's save.
     guilds.Storage = new Game.Server.Guild.GuildStorage(content.Balance.Guild.Storage, new PostgresGuildStorageStore(database!), saves!.NextItemId,
-        i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, TimeProvider.System, log);
+        i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, TimeProvider.System, log) { Crafters = crafters };
     chat.Register(Game.Shared.Vocabulary.ChatChannels.Guild, guilds);
     gateway.Guild = guilds;
     guilds.Start();
@@ -269,7 +272,7 @@ if (guilds is not null)
 // T-818: personal storage, the account's, opened at an NPC; its moves take the guild storage's road (a hold, the tick, the save). The rate limit and the tick's wait are the guild's.
 if (database is not null)
     gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database, localWorld.Id), saves!.NextItemId,
-        i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log);
+        i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log) { Crafters = crafters };
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
 // T-819: one character in play per account across worlds; the login writes the presence, the heartbeat ends games the account began elsewhere.
 var presence = worldStore is null ? null : new Game.Server.Worlds.WorldPresence(worldStore, localWorld.Id);

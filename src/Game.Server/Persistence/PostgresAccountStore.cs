@@ -130,6 +130,7 @@ public sealed class PostgresAccountStore(GameDatabase database) : IAccountStore
         await PostgresGuildStorageStore.ForgetAsync(db, characters, cancellation).ConfigureAwait(false);
         foreach (var character in characters) await PostgresGuildStore.RemoveCharacterAsync(db, character, Game.Shared.Vocabulary.GuildNews.Left, cancellation).ConfigureAwait(false);
         await PostgresDuoStore.ForgetAsync(db, characters, cancellation).ConfigureAwait(false);   // T-1019: their profile cards and their bonds (the other side keeps its own card)
+        await PostgresCharacterStore.ForgetCraftersAsync(db, characters, cancellation).ConfigureAwait(false);   // T-1022: their stamps on items others hold (the items stay, the name goes)
         await db.Items.Where(i => characters.Contains(i.CharacterId)).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.Outfits.Where(o => characters.Contains(o.CharacterId)).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
         await db.CharacterStates.Where(s => characters.Contains(s.CharacterId)).ExecuteDeleteAsync(cancellation).ConfigureAwait(false);
@@ -199,6 +200,7 @@ public sealed class PostgresAccountStore(GameDatabase database) : IAccountStore
         if (await PostgresGuildStore.RemoveCharacterAsync(db, character, Game.Shared.Vocabulary.GuildNews.Left, cancellation, keepStorage: true).ConfigureAwait(false) is { Refusal: not null })
             return DeleteCharacterOutcome.GuildStorageNotEmpty;
         await PostgresDuoStore.ForgetAsync(db, [character], cancellation).ConfigureAwait(false);   // T-1019: a deleted character's card and bond go with it
+        await PostgresCharacterStore.ForgetCraftersAsync(db, [character], cancellation).ConfigureAwait(false);   // T-1022: and its stamps on items, its own and others'
         await transaction.CommitAsync(cancellation).ConfigureAwait(false);
         return DeleteCharacterOutcome.Deleted;
     });

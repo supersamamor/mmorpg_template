@@ -63,6 +63,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>revive</c>: Bring a dead player back to life where it lies, with a share of its max HP (T-1019).</summary>
         public const string Revive = "revive";
 
+        /// <summary><c>open_service</c>: Open a service for the caster without an NPC (T-1022; <c>service: refine</c>).</summary>
+        public const string OpenService = "open_service";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Damage,
@@ -84,6 +87,7 @@ namespace Game.Shared.Vocabulary
             Zone,
             Chain,
             Random,
-            Revive);
+            Revive,
+            OpenService);
     }
 }

@@ -4,8 +4,11 @@
 # failure: keep (the level stays), down (one level down, not below 0) or break (the item is gone, with its cards).
 # The refine level is the formula variable `refine`: an item's own modifiers use it (armour DEF), and a worn weapon's reaches physical_damage.
 # The player sees every number here before trying (the display bundle). Refining costs no currency until currency exists.
+# skill_bonus_cap (T-1022): the most percentage points the stat refine_bonus adds to success_percent when the refine was opened through a skill
+# (the open_service effect), never past 100. An NPC's refine never counts the stat, and a failure does what its step says either way.
 name: Default refining
 max_level: 7
+skill_bonus_cap: 10
 levels:
   - { level: 1, success_percent: 100, material_item_id: item.temper_shard, material_quantity: 1, failure: keep }
   - { level: 2, success_percent: 100, material_item_id: item.temper_shard, material_quantity: 1, failure: keep }

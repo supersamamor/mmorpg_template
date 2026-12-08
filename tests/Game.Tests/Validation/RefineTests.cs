@@ -135,4 +135,83 @@ public class RefineTests : IDisposable
             Edit("  - { item_id: item.temper_shard", "  - { item_id: item.healing_draught", Path.Combine("drops", tier + ".yaml"));
         Validate().Issues.ShouldNotContain(i => i.Code == ValidationCodes.WarnUnusedItem && i.Message.Contains("item.temper_shard"));
     }
+    // ---- T-1022: the skill's bonus and the open_service effect ----
+
+    private const string AppraisalFile = "skills/asset_appraisal.yaml";
+
+    [Fact]
+    public void The_sample_cap_is_ten_points_and_the_appraisal_grants_exactly_that_at_its_top_level()
+    {
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+        var db = load.Database!;
+        db.Refine.SkillBonusCap.ShouldBe(10);
+        var skill = db.Skills.Get("skill.asset_appraisal");
+        skill.Passive.ShouldBeFalse();
+        skill.MaxLevel.ShouldBe(5);
+        skill.Effects.ShouldHaveSingleItem().ShouldBe(new Game.Shared.Definitions.OpenServiceEffect { Service = ServiceIds.Refine });
+        var bonus = skill.PassiveModifiers.ShouldHaveSingleItem();
+        (bonus.Stat, bonus.Op, bonus.Value).ShouldBe((DerivedStats.RefineBonus, Game.Shared.Definitions.ModifierOp.Flat, "2 * level"));
+        Validate().Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("101")]
+    public void A_cap_outside_0_to_100_is_reported(string cap)
+    {
+        Edit("skill_bonus_cap: 10", "skill_bonus_cap: " + cap);
+        Single(ValidationCodes.RefineRange, "skill_bonus_cap");
+    }
+
+    [Fact]
+    public void A_table_without_a_cap_is_valid_and_then_no_content_may_grant_a_bonus()
+    {
+        Edit("skill_bonus_cap: 10\n", "");
+        var load = ContentLoader.Load(_temp);
+        load.Errors.ShouldBeEmpty();
+        load.Database!.Refine.SkillBonusCap.ShouldBe(0, "the default: a skill's refine has the NPC's chances");
+        Validate().Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            i => i.Code.ShouldBe(ValidationCodes.RefineRange),
+            i => i.File.ShouldEndWith("asset_appraisal.yaml"),
+            i => i.Path.ShouldBe("passive_modifiers[0].value"));
+    }
+
+    [Fact]
+    public void A_skill_that_grants_more_refine_bonus_at_its_top_level_than_the_cap_is_reported_at_the_skill()
+    {
+        Edit("value: 2 * level", "value: 2 * level + 1", AppraisalFile);
+        var issue = Validate().Errors.ShouldHaveSingleItem();
+        (issue.Code, issue.Path).ShouldBe((ValidationCodes.RefineRange, "passive_modifiers[0].value"));
+        issue.File.ShouldEndWith("asset_appraisal.yaml");
+        issue.Message.ShouldContain("11");
+        issue.Message.ShouldContain("skill_bonus_cap (10)");
+    }
+
+    [Fact]
+    public void A_plain_number_of_refine_bonus_above_the_cap_is_reported_wherever_the_modifier_stands()
+    {
+        Edit("value: 2 * level", "value: \"25\"", AppraisalFile);
+        Validate().Errors.ShouldHaveSingleItem().Code.ShouldBe(ValidationCodes.RefineRange);
+    }
+
+    [Fact]
+    public void An_open_service_effect_must_name_a_service_that_exists()
+    {
+        Edit("service: refine", "service: forge", AppraisalFile);
+        var issue = Validate().Errors.ShouldHaveSingleItem();
+        (issue.Code, issue.Path).ShouldBe((ValidationCodes.VocabUnknown, "effects[0].service"));
+        issue.File.ShouldEndWith("asset_appraisal.yaml");
+    }
+
+    [Theory]
+    [InlineData("service: refine", "service: shop")]                                         // needs its NPC
+    [InlineData("target: { range: 0, ground: false, friendly: true }", "target: { range: 3, ground: false, friendly: true }")]   // not the caster's own
+    public void An_open_service_effect_that_cannot_work_is_reported_at_the_effect(string from, string to)
+    {
+        Edit(from, to, AppraisalFile);
+        var issue = Validate().Errors.ShouldHaveSingleItem();
+        (issue.Code, issue.Path).ShouldBe((ValidationCodes.EffectUnsupported, "effects[0]"));
+        issue.File.ShouldEndWith("asset_appraisal.yaml");
+    }
 }

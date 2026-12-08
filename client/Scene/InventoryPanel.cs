@@ -49,6 +49,7 @@ public sealed class InventoryPanel
     private readonly Button _confirm = new() { Text = UiText.ConfirmRefine };
     private readonly Button _cancel = new() { Text = UiText.Cancel };
     private readonly GridContainer _choicesGrid = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+    private readonly Label _crafter = Label(string.Empty);   // T-1022, in the scroll: "Refined by ..." of the selected item (the fixed part has no room for a second line)
     private readonly Label _offer = Label(string.Empty);   // in the scroll: a card's targets heading or the refine offer (long text never pushes the buttons off screen)
     private readonly List<Button> _choiceButtons = new();
     private readonly List<long> _choiceIds = new();
@@ -89,6 +90,8 @@ public sealed class InventoryPanel
 
         _box.AddChild(_scroll);
         _scroll.AddChild(_content);
+        _content.AddChild(_crafter);
+        _crafter.Visible = false;
         _content.AddChild(_offer);
         _offer.Visible = false;
         _content.AddChild(_choicesGrid);
@@ -179,6 +182,9 @@ public sealed class InventoryPanel
     /// <summary>The line under the items (the hint or the selected item) and, while choosing, the card heading or the refine offer (for the scripted run).</summary>
     public string HintText => _offer.Visible ? _hint.Text + " | " + _offer.Text : _hint.Text;
 
+    /// <summary>T-1022: the crafter's line of the selected item ("Refined by ..."), or an empty string when it shows none.</summary>
+    public string CrafterText => _crafter.Visible ? _crafter.Text : string.Empty;
+
     private Button[] ActionButtons => new[] { _use, _equip, _unequip, _drop, _insertCard, _refine, _confirm, _cancel };
 
     /// <summary>Raised by the Outfits button, after the panel closed: the HUD opens the wardrobe (T-708).</summary>
@@ -221,7 +227,7 @@ public sealed class InventoryPanel
         // Every label wraps at a width fixed here, so its height is right the first time it is laid out (no waiting for the containers to settle).
         _title.CustomMinimumSize = new Vector2(Mathf.Max(0, width - dp(24) - dp(96) * 2 - gap * 2), 0);
         foreach (var label in new[] { _count, _weight, _hint }) label.CustomMinimumSize = new Vector2(width - dp(24), 0);
-        _offer.CustomMinimumSize = new Vector2(inner, 0);
+        _offer.CustomMinimumSize = _crafter.CustomMinimumSize = new Vector2(inner, 0);
         var columns = Mathf.Max(1, Mathf.FloorToInt((inner + gap) / (dp(CellDp) + gap)));
         _cellWidth = Mathf.Floor((inner - gap * (columns - 1)) / columns);
         _slotsGrid.Columns = columns;
@@ -313,6 +319,9 @@ public sealed class InventoryPanel
         var actions = selected is null ? ItemActions.None : InventoryView.ActionsFor(selected, _bundle.Item(selected.Item));
         // The fixed line names the selection short (with its level); its cards are on its button, so the line never grows past one item name.
         _hint.Text = selected is null ? UiText.PickAnItem : UiText.Refined(UiText.ItemCount(_bundle.NameOf(selected.Item), selected.Quantity), selected.Refine);
+        // T-1022: a crafter's stamp of the selection, carried or worn, is a line of its own at the top of the scrolling part ("Refined by ...").
+        _crafter.Visible = !string.IsNullOrEmpty(selected?.Crafter);
+        if (_crafter.Visible) _crafter.Text = UiText.RefinedBy(selected!.Crafter!);
         _use.Visible = !choosing && (actions & ItemActions.Use) != 0;
         _equip.Visible = !choosing && (actions & ItemActions.Equip) != 0;
         _unequip.Visible = !choosing && (actions & ItemActions.Unequip) != 0;
@@ -355,6 +364,8 @@ public sealed class InventoryPanel
         }
         _offer.Text = UiText.RefineOffer(name, step.Level, step.SuccessPercent, _bundle.NameOf(step.Material), step.Quantity,
             _session.Inventory.Carried(step.Material), step.Failure);
+        // T-1022: the chance shown is the bundle's; a service the player's own skill opened adds its bonus on the server, so the offer says so.
+        if (_session.Dialogue is { Service: ServiceIds.Refine, ServiceBySkill: true }) _offer.Text += "\n" + UiText.RefineBySkill;
         _confirm.Visible = true;
     }
 
@@ -457,10 +468,12 @@ public sealed class InventoryPanel
         // inside the scroll, the longest refine offer.
         // A stack count (" x999") is longer than a refine level ("+7 "), and equipment never stacks, so this stays the longest selected line.
         _hint.Text = UiText.ItemCount(_sampleName, 999);
+        _crafter.Text = UiText.RefinedBy(new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed));   // T-1022: the longest stamp
+        _crafter.Visible = true;
         foreach (var button in _itemButtons) if (button.Visible) button.Text = UiText.EquipmentLine(_sampleName, 99, new[] { _sampleName }, 2);
         _equip.Visible = _drop.Visible = _insertCard.Visible = _refine.Visible = true;
         _use.Visible = _unequip.Visible = _confirm.Visible = _cancel.Visible = false;
-        _offer.Text = UiText.RefineOffer(_hint.Text, 99, 100, _sampleName, 999, 999, RefineFailures.Break);
+        _offer.Text = UiText.RefineOffer(_hint.Text, 99, 100, _sampleName, 999, 999, RefineFailures.Break) + "\n" + UiText.RefineBySkill;
         _offer.Visible = true;
         _choicesGrid.Visible = false;
         _slotsGrid.Visible = _itemsGrid.Visible = true;

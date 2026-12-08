@@ -15,7 +15,7 @@ namespace Game.Server.Persistence;
 /// Saved characters in PostgreSQL (T-702). One transaction per method; row locks (character, then state, by id) decide who comes first, the claim decides whose save counts, and the
 /// primary key of <c>character_items</c> decides whose an item is. READ COMMITTED is enough: everything read is locked or checked again after it is written.
 /// </summary>
-public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterStore
+public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterStore, Game.Server.World.Inventory.ICrafterNameSource
 {
     /// <summary>A run that has not said it is alive for this long holds nothing any more.</summary>
     public const int LeaseSeconds = 20;
@@ -161,6 +161,30 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         return written;
     }
 
+    // ---- crafters' stamps (T-1022) ------------------------------------------------------------------------------------------------------
+
+    /// <inheritdoc />
+    public Task<IReadOnlyDictionary<Guid, string>> NamesOfAsync(IReadOnlyCollection<Guid> characters, CancellationToken cancellation) => RunAsync<IReadOnlyDictionary<Guid, string>>(async db =>
+    {
+        var ids = characters.ToArray();
+        return await db.Characters.AsNoTracking().Where(c => ids.Contains(c.Id) && c.DeletedAt == null).ToDictionaryAsync(c => c.Id, c => c.Name, cancellation).ConfigureAwait(false);
+    });
+
+    /// <summary>
+    /// Blanks the crafter's stamp of <paramref name="characters"/> on every stored item, wherever it lies (a bag, a guild's storage, an account's storage, a move under way),
+    /// in the caller's transaction: the characters are deleted or erased, and a stamp is their name on other players' items. An item in the memory of a running server keeps
+    /// the id until that server reads it again; it names nobody from here on (<see cref="NamesOfAsync"/>).
+    /// </summary>
+    internal static async Task ForgetCraftersAsync(GameDb db, IReadOnlyCollection<Guid> characters, CancellationToken cancellation)
+    {
+        if (characters.Count == 0) return;
+        var ids = characters.Select(c => (Guid?)c).ToArray();
+        await db.Items.Where(i => ids.Contains(i.Crafter)).ExecuteUpdateAsync(s => s.SetProperty(i => i.Crafter, (Guid?)null), cancellation).ConfigureAwait(false);
+        await db.GuildStorageItems.Where(i => ids.Contains(i.Crafter)).ExecuteUpdateAsync(s => s.SetProperty(i => i.Crafter, (Guid?)null), cancellation).ConfigureAwait(false);
+        await db.GuildStorageHolds.Where(h => ids.Contains(h.Crafter)).ExecuteUpdateAsync(s => s.SetProperty(h => h.Crafter, (Guid?)null), cancellation).ConfigureAwait(false);
+        await db.AccountStorage.Where(s => ids.Contains(s.Crafter)).ExecuteUpdateAsync(u => u.SetProperty(s => s.Crafter, (Guid?)null), cancellation).ConfigureAwait(false);
+    }
+
     // ---- items --------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -185,6 +209,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
             Texts("slots", items.Select(i => i.Entry.Slot)),
             Texts("cards", items.Select(i => i.Entry.Cards.Count == 0 ? null : string.Join(',', i.Entry.Cards))),   // ids hold no comma
             new("refines", items.Select(i => i.Entry.Refine).ToArray()),
+            new("crafters", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = items.Select(i => i.Entry.Crafter).ToArray() },   // T-1022: null for no stamp
             Texts("asides", items.Select(i => i.Aside)),
         ];
 
@@ -201,14 +226,15 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
 
         await db.Database.ExecuteSqlRawAsync(
             """
-            INSERT INTO character_items AS i (id, character_id, item_id, quantity, slot, cards, refine, aside)
-            SELECT n.id, n.owner, n.item_id, n.quantity, n.slot, COALESCE(string_to_array(n.cards, ','), ARRAY[]::text[]), n.refine, n.aside
-            FROM unnest(@ids, @owners, @item_ids, @quantities, @slots, @cards, @refines, @asides) AS n(id, owner, item_id, quantity, slot, cards, refine, aside)
+            INSERT INTO character_items AS i (id, character_id, item_id, quantity, slot, cards, refine, crafter, aside)
+            SELECT n.id, n.owner, n.item_id, n.quantity, n.slot, COALESCE(string_to_array(n.cards, ','), ARRAY[]::text[]), n.refine, n.crafter, n.aside
+            FROM unnest(@ids, @owners, @item_ids, @quantities, @slots, @cards, @refines, @crafters, @asides) AS n(id, owner, item_id, quantity, slot, cards, refine, crafter, aside)
             ORDER BY n.id
             ON CONFLICT (id) DO UPDATE
-            SET item_id = EXCLUDED.item_id, quantity = EXCLUDED.quantity, slot = EXCLUDED.slot, cards = EXCLUDED.cards, refine = EXCLUDED.refine, aside = EXCLUDED.aside
+            SET item_id = EXCLUDED.item_id, quantity = EXCLUDED.quantity, slot = EXCLUDED.slot, cards = EXCLUDED.cards, refine = EXCLUDED.refine, crafter = EXCLUDED.crafter, aside = EXCLUDED.aside
             WHERE i.character_id = EXCLUDED.character_id
-              AND (i.item_id, i.quantity, i.slot, i.cards, i.refine, i.aside) IS DISTINCT FROM (EXCLUDED.item_id, EXCLUDED.quantity, EXCLUDED.slot, EXCLUDED.cards, EXCLUDED.refine, EXCLUDED.aside)
+              AND (i.item_id, i.quantity, i.slot, i.cards, i.refine, i.crafter, i.aside)
+                  IS DISTINCT FROM (EXCLUDED.item_id, EXCLUDED.quantity, EXCLUDED.slot, EXCLUDED.cards, EXCLUDED.refine, EXCLUDED.crafter, EXCLUDED.aside)
             """, Values(), cancellation).ConfigureAwait(false);
         await StepAsync("items_written").ConfigureAwait(false);
 
@@ -341,7 +367,7 @@ public sealed class PostgresCharacterStore(GameDatabase database) : ICharacterSt
         };
     }
 
-    private static InventoryEntry Entry(ItemRow i) => new(i.Id, i.ItemId, i.Quantity, i.Slot) { Cards = i.Cards, Refine = i.Refine };
+    private static InventoryEntry Entry(ItemRow i) => new(i.Id, i.ItemId, i.Quantity, i.Slot) { Cards = i.Cards, Refine = i.Refine, Crafter = i.Crafter };
 
     private static T Parse<T>(string json, JsonSerializerOptions? options) where T : class =>
         JsonSerializer.Deserialize<T>(json, options) ?? throw new InvalidDataException("null " + typeof(T).Name);

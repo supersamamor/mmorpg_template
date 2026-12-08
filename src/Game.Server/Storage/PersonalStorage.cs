@@ -49,6 +49,9 @@ public sealed class PersonalStorage
         _limits = new ChatLimits(new ChatOptions { LinesPerMinute = intentsPerMinute, Burst = burst }, time);
     }
 
+    /// <summary>T-1022: told the crafter's stamp of an entry on its way into a bag, so its name is known when the bag shows it. Null: nothing is told.</summary>
+    public Game.Server.World.Inventory.CrafterDirectory? Crafters { get; set; }
+
     /// <summary>The storage's settings (<c>balance.yaml</c> <c>storage</c>).</summary>
     public StorageBalanceDef Settings { get; }
 
@@ -124,6 +127,7 @@ public sealed class PersonalStorage
         {
             var hold = await _store.HoldWithdrawAsync(account, character, entry, quantity, currency, _newId, now, cancellation).ConfigureAwait(false);
             if (hold.Refusal is not null) return hold.Refusal;
+            if (Crafters is not null && hold.Entry?.Crafter is { } crafter) await Crafters.PrimeAsync([crafter], CancellationToken.None).ConfigureAwait(false);   // the hold is made: not given up with the connection
             transfer = new StorageTransfer(peer.Character, hold.Hold, account, GuildStorageMoves.Withdraw, null, 0, hold.Entry, entry is null ? currency : 0);
         }
         var reason = await RunAsync(transfer).ConfigureAwait(false);

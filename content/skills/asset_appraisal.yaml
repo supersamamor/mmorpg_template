@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.asset_appraisal
+name: Appraisal
+description: Upgrade your own gear anywhere, at better odds per level. Your name goes on it.
+max_level: 5
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "12"
+cast_time_ms: "1500"
+cooldown_ms: "5000"
+# Opens the refine service on the caster, with no NPC (T-1022). The steps, materials and failure outcomes are refine.yaml's, on the server.
+effects:
+  - type: open_service
+    service: refine
+# Counted only for a refine opened through a skill, within refine.yaml skill_bonus_cap; level 5 is the cap. Learned, not cast: it is on the sheet while the skill is known.
+passive_modifiers:
+  - stat: refine_bonus
+    op: flat
+    value: 2 * level
+animation_id: cast
+icon_asset_key: icon.skill.asset_appraisal
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

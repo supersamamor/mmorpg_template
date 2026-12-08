@@ -236,6 +236,12 @@ namespace Game.Shared.Effects
         /// <summary>A <c>summon</c> near <paramref name="near"/>, owned by <paramref name="caster"/>.</summary>
         void Summon(long caster, SummonEffect effect, GridCell near);
 
+        /// <summary>
+        /// An <c>open_service</c> (T-1022) of <paramref name="caster"/>: raise <c>ServiceRequested</c> so the dialogue system opens
+        /// <paramref name="service"/> (a <c>ServiceIds.BySkill</c> term) for it. A world without services (a duel) does nothing.
+        /// </summary>
+        void OpenService(long caster, string service);
+
         /// <summary>A <c>reset_stats</c> on <paramref name="target"/> (always the item's user): reset its allocated stats and refund the points.</summary>
         void ResetStats(long caster, long target);
 

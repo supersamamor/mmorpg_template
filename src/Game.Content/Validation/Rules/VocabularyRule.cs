@@ -29,6 +29,8 @@ public sealed class VocabularyRule : IValidationRule
                 Check(context, e.Owner, e.Path + ".mode", mode, TeleportModes.All, "teleport mode");
             if (e.Effect is ZoneEffect zone)
                 Check(context, e.Owner, e.Path + ".side", zone.Side, GroundZoneSides.All, "ground zone side");
+            if (e.Effect is OpenServiceEffect open)   // T-1022: only a service that exists; which of them a skill can open is the effect rule's
+                Check(context, e.Owner, e.Path + ".service", open.Service, ServiceIds.All, "service");
         }
 
         foreach (var (owner, path, trigger) in ContentWalker.Triggers(db))

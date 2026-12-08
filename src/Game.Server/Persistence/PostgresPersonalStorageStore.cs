@@ -124,7 +124,7 @@ public sealed class PostgresPersonalStorageStore(GameDatabase database, string w
         var home = await db.Characters.AsNoTracking().Where(c => c.Id == character).Select(c => c.WorldId).SingleAsync(cancellation).ConfigureAwait(false);   // T-819: the mover's world
         if (move.Entry is { } entry)
             db.AccountStorage.Add(new AccountStorageRow
-                { AccountId = move.Account, WorldId = home, EntryId = entry.Id, ItemId = entry.ItemId, Quantity = entry.Quantity, Cards = entry.Cards.ToArray(), Refine = entry.Refine, CreatedAt = at });
+                { AccountId = move.Account, WorldId = home, EntryId = entry.Id, ItemId = entry.ItemId, Quantity = entry.Quantity, Cards = entry.Cards.ToArray(), Refine = entry.Refine, Crafter = entry.Crafter, CreatedAt = at });
         if (move.Currency > 0)
             await db.Database.ExecuteSqlAsync(
                 $"""
@@ -207,7 +207,7 @@ public sealed class PostgresPersonalStorageStore(GameDatabase database, string w
                 db.AccountStorage.Remove(row);
                 continue;
             }
-            var stack = row.Cards.Length == 0 && row.Refine == 0
+            var stack = row.Cards.Length == 0 && row.Refine == 0 && row.Crafter == null
                 ? await db.AccountStorage.FirstOrDefaultAsync(s => s.AccountId == row.AccountId && s.WorldId == row.WorldId && s.HoldId == null && s.ItemId == row.ItemId && s.Cards.Length == 0 && s.Refine == 0 && s.Id != row.Id,
                     cancellation).ConfigureAwait(false)
                 : null;
@@ -221,7 +221,7 @@ public sealed class PostgresPersonalStorageStore(GameDatabase database, string w
         await db.SaveChangesAsync(cancellation).ConfigureAwait(false);
     }
 
-    private static InventoryEntry Entry(AccountStorageRow s) => new(s.EntryId!.Value, s.ItemId!, s.Quantity) { Cards = s.Cards, Refine = s.Refine };
+    private static InventoryEntry Entry(AccountStorageRow s) => new(s.EntryId!.Value, s.ItemId!, s.Quantity) { Cards = s.Cards, Refine = s.Refine, Crafter = s.Crafter };
 
     private async Task<T> RunAsync<T>(Func<GameDb, Task<T>> work)
     {

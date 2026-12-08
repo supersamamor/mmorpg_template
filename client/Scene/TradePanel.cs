@@ -278,7 +278,7 @@ public sealed class TradePanel
         _samples = true;
         _area.Visible = true;
         var name = new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed);
-        var lines = Enumerable.Range(0, 10).Select(i => UiText.LongestTradeLine).ToList();
+        var lines = Enumerable.Range(0, 10).Select(i => UiText.LongestTradeLineWithCrafter).ToList();   // T-1022: every entry stamped, the tallest the lists get
         _title.Text = UiText.TradeTitle(name);
         _state.Text = UiText.TradeState(name, false, false, false, true);
         _mine.Draw(UiText.TradeYouOffer, lines.Select(l => (0L, l)).ToList(), UiText.Currency(_bundle?.CurrencyName ?? string.Empty, long.MaxValue), clickable: true);
@@ -363,7 +363,7 @@ public sealed class TradePanel
     }
 
     private List<(long, string)> Lines(TradeSideRecord side) =>
-        side.Items.Select(i => (i.Entry, UiText.TradeLine(NameOf(i.Item), i.Quantity, i.Refine, i.Cards?.Count ?? 0))).ToList();
+        side.Items.Select(i => (i.Entry, UiText.WithCrafter(UiText.TradeLine(NameOf(i.Item), i.Quantity, i.Refine, i.Cards?.Count ?? 0), i.Crafter))).ToList();   // T-1022: who refined it, as the server named it
 
     private void DrawPicker(IReadOnlyList<(long Id, string Text, int Quantity)> entries)
     {

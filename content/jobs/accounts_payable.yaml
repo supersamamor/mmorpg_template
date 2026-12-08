@@ -11,7 +11,7 @@ requirements:
   quest_ids: [quest.payables_regularization]
   requires_unlock: true
 job_exp_table_id: exp.job
-# Three skills for now: the brief's fourth, Asset Appraisal (refining other players' gear), waits for the player refine service.
+# The brief's fourth skill, Asset Appraisal (T-1022), refines the caster's own gear in v1; refining another player's gear is a later task (ADR-005).
 skills:
   - skill_id: skill.filing_cabinet_ram
     max_level: 5
@@ -22,6 +22,11 @@ skills:
         level: 3
   - skill_id: skill.tax_exemption
     max_level: 5
+  - skill_id: skill.asset_appraisal
+    max_level: 5
+    requires:
+      - skill_id: skill.tax_exemption
+        level: 2
 stat_bonuses:
   - stat: weight_limit
     op: percent
