@@ -50,6 +50,7 @@ public sealed class PartyPanel
     private readonly Button _leave = new() { Text = UiText.PartyLeave };
     private readonly Button _tradeTapped = new() { Text = UiText.TradeAskButton };   // T-903: ask the tapped player to trade
     private readonly Button _duo = new() { Text = UiText.Duo };   // T-1019: opens the duo panel (the chat panel's row has no room for a fourth button)
+    private readonly Button _queue = new() { Text = UiText.Queue };   // T-1021: opens the dungeon queue's panel
     private readonly List<Row> _rows = new();
 
     // the invite prompt
@@ -86,6 +87,7 @@ public sealed class PartyPanel
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
         _panel.AddChild(_box);
         _head.AddChild(_title);
+        _head.AddChild(_queue);
         _head.AddChild(_duo);
         _head.AddChild(_leave);   // in the heading row, and the tapped player's invite beside the name field: one row fewer, so the list keeps a row on the smallest phone at the largest scale
         _head.AddChild(_close);
@@ -118,6 +120,7 @@ public sealed class PartyPanel
 
         _close.Pressed += () => { _tap(); SetOpen(false); };
         _duo.Pressed += () => { _tap(); OpenDuo?.Invoke(); };
+        _queue.Pressed += () => { _tap(); OpenQueue?.Invoke(); };
         _invite.Pressed += () => { _tap(); InviteTyped(); };
         _name.TextSubmitted += _ => InviteTyped();
         _inviteTapped.Pressed += () =>
@@ -135,7 +138,7 @@ public sealed class PartyPanel
         _leave.Pressed += () => { _tap(); _session.LeaveParty(); };
         _accept.Pressed += () => { _tap(); _session.AnswerParty(true); };
         _decline.Pressed += () => { _tap(); _session.AnswerParty(false); };
-        foreach (var control in new Control[] { _panel, _close, _duo, _name, _invite, _inviteTapped, _tradeTapped, _leave, _prompt, _accept, _decline }) _interactive.Add(control);
+        foreach (var control in new Control[] { _panel, _close, _duo, _queue, _name, _invite, _inviteTapped, _tradeTapped, _leave, _prompt, _accept, _decline }) _interactive.Add(control);
     }
 
     /// <summary>True while the panel is open.</summary>
@@ -146,6 +149,12 @@ public sealed class PartyPanel
 
     /// <summary>The Duo button (T-1019).</summary>
     public Button DuoButton => _duo;
+
+    /// <summary>What the Queue button does (T-1021): the HUD closes this panel and opens the dungeon queue's.</summary>
+    public Action? OpenQueue { get; set; }
+
+    /// <summary>The Queue button (T-1021).</summary>
+    public Button QueueButton => _queue;
 
     /// <summary>The invite prompt's height while it shows (canvas units), else 0: the duo ask's prompt goes under it (T-1019).</summary>
     public float PromptHeight => _prompt.Visible ? _prompt.Size.Y : 0;
@@ -206,7 +215,7 @@ public sealed class PartyPanel
             style.SetCornerRadiusAll(Mathf.RoundToInt(dp(6)));
         }
         foreach (var box in new BoxContainer[] { _box, _head, _list, _inviteRow, _promptRow }) box.AddThemeConstantOverride("separation", gap);
-        foreach (var button in new[] { _close, _duo, _invite, _leave, _accept, _decline, _tradeTapped }) button.CustomMinimumSize = new Vector2(dp(72), target);
+        foreach (var button in new[] { _close, _duo, _queue, _invite, _leave, _accept, _decline, _tradeTapped }) button.CustomMinimumSize = new Vector2(dp(72), target);
         _inviteTapped.CustomMinimumSize = new Vector2(dp(96), target);
         _name.CustomMinimumSize = new Vector2(dp(96), target);
         foreach (var row in _rows) row.Apply(dp, target);

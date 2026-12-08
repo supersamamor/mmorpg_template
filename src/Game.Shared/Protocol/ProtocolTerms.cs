@@ -372,6 +372,30 @@ namespace Game.Shared.Protocol
         /// <summary><c>duo_refused</c> (T-1019, server to client, own only): a duo intent refused, with a "Duo reasons" term.</summary>
         public const string DuoRefused = "duo_refused";
 
+        /// <summary><c>queue_join</c> (T-1021, client to server): queue this character or the party it leads for dungeons.</summary>
+        public const string QueueJoin = "queue_join";
+
+        /// <summary><c>queue_leave</c> (T-1021, client to server): leave the dungeon queue.</summary>
+        public const string QueueLeave = "queue_leave";
+
+        /// <summary><c>queue_answer</c> (T-1021, client to server): confirm or decline a found group.</summary>
+        public const string QueueAnswer = "queue_answer";
+
+        /// <summary><c>queue_look</c> (T-1021, client to server): ask for the queue as it stands.</summary>
+        public const string QueueLook = "queue_look";
+
+        /// <summary><c>queue</c> (T-1021, server to client, own only): the dungeon queue as this character sees it.</summary>
+        public const string Queue = "queue";
+
+        /// <summary><c>queue_match</c> (T-1021, server to client): a group was found; confirm or decline.</summary>
+        public const string QueueMatch = "queue_match";
+
+        /// <summary><c>queue_notice</c> (T-1021, server to client): a "Queue notices" term.</summary>
+        public const string QueueNotice = "queue_notice";
+
+        /// <summary><c>queue_refused</c> (T-1021, server to client, own only): a queue intent refused, with a "Queue reasons" term.</summary>
+        public const string QueueRefused = "queue_refused";
+
         /// <summary><c>announcement</c> (server → client, T-806): staff's words, or a coming maintenance, for everyone playing on this server.</summary>
         public const string Announcement = "announcement";
 
@@ -385,10 +409,10 @@ namespace Game.Shared.Protocol
         public const string Bye = "bye";
 
         /// <summary>Types a client may send.</summary>
-        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive);
+        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive, QueueJoin, QueueLeave, QueueAnswer, QueueLook);
 
         /// <summary>Types the server sends.</summary>
-        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, ContentChanged, Pong, Bye);
+        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, Queue, QueueMatch, QueueNotice, QueueRefused, ContentChanged, Pong, Bye);
 
         /// <summary>Every message type, client → server first.</summary>
         public static readonly VocabularySet All = VocabularySet.Union(ClientToServer, ServerToClient);

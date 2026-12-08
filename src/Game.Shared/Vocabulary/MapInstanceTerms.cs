@@ -9,8 +9,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>party</c>: a private instance per party (a player in no party is a party of one), made when its first member walks in.</summary>
         public const string Party = "party";
 
+        /// <summary><c>duo</c>: a private instance per duo bond (T-1021): only two bonded characters who both play now may enter, whatever party they are in.</summary>
+        public const string Duo = "duo";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(Shared, Party);
+        public static readonly VocabularySet All = new VocabularySet(Shared, Party, Duo);
     }
 
     /// <summary>When a character that cleared a private map may start it again (T-1020, <c>MapDef.lockout</c>). VOCABULARY.md: "Instance lockouts".</summary>
@@ -44,8 +47,14 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>instances_busy</c>: the world runs as many private instances as it may; try again later.</summary>
         public const string InstancesBusy = "instances_busy";
 
+        /// <summary><c>no_bond</c>: the map is a duo's (<c>instance: duo</c>, T-1021) and the character has no duo bond.</summary>
+        public const string NoBond = "no_bond";
+
+        /// <summary><c>partner_away</c>: the map is a duo's and the character's partner does not play now.</summary>
+        public const string PartnerAway = "partner_away";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(PartyTooLarge, InstanceFull, LockedOut, InCombat, InstancesBusy);
+        public static readonly VocabularySet All = new VocabularySet(PartyTooLarge, InstanceFull, LockedOut, InCombat, InstancesBusy, NoBond, PartnerAway);
     }
 
     /// <summary>Why a private instance closes (T-1020): the <c>Reason</c> of an <c>InstanceClosing</c>. VOCABULARY.md: "Instance close reasons".</summary>

@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "map_id": "map.coffee_break",
+  "width": 16,
+  "height": 12,
+  "cells": "AgICAgICAgICAgICAgICAgIBAQEBAgEAAAAAAAEBAQICAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAgIBAQEBAgEBAQEBAQEBAQICAgICAgIBAQEBAQEBAQECAgICAgICAgICAgIBAQECAgIBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEAAAEBAQECAgEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgIC",
+  "source_scene_hash": "d7ca2034e2eeaf8bed50aae260ba1c573dde8e3cc0c9dffab6059ee10101056d",
+  "spawns": [
+    {
+      "monster_id": "monster.gel_slime",
+      "area": {
+        "x": 6,
+        "y": 2,
+        "w": 4,
+        "h": 4
+      },
+      "count": 3,
+      "respawn_seconds": 900
+    },
+    {
+      "monster_id": "monster.rock_beetle",
+      "area": {
+        "x": 11,
+        "y": 2,
+        "w": 4,
+        "h": 4
+      },
+      "count": 2,
+      "respawn_seconds": 900
+    },
+    {
+      "monster_id": "monster.runaway_trolley",
+      "area": {
+        "x": 2,
+        "y": 8,
+        "w": 2,
+        "h": 2
+      },
+      "count": 1,
+      "respawn_seconds": 7200
+    },
+    {
+      "monster_id": "monster.wet_floor_sign",
+      "area": {
+        "x": 6,
+        "y": 7,
+        "w": 8,
+        "h": 4
+      },
+      "count": 2,
+      "respawn_seconds": 900
+    }
+  ],
+  "warps": [
+    {
+      "cell": {
+        "x": 1,
+        "y": 2
+      },
+      "target_map_id": "map.office_floor",
+      "target_cell": {
+        "x": 44,
+        "y": 31
+      }
+    }
+  ],
+  "npcs": [],
+  "zones": [
+    {
+      "kind": "safe",
+      "area": {
+        "x": 1,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      }
+    }
+  ]
+}

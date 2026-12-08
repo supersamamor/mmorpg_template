@@ -114,6 +114,55 @@ public sealed class PartyService : IChannelMembers, IAsyncDisposable
         Send(outbox);
     }
 
+    /// <summary>
+    /// T-1021: makes one party of <paramref name="members"/> (characters that play now) for the dungeon queue, without invites: everybody confirmed the group.
+    /// At most one of them may be in a party already, with every member of that party among them: the others join it, in the order given. With none in a
+    /// party a new one is made, led by the first. False, and nothing changed, when that does not hold (somebody joined another party meanwhile) or the party
+    /// would be larger than <c>party.max_members</c>. An unanswered invite of a member is dropped. Thread-safe.
+    /// </summary>
+    public bool Assemble(IReadOnlyList<ChatPeer> members)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        var outbox = new Outbox();
+        bool made;
+        lock (_lock) made = Assemble(members, outbox);
+        Send(outbox);
+        return made;
+    }
+
+    private bool Assemble(IReadOnlyList<ChatPeer> members, Outbox outbox)
+    {
+        if (members.Count < 2 || members.Count > _balance.MaxMembers || members.Select(m => m.Character).Distinct().Count() != members.Count) return false;
+        PartyState? party = null;
+        foreach (var member in members)
+        {
+            if (!_of.TryGetValue(member.Character, out var theirs)) continue;
+            if (party is not null && !ReferenceEquals(party, theirs)) return false;
+            party = theirs;
+        }
+        if (party is not null && party.Members.Any(m => members.All(n => n.Character != m.Id))) return false;
+        if (party is null)
+        {
+            party = new PartyState(++_nextId, members[0].Character);
+            _parties[party.Id] = party;
+            _log.Info($"[party] party {party.Id} formed by the dungeon queue, led by {members[0].Character}.");
+        }
+        var joined = new List<ChatPeer>();
+        foreach (var member in members)
+        {
+            _invites.Remove(member.Character);
+            if (_of.ContainsKey(member.Character)) continue;
+            party.Members.Add(new Member(member.Character, member.Name));
+            _of[member.Character] = party;
+            joined.Add(member);
+        }
+        Changed(party, outbox);
+        foreach (var newcomer in joined)
+            foreach (var member in party.Members)
+                if (member.Id != newcomer.Character) outbox.Add(member.Id, new PartyNoticeMessage(PartyNotices.Joined, newcomer.Name));
+        return true;
+    }
+
     /// <inheritdoc />
     public IReadOnlyCollection<EntityId> MembersFor(ChatPeer speaker)
     {

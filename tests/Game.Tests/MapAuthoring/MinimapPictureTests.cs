@@ -54,7 +54,10 @@ public sealed class MinimapPictureTests
         using var inflate = new ZLibStream(new MemoryStream(chunks[3].Data), CompressionMode.Decompress);
         var raw = new MemoryStream();
         inflate.CopyTo(raw);
-        raw.Length.ShouldBe((3 * 3 + 1) * 2 * 3);
+        // T-1021: two bits a pixel. A row of 3 cells at 3 pixels a cell is 9 pixels, 18 bits, 3 bytes, after its filter byte; 2 cells at 3 pixels make 6 rows.
+        raw.Length.ShouldBe((3 + 1) * 2 * 3);
+        chunks[0].Data[8].ShouldBe((byte)2, "bit depth 2: the three colours need no more, and the picture is a quarter of the bytes");
+        chunks[0].Data[9].ShouldBe((byte)3, "indexed colour");
     }
 
     [Fact]

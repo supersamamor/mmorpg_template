@@ -2,6 +2,8 @@
 id: job.project_manager
 name: Project Manager
 description: Sets the tempo from the front with a blueprint, a banner and two stopwatches.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): strengthens the group or weakens the enemy.
+role: support
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

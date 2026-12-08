@@ -2,6 +2,8 @@
 id: job.sales_marketing
 name: Sales and Marketing
 description: Closes deals at knife point, politely. In, out, and on to the next lead.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): brings the enemy down.
+role: damage
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

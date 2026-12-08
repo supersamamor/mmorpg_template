@@ -560,6 +560,48 @@ rule of this task: **plain and friendly, never romantic**: no hearts, no dates, 
 "Teleport to partner's map channel": there are no map channels (ADR-005 "Deferred": hub channels), so Sabay Uwi goes to the partner's cell on its map. "Shared EXP
 buffs" is one small status, not a second party bonus. Nothing is shared but the bond itself. No art was added but two generated placeholder icons.
 
+### The job roles (T-1021)
+
+A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse
+healers".
+
+| Job | Id | Role (`role`) | Why |
+|-----|----|---------------|-----|
+| Customer Service | `job.warden` | `tank` | Taunts, guards and takes the hits (Empathy Statement, Hold Please, Thick Skin) |
+| Company Nurse | `job.company_nurse` | `healer` | Heals, tethers and gets people back on shift |
+| Project Accountant | `job.project_accountant` | `support` | Wards on the party (Budget Cap, Cost Reallocation) |
+| Project Manager | `job.project_manager` | `support` | The tempo banner and the cleared bottleneck |
+| Human Resource | `job.human_resources` | `support` | Debuffs and the compliance aura |
+| Business Analyst | `job.business_analyst` | `support` | Marks where the team should hit |
+| Sales and Marketing | `job.sales_marketing` | `damage` | Burst duelist |
+| Billing and Collection | `job.billing_collection` | `damage` | Drain caster |
+| Accounts Payable | `job.accounts_payable` | `damage` | Bruiser |
+| Quality Assurance | `job.quality_assurance` | `damage` | Marksman |
+| Procurement | `job.procurement` | `damage` | Thrower |
+| Software Developer | `job.spellbinder` | `damage` | Area caster |
+| Network Engineer | `job.network_engineer` | `damage` | Trapper |
+| Trainee | `job.wanderer` | `damage` | Before a first job; the default |
+
+Two jobs can fill the two named slots of a dungeon's group (one tank, one healer, three of any role), which is why those two are the roles the queue is usually
+short of, as the brief expects. A fork that wants a second tank or healer changes one line of a job's file.
+
+### The dungeon queue, Hazard Pay and Coffee Break (T-1021)
+
+The owner's brief: "Urgent Hiring / Hazard Pay Queue Bonus (+30% Gold/Loot) dynamically applied to under-queued roles (especially Customer Service tanks and
+Company Nurse healers)"; and "10-minute daily 2-player ... trials (Coffee Break / Duo Check-In)".
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `queue.short_role_bonus` (`balance.yaml`) | Hazard Pay ("Urgent hiring: +30% pay and loot on this run.") | The brief's name. 30% more `currency` and `drop_rate` for whoever queued as a role in short supply, on the run it is matched into |
+| `map.coffee_break` | Coffee Break | The brief's name for the duo trial: the pantry's back rooms at break time, behind the service door in the pantry of 12F (`map.office_floor` 46,32; the way out arrives at 44,31). Two bonded players, ten minutes, once a day. Coffee Spills, Jammed Printers and Wet Floor Signs on the way; catching the Runaway Trolley clears it and is the day's Duo Check-In |
+| `clear_reward` of the two dungeons and the trial | (no name: "Clear reward paid.") | 80 pesos for the After-Hours Floor, 100 for the Dagsa Underpass, 30 for Coffee Break, to each player inside at the clear |
+| the client's words | Queue, Dungeon queue, Any dungeon, Queue up, Leave queue, Enter, Tank, Healer, Damage, Support | The panel's own words (`UiText`), plain as the party's |
+
+"+30% Gold": monsters drop no currency in this game, so the pay that is raised is the dungeon's clear reward (added by this task, so that the bonus means
+something) and the currency of a quest turned in inside the run. "+30% Loot" is one more roll of the drops, at 30% of each chance, of every kill the carrier took
+part in, and what it drops is the carrier's. Both are cut at the live events' cap together with them (ARCHITECTURE §5.3.2). "Urgent Hiring" is the bonus's own
+line of text. No monster, model, icon or sound was made: the trial's four monsters are the roster's, and its scene is the dungeons' script with a plan of its own.
+
 ### The thirteen jobs
 
 All are children of `job.wanderer` (Trainee).
@@ -615,7 +657,8 @@ All are children of `job.wanderer` (Trainee).
 10. The boss roster, ten bosses as data over one new primitive, phases: T-1018. They stood on the skywalk until the dungeons existed.
 11. The duo bond: profile cards, Looking for Duo, affinity and its three unlocks, Break Bond, and the DTR's fifth task: T-1019.
 12. The instanced 5-player dungeons, private map instances per party with the nine bosses moved into two of them, and the DTR's sixth task: T-1020.
-13. After that, each as its own task: more events of the calendar and the rest of the request.
+13. The dungeon queue with the short-role bonus (Hazard Pay), the jobs' roles, the dungeons' clear rewards and the duo trial (Coffee Break): T-1021.
+14. After that, each as its own task: more events of the calendar and the rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct

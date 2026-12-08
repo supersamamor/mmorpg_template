@@ -417,6 +417,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>InstanceClosing</c> (T-1020): a private instance closes (an "Instance close reasons" term); the players inside are sent to its exit.</summary>
         public const string InstanceClosing = "InstanceClosing";
 
+        /// <summary><c>CurrencyRewardRequested</c> (T-1021): a system asks the inventory, which alone keeps the bags, to add currency to a player's (a dungeon's clear reward).</summary>
+        public const string CurrencyRewardRequested = "CurrencyRewardRequested";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -549,6 +552,7 @@ namespace Game.Shared.Vocabulary
             DuoRefused,
             DuoSkillRequested,
             DungeonCleared,
-            InstanceClosing);
+            InstanceClosing,
+            CurrencyRewardRequested);
     }
 }

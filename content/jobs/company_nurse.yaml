@@ -2,6 +2,8 @@
 id: job.company_nurse
 name: Company Nurse
 description: The clinic's one-person army. Keeps the whole floor on its feet and on shift.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): keeps the group on its feet.
+role: healer
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

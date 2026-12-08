@@ -838,8 +838,15 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             else PartyReward(context, monster.Entity, def, count);
             owner = _eligible[top].Id;
         }
-        _eligible.Clear();
         DropLoot(context, monster.Entity, def, owner);
+        // T-1021: each player credited with the kill who carries a drop bonus of its own on this run (the dungeon queue's short-role bonus) gets one more
+        // roll of the tables at that share of every chance, and what it drops is that player's: its loot is raised, nobody else's is touched.
+        for (var i = 0; i < _eligible.Count; i++)
+        {
+            var extra = DungeonQueue.RunBonus.Extra(_eligible[i], context.Instance, BonusKinds.DropRate, context.Bonuses.DropRate);
+            if (extra > 0) DropLoot(context, monster.Entity, def, _eligible[i].Id, extra);
+        }
+        _eligible.Clear();
     }
 
     /// <summary>True when one of the first <paramref name="count"/> eligible players is in a party (T-902); otherwise the kill is split exactly as before parties.</summary>
@@ -984,12 +991,17 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// Rolls every drop table of the monster and puts each drop on a walkable cell near the death cell. The live events' <c>drop_rate</c> bonus (T-1015) raises
     /// every entry's chance for the roll.
     /// </summary>
-    private void DropLoot(TickContext context, Entity monster, MonsterDef def, EntityId? owner)
+    /// <remarks>T-1021: with a <paramref name="sharePercent"/> the roll is an extra one at that share of every chance (a carried drop bonus), owned by <paramref name="owner"/>.</remarks>
+    private void DropLoot(TickContext context, Entity monster, MonsterDef def, EntityId? owner, int sharePercent = 0)
     {
         _rolled.Clear();
         var tables = def.DropTableIds;
         for (var i = 0; i < tables.Count; i++)
-            if (_content.TryGetDropTable(tables[i], out var table)) DropRoller.Roll(table, context.Random, _rolled, context.Bonuses.DropRate);
+        {
+            if (!_content.TryGetDropTable(tables[i], out var table)) continue;
+            if (sharePercent > 0) DropRoller.RollShare(table, context.Random, _rolled, sharePercent);
+            else DropRoller.Roll(table, context.Random, _rolled, context.Bonuses.DropRate);
+        }
         if (_rolled.Count == 0) return;
 
         var loot = _content.Balance.Loot;

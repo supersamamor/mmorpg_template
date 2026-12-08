@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://themes/default/maps/coffee_break.tscn" id="1_visual"]
+
+[node name="CoffeeBreakAuthoring" type="Node3D"]
+metadata/map_id = "map.coffee_break"
+metadata/map_width = 16
+metadata/map_height = 12
+metadata/map_slope_limit_degrees = 40.0
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Spawn_trash_spills" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.gel_slime"
+metadata/map_w = 4
+metadata/map_h = 4
+metadata/map_count = 3
+metadata/map_respawn_seconds = 900.0
+
+[node name="Spawn_trash_printer" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.rock_beetle"
+metadata/map_w = 4
+metadata/map_h = 4
+metadata/map_count = 2
+metadata/map_respawn_seconds = 900.0
+
+[node name="Spawn_trash_signs" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 7.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.wet_floor_sign"
+metadata/map_w = 8
+metadata/map_h = 4
+metadata/map_count = 2
+metadata/map_respawn_seconds = 900.0
+
+[node name="Spawn_boss_trolley" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 8.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.runaway_trolley"
+metadata/map_w = 2
+metadata/map_h = 2
+metadata/map_count = 1
+metadata/map_respawn_seconds = 7200.0
+
+[node name="Warp_out" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 2.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.office_floor"
+metadata/map_target_x = 44
+metadata/map_target_y = 31
+
+[node name="Zone_safe_entry" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "safe"
+metadata/map_w = 4
+metadata/map_h = 4

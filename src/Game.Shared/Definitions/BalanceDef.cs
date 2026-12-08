@@ -99,6 +99,45 @@ namespace Game.Shared.Definitions
 
         /// <summary>The duo bond (T-1019): profile cards, the bond, affinity and what its levels unlock.</summary>
         public DuoBalanceDef Duo { get; init; } = new DuoBalanceDef();
+
+        /// <summary>The dungeon queue (T-1021, ARCHITECTURE §5.3.2): the confirm and enter times, and the bonus of the roles in short supply.</summary>
+        public QueueBalanceDef Queue { get; init; } = new QueueBalanceDef();
+    }
+
+    /// <summary>
+    /// The dungeon queue's numbers (T-1021): the <c>queue</c> section of <c>balance.yaml</c>. Which maps have a queue and what a group is made of is on each map
+    /// (<c>MapDef.queue</c>).
+    /// </summary>
+    public sealed record QueueBalanceDef
+    {
+        /// <summary>How long every member of a found group has to confirm, in milliseconds (5000 to 300000). Default 30000.</summary>
+        public int ConfirmTimeoutMs { get; init; } = 30000;
+
+        /// <summary>
+        /// How long a confirmed member has to be taken in, in milliseconds (5000 to 600000): it is sent as soon as it is alive and out of combat; after this it
+        /// is not sent any more (it may walk in), and a short-role bonus it has not carried inside by then is lost. Default 60000.
+        /// </summary>
+        public int EnterTimeoutMs { get; init; } = 60000;
+
+        /// <summary>What a character that queued as a role in short supply carries on the run it is matched into, or null (default): nothing.</summary>
+        public ShortRoleBonusDef? ShortRoleBonus { get; init; }
+    }
+
+    /// <summary>
+    /// The bonus of the roles in short supply (T-1021, <c>queue.short_role_bonus</c>). A role is short in a dungeon's queue while its share of the characters
+    /// queued for that dungeon is below its share of the composition (always while none of it is queued). The bonuses are live-event bonuses for one character
+    /// on one run: added to the events' and cut at the same <c>events.max_bonus_percent</c>.
+    /// </summary>
+    public sealed record ShortRoleBonusDef
+    {
+        /// <summary>Display name, shown on the queue's role marks and on the carrier's screen.</summary>
+        public string Name { get; init; } = string.Empty;
+
+        /// <summary>One line telling the player what it is.</summary>
+        public string? Description { get; init; }
+
+        /// <summary>The bonuses: <c>currency</c> and <c>drop_rate</c> only ("Bonus kinds"), each once, 1 to 1000 percent.</summary>
+        public System.Collections.Generic.IReadOnlyList<LiveEventBonusDef> Bonuses { get; init; } = System.Array.Empty<LiveEventBonusDef>();
     }
 
     /// <summary>

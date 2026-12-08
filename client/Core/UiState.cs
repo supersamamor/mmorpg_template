@@ -104,6 +104,7 @@ public sealed class UiState
         else if (change.Cause == Game.Shared.Vocabulary.InventoryChanges.ShopSell && change.Item is { } sold) SetFlash(UiText.Sold(_bundle.NameOf(sold)), now);
         else if (change.Cause == Game.Shared.Vocabulary.InventoryChanges.CardInserted && change.Item is { } socketed) SetFlash(UiText.CardInserted(_bundle.NameOf(socketed)), now);
         else if (change.Cause == Game.Shared.Vocabulary.InventoryChanges.Staff) SetFlash(UiText.StaffChangedItems, now);   // T-806
+        else if (change.Cause == Game.Shared.Vocabulary.InventoryChanges.Reward) SetFlash(UiText.RewardPaid, now);          // T-1021
     }
 
     /// <summary>How long an announcement stays on the HUD (T-806): long enough to read 80 characters.</summary>

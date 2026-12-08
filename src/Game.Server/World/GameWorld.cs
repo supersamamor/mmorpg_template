@@ -251,13 +251,18 @@ public sealed class GameWorld
             refusal = InstanceReasons.InCombat;
             return null;
         }
-        var group = policy.GroupOf(entity);
+        if (policy.Refusal(entity, rules) is { } why)   // T-1021: a duo's map without a bond, or without the partner
+        {
+            refusal = why;
+            return null;
+        }
+        var group = policy.GroupOf(entity, rules);
         if (group.Count > rules.MaxPlayers)
         {
             refusal = InstanceReasons.PartyTooLarge;
             return null;
         }
-        var owner = policy.OwnerOf(entity);
+        var owner = policy.OwnerOf(entity, rules);
         var locked = policy.LockedOut(entity, rules, from.Calendar);
         lock (_privateLock)
         {

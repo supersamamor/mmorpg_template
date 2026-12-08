@@ -1053,6 +1053,71 @@
       },
       "additionalProperties": false,
       "description": "The duo bond (T-1019): profile cards, the bond, affinity and what its levels unlock."
+    },
+    "queue": {
+      "type": "object",
+      "properties": {
+        "confirm_timeout_ms": {
+          "type": "integer",
+          "description": "How long every member of a found group has to confirm, in milliseconds (5000 to 300000). Default 30000."
+        },
+        "enter_timeout_ms": {
+          "type": "integer",
+          "description": "How long a confirmed member has to be taken in, in milliseconds (5000 to 600000): it is sent as soon as it is alive and out of combat; after this it is not sent any more (it may walk in), and a short-role bonus it has not carried inside by then is lost. Default 60000."
+        },
+        "short_role_bonus": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Display name, shown on the queue's role marks and on the carrier's screen."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "One line telling the player what it is."
+            },
+            "bonuses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "exp",
+                      "job_exp",
+                      "currency",
+                      "drop_rate",
+                      "affinity"
+                    ],
+                    "description": "A \"Bonus kinds\" term: exp, job_exp, currency, drop_rate or affinity."
+                  },
+                  "percent": {
+                    "type": "integer",
+                    "description": "Percent points added: 20 is +20%. From 1 to MaxPercent."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "One bonus of a live event: Percent more of what Kind names, while the event is on.",
+                "required": [
+                  "kind"
+                ]
+              },
+              "description": "The bonuses: currency and drop_rate only (\"Bonus kinds\"), each once, 1 to 1000 percent."
+            }
+          },
+          "additionalProperties": false,
+          "description": "What a character that queued as a role in short supply carries on the run it is matched into, or null (default): nothing."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The dungeon queue (T-1021, ARCHITECTURE §5.3.2): the confirm and enter times, and the bonus of the roles in short supply."
     }
   },
   "additionalProperties": false,

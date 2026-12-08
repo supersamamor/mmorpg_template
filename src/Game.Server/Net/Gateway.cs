@@ -268,6 +268,9 @@ public sealed class Gateway : IChatDirectory
     /// <summary>The duo bond (T-1019): set once, before sessions arrive; null when the server has none (then duo messages are ignored).</summary>
     public Game.Server.Duo.DuoService? Duo { get; set; }
 
+    /// <summary>The dungeon queue (T-1021): set once, before sessions arrive; null when the server has none (then queue messages are ignored).</summary>
+    public Game.Server.DungeonQueue.QueueService? DungeonQueue { get; set; }
+
     /// <summary>
     /// The account's presence across worlds (T-819): set once, before sessions arrive, on a server with a database. A login writes it before its character is claimed, so the account's game
     /// on another world ends there; null (tests, no database) skips it.
@@ -451,6 +454,7 @@ public sealed class Gateway : IChatDirectory
                     Party?.Welcomed(link.Character);           // T-902: its party and invite again
                     Guild?.Welcomed(link.Character);           // T-904: its guild and invite again
                     Duo?.Welcomed(link.Character);             // T-1019: its card, its bond and any ask again
+                    DungeonQueue?.Welcomed(link.Character);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
                     Enqueue(new Game.Server.World.Trade.TradeCancel(link.Character, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: two clients never share a trade
                     Enqueue(new StopAutopilot(link.Character, AutopilotStops.Disconnected));   // T-604: the new session has not asked for it
                     Enqueue(new AttachView(link.Character, session));
@@ -658,6 +662,7 @@ public sealed class Gateway : IChatDirectory
             PostChatState(session, login.AccountId);   // T-901: right after its welcome
             if (login.CharacterId is not null) Guild?.Welcomed(entity.Id);   // T-904: its guild, with the notice (read in the background)
             Duo?.Welcomed(entity.Id);                  // T-1019: what a card may say, its own card and its bond (read in the background)
+            DungeonQueue?.Welcomed(entity.Id);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
         }, entered?.Ticket);
         Log.Info($"[net] {session.Peer} joined as '{session.DisplayName}' ({id} on {map})");
         return id;
@@ -701,6 +706,7 @@ public sealed class Gateway : IChatDirectory
                     Party?.Welcomed(id);                       // T-902: its party and invite again
                     Guild?.Welcomed(id);                       // T-904: its guild and invite again
                     Duo?.Welcomed(id);                         // T-1019: its card, its bond and any ask again
+                    DungeonQueue?.Welcomed(id);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
                     Enqueue(new Game.Server.World.Trade.TradeCancel(id, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: a resume never finds a trade under way
                     Enqueue(new StopAutopilot(id, AutopilotStops.Disconnected));   // T-604: a resume never plays on (a dropped session's run ended with its grace period's start)
                     Enqueue(new AttachView(id, session));

@@ -9,7 +9,7 @@ reset: daily
 prerequisites:
   min_base_level: 1
 steps:
-  - description: Stand near your duo and tap Check in on the Duo panel.
+  - description: Tap Check in beside your duo, or clear Coffee Break together.
     objectives:
       - { type: duo_check_in }
 rewards:

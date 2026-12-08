@@ -72,6 +72,14 @@
 #                                                         two), kill the boss that clears it, are put back outside when it closes, and the door then refuses the leader with the
 #                                                         lockout's words (content copy: weak monsters, new characters start at the dungeon's exit, the first boss clears it,
 #                                                         five seconds of cleared grace)
+#   .\client\run-e2e.ps1 -Run queue                       T-1021: two dev-login characters queue for the After-Hours Floor from the queue panel. The first is the role in
+#                                                         short supply and is told so; both confirm the found group, are taken in as one party, the first carries Hazard Pay
+#                                                         (its mark on the HUD) and is paid the clear reward with 30% more, the second the plain reward (content copy: the
+#                                                         dungeon run's, and the group is one damage dealer and one of any role from level 1, since a new character is a
+#                                                         Trainee; pictures -roles, -waiting and -match with -Windowed -Screenshot x.png)
+#   .\client\run-e2e.ps1 -Run trial                       T-1021: the duo trial. The door of Coffee Break refuses a character without a bond; two characters bond, walk in
+#                                                         (one instance), catch the Runaway Trolley, and the clear is their check-in for the day and pays the trial's reward
+#                                                         (content copy: weak monsters, new characters start at the trial's exit, five seconds of cleared grace)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -88,7 +96,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
@@ -299,6 +307,61 @@ function Get-DungeonContent {
     return (Join-Path $script:dungeonTemp "content")
 }
 
+# The queue run's copy (T-1021): the dungeon run's (weak monsters, new characters at the After-Hours Floor's exit, the first boss clears it, five seconds of
+# cleared grace), and the floor's group is one damage dealer and one of any role from level 1: two new characters (Trainees, whose role is damage) fill it, and
+# the first of them queues as the role in short supply. Server-only data (a map's queue): the bundle hash does not change.
+$script:queueTemp = $null
+function Get-QueueContent {
+    if ($script:queueTemp) { return (Join-Path $script:queueTemp "content") }
+    $script:queueTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1021q-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:queueTemp | Out-Null
+    Copy-Item (Get-DungeonContent) (Join-Path $script:queueTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:queueTemp "themes") -Recurse
+    $map = Join-Path $script:queueTemp "content/maps/after_hours_floor.yaml"
+    $text = [IO.File]::ReadAllText($map)
+    $changed = $text -replace '(?m)^(\s+)- \{ role: tank, count: 1 \}\s*$', '${1}- { role: damage, count: 1 }' -replace '(?m)^\s+- \{ role: healer, count: 1 \}\s*\r?\n', '' `
+        -replace '(?m)^(\s+)- \{ role: any, count: 3 \}\s*$', '${1}- { role: any, count: 1 }' -replace '(?m)^(\s+)min_level: \d+\s*$', '${1}min_level: 1'
+    $pay = [regex]::Match($changed, '(?ms)^clear_reward:\s*\r?\n\s+currency:\s*(\d+)')
+    $percent = [regex]::Match([IO.File]::ReadAllText((Join-Path $script:queueTemp "content/balance.yaml")), '\{ kind: currency, percent: (\d+) \}')
+    if ($changed -eq $text -or $changed -match 'role: (tank|healer)' -or -not $pay.Success -or -not $percent.Success) { throw "after_hours_floor.yaml's queue or balance.yaml's short_role_bonus changed: teach the queue run's content copy its new shape." }
+    [IO.File]::WriteAllText($map, $changed)
+    $script:queuePay = [long]$pay.Groups[1].Value
+    $script:queueBonusPay = $script:queuePay + [long][math]::Floor($script:queuePay * [long]$percent.Groups[1].Value / 100)
+    return (Join-Path $script:queueTemp "content")
+}
+
+# The trial run's copy (T-1021): the weak monsters; a new character starts at the duo trial's exit (the pantry on the office floor), beside its door; the trial
+# stays open five seconds after its clear. Server-only data: the bundle hash does not change.
+$script:trialTemp = $null
+function Get-TrialContent {
+    if ($script:trialTemp) { return (Join-Path $script:trialTemp "content") }
+    $script:trialTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1021t-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:trialTemp | Out-Null
+    Copy-Item (Get-EasyContent) (Join-Path $script:trialTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:trialTemp "themes") -Recurse
+    $trial = @(Get-ChildItem (Join-Path $script:trialTemp "content/maps") -Filter *.yaml | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '(?m)^instance: duo\s*$' })[0]
+    if (-not $trial) { throw "no map has instance: duo: the trial run has nothing to run." }
+    $text = [IO.File]::ReadAllText($trial.FullName)
+    $exit = [regex]::Match($text, '(?ms)^exit:\s*\r?\n\s+map_id:\s*(\S+)\s*\r?\n\s+x:\s*(\d+)\s*\r?\n\s+y:\s*(\d+)')
+    $id = [regex]::Match($text, '(?m)^id:\s*(\S+)')
+    $boss = [regex]::Match($text, '(?m)^clear_monster_ids:\s*\[\s*([^,\]\s]+)')
+    $pay = [regex]::Match($text, '(?ms)^clear_reward:\s*\r?\n\s+currency:\s*(\d+)')
+    $changed = $text -replace '(?m)^cleared_grace_seconds:.*$', 'cleared_grace_seconds: 5'
+    if (-not $exit.Success -or -not $id.Success -or -not $boss.Success -or -not $pay.Success -or $changed -eq $text) { throw "$($trial.Name) changed: teach the trial run's content copy its new shape." }
+    [IO.File]::WriteAllText($trial.FullName, $changed)
+    $balance = Join-Path $script:trialTemp "content/balance.yaml"
+    $text = [IO.File]::ReadAllText($balance)
+    $changed = $text -replace '(?m)^(\s+)start_map_id:.*$', "`${1}start_map_id: $($exit.Groups[1].Value)" -replace '(?m)^(\s+)start_x:.*$', "`${1}start_x: $($exit.Groups[2].Value)" -replace '(?m)^(\s+)start_y:.*$', "`${1}start_y: $($exit.Groups[3].Value)"
+    if ($changed -eq $text) { throw "balance.yaml's new_character changed: teach the trial run's content copy its new shape." }
+    [IO.File]::WriteAllText($balance, $changed)
+    $script:trialMap = $id.Groups[1].Value
+    $script:trialExitMap = $exit.Groups[1].Value
+    $script:trialBoss = $boss.Groups[1].Value
+    $script:trialPay = [long]$pay.Groups[1].Value
+    $script:trialGrid = $trial.FullName -replace '\.yaml$', '.grid.json'
+    return (Join-Path $script:trialTemp "content")
+}
+
 # The tour's copy when -TourStart is given (T-1020): the weak monsters, and a new character starts on the named cell. Server-only data: the bundle hash does not change.
 $script:tourTemp = $null
 function Get-TourContent {
@@ -370,7 +433,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -378,6 +441,8 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Battle) { $arguments += (Get-BattleContent) }
     elseif ($Duo) { $arguments += (Get-DuoContent) }
     elseif ($Dungeon) { $arguments += (Get-DungeonContent) }
+    elseif ($Queue) { $arguments += (Get-QueueContent) }
+    elseif ($Trial) { $arguments += (Get-TrialContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
@@ -968,6 +1033,61 @@ function Invoke-Scenario([string] $Name) {
                 if ($result.Code -eq 0 -and @($lines | Where-Object { $_.Line -match 'opened' }).Count -ne 1) { Write-Host "[run-e2e] expected one instance opened for the party"; return 1 }
                 return $result.Code
             }
+            "queue" {
+                # T-1021: two dev-login clients, no database, the queue content copy. The first queues from the panel and asks for the second by a marker once it waits.
+                $server = Start-GameServer -Queue
+                $null = Get-QueueContent
+                $dungeon = "map.after_hours_floor"
+                Write-Host "[run-e2e] queue: $dungeon, cleared by $script:dungeonBoss; the clear pays $script:queuePay, with the short-role bonus $script:queueBonusPay"
+                $holder = @{ Second = $null }
+                $run = Start-GodotClient ((Get-RunClientArgs @("--e2e-queue", "e2e-ally", $dungeon, "$script:queueBonusPay") @()) + @("--e2e-monster", $script:dungeonBoss)) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 420 -OnMarker {
+                    param($marker)
+                    if ($marker -like "queue-second:*") {
+                        Write-Host "[run-e2e] starting the second to queue"
+                        $holder.Second = Start-GodotClient @("--e2e-queue-join", $marker.Substring(13), $dungeon, "$script:queuePay", "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-ally") -EngineArgs $engineArgs -Headless
+                    }
+                }
+                if (-not $holder.Second) { Write-Host "[run-e2e] the first never asked for the second"; return 1 }
+                $second = Wait-GodotClient $holder.Second 120
+                if ($second.Code -ne 0) { Write-Host "[run-e2e] the second failed (exit code $($second.Code))"; return 1 }
+                $lines = @(Select-String -Path $server.Log -Pattern "\[queue\] ")
+                Write-Host "[run-e2e] queue log lines: $(@($lines | ForEach-Object { ($_.Line -split '\[queue\] ')[1] }) -join '; ')"
+                if ($result.Code -eq 0 -and -not ($lines | Where-Object { $_.Line -match 'a group of 2 enters .*; 1 with the short-role bonus' })) { Write-Host "[run-e2e] the server log has no group of two entering with one bonus"; return 1 }
+                if (Select-String -Path $server.Log -Pattern "\[queue\].*(failed|could not)" -Quiet) { Write-Host "[run-e2e] the queue service logged a failure"; return 1 }
+                if ($lines | Where-Object { $_.Line -match 'e2e' }) { Write-Host "[run-e2e] A NAME IS IN A QUEUE LOG LINE"; return 1 }
+                return $result.Code
+            }
+            "trial" {
+                # T-1021: two dev-login clients, no database (the server keeps bonds in memory), the trial content copy. The door, the trial and where its monster
+                # stands are read from the content.
+                $server = Start-GameServer -Trial
+                $null = Get-TrialContent
+                $exitName = $script:trialExitMap -replace '^map\.', ''
+                $door = @((Get-Content (Join-Path (Get-TrialContent) "maps/$exitName.grid.json") -Raw | ConvertFrom-Json).warps | Where-Object { $_.target_map_id -eq $script:trialMap })[0]
+                $spawn = @((Get-Content $script:trialGrid -Raw | ConvertFrom-Json).spawns | Where-Object { $_.monster_id -eq $script:trialBoss })[0]
+                if (-not $door -or -not $spawn) { Write-Host "[run-e2e] no warp on $exitName leads into $script:trialMap, or it does not place $script:trialBoss"; return 1 }
+                $target = @("$($door.cell.x)", "$($door.cell.y)", $script:trialMap, "$script:trialPay")
+                $goal = @("--e2e-goal", "$($spawn.area.x + $spawn.area.w)", "$($spawn.area.y)")
+                Write-Host "[run-e2e] trial: the door is $exitName $($door.cell.x),$($door.cell.y); cleared by $script:trialBoss near $($goal[1]),$($goal[2]); pays $script:trialPay"
+                $holder = @{ Second = $null }
+                $run = Start-GodotClient ((Get-RunClientArgs (@("--e2e-trial", "e2e-duomate") + $target) @()) + @("--e2e-monster", $script:trialBoss) + $goal) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 420 -OnMarker {
+                    param($marker)
+                    if ($marker -like "trial-second:*") {
+                        Write-Host "[run-e2e] starting the partner"
+                        $holder.Second = Start-GodotClient (@("--e2e-trial-join", $marker.Substring(13)) + $target + @("--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-duomate")) -EngineArgs $engineArgs -Headless
+                    }
+                }
+                if (-not $holder.Second) { Write-Host "[run-e2e] the asker never asked for the partner"; return 1 }
+                $second = Wait-GodotClient $holder.Second 120
+                if ($second.Code -ne 0) { Write-Host "[run-e2e] the partner failed (exit code $($second.Code))"; return 1 }
+                $lines = @(Select-String -Path $server.Log -Pattern "private instance \d+ (opened|closed)")
+                Write-Host "[run-e2e] trial log lines: $(@($lines | ForEach-Object { ($_.Line -split '\] ', 2)[1] }) -join '; ')"
+                if ($result.Code -eq 0 -and -not ($lines | Where-Object { $_.Line -match 'closed \(cleared\)' })) { Write-Host "[run-e2e] the server log has no instance closed as cleared"; return 1 }
+                if ($result.Code -eq 0 -and @($lines | Where-Object { $_.Line -match 'opened' }).Count -ne 1) { Write-Host "[run-e2e] expected one instance opened for the duo"; return 1 }
+                return $result.Code
+            }
             "minimap" {
                 # T-812: two dev-login clients, no database. The walker sees its mark move on the corner map as it walks, invites the ally and sees it as a party mark; windowed with
                 # -Screenshot, a picture of the corner map and of the full map.
@@ -1211,7 +1331,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1250,6 +1370,8 @@ finally {
     if ($script:battleTemp) { Remove-Item $script:battleTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:duoTemp) { Remove-Item $script:duoTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:dungeonTemp) { Remove-Item $script:dungeonTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:queueTemp) { Remove-Item $script:queueTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:trialTemp) { Remove-Item $script:trialTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }

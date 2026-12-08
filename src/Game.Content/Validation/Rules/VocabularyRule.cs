@@ -43,6 +43,7 @@ public sealed class VocabularyRule : IValidationRule
         foreach (var job in db.Jobs.All)
         {
             CheckList(context, job.Id, "weapon_types", job.WeaponTypes, WeaponTypes.All, "weapon type");
+            Check(context, job.Id, "role", job.Role, JobRoles.All, "job role");   // T-1021
             for (var i = 0; i < job.Look.Pieces.Count; i++)
             {
                 if (job.Look.Pieces[i].Gender is { } gender) Check(context, job.Id, $"look.pieces[{i}].gender", gender, Genders.All, "gender");

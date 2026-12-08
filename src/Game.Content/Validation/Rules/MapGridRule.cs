@@ -81,7 +81,8 @@ public sealed class MapGridRule : IValidationRule
     }
 
     /// <summary>
-    /// T-1020, <c>instance</c>: a known term. On a <c>party</c> map: the numbers in range, an <c>exit</c> on a walkable cell of a shared map, a <c>respawn</c> cell
+    /// T-1020, <c>instance</c>: a known term. On a private map (<c>party</c>, and T-1021's <c>duo</c>, which must hold exactly two; a <c>clear_reward</c> of 1 or
+    /// more with something to clear; a <c>queue</c> as <see cref="Game.Shared.DungeonQueue.QueueRules"/> says, on a <c>party</c> map only): the numbers in range, an <c>exit</c> on a walkable cell of a shared map, a <c>respawn</c> cell
     /// (a wipe comes back inside), every monster of <c>clear_monster_ids</c> placed on the map, a known <c>lockout</c>, no NPC placed. An <c>exit</c> or
     /// a <c>clear_monster_ids</c> on a shared map is refused too (it would silently do nothing).
     /// </summary>
@@ -97,8 +98,28 @@ public sealed class MapGridRule : IValidationRule
         {
             if (map.Exit is not null) Error("exit", $"exit needs instance: {MapInstanceModes.Party}");
             if (map.ClearMonsterIds.Count > 0) Error("clear_monster_ids", $"clear_monster_ids needs instance: {MapInstanceModes.Party}");
+            if (map.ClearReward is not null) Error("clear_reward", $"clear_reward needs instance: {MapInstanceModes.Party} or {MapInstanceModes.Duo}");
+            if (map.Queue is not null) Error("queue", $"queue needs instance: {MapInstanceModes.Party}");
             return;
         }
+        // T-1021: a duo's map holds the two of a bond; a queue forms parties, so it is a party map's; a clear reward needs something to clear.
+        if (map.Instance == MapInstanceModes.Duo)
+        {
+            if (map.MaxPlayers != 2) Error("max_players", $"a map with instance: {MapInstanceModes.Duo} holds the two of a bond: max_players must be 2 (got {map.MaxPlayers})");
+            if (map.Queue is not null) Error("queue", $"queue needs instance: {MapInstanceModes.Party}: a duo walks in together");
+        }
+        if (map.ClearReward is { } reward)
+        {
+            if (reward.Currency < 1) Error("clear_reward.currency", $"clear_reward.currency must be 1 or more (got {reward.Currency})");
+            if (map.ClearMonsterIds.Count == 0) Error("clear_reward", "clear_reward needs clear_monster_ids: a map that is never cleared never pays it");
+        }
+        if (map.Queue is { } queue && map.Instance == MapInstanceModes.Party)
+            foreach (var problem in Game.Shared.DungeonQueue.QueueRules.Problems(queue, map.MaxPlayers))
+            {
+                if (problem.Path.EndsWith(".role", StringComparison.Ordinal) && problem.Message.Contains("is not a queue slot role", StringComparison.Ordinal))
+                    context.Error(map.Id, problem.Path, ValidationCodes.VocabUnknown, problem.Message);
+                else Error(problem.Path, problem.Message);
+            }
         if (map.MaxPlayers < 1 || map.MaxPlayers > 50) Error("max_players", $"max_players must be from 1 to 50 (got {map.MaxPlayers})");
         if (map.LifetimeSeconds < 60) Error("lifetime_seconds", $"lifetime_seconds must be 60 or more (got {map.LifetimeSeconds})");
         if (map.EmptyGraceSeconds < 0) Error("empty_grace_seconds", $"empty_grace_seconds must be 0 or more (got {map.EmptyGraceSeconds})");

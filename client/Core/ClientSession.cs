@@ -119,6 +119,9 @@ public sealed class ClientSession
     /// <summary>The party of this session (T-902): what the server last said, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Party.PartyBook Party { get; } = new Game.Client.Core.Party.PartyBook();
 
+    /// <summary>The dungeon queue as the server last told it (T-1021).</summary>
+    public Game.Client.Core.DungeonQueue.QueueBook DungeonQueue { get; } = new Game.Client.Core.DungeonQueue.QueueBook();
+
     /// <summary>The duo bond of this session (T-1019): what the server last said and the card being edited, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Duo.DuoBook Duo { get; } = new Game.Client.Core.Duo.DuoBook();
 
@@ -242,6 +245,7 @@ public sealed class ClientSession
         Tracks.Reset();
         Chat.Clear();
         Party.Clear();
+        DungeonQueue.Clear();
         Guild.Clear();
         Duo.Clear();
         Trade.Clear();
@@ -262,6 +266,7 @@ public sealed class ClientSession
             Autopilot.Reset();   // a run belongs to the session that ended
             Chat.Clear();        // T-901: no chat outlives its session on the device
             Party.Clear();       // T-902: nor a party
+            DungeonQueue.Clear(); // T-1021: nor a place in the dungeon queue
             Guild.Clear();       // T-904: nor a guild
             Duo.Clear();         // T-1019: nor a duo bond's copy
             Trade.Clear();       // T-903: nor a trade
@@ -518,6 +523,7 @@ public sealed class ClientSession
         RunCommands();
         WatchLogin();
         Party.Expire(wallNow);   // T-902: an invite past its end is no longer offered
+        DungeonQueue.Expire(wallNow);   // T-1021: nor a found group
         Guild.Expire(wallNow);   // T-904: nor a guild's
         Duo.Expire(wallNow);     // T-1019: nor a duo ask
         if (Connection.Phase == ConnectionPhase.Online && Guild.StorageRenewalDue(wallNow)) Send(new GuildStorageOpenMessage());   // T-810
@@ -701,6 +707,24 @@ public sealed class ClientSession
                 Party.Apply(partyRefused);
                 Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow);
                 PartyRefusedReceived?.Invoke(partyRefused);
+                break;
+            case QueueMessage queue:   // T-1021
+                DungeonQueue.Apply(queue, wallNow);
+                QueueReceived?.Invoke(queue);
+                break;
+            case QueueMatchMessage queueMatch:
+                DungeonQueue.Apply(queueMatch, wallNow);
+                QueueMatchReceived?.Invoke(queueMatch);
+                break;
+            case QueueNoticeMessage queueNotice:
+                DungeonQueue.Apply(queueNotice);
+                Ui.OnParty(DungeonQueue.Notice!, viewNow);
+                QueueNoticeReceived?.Invoke(queueNotice);
+                break;
+            case QueueRefusedMessage queueRefused:
+                DungeonQueue.Apply(queueRefused);
+                Ui.OnParty(DungeonQueue.Notice!, viewNow);
+                QueueRefusedReceived?.Invoke(queueRefused);
                 break;
             case DuoProfileMessage duoProfile:   // T-1019
                 Duo.Apply(duoProfile);
@@ -1122,6 +1146,44 @@ public sealed class ClientSession
     public void ReviveDuo()
     {
         if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoReviveMessage());
+    }
+
+    /// <summary>Raised for every <c>queue</c> message (T-1021; for the scripted run).</summary>
+    public event Action<QueueMessage>? QueueReceived;
+
+    /// <summary>Raised for every found group (T-1021; for the scripted run).</summary>
+    public event Action<QueueMatchMessage>? QueueMatchReceived;
+
+    /// <summary>Raised for every queue notice (T-1021; for the scripted run).</summary>
+    public event Action<QueueNoticeMessage>? QueueNoticeReceived;
+
+    /// <summary>Raised for every queue refusal (T-1021; for the scripted run).</summary>
+    public event Action<QueueRefusedMessage>? QueueRefusedReceived;
+
+    /// <summary>Asks how the dungeon queue stands (T-1021): the queue panel was opened, or is open and a few seconds have passed.</summary>
+    public void LookAtQueue()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new QueueLookMessage());
+    }
+
+    /// <summary>Queues for one dungeon, or with null for any (T-1021); the server decides.</summary>
+    public void JoinQueue(string? dungeon)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new QueueJoinMessage(dungeon is null ? Array.Empty<string>() : new[] { dungeon }));
+    }
+
+    /// <summary>Leaves the dungeon queue (T-1021).</summary>
+    public void LeaveQueue()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new QueueLeaveMessage());
+    }
+
+    /// <summary>Confirms or declines the found group (T-1021).</summary>
+    public void AnswerQueue(bool accept)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || DungeonQueue.Match is null) return;
+        Send(new QueueAnswerMessage(accept));
+        DungeonQueue.Answered();
     }
 
     /// <summary>Leaves the party.</summary>

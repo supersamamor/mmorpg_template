@@ -1,0 +1,153 @@
+[gd_scene format=4]
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(16, 1, 12)
+
+[sub_resource type="Shader" id="checker"]
+code = "shader_type spatial;
+#include \"../render/toon_light.gdshaderinc\"
+uniform vec3 a : source_color = vec3(0.52, 0.5, 0.46);
+uniform vec3 b : source_color = vec3(0.495, 0.475, 0.435);
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	ALBEDO = mod(floor(world.x) + floor(world.z), 2.0) < 0.5 ? a : b;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ground_mat"]
+render_priority = 0
+shader = SubResource("checker")
+shader_parameter/a = null
+shader_parameter/b = null
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector2(16, 12)
+
+[sub_resource type="StandardMaterial3D" id="look_mat"]
+vertex_color_use_as_albedo = true
+metallic_specular = 0.0
+
+[sub_resource type="ArrayMesh" id="look_mesh"]
+_surfaces = [{
+"aabb": AABB(-12, 0, -10, 40, 1.8, 34),
+"attribute_data": PackedByteArray("fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/fV09/31dPf99XT3/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv+UeFL/lHhS/5R4Uv8DAwX/AwMF/wMDBf8DAwX/AwMF/wMDBf8DAwX/AwMF/wMDBf8DAwX/AwMF/wMDBf8DAwX/AwMF/wMDBf8DAwX/Ni8l/zYvJf82LyX/Ni8l/y0xKf8tMSn/LTEp/y0xKf82LyX/Ni8l/zYvJf82LyX/mXVI/5l1SP+ZdUj/mXVI/wcoY/8HKGP/Byhj/wcoY/8HKGP/Byhj/wcoY/8HKGP/Byhj/wcoY/8HKGP/Byhj/wcoY/8HKGP/Byhj/wcoY/++SAr/vkgK/75ICv++SAr/Ni8l/zYvJf82LyX/Ni8l/zavbv82r27/Nq9u/zavbv9AGgj/QBoI/0AaCP9AGgj/QxKZAEMSmQBDEpkAQxKZAOKUEv/ilBL/4pQS/+KUEv/ilBL/4pQS/+KUEv/ilBL/4pQS/w=="),
+"format": 34896613391,
+"material": SubResource("look_mat"),
+"index_count": 390,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAGAAZABoAGAAaABsAHAAdAB4AHAAeAB8AIAAhACIAIAAiACMAJAAlACYAJAAmACcAKAApACoAKAAqACsALAAtAC4ALAAuAC8AMAAxADIAMAAyADMANAA1ADYANAA2ADcAOAA5ADoAOAA6ADsAPAA9AD4APAA+AD8AQABBAEIAQABCAEMARABFAEYARABGAEcASABJAEoASABKAEsATABNAE4ATABOAE8AUABRAFIAUABSAFMAVABVAFYAVABWAFcAWABZAFoAWABaAFsAXABdAF4AXABeAF8AYABhAGIAYABiAGMAZABlAGYAZABmAGcAaABpAGoAaABqAGsAbABtAG4AbABuAG8AcABxAHIAcAByAHMAdAB1AHYAdAB2AHcAeAB5AHoAeAB6AHsAfAB9AH4AfAB+AH8AgACBAIIAgACCAIMAhACFAIYAhACGAIcAiACJAIoAiACKAIsAjACNAI4AjACOAI8AkACRAJIAkACSAJMAlACVAJYAlACWAJcAmACZAJoAmACaAJsAnACdAJ4AnACeAJ8AoAChAKIAoACiAKMApAClAKYApACmAKcAqACpAKoAqACqAKsArACtAK4ArACuAK8AsACxALIAsACyALMAtAC1ALYAtAC2ALcAuAC5ALoAuAC6ALsAvAC9AL4AvAC+AL8AwADBAMIAwADCAMMAxADFAMYAxADGAMcAyADJAMoAyADKAMsAzADNAM4AzADOAM8A0ADRANIA0ADSANMA1ADVANYA1ADWANcA2ADZANoA2ADaANsA3ADdAN4A3ADeAN8A4ADhAOIA4ADiAOMA5ADlAOYA5ADmAOcA6ADpAOoA6ADqAOsA7ADtAO4A7ADuAO8A8ADxAPIA8ADyAPMA9AD1APYA9AD2APcA9AD3APgA9AD4APkA9AD5APoA9AD6APsA9AD7APwA9AD8APUA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 253,
+"vertex_data": PackedByteArray("zEz//0tL//8ys///S0v//zKz///SUv//zEz//9JS///MTAAA0lL/v8xM///SUv+/MrP//9JS/78yswAA0lL/v8xMVVXSUv//MlNVVdJS//8yU1VV8HD//8xMVVXwcP//zEwAAPBw/7/MTFVV8HD/vzJTVVXwcP+/MlMAAPBw/78yUwAA0lL//zJTAADwcP//MlNVVfBw//8yU1VV0lL//8xMAADSUv+/zExVVdJS/7/MTFVV8HD/v8xMAADwcP+/zExVVfBw//8yc1VV8HD//zJzVVV4eP//zExVVXh4///MTAAAeHj/v8xMVVV4eP+/MnNVVXh4/78ycwAAeHj/v8xMVVV4eP//MpNVVXh4//8yk1VV/3///8xMVVX/f///zEwAAP9//7/MTFVV/3//vzKTVVX/f/+/MpMAAP9//7/MTFVV/3///zJTVVX/f///MlNVVR2e///MTFVVHZ7//8xMAAAdnv+/zExVVR2e/78yU1VVHZ7/vzJTAAAdnv+/MlMAAP9///8yUwAAHZ7//zJTVVUdnv//MlNVVf9////MTAAA/3//v8xMVVX/f/+/zExVVR2e/7/MTAAAHZ7/v8xMVVUdnv//MrNVVR2e//8ys1VVpaX//8xMVVWlpf//zEwAAKWl/7/MTFVVpaX/vzKzVVWlpf+/MrMAAKWl/7/MbFVV0lL//zJzVVXSUv//MnNVVVpa///MbFVVWlr//8xsAABaWv+/zGxVVVpa/78yc1VVWlr/vzJzAABaWv+/MnMAANJS//8ycwAAWlr//zJzVVVaWv//MnNVVdJS///MbAAA0lL/v8xsVVXSUv+/zGxVVVpa/7/MbAAAWlr/v8xsVVVpaf//MnNVVWlp//8yc1VV8HD//8xsVVXwcP//zGwAAPBw/7/MbFVV8HD/vzJzVVXwcP+/MnMAAPBw/78ycwAAaWn//zJzAADwcP//MnNVVfBw//8yc1VVaWn//8xsAABpaf+/zGxVVWlp/7/MbFVV8HD/v8xsAADwcP+/ZaZVVXh4//8ys1VVeHj//zKzVVX/f///ZaZVVf9///9lpgAA/3//v2WmVVX/f/+/MrNVVf9//78yswAA/3//vzKzAAB4eP//MrMAAP9///8ys1VV/3///zKzVVV4eP//ZaYAAHh4/79lplVVeHj/v2WmVVX/f/+/ZaYAAP9//7/MrFVV0lL//zKzVVXSUv//MrNVVXh4///MrFVVeHj//8ysAAB4eP+/zKxVVXh4/78ys1VVeHj/vzKzAAB4eP+/MrMAANJS//8yswAAeHj//zKzVVV4eP//MrNVVdJS///MrAAA0lL/v8ysVVXSUv+/zKxVVXh4/7/MrAAAeHj/v8ysVVX/f///MrNVVf9///8ys1VVHZ7//8ysVVUdnv//zKwAAB2e/7/MrFVVHZ7/vzKzVVUdnv+/MrMAAB2e/78yswAA/3///zKzAAAdnv//MrNVVR2e//8ys1VV/3///8ysAAD/f/+/zKxVVf9//7/MrFVVHZ7/v8ysAAAdnv+/HHo4TmxT//8VmThObFP//xWZOE6/Wf//HHo4Tr9Z//8cegAAv1n/vxx6OE6/Wf+/FZk4Tr9Z/78VmQAAv1n/vxWZAABsU///FZkAAL9Z//8VmThOv1n//xWZOE5sU///HHoAAGxT/78cejhObFP/vxx6OE6/Wf+/HHoAAL9Z/7/ohjhOIYj//6+SOE4hiP//r5I4TnSO///ohjhOdI7//+iGAAB0jv+/6IY4TnSO/7+vkjhOdI7/v6+SAAB0jv+/r5IAACGI//+vkgAAdI7//6+SOE50jv//r5I4TiGI///ohgAAIYj/v+iGOE4hiP+/6IY4TnSO/7/ohgAAdI7/vwAA2AIAAP/////YAgAA/////9gCS0v//wAA2AJLS///AADYAqWl/////9gCpaX/////2AL/////AADYAv////8AANgCS0v//8xM2AJLS///zEzYAqWl//8AANgCpaX//zKz2AJLS//////YAktL/////9gCpaX//zKz2AKlpf//HlUjARRV///gaiMBFFX//+BqIwGubv//HlUjAa5u//8edSMBFFX//+CqIwEUVf//4KojATV2//8edSMBNXb//x5VIwFBgv//4KojAUGC///gqiMB25v//x5VIwHbm///MlO0AdJS///MbLQB0lL//8xstAHwcP//MlO0AfBw//8yU0YC0lL//8xsRgLSUv//zGxGAuBT//8yU0YC4FP//zJTRgLib///zGxGAuJv///MbEYC8HD//zJTRgLwcP//MlNGAtJS//8YVEYC0lL//xhURgLwcP//MlNGAvBw///na0YC0lL//8xsRgLSUv//zGxGAvBw///na0YC8HD//wlX/QGEhP//9Wj9AYSE///1aP0BmJn//wlX/QGYmf///1dGAqWF////Z0YCpYX///9nRgJ3mP///1dGAneY//+EexNPFFX//62XE08UVf//rZcTTxdY//+EexNPF1j//1GIE0/Jif//R5ETT8mJ//9HkRNPzIz//1GIE0/MjP//lVP6BM1a//82WfoEzVr//zZZ+gRtYf//lVP6BG1h//8yY9gCHV7//+Jl2AIdXv//GWXYAlpg//8yY9gCR2H//0xh2AJaYP//gmDYAh1e//9MYdgC4Vv//zJj2AL0Wv//GWXYAuFb////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+/")
+}]
+
+[sub_resource type="BoxShape3D" id="box_0"]
+size = Vector3(16, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_1"]
+size = Vector3(1, 2.2, 4)
+
+[sub_resource type="BoxShape3D" id="box_2"]
+size = Vector3(6, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_3"]
+size = Vector3(11, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_4"]
+size = Vector3(1, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_5"]
+size = Vector3(2, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_6"]
+size = Vector3(1, 2.2, 5)
+
+[sub_resource type="BoxShape3D" id="box_7"]
+size = Vector3(5, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_8"]
+size = Vector3(2, 0.7, 1)
+
+[node name="CoffeeBreak" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.5, 6)
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("ground_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("ground_mesh")
+
+[node name="Walls" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/map_walkable = false
+metadata/map_blocks_los = true
+
+[node name="Walls1" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.9, 0.5)
+shape = SubResource("box_0")
+
+[node name="Walls2" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.9, 3)
+shape = SubResource("box_1")
+
+[node name="Walls3" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.9, 5.5)
+shape = SubResource("box_2")
+
+[node name="Walls4" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.9, 6.5)
+shape = SubResource("box_3")
+
+[node name="Walls5" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.9, 9)
+shape = SubResource("box_1")
+
+[node name="Walls6" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.9, 11.5)
+shape = SubResource("box_0")
+
+[node name="Walls7" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.9, 1.5)
+shape = SubResource("box_4")
+
+[node name="Walls8" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.9, 4.5)
+shape = SubResource("box_4")
+
+[node name="Walls9" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.9, 6.5)
+shape = SubResource("box_5")
+
+[node name="Walls10" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0.9, 3.5)
+shape = SubResource("box_6")
+
+[node name="Walls11" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0.9, 9)
+shape = SubResource("box_1")
+
+[node name="Furniture" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/map_walkable = false
+
+[node name="Furniture1" type="CollisionShape3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0.15, 1.5)
+shape = SubResource("box_7")
+
+[node name="Furniture2" type="CollisionShape3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.15, 8.5)
+shape = SubResource("box_8")
+
+[node name="Decoration" type="Node3D" parent="."]
+
+[node name="Look" type="MeshInstance3D" parent="Decoration"]
+mesh = SubResource("look_mesh")

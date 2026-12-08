@@ -9,7 +9,7 @@ namespace Game.Server.World.Instances;
 /// <list type="bullet">
 /// <item><b>Cleared</b>: it hears <see cref="EntityDied"/>; when every monster of the map's <c>clear_monster_ids</c> has died here at least once it raises
 /// <see cref="DungeonCleared"/> for the players inside (the quest system counts their <c>clear_dungeon</c> objectives) and, with <c>lockout: daily</c>, writes the
-/// game day into each one's <c>DungeonClears</c>.</item>
+/// game day into each one's <c>DungeonClears</c>. T-1021: with a <c>clear_reward</c> each player inside is paid its currency then (<see cref="Inventory.CurrencyRewardRequested"/>).</item>
 /// <item><b>Closing</b>: when the lifetime is over, when it has been cleared for the cleared grace, or when nobody has been inside (or on the way in) for the empty
 /// grace, it asks the world to take nobody in any more, raises <see cref="InstanceClosing"/> and warps every player to the exit. Once nobody is left the world
 /// drops the instance and its tick thread ends.</item>
@@ -99,7 +99,15 @@ public sealed class InstanceSystem : ITickSystem
             if (lease.Rules.DailyLockout && context.Calendar.Known && _progressions.TryGet(players[i].Id, out var state))
                 state.DungeonClears[lease.Rules.MapId] = context.Calendar.GameDay;
         }
-        context.Publish(new DungeonCleared(lease.Rules.MapId, present));
+        context.Publish(new DungeonCleared(lease.Rules.MapId, present) { Mode = lease.Rules.Mode });
+        // T-1021: the clear reward, to each player inside, with the currency bonuses that hold for that player now (the live events', and the short-role
+        // bonus of a player who carries it on this run). The inventory, which alone keeps the bags, adds it.
+        if (lease.Rules.ClearCurrency <= 0) return;
+        for (var i = 0; i < players.Count; i++)
+        {
+            var percent = DungeonQueue.RunBonus.Total(players[i], context.Instance, BonusKinds.Currency, context.Bonuses.Currency);
+            context.Publish(new Inventory.CurrencyRewardRequested(players[i].Id, Game.Shared.LiveEvents.LiveEventRules.Apply(lease.Rules.ClearCurrency, percent)));
+        }
     }
 
     private static void Close(TickContext context, PrivateInstance lease, string reason)

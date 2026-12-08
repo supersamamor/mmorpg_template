@@ -19,6 +19,7 @@ namespace Game.Server.World.Duo;
 /// day and the live events' <c>affinity</c> bonus of this tick; the service counts them under the daily cap.</item>
 /// <item><b>The check-in</b> (<see cref="DuoCheckIn"/>): both alive on this instance and within <c>duo.range</c> of each other: <see cref="DuoCheckedIn"/> (the quests'
 /// <c>duo_check_in</c> objective) and the day's check-in points.</item>
+/// <item><b>A cleared duo map</b> (T-1021): <see cref="Instances.DungeonCleared"/> on a map with <c>instance: duo</c> is the check-in of the two inside.</item>
 /// <item><b>The teleport</b> (<see cref="DuoTeleport"/>): refused <c>locked</c>, <c>on_cooldown</c>, <c>dead</c>, <c>in_combat</c>, <c>partner_away</c>,
 /// <c>unreached_map</c> (the partner's map is not one the caster has been on) and <c>already_there</c>; else a warp to the partner's cell, and the cooldown starts.</item>
 /// <item><b>The revive</b> (<see cref="DuoRevive"/>): refused <c>locked</c>, <c>on_cooldown</c>, <c>dead</c>, <c>too_far</c> (another map), <c>not_dead</c> and
@@ -71,6 +72,7 @@ public sealed class DuoSystem : ITickSystem, Reload.IContentReloadable
         {
             _instance = context.Instance;
             _instance.Events.Subscribe<MonsterKilled>(e => OnKilled(context, e));
+            _instance.Events.Subscribe<Instances.DungeonCleared>(e => OnCleared(context, e));
         }
         var intents = context.Intents;
         for (var i = 0; i < intents.Count; i++)
@@ -99,6 +101,24 @@ public sealed class DuoSystem : ITickSystem, Reload.IContentReloadable
             if (!Near(e.Credited[i], e.Cell) || !Near(partnerId, e.Cell)) continue;
             _counted.Add(view.Bond);
             _roster.Earn(new DuoEarned(view.Bond, GameDay(context), points, context.Bonuses.Percent(BonusKinds.Affinity), false, e.Credited[i]));
+        }
+    }
+
+    /// <summary>
+    /// T-1021: a duo's map (<c>instance: duo</c>) was cleared: that is the two's check-in for the day, wherever they stand in it and dead or alive, as if one of
+    /// them had pressed Check in: <see cref="DuoCheckedIn"/> for the quests and the day's check-in points for the bond. The button works as before.
+    /// </summary>
+    private void OnCleared(TickContext context, Instances.DungeonCleared e)
+    {
+        if (e.Mode != MapInstanceModes.Duo) return;
+        _counted.Clear();
+        for (var i = 0; i < e.Players.Count; i++)
+        {
+            if (_roster.Of(e.Players[i]) is not { Partner: { } partnerId } view || _counted.Contains(view.Bond)) continue;
+            if (!e.Players.Contains(partnerId)) continue;   // the partner left before the end: no check-in together
+            _counted.Add(view.Bond);
+            context.Publish(new DuoCheckedIn(e.Players[i], partnerId));
+            _roster.Earn(new DuoEarned(view.Bond, GameDay(context), 0, context.Bonuses.Percent(BonusKinds.Affinity), true, e.Players[i]));
         }
     }
 

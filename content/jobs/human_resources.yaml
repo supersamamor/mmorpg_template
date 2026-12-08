@@ -2,6 +2,8 @@
 id: job.human_resources
 name: Human Resource
 description: Keeper of the handbook. One memo and the rowdiest pest falls quietly in line.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): strengthens the group or weakens the enemy.
+role: support
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

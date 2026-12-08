@@ -2,6 +2,8 @@
 id: job.warden
 name: Customer Service
 description: The front line of the floor, taking every escalation with ruler and clipboard.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): holds the front line.
+role: tank
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

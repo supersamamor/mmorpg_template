@@ -34,6 +34,8 @@ public sealed class GatewayRig : IAsyncDisposable
     public readonly Game.Server.World.Calendar.WorldTime Time = new();   // T-1015: never set unless a test sets it, so the calendar stays unknown and no live event is on
     public readonly Gateway Gateway;
     public readonly Game.Server.World.Duo.DuoRoster Duos = new();   // T-1019: what every instance's duo system reads; a test that runs the duo service gives it this one
+    public readonly Game.Server.World.Party.PartyRoster Parties = new();            // T-1021: likewise for the party service and the dungeon queue
+    public readonly Game.Server.World.DungeonQueue.QueueRoster QueueRoster = new();   // T-1021: what every instance's queue system reads and answers
     public readonly Game.Shared.Time.IClock TickClock = new SystemClock();   // the clock the tick systems run on (item and duo cooldowns)
     public readonly NewCharacters Start;
     private readonly InstanceRunners _runners;   // T-1020: one per instance, a private instance's from the moment it is made, as Program runs them
@@ -57,7 +59,7 @@ public sealed class GatewayRig : IAsyncDisposable
             Inventories = new InMemoryInventoryStore(Saves.NextItemId);
             keeper = new CharacterKeeper(Saves, progressions, Inventories, SavePoints, clock, accounts.Time);
         }
-        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper, worldTime: Time, duos: Duos), 1, clock, Log) { Keeper = keeper };
+        World = new GameWorld(Content.Grids.Values, ServerPipeline.Create(Content, progressions, Inventories, clock, SavePoints, keeper, Parties, worldTime: Time, duos: Duos, queue: QueueRoster), 1, clock, Log) { Keeper = keeper };
         Start = new NewCharacters(Content);
         ILoginService? login = null;
         var tokens = new ResumeTokens();

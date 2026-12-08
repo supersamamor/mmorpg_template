@@ -2,6 +2,8 @@
 id: job.spellbinder
 name: Software Developer
 description: A keyboard scholar who ships hotfixes and hotspots from a safe distance.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): brings the enemy down.
+role: damage
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 5

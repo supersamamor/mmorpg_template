@@ -1,7 +1,7 @@
 # Writes the two party dungeons' scenes (T-1020): themes/default/maps/after_hours_floor.tscn and dagsa_underpass.tscn (collision and look), and their
-# .authoring.tscn (size, markers).
-#   python tools/mapgen/dungeons.py <repo root> <godot console exe> [after_hours_floor|dagsa_underpass]
-#   then: .\client\export-maps.ps1 -Map after_hours_floor   and   .\client\export-maps.ps1 -Map dagsa_underpass
+# .authoring.tscn (size, markers); and the duo trial's (T-1021): coffee_break.tscn, a smaller plan of its own (see coffee_break below).
+#   python tools/mapgen/dungeons.py <repo root> <godot console exe> [after_hours_floor|dagsa_underpass|coffee_break]
+#   then: .\client\export-maps.ps1 -Map after_hours_floor   and   .\client\export-maps.ps1 -Map dagsa_underpass   and   .\client\export-maps.ps1 -Map coffee_break
 # Both are private maps (content/maps/<name>.yaml: instance: party): the server makes one instance per party. The two share one plan of rooms, 32 x 20
 # cells, the second mirrored east to west: an entry room (a safe zone: the respawn cell and the way out), then five rooms and a hall in an S, each reached
 # through a two-cell door. The plan below is the source: the rooms, the furniture, the spawns, the way out. As on the skywalk (skywalk.py), the collision
@@ -51,13 +51,16 @@ def mirror_cell(c):
     return (W - 1 - c[0], c[1])
 
 
-def build(name, map_id, node, mirrored, furniture, spawns, way_out_to, tiles, palette, dress):
-    """furniture: inclusive rects of low pieces; spawns: (name, monster, x, y, w, h, count, respawn); way_out_to: (map id, x, y)."""
+def build(name, map_id, node, mirrored, furniture, spawns, way_out_to, tiles, palette, dress, plan=None):
+    """furniture: inclusive rects of low pieces; spawns: (name, monster, x, y, w, h, count, respawn); way_out_to: (map id, x, y).
+    plan (T-1021): a plan of rooms of its own, (width, height, rooms, entry, arrival, way out); without one, the two dungeons' shared plan. Not with mirrored."""
+    assert plan is None or not mirrored
+    W, H, plan_rooms, plan_entry, plan_arrival, plan_way_out = plan or (globals()["W"], globals()["H"], ROOMS, ENTRY, ARRIVAL, WAY_OUT)
     flip_r = mirror_rect if mirrored else (lambda r: r)
     flip_c = mirror_cell if mirrored else (lambda c: c)
-    rooms = [flip_r(r) for r in ROOMS]
+    rooms = [flip_r(r) for r in plan_rooms]
     furniture = [flip_r(r) for r in furniture]
-    arrival, way_out, entry = flip_c(ARRIVAL), flip_c(WAY_OUT), flip_r(ENTRY)
+    arrival, way_out, entry = flip_c(plan_arrival), flip_c(plan_way_out), flip_r(plan_entry)
     spawns = [(n, m) + (flip_r((x, y, x + w - 1, y + h - 1))[0], y, w, h, c, s) for (n, m, x, y, w, h, c, s) in spawns]
 
     grid = [["#" for _ in range(W)] for _ in range(H)]
@@ -273,6 +276,39 @@ def underpass():
           dress=dress)
 
 
-for (key, make) in (("after_hours_floor", after_hours), ("dagsa_underpass", underpass)):
+# ================================================================ Coffee Break ================================================================
+# The duo trial (T-1021; content/maps/coffee_break.yaml: instance: duo, ten minutes): the pantry's back rooms at break time, entered by the service door in
+# the pantry of the office floor. Two bonded players only. A small plan of its own, 16 x 12 cells: the entry room (the safe zone), the kitchenette with
+# spilled coffee and a jammed printer somebody wheeled in, and the store corridor behind it, where the snack trolley has got loose: catching the Runaway
+# Trolley clears the trial. A fight, no puzzle. It is its own scene and picture: T-1021 made the room for them by writing the minimap pictures with two
+# bits a pixel (MinimapPicture), which took about 75 KB off the pack.
+def coffee_break():
+    def dress(L, flip):
+        L.flat(7.3, 1.3, 11.7, 1.7, "mint", 0.556)                  # the counter's top: the pantry's mint, as on the office floor
+        L.flat(9.3, 8.3, 10.7, 8.7, "leather", 0.556)                # the crates in the corridor
+
+    build("coffee_break", "map.coffee_break", "CoffeeBreak", False,
+          furniture=[(7, 1, 11, 1), (9, 8, 10, 8)],
+          spawns=[
+              ("trash_spills", "monster.gel_slime", 6, 2, 4, 4, 3, TRASH_SECONDS),
+              ("trash_printer", "monster.rock_beetle", 11, 2, 4, 4, 2, TRASH_SECONDS),
+              ("trash_signs", "monster.wet_floor_sign", 6, 7, 8, 4, 2, TRASH_SECONDS),
+              ("boss_trolley", "monster.runaway_trolley", 2, 8, 2, 2, 1, BOSS_SECONDS),
+          ],
+          way_out_to=("map.office_floor", 44, 31),
+          tiles=((0.52, 0.50, 0.46), (0.495, 0.475, 0.435)),
+          palette={"d_dark": (0.13, 0.13, 0.16), "d_wall": mix("cream", "bark", 0.45), "d_carpet_a": (0.50, 0.47, 0.42),
+                   "d_carpet_b": (0.46, 0.48, 0.44), "d_furniture": COLORS["hair_ash"]},
+          dress=dress,
+          plan=(16, 12, [
+              (1, 1, 4, 4),          # the entry room
+              (5, 2, 5, 3),          # door
+              (6, 1, 14, 5),         # the kitchenette
+              (11, 6, 13, 6),        # the way south
+              (1, 7, 14, 10),        # the store corridor
+          ], (1, 1, 4, 4), (3, 2), (1, 2)))
+
+
+for (key, make) in (("after_hours_floor", after_hours), ("dagsa_underpass", underpass), ("coffee_break", coffee_break)):
     if ONLY in ("", key):
         make()

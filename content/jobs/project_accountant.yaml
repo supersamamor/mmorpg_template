@@ -2,6 +2,8 @@
 id: job.project_accountant
 name: Project Accountant
 description: Guards the budget and the party with it. Nothing gets spent without a ward.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): strengthens the group or weakens the enemy.
+role: support
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

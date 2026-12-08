@@ -30,6 +30,9 @@ internal static class InstanceKit
     public const string Trash = "monster.t_trash";
     public const string RunQuest = "quest.t_run";
     public const string NamedRunQuest = "quest.t_run_named";
+    public const string CheckInQuest = "quest.t_check_in";   // T-1021: a duo_check_in objective, for the duo trial's credit
+    public const string BossDrops = "drop.t_boss";           // T-1021: one item, always, when asked for (bossDrops)
+    public const string BossDropItem = "item.healing_draught";
 
     public static readonly GridCell HubStart = new(2, 5);
     public static readonly GridCell Door = new(18, 5);
@@ -50,7 +53,7 @@ internal static class InstanceKit
     }
 
     public static ContentDatabase Build(int maxPlayers = 5, int lifetimeSeconds = 600, int emptyGraceSeconds = 20, int clearedGraceSeconds = 10, string lockout = InstanceLockouts.Daily,
-        Func<MapDef, MapDef>? dungeon = null)
+        Func<MapDef, MapDef>? dungeon = null, Func<BalanceDef, BalanceDef>? balance = null, bool liveEvents = false, bool bossDrops = false)
     {
         var sample = TestGrids.SampleContent;
         var grids = new[]
@@ -72,18 +75,23 @@ internal static class InstanceKit
         var maps = new[] { new MapDef { Id = Hub, Name = "Test Hub", Respawn = new CellDef { X = HubStart.X, Y = HubStart.Y } }, dungeon is null ? private_ : dungeon(private_) };
         var monsters = new[]
         {
-            TestCombat.Monster(Boss, maxHp: 40, atk: 1, speed: 0.5) with { Boss = true },
+            TestCombat.Monster(Boss, maxHp: 40, atk: 1, speed: 0.5) with { Boss = true, DropTableIds = bossDrops ? [BossDrops] : [] },
             TestCombat.Monster(Trash, maxHp: 8, atk: 1, speed: 0.5),
         };
         var quests = new[]
         {
             new QuestDef { Id = RunQuest, Name = "Run", Steps = [new QuestStepDef { Description = "Clear any dungeon", Objectives = [new ClearDungeonObjective()] }], Rewards = [new CurrencyReward { Amount = 10 }] },
+            new QuestDef { Id = CheckInQuest, Name = "Check in", Steps = [new QuestStepDef { Description = "Check in with your duo", Objectives = [new DuoCheckInObjective()] }], Rewards = [new CurrencyReward { Amount = 10 }] },
             new QuestDef { Id = NamedRunQuest, Name = "Named run", Steps = [new QuestStepDef { Description = "Clear the hub", Objectives = [new ClearDungeonObjective { MapId = Hub }] }], Rewards = [new CurrencyReward { Amount = 10 }] },
         };
-        var balance = sample.Balance with { NewCharacter = sample.Balance.NewCharacter with { StartMapId = Hub, StartX = HubStart.X, StartY = HubStart.Y } };
+        var numbers = sample.Balance with { NewCharacter = sample.Balance.NewCharacter with { StartMapId = Hub, StartX = HubStart.X, StartY = HubStart.Y } };
+        if (balance is not null) numbers = balance(numbers);
+        var drops = bossDrops
+            ? new Registry<DropTableDef>([new DropTableDef { Id = BossDrops, Entries = [new DropEntryDef { ItemId = BossDropItem, Chance = 1, Min = 1, Max = 1 }] }])
+            : sample.Drops;
         return new ContentDatabase(sample.Jobs, sample.Skills, sample.Items, new Registry<MonsterDef>(monsters), sample.Statuses, new Registry<QuestDef>(quests), Registry<NpcDef>.Empty(),
-            Registry<DialogueDef>.Empty(), sample.Drops, new Registry<MapDef>(maps), sample.ExpTables, sample.Formulas, sample.Elements, balance, sample.Appearance, grids: grids,
-            refine: sample.Refine);
+            Registry<DialogueDef>.Empty(), drops, new Registry<MapDef>(maps), sample.ExpTables, sample.Formulas, sample.Elements, numbers, sample.Appearance, grids: grids,
+            refine: sample.Refine, schedules: liveEvents ? sample.Schedules : null, liveEvents: liveEvents ? sample.LiveEvents : null);
     }
 }
 
@@ -99,6 +107,7 @@ internal sealed class InstanceRig
     public readonly InMemorySavePointStore SavePoints = new();
     public readonly Game.Server.World.Party.PartyRoster Parties = new();
     public readonly Game.Server.World.Duo.DuoRoster Duos = new();
+    public readonly Game.Server.World.DungeonQueue.QueueRoster Queue = new();   // T-1021: what every instance's queue system reads and answers
     public readonly Game.Server.World.Calendar.WorldTime Time = new();
     public readonly List<(MapInstance Instance, long Tick, IGameEvent Event)> Events = new();
     public readonly List<MapInstance> Dropped = new();
@@ -108,7 +117,7 @@ internal sealed class InstanceRig
     {
         Content = content ?? InstanceKit.Build();
         _start = new NewCharacters(Content);
-        var pipeline = ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints, parties: Parties, partyStatusTicks: 1, worldTime: Time, duos: Duos);
+        var pipeline = ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints, parties: Parties, partyStatusTicks: 1, worldTime: Time, duos: Duos, queue: Queue);
         if (maxOpen is { } most) pipeline.Instancing = new Instancing(pipeline.Instancing!.Rules, pipeline.Instancing.Policy) { MaxOpen = most };
         World = new GameWorld(Content.Grids.Values, pipeline, seed, Clock, Log);
         World.OnInstance(instance => instance.Events.SubscribeAll(e => Events.Add((instance, instance.TickNumber, e))));

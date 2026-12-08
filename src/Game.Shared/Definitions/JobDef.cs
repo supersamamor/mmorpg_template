@@ -18,6 +18,11 @@ namespace Game.Shared.Definitions
         /// <summary>Display description.</summary>
         public string? Description { get; init; }
 
+        /// <summary>
+        /// What the job does in a group (T-1021; a "Job roles" term): the role its characters fill in the dungeon queue. Default <c>damage</c>.
+        /// </summary>
+        public string Role { get; init; } = JobRoles.Damage;
+
         /// <summary>Job this one is changed from (<c>job.*</c>). Null for a starting job.</summary>
         public string? ParentJobId { get; init; }
 

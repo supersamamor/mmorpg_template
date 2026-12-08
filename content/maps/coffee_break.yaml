@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.coffee_break
+name: Coffee Break
+scene_asset_key: scene.map.coffee_break
+# The plaza's music and ambience, as on the office floor it is entered from (the theme's sound budget has no room for another loop).
+music_asset_key: music.map.starter_meadow
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/coffee_break.authoring.tscn, written by tools/mapgen/dungeons.py (docs/MAP_AUTHORING.md).
+grid_file: coffee_break.grid.json
+# The duo trial (T-1021, ARCHITECTURE §5.3.2): the brief's "10-minute daily 2-player trial". A duo's map: only two characters with a duo bond (T-1019) who
+# both play now may walk in through the pantry's service door, whatever party they are in, and they get the back rooms to themselves.
+instance: duo
+max_players: 2
+# Ten minutes from the first step inside; then both are put back in the pantry. Empty for a minute: closed.
+lifetime_seconds: 600
+empty_grace_seconds: 60
+# Cleared when the Runaway Trolley in the store corridor is caught. Clearing it together is the day's Duo Check-In (the same credit and affinity as the
+# Check in button, which still works). Open half a minute more for the drops, and once a day.
+clear_monster_ids: [monster.runaway_trolley]
+cleared_grace_seconds: 30
+lockout: daily
+# A little pay for the break (the live events' currency bonus raises it).
+clear_reward:
+  currency: 30
+# Where a closed trial puts its two, and where a character inside is saved: the pantry on 12F, two steps from the service door.
+exit:
+  map_id: map.office_floor
+  x: 44
+  y: 31
+# A player who falls inside comes back in the entry room (a safe zone).
+respawn:
+  x: 3
+  y: 2

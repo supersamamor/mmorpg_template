@@ -313,8 +313,8 @@ A map has three parts that share its id:
 
   Runtime access is the immutable `MapGrid` (`Game.Shared/World`), exposed by `ContentDatabase.GetGrid(mapId)`.
 - **Minimap picture** (T-812): the export also draws `themes/<theme>/maps/<name>.minimap.png` from the same cells as the grid (after the paint): one colour per kind of cell (walkable, blocked, blocks line
-  of sight, from the plugin's `config.json` `minimap` section), 4 pixels a cell (fewer for a map over 512 cells, at most 2048 a side), north at the top. Canonical bytes (an indexed PNG with stored deflate
-  blocks, `MinimapPicture`), so `export-maps.ps1 -Check` compares them and fails a missing or stale picture; a test compares the committed pictures with the committed grids without Godot. Its asset key is
+  of sight, from the plugin's `config.json` `minimap` section), 4 pixels a cell (fewer for a map over 512 cells, at most 2048 a side), north at the top. Canonical bytes (an indexed PNG of two bits a pixel with stored deflate
+  blocks, `MinimapPicture`; T-1021: until then eight bits a pixel, four times the size), so `export-maps.ps1 -Check` compares them and fails a missing or stale picture; a test compares the committed pictures with the committed grids without Godot. Its asset key is
   `minimap.` + the map's id (`MinimapKeys`, shared by `validate` and the client), so the display bundle does not change; `validate` fails a map whose key is not in the manifest. The picture shows
   only what the bundle's cell flags already tell the client. A theme may point the key at painted art instead (THEMES.md §1.10).
 - **Theme caveat:** a theme re-skins maps, it does not re-lay them out. A replacement scene must
@@ -370,6 +370,85 @@ is data on the `MapDef`; no map, monster or number is named in C#.
 - **The sample's two dungeons** (ADR-005 "The dungeons"): `map.after_hours_floor`, entered through the back door of meeting room A on the office floor, and
   `map.dagsa_underpass`, entered by a stair head on the skywalk's east landing; five characters, 30 minutes, 2 minutes empty, 1 minute after the clear, daily.
 
+### 5.3.2 The dungeon queue, the short-role bonus and the duo trial (T-1021)
+`Game.Server/DungeonQueue` (`QueueService`, off the tick, beside the party service) and `Game.Server/World/DungeonQueue` (`QueueRoster`, `QueueSystem`, `QueueContent`,
+`RunBonus`); the pure rules are `Game.Shared/DungeonQueue/QueueRules`; the client's `QueueBook` and `QueuePanel`. Vocabulary: VOCABULARY "Job roles", "Queue slot
+roles", "Queue states", "Queue reasons", "Queue notices", "Queue terms". Everything is data: a job's `role`, a map's `queue` and `clear_reward`, `balance.yaml`
+`queue`. No map, job or number is named in C#.
+
+- **Where the queue lives.** In the memory of one server process, like a party (§6.9): nothing of it is stored, and **a restart empties it**: nobody is queued any
+  more, a group that was being confirmed is gone, and a bonus being carried ends with the instance it was carried in (instances do not survive a restart either).
+  A player queues again. Cross-process queues are out of scope, for the same reason as cross-process parties.
+- **Roles.** `JobDef.role` (`tank`, `healer`, `damage`, `support`; default `damage`). A character queues as its job's role; it cannot choose another. The
+  sample's table is in ADR-005 "The job roles".
+- **A map's queue** (`MapDef.queue`, only with `instance: party`): `composition` (slots: a role, or `any`, and a count; no more slots than `max_players`),
+  `min_level` and `max_level` (base levels). The sample's two dungeons: one tank, one healer, three of any role, from level 10.
+- **Joining** (`queue_join`: the maps wanted, or none for "any dungeon"). A character alone, or a party through its leader (every member must be playing; a
+  member who is not the leader is refused `not_leader`). The service does not read the world: it asks, through the roster, the tick of the instance each member
+  stands on for a **profile** (the job's role, the base level, whether the instance is private, the dungeons the instance policy says the character is locked out
+  of today), and decides on its next pulse (`QueueOptions.PulseMs`, 250 ms; `unavailable` if no profile came within 3 s). Refused: `in_instance` (somebody stands in
+  a private instance), and per dungeon `level`, `locked_out`, `party_too_large` (the party does not fit the composition by itself); the unit is queued for every
+  dungeon asked for that is left, or refused with the first reason (and the member's name). `queue_look` answers with the same reading and queues nothing: the
+  panel's marks and reasons.
+- **Matching** (`QueueRules.Fill`, pure): per dungeon, in map id order, over the waiting units in arrival order. First come first served within a role: each
+  character takes a slot of its own role while one is free, else an `any` slot. A party is taken whole or passed over; two parties are never merged; a unit that
+  does not fit is passed over and does not hold up those behind it; when the pass from the longest-waiting unit cannot fill the group, the pass is tried from the
+  next. **Blocks**: two characters either of whom blocks the other (chat's blocks, T-901) are never grouped; the blocked one is told nothing and waits. A unit with
+  a member in its disconnect grace period keeps its place and is not matched until the member is back. A group forms only when every slot is filled.
+- **Confirming** (`queue_match` to each member, `queue_answer`): `queue.confirm_timeout_ms` (30 s). A decline, or no answer in time, takes that member's unit out
+  of the queue (`dropped`); the other units keep their arrival number, so they are back where they stood (`requeued`), and are matched again at once if they can
+  be. A confirmation counts for that group only.
+- **Entering.** When all confirmed, the party service makes them one party without invites (`PartyService.Assemble`: the party that queued together takes the
+  others in and keeps its leader; with none, the longest waiting leads). Each member is handed to the tick (`QueueTravel`), which warps it to the dungeon's
+  `respawn` cell **through T-1020's admission** like any warp: the party's instance is made or joined there, with its cap, lockout and refusals. **Combat and
+  death**: nobody is pulled out of a fight: a member is sent once it is alive and out of combat, within `queue.enter_timeout_ms` (60 s); after that it is not sent
+  (`not_entered`) and may walk in through the door, where the party's instance takes it.
+- **Leaving the queue**: `queue_leave` (a party's leader for the party); leaving the world (a logout, the end of the grace period: seen at the next pulse); the
+  party changing in any way while queued (`party_changed`); a **job change** (`job_changed`: a place in the queue is a role's); walking into a private instance
+  (`in_instance`). **Locked out for the day**: refused at joining for that dungeon and left out of "any"; the admission at the door checks again.
+- **The short-role bonus** ("Hazard Pay", `balance.yaml` `queue.short_role_bonus`). A role is **short** in a dungeon's queue while its share of the characters
+  queued for that dungeon is below its share of the composition's slots, or none of it is queued (`QueueRules.IsShort`; one tank among five slots: tanks are short
+  while fewer than one in five of the queued are tanks). The `queue` message lists each dungeon's short roles, so the panel shows them before queueing. **Fixed at
+  the match from what was true at joining**: a member's roles are marked short per dungeon as the queue stood when its unit joined, the `queue_match` says
+  whether the bonus comes with this group, and nothing later adds it. It is a **run bonus** (`Entity.RunBonus`): given with the warp in, bound to the private
+  instance of that map the character first arrives in, counted only there, and taken away when the character arrives anywhere else: for that run only. Not
+  carried inside before the time to enter is over: lost. **Job change**: after the match, before entering or inside, a job change takes the bonus away
+  (`bonus_lost`); it does not refuse the job change.
+- **What the bonus raises, exactly.** Monsters drop no currency, so "+30% Gold" is: (1) the map's **`clear_reward`** (`MapDef.clear_reward.currency`, new with
+  this task: paid by the instance system to each player inside at the clear, through `CurrencyRewardRequested` to the inventory; the sample's dungeons pay 80 and
+  100, the duo trial 30), and (2) the currency of a **quest turned in inside that instance** (the daily Dungeon Run completes there). "+30% Loot": for every kill
+  the carrier is credited with (it dealt damage), the monster's drop tables are rolled **once more at 30% of each chance** (`DropRoller.RollShare`), and what that
+  roll drops is the carrier's by loot priority; the kill's own roll and everybody else's loot are untouched, and without a carrier no extra random number is drawn.
+  Both go **through the live events' path and cap** (§6.13): the carrier's percent of a kind is the events' plus its own, cut at `events.max_bonus_percent`
+  (`RunBonus.Total`); the extra roll is what the bonus adds under the cap. It raises no EXP. No number of it reaches a client: the client is told the bonus's
+  name and the content's one line of text.
+- **The duo trial** (`instance: duo`, VOCABULARY "Map instance modes"): a private map whose group is a duo bond (T-1019). The instance policy refuses a character
+  without a bond (`no_bond`) or whose partner does not play (`partner_away`); the two share one instance whatever party they are in, and nobody else gets in
+  (`max_players` must be 2). Its clear is the two's **check-in**: the duo system hears `DungeonCleared` on a `duo` map and raises `DuoCheckedIn` and the bond's
+  check-in earning exactly as the Check in button does (which works as before), when both are inside; the quest system counts a duo map's clear for a
+  `clear_dungeon` objective only when the objective names the map, so the trial is not the daily "Dungeon Run". The sample: `map.coffee_break` (Coffee Break),
+  16 x 12 cells, ten minutes, behind the service door in the office floor's pantry; catching the Runaway Trolley clears it.
+- **Messages** (the `Net/**` change, §10): `queue_join`, `queue_leave`, `queue_answer`, `queue_look` from the client; `queue` (state, own role, seconds waited,
+  each dungeon with its composition, level range, short roles, whether queued and why closed, the bonus's name and text as an offer and as carried),
+  `queue_match`, `queue_notice`, `queue_refused` to it. Display data only: no percent, no count of who waits, nobody else's name.
+- **The client**: Queue in the party panel opens the queue panel (the role, the wait, a row for any dungeon and one per dungeon with its short roles in words,
+  Queue up, Leave queue); a found group's prompt comes up by itself under a party invite and a duo ask; a carried bonus is a mark at the head of the HUD's event
+  marks, its letter on the same gold tile with no time under it, and is said in the chat line ("Hazard Pay is on for this run.").
+- **Measured** (§9; this machine, debug builds). Server: a tick with nothing asked and nobody to send costs the queue system two reads of an empty set, and
+  takes no lock; a profile is one small record per asked character; the service works on its pulse only (4 a second), off the tick. Network: a `queue`
+  message with the sample's two dungeons is about 0.5 KB (counted from its JSON shape, not captured), sent on a look (the open panel asks every 4 s), on each change of the character's place, and on a
+  welcome while queued; nothing while the panel is closed and the character idle. Client, `run-e2e.ps1 -Run ui` (headless): the queue panel with three dungeons of
+  the longest names, every role short, a closed row and the match prompt over it has no layout problem in the 48 combinations (6 screens x notch x 4 scales); a
+  touch on the panel or the prompt never reaches the world; 1,096 UI nodes in all with every panel built (the queue panel and its prompt add 17 and 7 a row, made when first
+  shown and kept); the frame path allocated 672 bytes in 98 frames with no message, as before this task (the panel's refresh is two comparisons while nothing
+  changed, and one string a second while waiting). The panel redraws only when the queue's version moves or a second of waiting passes. The bonus's mark is one
+  of the event marks' three slots (3 nodes). `-Run queue` and `-Run trial`, two headless clients each: 20 s and 28 s. The trial's map: 132 triangles with the
+  ground, loaded in 5 to 11 ms. Draw calls were not measured anew (the panel is one more `PanelContainer` of labels and buttons like the party panel's; a
+  headless run reports none).
+- **Known limits.** No estimate of the waiting time. A group is exactly the composition: a party of three cannot ask for a dungeon to be started short. The
+  queue's rate limit and pulse are fixed server settings (`QueueOptions`), without `--queue-*` options. A hot reload reaches the tick's queue content; the service
+  keeps the content it started with until a restart, as the party service does.
+
 ### 5.4 Server content vs client content
 The server loads everything. The client gets only what it needs to display: names,
 descriptions, asset keys, skill targeting info, UI text. That is the **client bundle**.
@@ -410,6 +489,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Live events (T-1015) | — (the name, description and end time of the events that are on arrive in the `events` message, §6.13) | all of it: ids, schedules, bonus kinds and percents, the cap, announcements |
 | Daily tracks (T-1016) | — (names, today's numbers and marks arrive in the owner's `track` message, §6.14) | all of it: ids, entries and points, milestones and their rewards, the voucher numbers; a quest's `reset` |
 | Duo bond (T-1019) | — (the card's option lists with their names, the level's and the unlocks' names arrive in the owner's `duo_profile` and `duo` messages, §6.16) | all of it: affinity per kill and per check-in, the daily cap, every level's threshold, the range, the cooldowns |
+| Dungeon queue (T-1021) | — (the own role, each dungeon's name, composition, level range and short roles, and the bonus's name and text arrive in the owner's `queue` message, §5.3.2) | all of it: a job's `role`, a map's `queue` and `clear_reward`, the `queue` section with the bonus's kinds and percents |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -2549,6 +2629,11 @@ loading bay; the two dungeons add 21 and 23 KB of scene, 10 KB of minimap pictur
 test budget: **6 KB left**. The next file added to the placeholder theme does not fit: either the budget of the test is raised by the owner, or something is
 taken out first (a map's minimap picture is 16 bytes a cell, stored uncompressed by design: compressing the canonical PNG would free about 100 KB).
 
+**The duo trial and the room for it (T-1021).** The budget was not raised. The minimap pictures are now written with two bits a pixel instead of eight (three
+colours need no more; still stored, so still canonical without a compressor): 4 bytes a cell, and the seven pictures went from 101 KB to 27 KB. With that the trial
+is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one mesh), its picture 0.9 KB, its authoring scene 2 KB; the office floor's scene
+grew by a door. The pack holds 2.94 MB of its 3 MB: **63 KB left**.
+
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
 change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
 (13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The
@@ -2719,6 +2804,10 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `duo` | S→C (owner) | `duo`: `{partner?: {name, id?, online?, map?, dead?}, affinity, level, level_name?, level_at, next_at?, today, checked_in?, cap, unlocks: [{kind, name, level, unlocked?, cooldown_ms?}], rebond_ms?}`; without a bond only `cap`, `unlocks` and `rebond_ms`. At every welcome and whenever any of it changes; a cooldown's countdown is the client's |
   | `duo_list` | S→C (owner) | `duo`: `{page, more?, entries: [{id, name, playstyle?, shift?, voice?, tags?}]}`: one page of the discover list |
   | `duo_asked`, `duo_notice`, `duo_refused` | S→C | `from`, `name`, `expires_in`; `notice` (a "Duo notices" term), `name?`; `intent`, `reason` (a "Duo reasons" term), `retry_after?`, `name?` |
+  | `queue_join`, `queue_leave`, `queue_answer`, `queue_look` | C→S | `dungeons?` (map ids; none: any dungeon); nothing; `accept`; nothing. Intents of the dungeon queue (T-1021, §5.3.2): the server decides |
+  | `queue` | S→C (owner) | `queue`: `{state, role?, waited?, dungeons: [{id, name, needs: [{role, count}], min, max?, short?, queued?, closed?}], offer?: {name, text?}, bonus?: {name, text?}}`: the queue as this character sees it: after a `queue_look`, whenever its place changes, and with a welcome while it is queued or carries the bonus. No percent and no count of who waits |
+  | `queue_match` | S→C (each member of a found group) | `queue`: `{id, name, expires_in, size, bonus?}`: answer with `queue_answer` |
+  | `queue_notice`, `queue_refused` | S→C (owner) | `notice` (a "Queue notices" term), `name?`; `intent`, `reason` (a "Queue reasons" term), `retry_after?`, `name?` |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

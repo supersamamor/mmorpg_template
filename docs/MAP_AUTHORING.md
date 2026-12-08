@@ -149,7 +149,7 @@ particular to writing one:
 - **A boss's `respawn_seconds` longer than the map's `lifetime_seconds`** makes it once per instance. Trash that should come back for a long run gets a shorter one.
 - **Spawn draws are the instance's own**: each instance has its own random stream, so the rule above about spawn entries moving every draw holds per dungeon and
   touches no other map.
-- **The theme pack's size decides the map's.** A map's minimap picture is 16 bytes a cell and its scene about 27 bytes a vertex of the look mesh: the two
+- **The theme pack's size decides the map's.** A map's minimap picture is 4 bytes a cell (T-1021: two bits a pixel; it was 16 bytes when the two dungeons were sized) and its scene about 27 bytes a vertex of the look mesh: the two
   dungeons are 32 x 20 cells and 60 to 80 pieces each (21 and 23 KB of scene, 10 KB of picture) because the placeholder pack had about 80 KB left once the
   skywalk's bay was gone. They share one plan of rooms, the second mirrored, and differ in palette, furniture, spawns and the door they are reached by.
 - Order of work as for any new map: run the script, export the two dungeons, write their YAML and the manifest's two keys each (`scene.map.<name>`,

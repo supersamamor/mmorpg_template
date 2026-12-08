@@ -129,6 +129,14 @@ public sealed class UiRuns
         Check(Hud.Blocks(duo.CloseButton.GetGlobalRect().GetCenter()), "a touch on the duo panel never reaches the world");
         Check(Hud.Blocks(duo.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the duo ask prompt never reaches the world");
         duo.ClearSamples();
+        // T-1021: the dungeon queue's panel with three dungeons of the longest names, every role short, one closed and one queued, and the match prompt over it.
+        var queue = Hud.Queue!;
+        queue.ShowSamples();
+        await FramesAsync(3);
+        await LayoutMatrixAsync("dungeon queue panel and the match prompt");
+        Check(Hud.Blocks(queue.CloseButton.GetGlobalRect().GetCenter()), "a touch on the queue panel never reaches the world");
+        Check(Hud.Blocks(queue.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the match prompt never reaches the world");
+        queue.ClearSamples();
         // T-904: the guild panel with the longest guild, rank and member names, a notice of the longest length, the leader's buttons on every row and the invite prompt over it;
         // then the founding form with the emblem picker.
         var guild = Hud.Guild!;

@@ -510,6 +510,10 @@ public sealed class ClientSession : IViewSink, IChatSink
             case DuoCardMessage or DuoDiscoverMessage or DuoAskMessage or DuoAnswerMessage or DuoBreakMessage or DuoCheckInMessage or DuoTeleportMessage or DuoReviveMessage:   // T-1019
                 Duo(message);
                 break;
+            case QueueJoinMessage or QueueLeaveMessage or QueueAnswerMessage or QueueLookMessage:
+                // T-1021: the dungeon queue, like the party: decided in memory, off the tick; ignored before the welcome and on a server without the queue
+                if (_gateway.DungeonQueue is { } dungeonQueue && State == SessionState.Joined && _gateway.ChatPeerOf(this) is { } queuer) dungeonQueue.Handle(queuer, message);
+                break;
             case PartyInviteMessage or PartyAnswerMessage or PartyLeaveMessage or PartyKickMessage or PartyLeadMessage:
                 // T-902: decided at once, in memory, off the tick; ignored before the welcome and on a server without parties
                 if (_gateway.Party is { } party && State == SessionState.Joined && _gateway.ChatPeerOf(this) is { } member) party.Handle(member, message);

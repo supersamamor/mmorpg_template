@@ -34,6 +34,26 @@ public static class DropRoller
     }
 
     /// <summary>
+    /// T-1021: one more roll of a table for a player who carries a drop bonus of its own: every entry at <paramref name="sharePercent"/> percent of its chance
+    /// (30: a 10% drop is rolled at 3%), never above 1, with the same draws as <see cref="Roll"/>. So over many kills the player gets that many percent more of
+    /// each drop, and nobody else's roll changes.
+    /// </summary>
+    public static void RollShare(DropTableDef table, IRandom random, List<RolledDrop> into, int sharePercent)
+    {
+        if (sharePercent <= 0) return;
+        var entries = table.Entries;
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            if (!(random.NextDouble() < Math.Min(1.0, entry.Chance * sharePercent / 100.0))) continue;
+            var min = Math.Max(1, entry.Min);
+            var max = Math.Max(min, entry.Max);
+            var quantity = max > min ? min + random.Next(max - min + 1) : min;
+            into.Add(new RolledDrop(entry.ItemId, quantity));
+        }
+    }
+
+    /// <summary>
     /// A walkable cell within <paramref name="radius"/> (Chebyshev) of <paramref name="center"/>, picked uniformly among the walkable cells of
     /// that square (the center included), with one <see cref="IRandom.Next"/>. False when none is walkable. Allocates nothing.
     /// </summary>

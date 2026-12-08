@@ -37,7 +37,9 @@ public sealed class DungeonContentTests
     public void Both_dungeons_are_private_maps_for_five_with_a_lifetime_a_grace_a_clear_rule_a_daily_lockout_and_an_exit()
     {
         Db.Maps.All.Where(m => m.Instance == MapInstanceModes.Party).Select(m => m.Id).ShouldBe([AfterHours, Underpass], ignoreOrder: true);
-        Db.Maps.All.Where(m => m.Instance != MapInstanceModes.Party).ShouldAllBe(m => m.Instance == MapInstanceModes.Shared && m.Exit == null && m.ClearMonsterIds.Count == 0);
+        // T-1021: the duo trial is a private map of another mode (instance: duo); DungeonQueue/QueueContentTests has its rules.
+        Db.Maps.All.Where(m => m.Instance == MapInstanceModes.Duo).Select(m => m.Id).ShouldBe(["map.coffee_break"]);
+        Db.Maps.All.Where(m => m.Instance != MapInstanceModes.Party && m.Instance != MapInstanceModes.Duo).ShouldAllBe(m => m.Instance == MapInstanceModes.Shared && m.Exit == null && m.ClearMonsterIds.Count == 0);
         foreach (var (map, bosses) in Dungeons)
         {
             var def = Db.Maps.Get(map);
@@ -50,7 +52,7 @@ public sealed class DungeonContentTests
             Db.GetGrid(rules.ExitMapId).IsWalkable(rules.ExitCell.X, rules.ExitCell.Y).ShouldBeTrue();
             Db.GetGrid(rules.ExitMapId).Warps.ShouldNotContain(w => w.Cell.Equals(rules.ExitCell), map + ": whoever is put at the exit is not sent straight back in");
         }
-        InstanceContent.From(Db).MapIds.ShouldBe([AfterHours, Underpass], ignoreOrder: true);
+        InstanceContent.From(Db).MapIds.ShouldBe([AfterHours, Underpass, "map.coffee_break"], ignoreOrder: true);   // T-1021: and the duo trial
         (Db.Maps.Get(AfterHours).Exit!.MapId, Db.Maps.Get(AfterHours).Exit!.X, Db.Maps.Get(AfterHours).Exit!.Y).ShouldBe((Office, 30, 5));
         (Db.Maps.Get(Underpass).Exit!.MapId, Db.Maps.Get(Underpass).Exit!.X, Db.Maps.Get(Underpass).Exit!.Y).ShouldBe((Skywalk, 58, 13));
     }

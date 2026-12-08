@@ -30,10 +30,17 @@ public sealed record MinimapStyle(int PixelsPerCell, int MaxSidePx, uint Blocked
 /// one colour per kind of cell, <see cref="MinimapStyle.PixelsPerCell"/> square pixels per cell, row 0 at the top (north, as the camera looks). The picture shows exactly what
 /// the display bundle's cell flags already tell the client, nothing of spawns or anything else server-only (hard rule 11). Pure, and the bytes are canonical: an indexed
 /// PNG with stored (uncompressed) deflate blocks, so the same grid gives the same bytes on any machine and runtime, and <c>export-maps.ps1 -Check</c> compares them.
+/// T-1021: the three colours are written with two bits a pixel (PNG bit depth 2), not eight: a quarter of the bytes for the same picture, with no compressor to
+/// keep canonical. That is what made room in the theme pack for another map (a 32 x 20 map's picture is 2.7 KB, not 10.4 KB).
 /// </summary>
 public static class MinimapPicture
 {
     private const byte IndexBlocked = 0, IndexWalkable = 1, IndexBlocksLos = 2;
+
+    /// <summary>Bits a pixel: enough for the three colours (PNG allows 1, 2, 4 and 8 for an indexed picture).</summary>
+    private const int BitDepth = 2;
+
+    private const int PixelsPerByte = 8 / BitDepth;
 
     /// <summary>Pixels per cell for a map of this size: the style's, lowered until the longest side fits <see cref="MinimapStyle.MaxSidePx"/>, at least 1.</summary>
     public static int PixelsPerCell(int width, int height, MinimapStyle style)
@@ -49,7 +56,7 @@ public static class MinimapPicture
         var scale = PixelsPerCell(width, height, style);
         var pixelsWide = width * scale;
         var rows = height * scale;
-        var stride = pixelsWide + 1;   // a filter byte (0, none) before every scanline
+        var stride = (pixelsWide * BitDepth + 7) / 8 + 1;   // a filter byte (0, none) before every scanline, then the pixels packed from the high bits down
         var raw = new byte[stride * rows];
         for (var y = 0; y < height; y++)
         {
@@ -59,8 +66,12 @@ public static class MinimapPicture
                 var index = (f & CellFlagBits.BlocksLos) != 0 ? IndexBlocksLos : (f & CellFlagBits.Walkable) != 0 ? IndexWalkable : IndexBlocked;
                 for (var py = 0; py < scale; py++)
                 {
-                    var at = (y * scale + py) * stride + 1 + x * scale;
-                    for (var px = 0; px < scale; px++) raw[at + px] = index;
+                    var row = (y * scale + py) * stride + 1;
+                    for (var px = 0; px < scale; px++)
+                    {
+                        var pixel = x * scale + px;
+                        raw[row + pixel / PixelsPerByte] |= (byte)(index << ((PixelsPerByte - 1 - pixel % PixelsPerByte) * BitDepth));
+                    }
                 }
             }
         }
@@ -70,7 +81,7 @@ public static class MinimapPicture
         var header = new byte[13];
         BigEndian(header, 0, (uint)pixelsWide);
         BigEndian(header, 4, (uint)rows);
-        header[8] = 8;   // bit depth
+        header[8] = BitDepth;
         header[9] = 3;   // indexed colour
         Chunk(png, "IHDR", header);
         var colors = new[] { style.Blocked, style.Walkable, style.BlocksLos };
@@ -107,7 +118,7 @@ public static class MinimapPicture
                 {
                     width = (int)ReadBigEndian(png, at + 8);
                     height = (int)ReadBigEndian(png, at + 12);
-                    if (png[at + 16] != 8 || png[at + 17] != 3) return null;
+                    if (png[at + 16] != BitDepth || png[at + 17] != 3) return null;
                 }
                 else if (type == "IDAT")
                 {
@@ -128,9 +139,12 @@ public static class MinimapPicture
                 if (last == 1) break;
             }
             var bytes = raw.ToArray();
-            if (bytes.Length != (width + 1) * height) return null;
+            var stride = (width * BitDepth + 7) / 8 + 1;
+            if (bytes.Length != stride * height) return null;
             var indices = new byte[width * height];
-            for (var y = 0; y < height; y++) Array.Copy(bytes, y * (width + 1) + 1, indices, y * width, width);
+            for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++)
+                    indices[y * width + x] = (byte)((bytes[y * stride + 1 + x / PixelsPerByte] >> ((PixelsPerByte - 1 - x % PixelsPerByte) * BitDepth)) & ((1 << BitDepth) - 1));
             return (width, height, indices);
         }
         catch (ArgumentException)

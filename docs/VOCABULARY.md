@@ -115,6 +115,47 @@ completion rule: the map's monsters whose deaths, each at least once, clear the 
 walkable cell of a shared map, required: where a closing instance puts its players and where a character inside is saved) and needs a `respawn` cell (a player who
 dies inside comes back there, whatever its save point). It places no NPC. Every one of these on a `shared` map, a number out of range, an exit that is not on a shared
 map, or a listed monster the map does not place is `map.rule_invalid`; an unknown term is `vocab.unknown`. None of it is in the client bundle.
+`duo` (T-1021, ARCHITECTURE §5.3.2): a private map of a **duo bond**: one instance per bond, entered only by two characters bonded to each other who both play now,
+whatever party they are in; `max_players` must be 2. Everything else is as for `party`. Its clear is the two's duo check-in (`DuoCheckedIn`) and counts for a
+`clear_dungeon` objective only when the objective names the map.
+A private map may also have `clear_reward` (T-1021: `currency`, 1 or more: paid to each player inside when the instance is cleared, raised by the `currency`
+bonuses that hold for that player then; needs `clear_monster_ids`) and, with `party` only, `queue` (the dungeon queue: `composition`, a list of `role` (a "Queue
+slot roles" term, none twice) and `count` (1 or more), adding up to no more than `max_players`; `min_level` (1) and `max_level` (0: none), base levels).
+
+## Job roles
+`JobDef.role` (T-1021): what a job does in a group, and the role its characters fill in the dungeon queue. `tank` (stands in front and takes the hits), `healer`
+(keeps the group alive), `damage` (the default: brings the enemy down), `support` (strengthens the group or weakens the enemy). An unknown term is
+`vocab.unknown`. Server-only: not in the client bundle (the server tells a player its own role in `queue`).
+
+## Queue slot roles
+The `role` of a line of `MapDef.queue.composition` (T-1021): a "Job roles" term (`tank`, `healer`, `damage`, `support`: a slot only a job of that role
+fills), or `any` (a slot a job of any role fills). A character takes a slot of its own role while one is free, else an `any` slot.
+
+## Queue states
+The `state` of a `queue` message (T-1021): `idle` (not queued), `queued` (waiting for a group), `matched` (a group was found; every member is asked to confirm).
+
+## Queue reasons
+The `reason` of a `queue_refused`, and the `closed` of a dungeon in a `queue` message (T-1021): `already_queued`, `not_queued`, `not_leader` (a party is queued and
+taken out by its leader), `member_away` (a member of the party does not play now), `no_dungeon` (a map asked for has no queue), `level` (a base level outside the
+dungeon's range), `locked_out` (cleared since the last daily reset), `in_instance` (inside a private instance), `party_too_large` (the party does not fit the
+composition: too many members, or too many of a role), `no_match` (no group to confirm), `rate_limited` (`retry_after` seconds), `unavailable` (the world could not
+say in time who the character is; try again). For a party, `name` says which member a `level`, `locked_out` or `in_instance` is about.
+
+## Queue notices
+The `notice` of a `queue_notice` (T-1021): `queued`, `left`, `requeued` (the group it was asked to confirm fell through; it keeps its place), `dropped` (it declined
+or did not answer in time, and is out of the queue), `job_changed` (it or a member changed job: out of the queue), `party_changed` (its party changed while queued:
+out of the queue), `in_instance` (it walked into a private instance: out of the queue), `entering` (everyone confirmed; `name`: the dungeon), `bonus_on` (it carries
+the short-role bonus on this run; `name`: the bonus), `bonus_off` (it left the instance: the bonus is over), `bonus_lost` (it did not enter in time, or changed job
+after the match), `not_entered` (it was dead or in combat until the time to enter ran out; it may walk in).
+
+## Queue terms
+(T-1021, ARCHITECTURE §5.3.2.) **Dungeon queue**: the list of characters waiting to be grouped for a private map with a `queue`; in one server process's memory,
+never stored. **Unit**: a character alone, or a party queued by its leader: taken whole or not at all. **Composition**: the slots of a full group. **Short role**: a
+role the composition names whose share of the characters queued for that dungeon is below its share of the composition's slots, or of which none is queued.
+**Short-role bonus** (`balance.yaml` `queue.short_role_bonus`: `name`, `description`, `bonuses` of kind `currency` and `drop_rate` only; the sample's "Hazard Pay"):
+what a character that was a short role when it joined carries on the run it is matched into. **Run bonus**: a bonus one character carries inside one private
+instance (`Entity.RunBonus`). **Confirm**: every member of a found group answers within `queue.confirm_timeout_ms`. **Way in**: a confirmed member is warped to the
+dungeon's `respawn` cell once it is alive and out of combat, within `queue.enter_timeout_ms`.
 
 ## Instance lockouts
 `MapDef.lockout` (T-1020): `none` (a cleared map is started again at once), `daily` (the default: a character that was inside a private map's instance when it
@@ -126,7 +167,8 @@ The `Reason` of a `WarpRejected` when a warp into a private map is refused (T-10
 `party_too_large` (the party has more members than `max_players`), `instance_full` (the party's instance holds `max_players` characters, counting those let in
 and still on their way), `locked_out` (the lockout, for a character that is not part of the instance it would enter), `in_combat` (within
 `regen.out_of_combat_delay_ms` of dealing or taking damage), `instances_busy` (the world runs as many private instances as it may, 64 unless the server is built
-otherwise; only a new instance is refused). Checked in this order: `in_combat`, `party_too_large`, `locked_out`, `instance_full`, `instances_busy`. A warp to an unknown map or an unwalkable cell keeps its older plain-text reason and is not sent.
+otherwise; only a new instance is refused), `no_bond` (T-1021: the map is a duo's and the character has no duo bond), `partner_away` (T-1021: the map is a duo's
+and the character's partner does not play now; both are checked after `in_combat`). Checked in this order: `in_combat`, `party_too_large`, `locked_out`, `instance_full`, `instances_busy`. A warp to an unknown map or an unwalkable cell keeps its older plain-text reason and is not sent.
 
 ## Instance close reasons
 The `Reason` of an `InstanceClosing` (T-1020): `expired` (the lifetime is over), `empty` (nobody inside or on the way in for the empty grace), `cleared` (cleared, and
@@ -872,7 +914,10 @@ combat to run the skill's effects on it at level 1: caster, target, skill id; co
 `DungeonCleared` (T-1020: every monster of a private map's `clear_monster_ids` has died in this instance: the map id and the players inside at that tick, dead or
 alive. Raised once per instance by the instance system; the quest system counts their `clear_dungeon` objectives), `InstanceClosing` (this private instance takes
 nobody in any more: the map id, an "Instance close reasons" term and the players it sends to the exit; the instance leaves the world when the last of them has
-gone). `WarpRejected` also carries the "Instance reasons" (above)
+gone). `WarpRejected` also carries the "Instance reasons" (above). `DungeonCleared` also carries the map's instance mode (T-1021: on a `duo` map the duo system
+raises `DuoCheckedIn` for the two inside and the day's check-in points for their bond).
+`CurrencyRewardRequested` (T-1021: a system asks the inventory, which alone keeps the bags, to add currency to a player's: the player and the amount. Raised by the
+instance system for a cleared map's `clear_reward`; the inventory answers with `InventoryChanged`, cause `reward`)
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -938,7 +983,7 @@ In `inventory` and `inventory_changed` (`load`).
 In `inventory_changed` `cause`: `picked_up`, `used`, `equipped`, `unequipped`, `dropped`, `weight` (only the weight limit or state changed),
 `card_inserted`, `refined` (any refine attempt: the material is used up whatever the result), `exchanged` (a dialogue's `take_item` / `give_item` actions, T-601),
 `quest` (a quest step's turn-in: its consumed items taken and its item and currency rewards given, one transaction, T-602),
-`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818), `skill_cost` (T-1009: a skill's `currency_cost` was taken when its cast ended; only `currency` changed).
+`shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `reward` (T-1021: currency the world paid by itself: a cleared dungeon's `clear_reward`), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818), `skill_cost` (T-1009: a skill's `currency_cost` was taken when its cast ended; only `currency` changed).
 
 ## Refine failures
 What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the level stays), `down` (one level down, not below 0), `break` (the item is gone, with its cards).
@@ -1012,6 +1057,8 @@ Personal storage (T-818): client → server `storage_deposit`, `storage_withdraw
 "Storage reasons" term).
 Duo (T-1019): client → server `duo_card`, `duo_discover`, `duo_ask`, `duo_answer`, `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive`; server → client `duo_profile`, `duo`,
 `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`. Own only: `duo_profile`, `duo`, `duo_list`, `duo_refused`; only to the asked: `duo_asked`; to one or both of a bond: `duo_notice`.
+Dungeon queue (T-1021): client → server `queue_join`, `queue_leave`, `queue_answer`, `queue_look`; server → client `queue`, `queue_match`, `queue_notice`, `queue_refused`. All
+own only; `queue_match` goes to each member of a found group.
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
@@ -1080,6 +1127,10 @@ The `kind` of a live event's `bonuses` entry (T-1015, ARCHITECTURE §6.13); `per
 `drop_rate` (the chance of every drop table entry, never above 1), `affinity` (T-1019: the affinity a duo bond gains from each earning, a shared kill or the check-in:
 the points counted, plus `floor(points * percent / 100)`. The daily cap counts the points before the bonus, so the bonus is always on top; an earning of 1 point gains
 nothing from a bonus below 100).
+T-1021: the dungeon queue's short-role bonus is a bonus of the kinds `currency` and `drop_rate` for one character on one run. Its `currency` is added to the live
+events' and the sum cut at `events.max_bonus_percent`; it raises the map's `clear_reward` and the currency of a quest turned in inside that instance. Its
+`drop_rate` is what it adds under the same cap, as one more roll of the drop tables of every kill the carrier is credited with, at that percent of each chance,
+owned by the carrier.
 
 ## Live event terms
 (T-1015, ARCHITECTURE §6.13.) **Live event**: an `event.*` definition (`content/events/`): `schedule_id` (the schedule it is on with), `name` and `description` (shown to players

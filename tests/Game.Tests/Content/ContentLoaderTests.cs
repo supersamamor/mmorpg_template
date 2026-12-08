@@ -62,7 +62,7 @@ public class ContentLoaderTests
         db.LiveEvents.Count.ShouldBe(3);   // T-1018: the Pamasko Rush   // T-1015
         db.Tracks.Count.ShouldBe(1);       // T-1016
         db.Drops.Count.ShouldBe(29);     // T-1018: one per boss and the inaanak's
-        db.Maps.Count.ShouldBe(6);       // T-1020: the two party dungeons
+        db.Maps.Count.ShouldBe(7);       // T-1020: the two party dungeons; T-1021: the duo trial
         db.ExpTables.Count.ShouldBe(3);
         db.Refine.MaxLevel.ShouldBe(db.Refine.Levels.Count);
         db.Refine.Levels.ShouldNotBeEmpty();

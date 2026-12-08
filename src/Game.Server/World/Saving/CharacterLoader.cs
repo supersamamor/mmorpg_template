@@ -131,7 +131,7 @@ public sealed class CharacterLoader
             notes.Add($"{saved.MapId} {saved.Cell} cannot be stood on any more: moved to {mapId} {cell}");
         }
         // T-1020: nobody enters the world inside a private map (a character in one is saved at its exit). A map that became private since the save: its exit.
-        if (_content.Maps.TryGet(mapId, out var entered) && entered.Instance == Game.Shared.Vocabulary.MapInstanceModes.Party && entered.Exit is { } exit)
+        if (_content.Maps.TryGet(mapId, out var entered) && entered.Instance != Game.Shared.Vocabulary.MapInstanceModes.Shared && entered.Exit is { } exit)
         {
             (mapId, cell) = (exit.MapId, new GridCell(exit.X, exit.Y));
             notes.Add($"{saved.MapId} has private instances now: moved to its exit, {mapId} {cell}");

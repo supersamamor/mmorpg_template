@@ -116,6 +116,12 @@ public class ProtocolJsonTests
         { "duo_check_in", new DuoCheckInMessage(), """{"type":"duo_check_in"}""" },
         { "duo_teleport", new DuoTeleportMessage(), """{"type":"duo_teleport"}""" },
         { "duo_revive", new DuoReviveMessage(), """{"type":"duo_revive"}""" },
+        // T-1021: the dungeon queue's intents.
+        { "queue_join one dungeon", new QueueJoinMessage(["map.after_hours_floor"]), """{"type":"queue_join","dungeons":["map.after_hours_floor"]}""" },
+        { "queue_join any", new QueueJoinMessage([]), """{"type":"queue_join"}""" },
+        { "queue_leave", new QueueLeaveMessage(), """{"type":"queue_leave"}""" },
+        { "queue_answer", new QueueAnswerMessage(false), """{"type":"queue_answer","accept":false}""" },
+        { "queue_look", new QueueLookMessage(), """{"type":"queue_look"}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -422,7 +428,44 @@ public class ProtocolJsonTests
         { "duo_notice card_saved", new DuoNoticeMessage("card_saved"), """{"type":"duo_notice","notice":"card_saved"}""" },
         { "duo_refused", new DuoRefusedMessage("duo_teleport", "on_cooldown", 540), """{"type":"duo_refused","intent":"duo_teleport","reason":"on_cooldown","retry_after":540}""" },
         { "duo_refused with a name", new DuoRefusedMessage("duo_ask", "already_bonded", null, "Bo"), """{"type":"duo_refused","intent":"duo_ask","reason":"already_bonded","name":"Bo"}""" },
+        // T-1021: the dungeon queue. Its own data is under "queue"; display data only (no percent, no count of who waits).
+        {
+            "queue", new QueueMessage("queued", "tank", 12,
+                [new QueueDungeonRecord("map.a", "A", [new QueueSlotRecord("tank", 1), new QueueSlotRecord("any", 3)], 10, 40, ["tank", "healer"], true, null),
+                 new QueueDungeonRecord("map.b", "B", [new QueueSlotRecord("healer", 1)], 1, 0, [], false, "locked_out")],
+                new QueueBonusRecord("Hazard Pay", "More pay."), new QueueBonusRecord("Hazard Pay", null)),
+            """{"type":"queue","queue":{"state":"queued","role":"tank","waited":12,"dungeons":[{"id":"map.a","name":"A","needs":[{"role":"tank","count":1},{"role":"any","count":3}],"min":10,"max":40,"short":["tank","healer"],"queued":true},{"id":"map.b","name":"B","needs":[{"role":"healer","count":1}],"min":1,"closed":"locked_out"}],"offer":{"name":"Hazard Pay","text":"More pay."},"bonus":{"name":"Hazard Pay"}}}"""
+        },
+        { "queue idle and unknown", new QueueMessage("idle", null, 0, [], null, null), """{"type":"queue","queue":{"state":"idle","dungeons":[]}}""" },
+        { "queue_match", new QueueMatchMessage("map.a", "A", 30, 5, true), """{"type":"queue_match","queue":{"id":"map.a","name":"A","expires_in":30,"size":5,"bonus":true}}""" },
+        { "queue_match without the bonus", new QueueMatchMessage("map.a", "A", 7, 2, false), """{"type":"queue_match","queue":{"id":"map.a","name":"A","expires_in":7,"size":2}}""" },
+        { "queue_notice", new QueueNoticeMessage("entering", "A"), """{"type":"queue_notice","notice":"entering","name":"A"}""" },
+        { "queue_notice requeued", new QueueNoticeMessage("requeued"), """{"type":"queue_notice","notice":"requeued"}""" },
+        { "queue_refused", new QueueRefusedMessage("queue_join", "level", null, "Bo"), """{"type":"queue_refused","intent":"queue_join","reason":"level","name":"Bo"}""" },
+        { "queue_refused rate limited", new QueueRefusedMessage("queue_look", "rate_limited", 4), """{"type":"queue_refused","intent":"queue_look","reason":"rate_limited","retry_after":4}""" },
     };
+
+    [Theory]   // T-1021: a queue message whose data is missing or of the wrong shape is malformed
+    [InlineData("""{"type":"queue"}""")]
+    [InlineData("""{"type":"queue","queue":7}""")]
+    [InlineData("""{"type":"queue","queue":{"dungeons":[]}}""")]
+    [InlineData("""{"type":"queue","queue":{"state":"idle","dungeons":[{"id":"map.a"}]}}""")]
+    [InlineData("""{"type":"queue","queue":{"state":"idle","dungeons":[{"id":"map.a","name":"A","needs":[{"count":1}]}]}}""")]
+    [InlineData("""{"type":"queue","queue":{"state":"idle","dungeons":[],"offer":{"text":"x"}}}""")]
+    [InlineData("""{"type":"queue_match"}""")]
+    [InlineData("""{"type":"queue_match","queue":{"name":"A","expires_in":30}}""")]
+    [InlineData("""{"type":"queue_notice"}""")]
+    [InlineData("""{"type":"queue_refused","intent":"queue_join"}""")]
+    public void A_queue_message_without_its_data_is_malformed(string json) =>
+        ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
+
+    [Theory]
+    [InlineData("""{"type":"queue_join","dungeons":"map.a"}""")]
+    [InlineData("""{"type":"queue_join","dungeons":[7]}""")]
+    [InlineData("""{"type":"queue_answer"}""")]
+    [InlineData("""{"type":"queue_answer","accept":"yes"}""")]
+    public void A_queue_intent_of_the_wrong_shape_is_malformed(string json) =>
+        ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
 
     [Theory]   // T-1019: a duo message whose data is missing or of the wrong shape is malformed, and a card's fields take strings only
     [InlineData("""{"type":"duo"}""")]

@@ -172,6 +172,12 @@ public sealed class Entity
     public (string MapId, GridCell Cell)? SavedAt { get; internal set; }
 
     /// <summary>
+    /// T-1021: the bonus a player carries on one dungeon run (the dungeon queue's short-role bonus), or null. Set and cleared by the queue system on the tick of
+    /// the instance the player stands on; it counts only inside the instance it was given for (<see cref="DungeonQueue.RunBonus.Total"/>). It travels with the entity.
+    /// </summary>
+    public DungeonQueue.RunBonus? RunBonus { get; set; }
+
+    /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
     /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>.
     /// </summary>

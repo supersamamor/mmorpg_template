@@ -57,11 +57,11 @@ public sealed class QuestRule : IValidationRule
                             Error(p + ".radius", "radius must not be negative");
                             break;
                         case ClearDungeonObjective { MapId: null }:
-                            if (!db.Maps.All.Any(m => m.Instance == Game.Shared.Vocabulary.MapInstanceModes.Party && m.ClearMonsterIds.Count > 0))
+                            if (!db.Maps.All.Any(m => m.Instance != Game.Shared.Vocabulary.MapInstanceModes.Shared && m.ClearMonsterIds.Count > 0))
                                 Unreachable(p, "no map has instance: party and clear_monster_ids, so no dungeon is ever cleared");
                             break;
                         case ClearDungeonObjective { MapId: { } clearMap }:
-                            if (db.Maps.TryGet(clearMap, out var cleared) && (cleared.Instance != Game.Shared.Vocabulary.MapInstanceModes.Party || cleared.ClearMonsterIds.Count == 0))
+                            if (db.Maps.TryGet(clearMap, out var cleared) && (cleared.Instance == Game.Shared.Vocabulary.MapInstanceModes.Shared || cleared.ClearMonsterIds.Count == 0))
                                 Unreachable(p + ".map_id", $"{clearMap} is not a map with instance: party and clear_monster_ids, so it is never cleared");
                             break;
                         case TalkObjective t:

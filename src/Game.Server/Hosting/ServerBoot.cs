@@ -233,7 +233,7 @@ public static class ServerPipeline
     /// inventory and combat as events, applied on their next tick. The outfit system (T-708) only says what
     /// others see, so its place does not matter. The autopilot (T-604) comes after all of them: it looks at what this tick made of
     /// the world and queues intents, which the systems get in the next tick like a player's. The track system (T-1016) follows the quests: it hears their completions and their daily reset on the bus, so its place only orders its claims. The party system (T-902) reports its members' state and turns a kill into party kill credit
-    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The admin system (T-804) runs the steps of admin commands
+    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The queue system (T-1021) is beside it: it answers the queue service through the shared roster and its warps in are structural requests too. The admin system (T-804) runs the steps of admin commands
     /// after every game system, so a step sees this tick's world and what it changes is in this tick's view messages. The AOI does
     /// its work in phase 5 (outbound), after every system, so its place in the list only orders its intents; it is last.
     /// </summary>
@@ -243,13 +243,15 @@ public static class ServerPipeline
     /// same stores) saved characters are copied for their saves in phase 5, after the AOI.</remarks>
     public static SystemPipeline Create(ContentDatabase content, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
-        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null) =>
-        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks, worldTime, duos);
+        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null,
+        Game.Server.World.DungeonQueue.QueueRoster? queue = null) =>
+        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks, worldTime, duos, queue);
 
     /// <summary>As above, from content already built (T-801: the server keeps it to compare and swap on a hot reload).</summary>
     public static SystemPipeline Create(ServerContent built, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
-        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null)
+        int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null,
+        Game.Server.World.DungeonQueue.QueueRoster? queue = null)
     {
         // ServerContent.Build has run the boot checks (movement limits, AI timings, AOI, combat, inventory numbers).
         var balance = built.Balance;
@@ -272,6 +274,9 @@ public static class ServerPipeline
         var liveEvents = built.LiveEvents;
         var tracks = built.Tracks;       // T-1016
         var duo = built.Duo;             // T-1019
+        queue ??= new Game.Server.World.DungeonQueue.QueueRoster();   // T-1021: the queue service writes it; without one nobody is ever asked about or sent
+        // T-1020: who shares a private instance and who is locked out; T-1021: a duo's map is its bond's.
+        var policy = new Game.Server.World.Instances.PartyInstancePolicy(parties, progressions, duos);
         var pipeline = new SystemPipeline()
             .Add(() => new Game.Server.World.Calendar.CalendarSystem(calendar, worldTime))   // T-1014: first, so every system of a tick reads one calendar view
             .Add(() => new Game.Server.World.LiveEvents.LiveEventSystem(liveEvents))        // T-1015: second, so every system of a tick reads one set of bonuses
@@ -290,13 +295,14 @@ public static class ServerPipeline
             .Add(() => new Game.Server.World.Party.PartySystem(parties, balance.Party, partyStatusTicks))
             .Add(() => new Game.Server.World.Duo.DuoSystem(duos, duo, progressions, clock, partyStatusTicks))   // T-1019: hears kills, asks combat and the quests over the bus
             .Add(() => new Game.Server.World.Instances.InstanceSystem(progressions))   // T-1020: a private instance's clear, its end and its players' way out; nothing on a shared map
+            .Add(() => new Game.Server.World.DungeonQueue.QueueSystem(queue, built.Queue, progressions, clock, built.Instances, policy))   // T-1021: after the instances, whose clears and doors it has nothing to do with: it answers the queue service and sends matched players in
             .Add(() => new OutfitSystem(outfits, progressions))
             .Add(() => new AutopilotSystem(autopilot, progressions, clock, parties))
             .Add(() => new Game.Server.World.Admin.AdminSystem())
             .Add(() => AoiSystem.Create(balance));
         if (keeper is not null) pipeline.Add(() => new SaveSystem(keeper, clock, keeper.Saves.Options.IntervalMs));
         // T-1020: the world built with this pipeline keeps a private instance per party for the maps that ask for one.
-        pipeline.Instancing = new Game.Server.World.Instances.Instancing(built.Instances, new Game.Server.World.Instances.PartyInstancePolicy(parties, progressions));
+        pipeline.Instancing = new Game.Server.World.Instances.Instancing(built.Instances, policy);
         return pipeline;
     }
 }

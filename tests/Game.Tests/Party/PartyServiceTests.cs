@@ -128,6 +128,54 @@ public sealed class PartyServiceTests
     }
 
     [Fact]
+    public void The_dungeon_queue_makes_a_party_of_a_confirmed_group_without_invites()
+    {
+        // T-1021: three singles become a party led by the first; an unanswered invite one of them had is dropped.
+        var party = New();
+        var (ada, bo, cy, dee) = (_directory.Add(1, "Ada"), _directory.Add(2, "Bo"), _directory.Add(3, "Cy"), _directory.Add(4, "Dee"));
+        party.Handle(dee, new PartyInviteMessage("Cy", null));
+
+        party.Assemble([ada, bo, cy]).ShouldBeTrue();
+
+        var view = _roster.Of(cy.Character)!;
+        view.Leader.ShouldBe(ada.Character);
+        view.Members.ShouldBe([ada.Character, bo.Character, cy.Character]);
+        Sink(bo).Messages.OfType<PartyMessage>().Last().Members.Select(m => m.Name).ShouldBe(["Ada", "Bo", "Cy"]);
+        Sink(ada).Messages.OfType<PartyNoticeMessage>().Where(n => n.Notice == PartyNotices.Joined).Select(n => n.Name).ShouldBe(["Bo", "Cy"]);
+        party.Handle(cy, new PartyAnswerMessage(true));
+        Sink(cy).Messages.OfType<PartyRefusedMessage>().Last().Reason.ShouldBe(PartyReasons.NoInvite);
+        party.PartyCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void The_dungeon_queue_adds_singles_to_the_one_party_among_them_and_changes_nothing_when_it_cannot()
+    {
+        var party = New();
+        var (ada, bo, cy, dee, eve) = (_directory.Add(1, "Ada"), _directory.Add(2, "Bo"), _directory.Add(3, "Cy"), _directory.Add(4, "Dee"), _directory.Add(5, "Eve"));
+        party.Assemble([bo, ada]).ShouldBeTrue();
+        var id = _roster.Of(ada.Character)!.Id;
+
+        // The party's members and a single: the single joins, the leader stays.
+        party.Assemble([cy, bo, ada]).ShouldBeTrue();
+        var view = _roster.Of(cy.Character)!;
+        (view.Id, view.Leader).ShouldBe((id, bo.Character));
+        view.Members.ShouldBe([bo.Character, ada.Character, cy.Character]);
+
+        // More than party.max_members (3 here); a party one of whose members is not in the group; two parties; one character alone; the same twice.
+        party.Assemble([bo, ada, cy, dee]).ShouldBeFalse();
+        party.Handle(cy, new PartyLeaveMessage());
+        party.Assemble([bo, dee]).ShouldBeFalse("Ada is in Bo's party and not in the group");
+        party.Assemble([dee, eve]).ShouldBeTrue();
+        party.Assemble([bo, ada, dee]).ShouldBeFalse("two parties are not merged");
+        party.Assemble([cy]).ShouldBeFalse();
+        party.Assemble([cy, cy]).ShouldBeFalse();
+        _roster.Of(cy.Character).ShouldBeNull();
+        _roster.Of(ada.Character)!.Members.ShouldBe([bo.Character, ada.Character]);
+        _roster.Of(dee.Character)!.Members.ShouldBe([dee.Character, eve.Character]);
+        party.PartyCount.ShouldBe(2);
+    }
+
+    [Fact]
     public void Tapping_a_player_invites_it_only_on_the_same_map()
     {
         var party = New();

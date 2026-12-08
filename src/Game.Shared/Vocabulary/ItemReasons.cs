@@ -215,8 +215,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>skill_cost</c> (T-1009): a skill's <c>currency_cost</c> was taken when its cast ended; only the currency changed.</summary>
         public const string SkillCost = "skill_cost";
 
+        /// <summary><c>reward</c> (T-1021): currency paid by the world itself, not a quest: a cleared dungeon's <c>clear_reward</c>. Only the currency changed.</summary>
+        public const string Reward = "reward";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost);
+        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost, Reward);
     }
 
     /// <summary>What a failed refine does to the equipment, per level of <c>refine.yaml</c> (<c>failure</c>; ARCHITECTURE §6.8). VOCABULARY.md: "Refine failures".</summary>

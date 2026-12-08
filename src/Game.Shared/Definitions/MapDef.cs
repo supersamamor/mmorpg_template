@@ -54,7 +54,8 @@ namespace Game.Shared.Definitions
         /// <summary>
         /// Who shares an instance of this map (T-1020; a "Map instance modes" term). <c>shared</c> (default): one instance for the whole world. <c>party</c>: a
         /// private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone.
-        /// The fields below are read only with <c>party</c> and are refused on a shared map (validated at load).
+        /// <c>duo</c> (T-1021): a private instance per duo bond: only two bonded characters who both play now may enter (<c>max_players</c> must be 2).
+        /// The fields below are read only on a private map and are refused on a shared map (validated at load).
         /// </summary>
         public string Instance { get; init; } = MapInstanceModes.Shared;
 
@@ -87,6 +88,53 @@ namespace Game.Shared.Definitions
         /// shared map. Required with <c>party</c>.
         /// </summary>
         public MapExitDef? Exit { get; init; }
+
+        /// <summary>
+        /// What each player inside gets when the instance is cleared (T-1021), or null (default): nothing. Paid once per instance, at the clear, to the players
+        /// present; needs <c>clear_monster_ids</c>. The currency is raised by the <c>currency</c> bonuses that hold for the player then.
+        /// </summary>
+        public InstanceRewardDef? ClearReward { get; init; }
+
+        /// <summary>
+        /// The dungeon queue of this map (T-1021, ARCHITECTURE §5.3.2), or null (default): it is entered on foot only. Only with <c>instance: party</c>.
+        /// </summary>
+        public MapQueueDef? Queue { get; init; }
+    }
+
+    /// <summary>What a cleared instance pays each player inside (T-1021, <c>MapDef.clear_reward</c>).</summary>
+    public sealed record InstanceRewardDef
+    {
+        /// <summary>Currency, 1 or more.</summary>
+        public long Currency { get; init; }
+    }
+
+    /// <summary>
+    /// A private map's queue (T-1021, <c>MapDef.queue</c>): what a full group is made of and who may queue. The queue forms a group when every slot can be
+    /// filled, first come first served within a role, makes it a party and sends it in.
+    /// </summary>
+    public sealed record MapQueueDef
+    {
+        /// <summary>
+        /// The slots of a full group: each a role (a "Queue slot roles" term: a job role, or <c>any</c>) and how many. No role twice; the counts add up to no
+        /// more than the map's <c>max_players</c> and the party size.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<QueueSlotDef> Composition { get; init; } = System.Array.Empty<QueueSlotDef>();
+
+        /// <summary>The lowest base level that may queue. Default 1.</summary>
+        public int MinLevel { get; init; } = 1;
+
+        /// <summary>The highest base level that may queue; 0 (default): no upper end.</summary>
+        public int MaxLevel { get; init; }
+    }
+
+    /// <summary>One line of a queue's composition (T-1021).</summary>
+    public sealed record QueueSlotDef
+    {
+        /// <summary>A "Queue slot roles" term.</summary>
+        public string Role { get; init; } = string.Empty;
+
+        /// <summary>How many of it a full group has, 1 or more.</summary>
+        public int Count { get; init; } = 1;
     }
 }
 

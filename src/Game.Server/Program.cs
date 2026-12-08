@@ -215,7 +215,8 @@ var worldTime = new Game.Server.World.Calendar.WorldTime();
 var wallClock = options.CalendarNow is { } calendarNow ? Game.Server.Calendar.SystemWallClock.StartingAt(TimeProvider.System, calendarNow) : new Game.Server.Calendar.SystemWallClock(TimeProvider.System);
 await using var calendar = new Game.Server.Calendar.CalendarService(wallClock, worldTime, content.Balance.Calendar.CheckIntervalMs, log);
 var duos = new Game.Server.World.Duo.DuoRoster();   // T-1019: the duo service writes who is bonded with whom; every instance's duo system reads it and writes what the bonds earn
-var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
+var queueRoster = new Game.Server.World.DungeonQueue.QueueRoster();   // T-1021: the queue service writes whom it asks about and whom to send in; every instance's queue system answers
+var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos, queueRoster); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
 var world = new GameWorld(content.Grids.Values, pipeline, seed, clock, log) { Keeper = keeper };
 var contentHash = ClientBundleExporter.Hash(content); // the display bundle's hash: a client packed with another one must update (ARCHITECTURE §5.4)
 log.Info($"Content hash: {contentHash}");
@@ -246,6 +247,11 @@ await using var duo = new Game.Server.Duo.DuoService(built.Duo, duoOptions, data
     TimeProvider.System, log);
 gateway.Duo = duo;
 duo.Start();
+// T-1021: the dungeon queue, in this process's memory only, beside the party service it forms its groups with.
+await using var dungeonQueue = new Game.Server.DungeonQueue.QueueService(built.Queue, new Game.Server.DungeonQueue.QueueOptions(), queueRoster, parties, party,
+    new GatewayPartyDirectory(gateway, chat), TimeProvider.System, clock, log);
+gateway.DungeonQueue = dungeonQueue;
+dungeonQueue.Start();
 // T-903: trade asks are rate-limited per account and blocked like chat before the tick decides the rest; the trades themselves live on the tick.
 // T-904: guilds are the database's; without one (development's dev login) there are none, and guild messages are ignored.
 await using var guilds = database is null ? null : new Game.Server.Guild.GuildService(content.Balance.Guild, content.Balance.Characters, guildOptions,

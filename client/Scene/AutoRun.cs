@@ -51,6 +51,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-minimap") >= 0 || Array.IndexOf(args, "--e2e-minimap-join") >= 0 ||
         Array.IndexOf(args, "--e2e-duo") >= 0 || Array.IndexOf(args, "--e2e-duo-join") >= 0 ||
         Array.IndexOf(args, "--e2e-dungeon") >= 0 || Array.IndexOf(args, "--e2e-dungeon-join") >= 0 ||
+        Array.IndexOf(args, "--e2e-queue") >= 0 || Array.IndexOf(args, "--e2e-queue-join") >= 0 || Array.IndexOf(args, "--e2e-trial") >= 0 || Array.IndexOf(args, "--e2e-trial-join") >= 0 ||
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
@@ -114,6 +115,15 @@ public sealed partial class AutoRun
             else if (Value("--e2e-duo") is { } duoPartner) await new DuoRuns(_main, _monster ?? string.Empty, ShotAsync, RenderCostAsync).AskerAsync(duoPartner);
             else if (DungeonRuns.Args(_args, "--e2e-dungeon-join") is { } follower) await new DungeonRuns(_main, _monster ?? string.Empty, follower.Door, follower.Dungeon).AllyAsync(follower.Name);   // T-1020
             else if (DungeonRuns.Args(_args, "--e2e-dungeon") is { } opener) await new DungeonRuns(_main, _monster ?? throw new InvalidOperationException("the dungeon run needs --e2e-monster"), opener.Door, opener.Dungeon).LeaderAsync(opener.Name);
+            // T-1021: the dungeon queue with the short-role bonus, and the duo trial.
+            else if (QueueRuns.QueueArgs(_args, "--e2e-queue-join") is { } queued) await new QueueRuns(_main, _monster ?? string.Empty, ShotAsync).SecondAsync(queued.Name, queued.Dungeon, queued.Pay);
+            else if (QueueRuns.QueueArgs(_args, "--e2e-queue") is { } queuer)
+                await new QueueRuns(_main, _monster ?? throw new InvalidOperationException("the queue run needs --e2e-monster"), ShotAsync).FirstAsync(queuer.Name, queuer.Dungeon, queuer.Pay);
+            else if (QueueRuns.TrialArgs(_args, "--e2e-trial-join") is { } bonded)
+                await new QueueRuns(_main, _monster ?? string.Empty, ShotAsync).TrialPartnerAsync(bonded.Name, bonded.Door, bonded.Trial, bonded.Pay);
+            else if (QueueRuns.TrialArgs(_args, "--e2e-trial") is { } trial)
+                await new QueueRuns(_main, _monster ?? throw new InvalidOperationException("the trial run needs --e2e-monster"), ShotAsync).Toward(QueueRuns.GoalArg(_args))
+                    .TrialAsync(trial.Name, trial.Door, trial.Trial, trial.Pay);
             else if (Value("--e2e-minimap-join") is { } walker) await new MinimapRuns(_main, ShotAsync).AllyAsync(walker);   // T-812
             else if (Value("--e2e-minimap") is { } ally) await new MinimapRuns(_main, ShotAsync).WalkerAsync(ally);
             else if (Value("--e2e-trade-join") is { } trader) await TradeRunsOf().PartnerAsync(trader);   // T-903

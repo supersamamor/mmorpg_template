@@ -29,3 +29,13 @@ exit:
 respawn:
   x: 3
   y: 2
+# T-1021: what each player inside is paid when the last boss falls (the live events' currency bonus and the queue's Hazard Pay raise it).
+clear_reward:
+  currency: 80
+# T-1021: the dungeon queue (ARCHITECTURE §5.3.2). A full group: one tank, one healer and three of any role, from base level 10 (the level of a first job).
+queue:
+  composition:
+    - { role: tank, count: 1 }
+    - { role: healer, count: 1 }
+    - { role: any, count: 3 }
+  min_level: 10

@@ -399,3 +399,22 @@ duo:
   teleport: { level: 3, name: Sabay Uwi, cooldown_ms: 600000 }
   # On the partner only, and only while it is dead and within the skill's range (skills/duo_revive.yaml: 30% HP, 3 cells). Fifteen minutes between two.
   revive: { level: 4, skill_id: skill.duo_revive, cooldown_ms: 900000 }
+queue:
+  # T-1021: the dungeon queue (ARCHITECTURE 5.3.2). Which maps have a queue and what a group is made of is on each map (maps/*.yaml: queue).
+  # Thirty seconds for every member of a found group to confirm, as for a party invite. Whoever declines or does not answer leaves the queue; the others
+  # keep their place.
+  confirm_timeout_ms: 30000
+  # A confirmed member is taken to the dungeon as soon as it is alive and out of combat. After a minute it is not taken any more (it may still walk in
+  # through the door), and Hazard Pay it has not carried inside by then is lost.
+  enter_timeout_ms: 60000
+  # "Urgent Hiring / Hazard Pay": a role is in short supply in a dungeon's queue while its share of the players queued is below its share of the group
+  # (one tank in a group of five: tanks are short while fewer than one in five of the queued are tanks; always while none is queued). Whoever queues as a
+  # short role and is matched carries this on that run only. "Pay": the dungeon's clear reward (maps/*.yaml: clear_reward) and the currency of a quest
+  # turned in inside the run; monsters drop no currency. "Loot": one more roll of the drops of every kill the carrier took part in, at 30% of each chance,
+  # and what it drops is the carrier's. Added to the live events' bonuses and cut at events.max_bonus_percent with them.
+  short_role_bonus:
+    name: Hazard Pay
+    description: "Urgent hiring: +30% pay and loot on this run."
+    bonuses:
+      - { kind: currency, percent: 30 }
+      - { kind: drop_rate, percent: 30 }

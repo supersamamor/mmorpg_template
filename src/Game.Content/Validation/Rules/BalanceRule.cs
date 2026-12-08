@@ -102,6 +102,7 @@ public sealed class BalanceRule : IValidationRule
         Auras(context, balance.Auras);
         Zones(context, balance.Zones);
         Duo(context, balance.Duo);
+        foreach (var problem in Game.Shared.DungeonQueue.QueueRules.Problems(balance.Queue)) Range(context, problem.Path, problem.Message);   // T-1021
     }
 
     /// <summary>

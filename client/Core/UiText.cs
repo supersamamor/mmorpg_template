@@ -483,6 +483,142 @@ public static class UiText
         _ => "The party is not available right now.",
     };
 
+    // ---- the dungeon queue (T-1021) ----
+
+    /// <summary>The party panel's button that opens the queue.</summary>
+    public const string Queue = "Queue";
+
+    /// <summary>The queue panel's heading.</summary>
+    public const string QueueTitle = "Dungeon queue";
+
+    /// <summary>The row that queues for whichever dungeon fills first.</summary>
+    public const string QueueAny = "Any dungeon";
+
+    /// <summary>Under <see cref="QueueAny"/>.</summary>
+    public const string QueueAnyLine = "Whichever group fills first.";
+
+    /// <summary>Queue for the row's dungeon.</summary>
+    public const string QueueJoin = "Queue up";
+
+    /// <summary>Leave the queue.</summary>
+    public const string QueueLeave = "Leave queue";
+
+    /// <summary>The match prompt's yes.</summary>
+    public const string QueueAccept = "Enter";
+
+    /// <summary>The match prompt's no.</summary>
+    public const string QueueDecline = "No";
+
+    /// <summary>The panel before the server has answered.</summary>
+    public const string QueueLoading = "Asking the front desk...";
+
+    /// <summary>The panel when the game has no dungeon with a queue.</summary>
+    public const string QueueNone = "No dungeon has a queue.";
+
+    /// <summary>A row this character is queued for.</summary>
+    public const string QueueQueued = "Queued";
+
+    /// <summary>The display name of a "Queue slot roles" term.</summary>
+    public static string QueueRole(string? role) => role switch
+    {
+        JobRoles.Tank => "Tank",
+        JobRoles.Healer => "Healer",
+        JobRoles.Damage => "Damage",
+        JobRoles.Support => "Support",
+        QueueSlotRoles.Any => "Any",
+        _ => "?",
+    };
+
+    /// <summary>The panel's first line: the role this character's job fills, and where it stands.</summary>
+    public static string QueueStatus(string? role, string state, double waitedSeconds)
+    {
+        var mine = role is null ? string.Empty : "You queue as " + QueueRole(role) + ". ";
+        var total = (long)Math.Max(0, waitedSeconds);
+        var waited = (total / 60) + ":" + (total % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+        return state switch
+        {
+            QueueStates.Queued => mine + "Waiting " + waited + ".",
+            QueueStates.Matched => mine + "Group found.",
+            _ => mine + "Not queued.",
+        };
+    }
+
+    /// <summary>What a short role gets, as the panel's second line: the bonus's name and its text from the content.</summary>
+    public static string QueueOffer(string name, string? text) => text is { Length: > 0 } ? name + ". " + text : name + ".";
+
+    /// <summary>A dungeon's line: what a full group is made of and who may queue ("1 Tank, 1 Healer, 3 Any. Lv 10+").</summary>
+    public static string QueueNeeds(IReadOnlyList<Game.Shared.Protocol.QueueSlotRecord> needs, int minLevel, int maxLevel)
+    {
+        var parts = new List<string>(needs.Count);
+        foreach (var need in needs) parts.Add(need.Count + " " + QueueRole(need.Role));
+        var levels = maxLevel > 0 ? "Lv " + minLevel + "-" + maxLevel : "Lv " + minLevel + "+";
+        return string.Join(", ", parts) + ". " + levels;
+    }
+
+    /// <summary>A dungeon's mark line: the roles in short supply, in words, after the bonus's name ("Hazard Pay now: Tank, Healer"); empty with none.</summary>
+    public static string QueueShort(IReadOnlyList<string> roles, string? bonusName)
+    {
+        if (roles.Count == 0 || bonusName is null) return string.Empty;
+        var names = new List<string>(roles.Count);
+        foreach (var role in roles) names.Add(QueueRole(role));
+        return bonusName + " now: " + string.Join(", ", names);
+    }
+
+    /// <summary>Why a dungeon's row has no button for this character (a "Queue reasons" term).</summary>
+    public static string QueueClosed(string reason) => reason switch
+    {
+        QueueReasons.Level => "Your level is outside its range.",
+        QueueReasons.LockedOut => "Cleared today. Back after the daily reset.",
+        QueueReasons.PartyTooLarge => "Your party does not fit its group.",
+        _ => "Not open to you now.",
+    };
+
+    /// <summary>The match prompt: the dungeon, the seconds left and, for a short role, the bonus.</summary>
+    public static string QueueMatch(string dungeon, int secondsLeft, string? bonusName) =>
+        "Group found: " + dungeon + ". " + (bonusName is { Length: > 0 } ? bonusName + " is yours. " : string.Empty) + "Enter? " + Math.Max(0, secondsLeft) + " s";
+
+    /// <summary>The words of a "Queue notices" term (a <c>queue_notice</c>).</summary>
+    public static string QueueNotice(string notice, string? name) => notice switch
+    {
+        QueueNotices.Queued => "You are in the dungeon queue.",
+        QueueNotices.Left => "You left the dungeon queue.",
+        QueueNotices.Requeued => "Someone was not ready. You keep your place in the queue.",
+        QueueNotices.Dropped => "You were not ready, and left the queue.",
+        QueueNotices.JobChanged => "A job changed. You left the queue: a place is a role's.",
+        QueueNotices.PartyChanged => "Your party changed. You left the queue.",
+        QueueNotices.InInstance => "You entered a dungeon. You left the queue.",
+        QueueNotices.Entering => "Everyone is ready. Entering " + (name ?? "the dungeon") + ".",
+        QueueNotices.BonusOn => (name ?? "The bonus") + " is on for this run.",
+        QueueNotices.BonusOff => (name ?? "The bonus") + " ended with the run.",
+        QueueNotices.BonusLost => (name ?? "The bonus") + " is lost.",
+        QueueNotices.NotEntered => "You were not taken in. Walk in through the dungeon's door.",
+        _ => "The queue changed.",
+    };
+
+    /// <summary>The words of a "Queue reasons" term (a <c>queue_refused</c>); <paramref name="name"/> is the party member it is about, if not oneself.</summary>
+    public static string QueueRefused(string reason, long? retryAfterSeconds, string? name)
+    {
+        var who = name is { Length: > 0 } ? name : null;
+        return reason switch
+        {
+            QueueReasons.AlreadyQueued => "You are in the queue already.",
+            QueueReasons.NotQueued => "You are not in the queue.",
+            QueueReasons.NotLeader => "Only the party's leader can do that.",
+            QueueReasons.MemberAway => "Everyone in the party must be online.",
+            QueueReasons.NoDungeon => "That dungeon has no queue.",
+            QueueReasons.Level => (who is null ? "Your level is" : who + "'s level is") + " outside the dungeon's range.",
+            QueueReasons.LockedOut => (who is null ? "You have" : who + " has") + " cleared it today.",
+            QueueReasons.InInstance => (who is null ? "You are" : who + " is") + " inside a dungeon.",
+            QueueReasons.PartyTooLarge => "Your party does not fit that dungeon's group.",
+            QueueReasons.NoMatch => "That group is no longer there.",
+            QueueReasons.RateLimited => retryAfterSeconds is { } wait ? "Too many requests. Wait " + BanTimeSeconds(wait) + "." : "Too many requests.",
+            _ => "The queue is not available right now. Try again.",
+        };
+    }
+
+    /// <summary>The flash when the world pays currency by itself (T-1021: a cleared dungeon's reward).</summary>
+    public const string RewardPaid = "Clear reward paid.";
+
     // ---- guilds (T-904) ----
 
     /// <summary>The chat panel's button that opens the guild panel, and the panel's heading when in none.</summary>
@@ -1802,6 +1938,8 @@ public static class UiText
         InstanceReasons.LockedOut => "Cleared today. Back after the daily reset.",
         InstanceReasons.InCombat => "Not while you are fighting.",
         InstanceReasons.InstancesBusy => "The dungeons are busy. Try again soon.",
+        InstanceReasons.NoBond => "A duo's trial. Team up with a duo first.",
+        InstanceReasons.PartnerAway => "Your duo must be online to enter.",
         _ => string.Empty,
     };
 

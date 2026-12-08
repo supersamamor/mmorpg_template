@@ -61,6 +61,8 @@ public static class ProtocolJson
             bool hasTags = false;
             bool? looking = null;
             int? page = null;        // duo_discover
+            Utf8JsonReader dungeonsAt = default;   // queue_join (T-1021)
+            bool hasDungeons = false;
             bool? voucher = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
@@ -130,6 +132,11 @@ public static class ProtocolJson
                         break;
                     case "looking": looking = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     case "page": page = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var pg) ? pg : throw Bad(); break;
+                    case "dungeons":
+                        dungeonsAt = reader;
+                        hasDungeons = true;
+                        reader.Skip();
+                        break;
                     default: reader.Skip(); break;
                 }
             }
@@ -224,6 +231,11 @@ public static class ProtocolJson
                 MessageTypes.DuoCheckIn => new DuoCheckInMessage(),
                 MessageTypes.DuoTeleport => new DuoTeleportMessage(),
                 MessageTypes.DuoRevive => new DuoReviveMessage(),
+                // T-1021: the shape only; the queue service decides the rest
+                MessageTypes.QueueJoin => new QueueJoinMessage(hasDungeons ? ReadStrings(ref dungeonsAt) : []),
+                MessageTypes.QueueLeave => new QueueLeaveMessage(),
+                MessageTypes.QueueAnswer => accept is { } confirms ? new QueueAnswerMessage(confirms) : null,
+                MessageTypes.QueueLook => new QueueLookMessage(),
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -434,6 +446,17 @@ public static class ProtocolJson
                 break;
             case DuoAnswerMessage duoAnswer:
                 w.WriteBoolean("accept", duoAnswer.Accept);
+                break;
+            case QueueJoinMessage queueJoin:   // T-1021
+                if (queueJoin.Dungeons.Count > 0)
+                {
+                    w.WriteStartArray("dungeons");
+                    foreach (var dungeon in queueJoin.Dungeons) w.WriteStringValue(dungeon);
+                    w.WriteEndArray();
+                }
+                break;
+            case QueueAnswerMessage queueAnswer:
+                w.WriteBoolean("accept", queueAnswer.Accept);
                 break;
         }
         w.WriteEndObject();
@@ -964,6 +987,62 @@ public static class ProtocolJson
                 if (duoRefused.RetryAfterSeconds is { } duoWait) w.WriteNumber("retry_after", duoWait);
                 if (duoRefused.Name is not null) w.WriteString("name", duoRefused.Name);
                 break;
+            case QueueMessage queue:   // T-1021: a queue message's own data is under "queue", so its keys never meet another message's
+                w.WriteStartObject("queue");
+                w.WriteString("state", queue.State);
+                if (queue.Role is not null) w.WriteString("role", queue.Role);
+                if (queue.WaitedSeconds > 0) w.WriteNumber("waited", queue.WaitedSeconds);
+                w.WriteStartArray("dungeons");
+                foreach (var dungeon in queue.Dungeons)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("id", dungeon.Id);
+                    w.WriteString("name", dungeon.Name);
+                    w.WriteStartArray("needs");
+                    foreach (var need in dungeon.Needs)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("role", need.Role);
+                        w.WriteNumber("count", need.Count);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                    w.WriteNumber("min", dungeon.MinLevel);
+                    if (dungeon.MaxLevel > 0) w.WriteNumber("max", dungeon.MaxLevel);
+                    if (dungeon.Short.Count > 0)
+                    {
+                        w.WriteStartArray("short");
+                        foreach (var role in dungeon.Short) w.WriteStringValue(role);
+                        w.WriteEndArray();
+                    }
+                    if (dungeon.Queued) w.WriteBoolean("queued", true);
+                    if (dungeon.Closed is not null) w.WriteString("closed", dungeon.Closed);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                WriteQueueBonus(w, "offer", queue.Offer);
+                WriteQueueBonus(w, "bonus", queue.Bonus);
+                w.WriteEndObject();
+                break;
+            case QueueMatchMessage queueMatch:
+                w.WriteStartObject("queue");
+                w.WriteString("id", queueMatch.Id);
+                w.WriteString("name", queueMatch.Name);
+                w.WriteNumber("expires_in", queueMatch.ExpiresInSeconds);
+                w.WriteNumber("size", queueMatch.Size);
+                if (queueMatch.Bonus) w.WriteBoolean("bonus", true);
+                w.WriteEndObject();
+                break;
+            case QueueNoticeMessage queueNotice:
+                w.WriteString("notice", queueNotice.Notice);
+                if (queueNotice.Name is not null) w.WriteString("name", queueNotice.Name);
+                break;
+            case QueueRefusedMessage queueRefused:
+                w.WriteString("intent", queueRefused.Intent);
+                w.WriteString("reason", queueRefused.Reason);
+                if (queueRefused.RetryAfterSeconds is { } queueWait) w.WriteNumber("retry_after", queueWait);
+                if (queueRefused.Name is not null) w.WriteString("name", queueRefused.Name);
+                break;
             case StorageMessage storage:   // T-818
                 w.WriteNumber("size", storage.Size);
                 w.WriteNumber("currency", storage.Currency);
@@ -1183,6 +1262,8 @@ public static class ProtocolJson
             bool own = false;
             Utf8JsonReader duoAt = default;   // duo (T-1019): where its object begins; it is read once the type is known
             bool hasDuo = false;
+            Utf8JsonReader queueAt = default;   // queue (T-1021): the same
+            bool hasQueue = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -1193,6 +1274,11 @@ public static class ProtocolJson
                     case "duo":
                         duoAt = reader;
                         hasDuo = true;
+                        reader.Skip();
+                        break;
+                    case "queue":
+                        queueAt = reader;
+                        hasQueue = true;
                         reader.Skip();
                         break;
                     case "version": version = reader.GetInt32(); break;
@@ -1382,6 +1468,10 @@ public static class ProtocolJson
                 MessageTypes.DuoAsked => from is null || name is null || expiresIn is null ? null : new DuoAskedMessage(from.Value, name, expiresIn.Value),
                 MessageTypes.DuoNotice => notice is null ? null : new DuoNoticeMessage(notice, name),
                 MessageTypes.DuoRefused => intent is null || reason is null ? null : new DuoRefusedMessage(intent, reason, retryAfter, name),
+                MessageTypes.Queue => hasQueue ? ReadQueue(ref queueAt) : null,
+                MessageTypes.QueueMatch => hasQueue ? ReadQueueMatch(ref queueAt) : null,
+                MessageTypes.QueueNotice => notice is null ? null : new QueueNoticeMessage(notice, name),
+                MessageTypes.QueueRefused => intent is null || reason is null ? null : new QueueRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.Bye => reason is null ? null : new ByeMessage(reason, retryAfter),
                 null => null,
                 _ => throw new UnknownTypeException(),
@@ -2446,6 +2536,133 @@ public static class ProtocolJson
         return new DuoProfileMessage((IReadOnlyList<DuoOptionRecord>?)playstyles ?? Array.Empty<DuoOptionRecord>(), (IReadOnlyList<DuoOptionRecord>?)shifts ?? Array.Empty<DuoOptionRecord>(),
             (IReadOnlyList<DuoOptionRecord>?)voices ?? Array.Empty<DuoOptionRecord>(), (IReadOnlyList<DuoOptionRecord>?)tags ?? Array.Empty<DuoOptionRecord>(), maxTags,
             card ?? new DuoCardRecord(null, null, null, Array.Empty<string>(), false));
+    }
+
+    // ---- the dungeon queue (T-1021) ----
+
+    private static void WriteQueueBonus(Utf8JsonWriter w, string name, QueueBonusRecord? bonus)
+    {
+        if (bonus is null) return;
+        w.WriteStartObject(name);
+        w.WriteString("name", bonus.Name);
+        if (bonus.Text is not null) w.WriteString("text", bonus.Text);
+        w.WriteEndObject();
+    }
+
+    private static QueueBonusRecord ReadQueueBonus(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? name = null, text = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "name": name = String(ref reader); break;
+                case "text": text = String(ref reader); break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new QueueBonusRecord(name ?? throw Bad(), text);
+    }
+
+    private static QueueMessage ReadQueue(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? state = null, role = null;
+        long waited = 0;
+        QueueBonusRecord? offer = null, bonus = null;
+        var dungeons = new List<QueueDungeonRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "state": state = String(ref reader); break;
+                case "role": role = String(ref reader); break;
+                case "waited": waited = reader.GetInt64(); break;
+                case "offer": offer = ReadQueueBonus(ref reader); break;
+                case "bonus": bonus = ReadQueueBonus(ref reader); break;
+                case "dungeons":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject) dungeons.Add(ReadQueueDungeon(ref reader));
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new QueueMessage(state ?? throw Bad(), role, waited, dungeons, offer, bonus);
+    }
+
+    private static QueueDungeonRecord ReadQueueDungeon(ref Utf8JsonReader reader)
+    {
+        string? id = null, name = null, closed = null;
+        int min = 1, max = 0;
+        var queued = false;
+        var needs = new List<QueueSlotRecord>();
+        List<string>? shortRoles = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = String(ref reader); break;
+                case "name": name = String(ref reader); break;
+                case "min": min = reader.GetInt32(); break;
+                case "max": max = reader.GetInt32(); break;
+                case "queued": queued = reader.GetBoolean(); break;
+                case "closed": closed = String(ref reader); break;
+                case "short": shortRoles = ReadStrings(ref reader); break;
+                case "needs":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        string? role = null;
+                        var count = 0;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var needKey = reader.GetString();
+                            reader.Read();
+                            switch (needKey)
+                            {
+                                case "role": role = String(ref reader); break;
+                                case "count": count = reader.GetInt32(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        needs.Add(new QueueSlotRecord(role ?? throw Bad(), count));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new QueueDungeonRecord(id ?? throw Bad(), name ?? throw Bad(), needs, min, max, (IReadOnlyList<string>?)shortRoles ?? Array.Empty<string>(), queued, closed);
+    }
+
+    private static QueueMatchMessage ReadQueueMatch(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? id = null, name = null;
+        long expiresIn = 0;
+        var size = 0;
+        var bonus = false;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = String(ref reader); break;
+                case "name": name = String(ref reader); break;
+                case "expires_in": expiresIn = reader.GetInt64(); break;
+                case "size": size = reader.GetInt32(); break;
+                case "bonus": bonus = reader.GetBoolean(); break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new QueueMatchMessage(id ?? throw Bad(), name ?? throw Bad(), expiresIn, size, bonus);
     }
 
     private static DuoMessage ReadDuo(ref Utf8JsonReader reader)

@@ -736,6 +736,9 @@
   "minimap.map.after_hours_floor": {
     "file": "maps/after_hours_floor.minimap.png"
   },
+  "minimap.map.coffee_break": {
+    "file": "maps/coffee_break.minimap.png"
+  },
   "minimap.map.dagsa_underpass": {
     "file": "maps/dagsa_underpass.minimap.png"
   },
@@ -1145,6 +1148,9 @@
   },
   "scene.map.after_hours_floor": {
     "file": "maps/after_hours_floor.tscn"
+  },
+  "scene.map.coffee_break": {
+    "file": "maps/coffee_break.tscn"
   },
   "scene.map.dagsa_underpass": {
     "file": "maps/dagsa_underpass.tscn"

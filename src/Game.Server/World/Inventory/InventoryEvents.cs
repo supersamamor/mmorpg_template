@@ -90,3 +90,13 @@ public sealed record InventoryChanged(EntityId Player, long Revision, string Cau
     /// <inheritdoc />
     public string Name => EventNames.InventoryChanged;
 }
+
+/// <summary>
+/// <c>CurrencyRewardRequested</c> (T-1021): add <c>Amount</c> of currency to <c>Player</c>'s bag (a cleared dungeon's reward). The inventory applies it on its next
+/// tick if the player is still on the instance, stopping at the largest amount a bag holds; it answers with the usual <c>InventoryChanged</c> (<c>reward</c>).
+/// </summary>
+public sealed record CurrencyRewardRequested(EntityId Player, long Amount) : Game.Server.Events.IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => Game.Shared.Vocabulary.EventNames.CurrencyRewardRequested;
+}

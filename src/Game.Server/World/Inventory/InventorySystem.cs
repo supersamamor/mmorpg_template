@@ -65,6 +65,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
     private List<DialogueItemsRequested> _dialogueItemsRunning = new();
     private List<QuestItemsRequested> _questItems = new();          // a quest step's turn-in, applied next tick (T-602)
     private List<QuestItemsRequested> _questItemsRunning = new();
+    private readonly List<CurrencyRewardRequested> _currencyRewards = new();   // T-1021: a cleared dungeon's reward, added next tick
     private readonly List<Trade.TradeSwapRequested> _swaps = new();   // trades both sides confirmed last tick (T-903)
     private readonly List<Effects.SkillCostRequested> _skillCosts = new();   // currency costs of skills whose cast ended since the last tick (T-1009)
     private readonly InventoryDelta _otherDelta = new();
@@ -157,6 +158,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         UnequipForNewJob(context);
         RunDialogueItems(context);
         RunQuestItems(context);
+        RunCurrencyRewards(context);
         RunPickups(context);
         foreach (var holder in _holders.Values)
         {
@@ -187,6 +189,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         events.Subscribe<MoveRejected>(OnMoveRejected);
         events.Subscribe<DialogueItemsRequested>(e => _dialogueItems.Add(e));
         events.Subscribe<QuestItemsRequested>(e => _questItems.Add(e));
+        events.Subscribe<CurrencyRewardRequested>(e => _currencyRewards.Add(e));
         events.Subscribe<Trade.TradeSwapRequested>(e => _swaps.Add(e));
         events.Subscribe<Effects.SkillCostRequested>(e => _skillCosts.Add(e));
         events.Subscribe<ServiceOpened>(e =>
@@ -556,6 +559,24 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
             context.Publish(new QuestItemsResolved(request.Player, request.Token, reason));
         }
         _questItemsRunning.Clear();
+    }
+
+    /// <summary>
+    /// T-1021: the currency rewards raised last tick (a cleared dungeon's): added to the bag of each player still on the instance, stopping at the largest
+    /// amount a bag holds, and told as one <c>reward</c> change.
+    /// </summary>
+    private void RunCurrencyRewards(TickContext context)
+    {
+        if (_currencyRewards.Count == 0) return;
+        for (var i = 0; i < _currencyRewards.Count; i++)
+        {
+            var request = _currencyRewards[i];
+            if (request.Amount <= 0 || !_holders.TryGetValue(request.Player.Value, out var holder)) continue;
+            holder.State.Currency = long.MaxValue - holder.State.Currency < request.Amount ? long.MaxValue : holder.State.Currency + request.Amount;
+            _delta.Clear();
+            Changed(context, holder, InventoryChanges.Reward, null);
+        }
+        _currencyRewards.Clear();
     }
 
     /// <summary>Remembers that the turn-in is paid, in the step that pays it (T-702), and forgets those whose quests have gone on.</summary>

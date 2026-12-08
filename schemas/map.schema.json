@@ -69,7 +69,7 @@
     },
     "instance": {
       "type": "string",
-      "description": "Who shares an instance of this map (T-1020; a \"Map instance modes\" term). shared (default): one instance for the whole world. party: a private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone. The fields below are read only with party and are refused on a shared map (validated at load)."
+      "description": "Who shares an instance of this map (T-1020; a \"Map instance modes\" term). shared (default): one instance for the whole world. party: a private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone. duo (T-1021): a private instance per duo bond: only two bonded characters who both play now may enter (max_players must be 2). The fields below are read only on a private map and are refused on a shared map (validated at load)."
     },
     "max_players": {
       "type": "integer",
@@ -121,6 +121,60 @@
       },
       "additionalProperties": false,
       "description": "Where a character is put when its instance closes, and where it is saved while inside (so a logout inside comes back here): a walkable cell of a shared map. Required with party."
+    },
+    "clear_reward": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "currency": {
+          "type": "integer",
+          "description": "Currency, 1 or more."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What each player inside gets when the instance is cleared (T-1021), or null (default): nothing. Paid once per instance, at the clear, to the players present; needs clear_monster_ids. The currency is raised by the currency bonuses that hold for the player then."
+    },
+    "queue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "composition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "description": "A \"Queue slot roles\" term."
+              },
+              "count": {
+                "type": "integer",
+                "description": "How many of it a full group has, 1 or more."
+              }
+            },
+            "additionalProperties": false,
+            "description": "One line of a queue's composition (T-1021).",
+            "required": [
+              "role"
+            ]
+          },
+          "description": "The slots of a full group: each a role (a \"Queue slot roles\" term: a job role, or any) and how many. No role twice; the counts add up to no more than the map's max_players and the party size."
+        },
+        "min_level": {
+          "type": "integer",
+          "description": "The lowest base level that may queue. Default 1."
+        },
+        "max_level": {
+          "type": "integer",
+          "description": "The highest base level that may queue; 0 (default): no upper end."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The dungeon queue of this map (T-1021, ARCHITECTURE §5.3.2), or null (default): it is entered on foot only. Only with instance: party."
     }
   },
   "additionalProperties": false,

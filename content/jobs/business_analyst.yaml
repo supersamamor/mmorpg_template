@@ -2,6 +2,8 @@
 id: job.business_analyst
 name: Business Analyst
 description: Maps the process, finds the gap, and tells the team exactly where to hit.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): strengthens the group or weakens the enemy.
+role: support
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

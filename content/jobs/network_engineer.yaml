@@ -2,6 +2,8 @@
 id: job.network_engineer
 name: Network Engineer
 description: Lays cable and traps in equal measure. Nothing gets through without a ticket.
+# What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): brings the enemy down.
+role: damage
 parent_job_id: job.wanderer
 requirements:
   min_base_level: 10

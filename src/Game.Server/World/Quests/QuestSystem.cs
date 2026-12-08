@@ -247,7 +247,9 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
                 Count(checkedIn.Partner, _rules.OnDuoCheckIn);
                 break;
             case Instances.DungeonCleared cleared:
-                for (var i = 0; i < cleared.Players.Count; i++) Count(cleared.Players[i], p => _rules.OnDungeonCleared(p, cleared.MapId));
+                // T-1021: a duo's map counts for an objective that names it, never as "any dungeon": the trial is the duo's check-in, not the party's run.
+                var any = cleared.Mode != Game.Shared.Vocabulary.MapInstanceModes.Duo;
+                for (var i = 0; i < cleared.Players.Count; i++) Count(cleared.Players[i], p => _rules.OnDungeonCleared(p, cleared.MapId, any));
                 break;
             case ItemEquipped equipped: Count(equipped.Player, p => _rules.OnEquip(p, equipped.ItemId)); break;
             case NpcTalked talked: Count(talked.Player, p => _rules.OnTalk(p, talked.NpcId)); break;
@@ -371,7 +373,9 @@ public sealed class QuestSystem : ITickSystem, Reload.IContentReloadable
         var rewards = last ? _rules.Rewards(progress.QuestId) : null;
         var gives = rewards?.Items ?? [];
         // T-1015: the live events' currency bonus, as it stands when the turn-in is asked. The bag pays a turn-in once (its number), whatever a later ask would say.
-        var currency = Game.Shared.LiveEvents.LiveEventRules.Apply(rewards?.Currency ?? 0, _context!.Bonuses.Currency);
+        // T-1021: and the short-role bonus of a player who carries it on the run it is in (added to the events', cut at the same cap).
+        var currency = Game.Shared.LiveEvents.LiveEventRules.Apply(rewards?.Currency ?? 0,
+            DungeonQueue.RunBonus.Total(player, _context!.Instance, Game.Shared.Vocabulary.BonusKinds.Currency, _context.Bonuses.Currency));
         if (takes.Count == 0 && gives.Count == 0 && currency == 0)
         {
             Advance(player.Id, state, progress, rewards);
