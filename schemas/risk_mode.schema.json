@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RiskModeDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^risk_mode\\.[a-z0-9_]+$",
+      "description": "Mode id, e.g. risk_mode.overtime."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name, shown on the toggle and as a mark while the mode is on."
+    },
+    "description": {
+      "type": "string",
+      "description": "Display description: what the mode gives, in the game's words."
+    },
+    "risk_text": {
+      "type": "string",
+      "description": "What the player is told before switching on: what is at risk. Shown in the confirmation."
+    },
+    "pouch_name": {
+      "type": "string",
+      "description": "Display name of the pouch, e.g. \"Unbanked OT loot\"."
+    },
+    "bonuses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exp",
+              "job_exp",
+              "currency",
+              "drop_rate",
+              "affinity"
+            ],
+            "description": "A \"Bonus kinds\" term: exp, job_exp, currency, drop_rate or affinity."
+          },
+          "percent": {
+            "type": "integer",
+            "description": "Percent points added: 20 is +20%. From 1 to MaxPercent."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One bonus of a live event: Percent more of what Kind names, while the event is on.",
+        "required": [
+          "kind"
+        ]
+      },
+      "description": "What the character has more of while the mode is on. A \"Bonus kinds\" term a character can carry: exp, job_exp or drop_rate; no kind twice. Added to the live events' bonuses and a run bonus, cut together at events.max_bonus_percent."
+    },
+    "status_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^status\\.[a-z0-9_]+$",
+      "description": "The status (status.*) that grows while the mode is on: one stack every StatusIntervalSeconds, up to the status's own max_stacks. It is held without a timer; it ends when the character dies, and once the mode is off and the character stands in a safe zone. Null: none."
+    },
+    "status_interval_seconds": {
+      "type": "integer",
+      "description": "Seconds of the mode being on for each stack of StatusId. At least 1 when a status is named."
+    },
+    "pouch_slots": {
+      "type": "integer",
+      "description": "How many different items the pouch holds (a stack of one item counts once, whatever its quantity). From 1 to MaxPouchSlots."
+    },
+    "toggle_cooldown_seconds": {
+      "type": "integer",
+      "description": "Seconds after any switch (on, off, or the death that ends the mode) before the next switch is taken. From 0 to MaxCooldownSeconds."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A risk mode (T-1023, ARCHITECTURE §6.17): a toggle a player switches on outside safe zones. While it is on the character has the mode's Bonuses (through the live events' bonus path and cap, §6.13), a status grows on it stack by stack, and what it picks up from monsters goes to a pouch instead of the bag. The pouch is moved to the bag when the character stands in a safe zone, and destroyed when it dies. Server only: a client is told the names and texts of the modes, never a number.",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "risk_text",
+    "pouch_name"
+  ]
+}

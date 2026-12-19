@@ -21,6 +21,7 @@ public static class ContentValidator
         new CalendarRule(),
         new LiveEventRule(),
         new TrackRule(),
+        new RiskModeRule(),
         new QuestRule(),
         new FormulaRule(),
         new BalanceRule(),

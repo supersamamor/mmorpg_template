@@ -579,6 +579,23 @@ Petty Cash Liquidation, BIR Tax Exemption, Asset Appraisal). It is on `job.accou
   (chances, materials, what +10 armour and weapons do to the roster), so a balance task. *"Repair"*: gear has no durability, so there is nothing to repair.
 - **Art.** One generated placeholder icon (`icon.skill.asset_appraisal`); the cast uses the existing buff effect and sound keys.
 
+### Overtime (T-1023)
+
+The owner's brief: "Overtime (OT) Risk-Reward Mode: Optional post-stamina farming toggle (+50% rare drop rate, stacking Burnout debuff; dying loses unbanked OT
+loot)". Built as a generic risk mode (ARCHITECTURE §6.17); the names are content.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `risk_mode.overtime` | Overtime | The toggle. +50% drops from the character's own kills while it is on |
+| `status.burnout` | Burnout | The stacking debuff: one stack a minute on overtime, ten at most; each takes 3% of ATK and MATK and 2% of DEF |
+| (the mode's `pouch_name`) | Unbanked OT loot | The pouch: what was picked up on overtime and is lost on death |
+
+What the brief says and what was built instead: "post-stamina" (the game has no stamina, and none was added: Overtime is switched on any time outside a safe
+zone); "rare drop rate" (drop tables have no rarity: every entry is raised, as a live event's `drop_rate` does). "Banked" is walking into a safe zone: the plaza,
+the office floor, a dungeon's entry room. Burnout has a tag of its own, so no cleanse of the game takes it: rest (off overtime, in a safe zone) is the only cure.
+The lost loot is destroyed, not dropped. The texts follow point 6: the names within 24 characters, the description within a quest description's 66, Burnout's
+within a status description's 68; the confirmation's `risk_text` is a new field, 85 characters, drawn wrapped in the panel (the layout run draws 102).
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse
@@ -677,7 +694,8 @@ All are children of `job.wanderer` (Trainee).
 11. The duo bond: profile cards, Looking for Duo, affinity and its three unlocks, Break Bond, and the DTR's fifth task: T-1019.
 12. The instanced 5-player dungeons, private map instances per party with the nine bosses moved into two of them, and the DTR's sixth task: T-1020.
 13. The dungeon queue with the short-role bonus (Hazard Pay), the jobs' roles, the dungeons' clear rewards and the duo trial (Coffee Break): T-1021.
-14. After that, each as its own task: more events of the calendar and the rest of the request.
+14. Overtime, the risk mode with Burnout and the unbanked pouch: T-1023.
+15. After that, each as its own task: more events of the calendar and the rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct

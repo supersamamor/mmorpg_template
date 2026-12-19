@@ -103,6 +103,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>dead</c> (T-603): a dead character cannot trade.</summary>
         public const string Dead = "dead";
 
+        /// <summary><c>pouch_full</c> (T-1023): the pick-up belongs in the risk mode's pouch, and the pouch has no room for another item.</summary>
+        public const string PouchFull = "pouch_full";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             ItemGone,
@@ -136,7 +139,8 @@ namespace Game.Shared.Vocabulary
             CannotAfford,
             NotSellable,
             CurrencyFull,
-            Dead);
+            Dead,
+            PouchFull);
     }
 
     /// <summary>
@@ -218,8 +222,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>reward</c> (T-1021): currency paid by the world itself, not a quest: a cleared dungeon's <c>clear_reward</c>. Only the currency changed.</summary>
         public const string Reward = "reward";
 
+        /// <summary><c>banked</c> (T-1023): items of the risk mode's pouch were moved to the bag in a safe zone.</summary>
+        public const string Banked = "banked";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost, Reward);
+        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost, Reward, Banked);
     }
 
     /// <summary>What a failed refine does to the equipment, per level of <c>refine.yaml</c> (<c>failure</c>; ARCHITECTURE §6.8). VOCABULARY.md: "Refine failures".</summary>

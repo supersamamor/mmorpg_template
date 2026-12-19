@@ -137,6 +137,14 @@ public sealed class UiRuns
         Check(Hud.Blocks(queue.CloseButton.GetGlobalRect().GetCenter()), "a touch on the queue panel never reaches the world");
         Check(Hud.Blocks(queue.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the match prompt never reaches the world");
         queue.ClearSamples();
+        // T-1023: the risk panel at its fullest: two modes of the longest names, the confirmation and a pouch of long item names.
+        var risk = Hud.Risk!;
+        risk.ShowSamples();
+        await FramesAsync(3);
+        await LayoutMatrixAsync("risk mode panel with the confirmation and the pouch");
+        Check(Hud.Blocks(risk.CloseButton.GetGlobalRect().GetCenter()), "a touch on the risk panel never reaches the world");
+        Check(Hud.Blocks(risk.ConfirmButton.GetGlobalRect().GetCenter()), "a touch on the risk confirmation never reaches the world");
+        risk.ClearSamples();
         // T-904: the guild panel with the longest guild, rank and member names, a notice of the longest length, the leader's buttons on every row and the invite prompt over it;
         // then the founding form with the emblem picker.
         var guild = Hud.Guild!;

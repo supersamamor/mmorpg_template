@@ -55,6 +55,9 @@ public sealed class CombatContent
     /// </summary>
     public IReadOnlyDictionary<string, string?> SlayMaps { get; init; } = new Dictionary<string, string?>();
 
+    /// <summary>T-1023: the risk modes, whose bonuses a kill reads for the player that has one on. None when not given (tests with their own parts).</summary>
+    public RiskModes.RiskContent Risk { get; init; } = RiskModes.RiskContent.None;
+
     /// <summary>Combat content of a loaded database, with <paramref name="monsters"/> (the catalog the spawner and the AI share).</summary>
     public static CombatContent From(ContentDatabase content, MonsterCatalog monsters)
     {
@@ -64,6 +67,7 @@ public sealed class CombatContent
         return new CombatContent(rules, monsters, content.Balance, drops, new ContentProgression(content), RespawnPoints(content.Maps.All, content.Grids))
         {
             PartyExp = Game.Shared.Party.PartyExpRule.Of(content.Formulas, content.Balance),
+            Risk = RiskModes.RiskContent.From(content),
             SlayMaps = content.Maps.All.Where(m => m.SafeZoneMonsters == Game.Shared.Vocabulary.SafeZoneMonsterRules.Slay)
                 .ToDictionary(m => m.Id, m => string.IsNullOrEmpty(m.SafeZoneGuardNpcId) ? null : m.SafeZoneGuardNpcId, StringComparer.Ordinal),
         };

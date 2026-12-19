@@ -335,3 +335,33 @@ on the hard steps, and it is all the skill does: a failure is never softened and
 `derived_stats.json` grew by one row per job and level
 (`refine_bonus`, 0 for every job: the stat is a skill's, and the snapshot's builds learn no skills). The brief's "+1 to +10" is not built: +8 to +10 need chances,
 materials and a look at what +10 gear does to the roster (sections 5 to 8), which is a balance task.
+
+## 10. Overtime (T-1023, the game's branch)
+
+Numbers in `content/risk_modes/overtime.yaml` and `content/statuses/burnout.yaml`; nothing in `formulas.yaml` or `balance.yaml` changed, and with the mode off
+every number and golden value is what it was.
+
+| Number | Value | Why |
+|--------|-------|-----|
+| `drop_rate` | +50% | The brief's. One more roll of the monster's tables at half of every chance, for the character on overtime only; under `events.max_bonus_percent` (100) together with the live events' and Hazard Pay's (30): Overtime with Hazard Pay is +80%, with a +100% event it adds nothing |
+| Burnout, a stack | every 60 s on overtime | A hunting loop of ten minutes reaches the top; a short detour does not matter |
+| Burnout, most stacks | 10 | |
+| Burnout, per stack | -3% ATK, -3% MATK, -2% DEF | See below |
+| Pouch | 20 different items | More than any one map drops: the pouch fills by time, not by variety |
+| Toggle cooldown | 30 s | Longer than a fight with anything but a boss, so the switch cannot be flipped around one |
+
+**What overtime is worth.** Kills per minute fall roughly with damage, so drops per minute on overtime are about `1.5 x (1 - 0.03 x stacks)` of the plain rate:
+
+| Stacks | Damage | DEF | Drops per minute against plain |
+|--------|--------|-----|--------------------------------|
+| 0 | 100% | 100% | 1.50 |
+| 3 | 91% | 94% | 1.37 |
+| 5 | 85% | 90% | 1.28 |
+| 8 | 76% | 84% | 1.14 |
+| 10 | 70% | 80% | 1.05 |
+
+So the first minutes pay half more, ten minutes in the mode barely pays for itself while the character takes more damage with everything in the pouch at stake,
+and the average over a ten-minute shift is about +28%. That is the intended loop: go out, fill the pouch, walk back, switch off, rest (the stacks go at once in a
+safe zone), bank. The numbers are computed from the table, not simulated: `BalanceSimulator` duels have no drops, and a monster's kill time against damage is not
+exactly linear (overkill on weak monsters hides the first stacks; a boss fight shows all of it). The death itself already costs `death.exp_penalty_percent`; the
+pouch is on top. No drop table changed.

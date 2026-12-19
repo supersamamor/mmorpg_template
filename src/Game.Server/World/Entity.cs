@@ -178,6 +178,12 @@ public sealed class Entity
     public DungeonQueue.RunBonus? RunBonus { get; set; }
 
     /// <summary>
+    /// T-1023: a player's risk mode, the stacks it is owed and its pouch, or null for one that never touched a mode (and for every other kind). The risk system
+    /// writes the mode and empties the pouch on death; the inventory adds to the pouch and banks it. It travels with the entity and is saved with the character.
+    /// </summary>
+    public RiskModes.RiskState? Risk { get; set; }
+
+    /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
     /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>. A skill may open one too (T-1022, <see cref="ServiceBySkill"/>):
     /// that one has no NPC and no range, and ends when the player dies, leaves the map, talks to an NPC, closes it or opens it again.

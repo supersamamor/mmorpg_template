@@ -233,7 +233,7 @@ public static class ServerPipeline
     /// inventory and combat as events, applied on their next tick. The outfit system (T-708) only says what
     /// others see, so its place does not matter. The autopilot (T-604) comes after all of them: it looks at what this tick made of
     /// the world and queues intents, which the systems get in the next tick like a player's. The track system (T-1016) follows the quests: it hears their completions and their daily reset on the bus, so its place only orders its claims. The party system (T-902) reports its members' state and turns a kill into party kill credit
-    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The queue system (T-1021) is beside it: it answers the queue service through the shared roster and its warps in are structural requests too. The admin system (T-804) runs the steps of admin commands
+    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The risk mode system (T-1023) follows the inventory: it owns the toggle and the stacks, hears deaths on the bus, and what it asks of combat (a status held at a count) is an event. The queue system (T-1021) is beside the instance system: it answers the queue service through the shared roster and its warps in are structural requests too. The admin system (T-804) runs the steps of admin commands
     /// after every game system, so a step sees this tick's world and what it changes is in this tick's view messages. The AOI does
     /// its work in phase 5 (outbound), after every system, so its place in the list only orders its intents; it is last.
     /// </summary>
@@ -289,6 +289,7 @@ public static class ServerPipeline
             .Add(() => new Game.Server.World.Auras.AuraSystem(combat.Effects, balance.Auras, progressions, parties))    // T-1007: after combat, which holds the statuses it asks for
             .Add(() => new Game.Server.World.GroundZones.GroundZoneSystem(combat.Effects, balance.Zones))               // T-1008: after combat, which asks for zones and runs what they do
             .Add(() => new InventorySystem(items, inventories, clock, progressions, shops))
+            .Add(() => new Game.Server.World.RiskModes.RiskModeSystem(built.Risk, clock))   // T-1023: after combat (its deaths) and the inventory (its pouch); what it asks of combat are events
             .Add(() => new Game.Server.World.Trade.TradeSystem(balance.Trade, items.Rules, inventories))
             .Add(() => new QuestSystem(quests, progressions, inventories))
             .Add(() => new Game.Server.World.Tracks.TrackSystem(tracks, progressions, inventories))   // T-1016: right after the quests, whose events it hears

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/risk_mode.schema.json
+id: risk_mode.overtime
+name: Overtime
+description: +50% drops from your kills while you stay on the clock.
+# The owner's "Overtime (OT) Risk-Reward Mode: Optional post-stamina farming toggle (+50% rare drop rate, stacking Burnout debuff; dying loses unbanked OT
+# loot)". The game has no stamina, so the toggle works any time outside a safe zone. Drop tables have no rarity, so the bonus is on every entry: one more roll
+# of the monster's tables at half of each chance, for the player who is on overtime only (ARCHITECTURE 6.17).
+risk_text: Loot goes to your unbanked OT pouch. Die and you lose it all. Bank it in a safe zone.
+pouch_name: Unbanked OT loot
+bonuses:
+  - { kind: drop_rate, percent: 50 }
+# Burnout: one stack a minute, ten at most (the status's max_stacks). See BALANCING.md "Overtime".
+status_id: status.burnout
+status_interval_seconds: 60
+# Twenty different items: more than any one map drops, so the pouch fills by time on the clock, not by variety.
+pouch_slots: 20
+# Half a minute between switches: longer than a fight with anything but a boss, so the toggle cannot be flipped around one.
+toggle_cooldown_seconds: 30

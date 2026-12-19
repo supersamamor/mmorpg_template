@@ -64,6 +64,8 @@ public static class ProtocolJson
             Utf8JsonReader dungeonsAt = default;   // queue_join (T-1021)
             bool hasDungeons = false;
             bool? voucher = null;
+            string? riskMode = null;   // risk_toggle (T-1023)
+            bool? riskOn = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -137,6 +139,8 @@ public static class ProtocolJson
                         hasDungeons = true;
                         reader.Skip();
                         break;
+                    case "mode": riskMode = String(ref reader); break;
+                    case "on": riskOn = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     default: reader.Skip(); break;
                 }
             }
@@ -236,6 +240,7 @@ public static class ProtocolJson
                 MessageTypes.QueueLeave => new QueueLeaveMessage(),
                 MessageTypes.QueueAnswer => accept is { } confirms ? new QueueAnswerMessage(confirms) : null,
                 MessageTypes.QueueLook => new QueueLookMessage(),
+                MessageTypes.RiskToggle => riskMode is { Length: > 0 } toggled && riskOn is { } switched ? new RiskToggleMessage(toggled, switched) : null,   // T-1023
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -328,6 +333,10 @@ public static class ProtocolJson
                 break;
             case AbandonQuestMessage abandon:
                 w.WriteString("quest", abandon.Quest);
+                break;
+            case RiskToggleMessage toggle:   // T-1023
+                w.WriteString("mode", toggle.ModeId);
+                w.WriteBoolean("on", toggle.On);
                 break;
             case TrackClaimMessage claim:   // T-1016
                 w.WriteString("track", claim.Track);
@@ -987,6 +996,36 @@ public static class ProtocolJson
                 if (duoRefused.RetryAfterSeconds is { } duoWait) w.WriteNumber("retry_after", duoWait);
                 if (duoRefused.Name is not null) w.WriteString("name", duoRefused.Name);
                 break;
+            case RiskMessage risk:   // T-1023: under "risk", like the queue's
+                w.WriteStartObject("risk");
+                if (risk.On is not null) w.WriteString("on", risk.On);
+                if (risk.CooldownMs > 0) w.WriteNumber("cooldown_ms", risk.CooldownMs);
+                w.WriteNumber("slots", risk.PouchSlots);
+                if (risk.Notice is not null) w.WriteString("notice", risk.Notice);
+                if (risk.Reason is not null) w.WriteString("reason", risk.Reason);
+                w.WriteStartArray("modes");
+                foreach (var mode in risk.Modes)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("id", mode.Id);
+                    w.WriteString("name", mode.Name);
+                    w.WriteString("text", mode.Description);
+                    w.WriteString("risk", mode.RiskText);
+                    w.WriteString("pouch", mode.PouchName);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteStartArray("pouch");
+                foreach (var stack in risk.Pouch)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("item", stack.ItemId);
+                    w.WriteNumber("quantity", stack.Quantity);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                break;
             case QueueMessage queue:   // T-1021: a queue message's own data is under "queue", so its keys never meet another message's
                 w.WriteStartObject("queue");
                 w.WriteString("state", queue.State);
@@ -1267,6 +1306,8 @@ public static class ProtocolJson
             bool hasDuo = false;
             Utf8JsonReader queueAt = default;   // queue (T-1021): the same
             bool hasQueue = false;
+            Utf8JsonReader riskAt = default;   // risk (T-1023): the same
+            bool hasRisk = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -1282,6 +1323,11 @@ public static class ProtocolJson
                     case "queue":
                         queueAt = reader;
                         hasQueue = true;
+                        reader.Skip();
+                        break;
+                    case "risk":
+                        riskAt = reader;
+                        hasRisk = true;
                         reader.Skip();
                         break;
                     case "version": version = reader.GetInt32(); break;
@@ -1472,6 +1518,7 @@ public static class ProtocolJson
                 MessageTypes.DuoNotice => notice is null ? null : new DuoNoticeMessage(notice, name),
                 MessageTypes.DuoRefused => intent is null || reason is null ? null : new DuoRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.Queue => hasQueue ? ReadQueue(ref queueAt) : null,
+                MessageTypes.Risk => hasRisk ? ReadRisk(ref riskAt) : null,
                 MessageTypes.QueueMatch => hasQueue ? ReadQueueMatch(ref queueAt) : null,
                 MessageTypes.QueueNotice => notice is null ? null : new QueueNoticeMessage(notice, name),
                 MessageTypes.QueueRefused => intent is null || reason is null ? null : new QueueRefusedMessage(intent, reason, retryAfter, name),
@@ -2573,6 +2620,73 @@ public static class ProtocolJson
             }
         }
         return new QueueBonusRecord(name ?? throw Bad(), text);
+    }
+
+    private static RiskMessage ReadRisk(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? on = null, notice = null, reason = null;
+        long cooldown = 0;
+        var slots = 0;
+        var modes = new List<RiskModeRecord>();
+        var pouch = new List<RiskPouchRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "on": on = String(ref reader); break;
+                case "cooldown_ms": cooldown = reader.GetInt64(); break;
+                case "slots": slots = reader.GetInt32(); break;
+                case "notice": notice = String(ref reader); break;
+                case "reason": reason = String(ref reader); break;
+                case "modes":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        string? id = null, name = null, text = null, risk = null, pouchName = null;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var modeKey = reader.GetString();
+                            reader.Read();
+                            switch (modeKey)
+                            {
+                                case "id": id = String(ref reader); break;
+                                case "name": name = String(ref reader); break;
+                                case "text": text = String(ref reader); break;
+                                case "risk": risk = String(ref reader); break;
+                                case "pouch": pouchName = String(ref reader); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        modes.Add(new RiskModeRecord(id ?? throw Bad(), name ?? throw Bad(), text ?? string.Empty, risk ?? string.Empty, pouchName ?? string.Empty));
+                    }
+                    break;
+                case "pouch":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        string? item = null;
+                        var quantity = 0;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var stackKey = reader.GetString();
+                            reader.Read();
+                            switch (stackKey)
+                            {
+                                case "item": item = String(ref reader); break;
+                                case "quantity": quantity = reader.GetInt32(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        pouch.Add(new RiskPouchRecord(item ?? throw Bad(), quantity));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new RiskMessage(modes, on, cooldown, slots, pouch, notice, reason);
     }
 
     private static QueueMessage ReadQueue(ref Utf8JsonReader reader)

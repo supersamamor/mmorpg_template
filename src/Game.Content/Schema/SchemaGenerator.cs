@@ -30,6 +30,7 @@ public sealed class SchemaGenerator
         ("schedule", typeof(ScheduleDef)),
         ("event", typeof(LiveEventDef)),
         ("track", typeof(TrackDef)),
+        ("risk_mode", typeof(RiskModeDef)),
         ("drop_table", typeof(DropTableDef)),
         ("map", typeof(MapDef)),
         ("map-grid", typeof(MapGridFile)),

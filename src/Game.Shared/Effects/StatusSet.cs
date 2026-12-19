@@ -186,9 +186,11 @@ namespace Game.Shared.Effects
         /// Holds <paramref name="status"/> without a timer at <paramref name="nowMs"/> (T-1007, class remarks) for <paramref name="source"/>,
         /// an aura's bearer. <see cref="StatusChange.Applied"/> when it was not there (the caller runs <c>on_apply</c>), else
         /// <see cref="StatusChange.Refreshed"/>: the status stays as it is but for its source, its level and its end (the caller works its
-        /// modifiers out again). Never <see cref="StatusChange.Stacked"/>.
+        /// modifiers out again). Never <see cref="StatusChange.Stacked"/> for an aura. With <paramref name="stacks"/> above 0 (T-1023: a status a system holds at
+        /// a count, such as a risk mode's) it has that many stacks afterwards, from 1 to the status's <c>max_stacks</c>, and a count that changed on a status that
+        /// was there is <see cref="StatusChange.Stacked"/> (the caller works its modifiers out again, once per stack).
         /// </summary>
-        public ActiveStatus Hold(CompiledStatus status, EffectActor source, int level, long nowMs, out StatusChange change)
+        public ActiveStatus Hold(CompiledStatus status, EffectActor source, int level, long nowMs, out StatusChange change, int stacks = 0)
         {
             if (status == null) throw new ArgumentNullException(nameof(status));
             var active = Find(status.Id);
@@ -207,6 +209,12 @@ namespace Game.Shared.Effects
             else
             {
                 change = StatusChange.Refreshed;
+            }
+            if (stacks > 0)
+            {
+                var count = Math.Min(stacks, Math.Max(1, status.Def.MaxStacks));
+                if (change == StatusChange.Refreshed && count != active.Stacks) change = StatusChange.Stacked;
+                active.Stacks = count;
             }
             active.EndsAtMs = NoEnd;
             active.Held = true;

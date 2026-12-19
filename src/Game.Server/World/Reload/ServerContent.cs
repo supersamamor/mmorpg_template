@@ -40,6 +40,7 @@ public sealed class ServerContent
         Duo = Game.Server.World.Duo.DuoContent.From(database);           // and if the duo bond's numbers are (T-1019)
         Instances = Game.Server.World.Instances.InstanceContent.From(database);   // the private maps' rules (T-1020)
         Queue = Game.Server.World.DungeonQueue.QueueContent.From(database);       // and if a dungeon queue or its bonus is (T-1021)
+        Risk = Game.Server.World.RiskModes.RiskContent.From(database);            // and if a risk mode is (T-1023)
     }
 
     /// <summary>Builds the systems' content; throws (<see cref="ArgumentException"/>, <see cref="InvalidOperationException"/>, ...) when a number is unusable.</summary>
@@ -93,6 +94,9 @@ public sealed class ServerContent
 
     /// <summary>The dungeon queues and the short-role bonus (T-1021).</summary>
     public Game.Server.World.DungeonQueue.QueueContent Queue { get; }
+
+    /// <summary>The risk modes (T-1023).</summary>
+    public Game.Server.World.RiskModes.RiskContent Risk { get; }
 
     /// <summary>Autopilot numbers and journeys.</summary>
     public AutopilotContent Autopilot { get; }

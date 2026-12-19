@@ -111,6 +111,7 @@ public sealed partial class Hud
     private PartyPanel? _partyPanel;   // T-902: opened from the chat panel; the invite prompt and the marks of members off the screen
     private DuoPanel? _duoPanel;       // T-1019: opened from the party panel's Duo button; the ask prompt
     private QueuePanel? _queuePanel;   // T-1021: opened from the party panel's Queue button; the match prompt
+    private RiskPanel? _riskPanel;     // T-1023: opened from the bag's heading: the risk modes and the pouch
     private TradePanel? _tradePanel;   // T-903: the trade window while a trade is open, and the ask prompt
     private StoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
     private StoragePanel? _storagePanel;        // T-818: the personal storage, opened by a storage NPC's service
@@ -355,6 +356,8 @@ public sealed partial class Hud
         if (_partyPanel is not null) _partyPanel.OpenDuo = () => { _partyPanel.SetOpen(false); _duoPanel?.SetOpen(true); };
         if (session is not null) _queuePanel = new QueuePanel(_safe, session, _interactive, Tap);   // T-1021
         if (_partyPanel is not null) _partyPanel.OpenQueue = () => { _partyPanel.SetOpen(false); _queuePanel?.SetOpen(true); };
+        if (session is not null) _riskPanel = new RiskPanel(_safe, session, bundle, _interactive, Tap);   // T-1023
+        if (_bag is not null) _bag.ShowRisk = () => _riskPanel?.SetOpen(true);
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _guildPanel = new GuildPanel(_safe, session, bundle?.GuildEmblems ?? [], _interactive, Tap);   // T-904
         if (session is not null) _guildStoragePanel = new StoragePanel(_safe, session, new Game.Client.Core.Storage.GuildStorageSource(session), bundle, _interactive, Tap);   // T-905
@@ -508,6 +511,9 @@ public sealed partial class Hud
 
     /// <summary>The dungeon queue's panel and match prompt (T-1021), or null without a session.</summary>
     public QueuePanel? Queue => _queuePanel;
+
+    /// <summary>The risk modes' panel with the pouch (T-1023), or null without a session.</summary>
+    public RiskPanel? Risk => _riskPanel;
 
     /// <summary>The guild panel (T-904), or null without a session.</summary>
     public GuildPanel? Guild => _guildPanel;
@@ -855,6 +861,7 @@ public sealed partial class Hud
         _partyPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _duoPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _queuePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _riskPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildStoragePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _storagePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -968,6 +975,7 @@ public sealed partial class Hud
                 _partyPanel?.SetOpen(false);
                 _duoPanel?.SetOpen(false);
                 _queuePanel?.SetOpen(false);
+                _riskPanel?.SetOpen(false);
                 _guildPanel?.SetOpen(false);
                 _guildStoragePanel?.SetOpen(false);
                 _storagePanel?.SetOpen(false);
@@ -1044,6 +1052,7 @@ public sealed partial class Hud
             _queuePanel.SetPromptTop((_partyPanel is { PromptShown: true } invited ? invited.PromptHeight : 0) + (_duoPanel is { PromptShown: true } asked ? asked.PromptHeight : 0));
             _queuePanel.Refresh(connection.Phase);
         }
+        _riskPanel?.Refresh(connection.Phase);
         _guildPanel?.Refresh(connection.Phase);
         _guildStoragePanel?.Refresh(connection.Phase);
         _storagePanel?.Refresh(connection.Phase);
@@ -1054,6 +1063,7 @@ public sealed partial class Hud
         if (_tradePanel is { Open: true } && !trading) _partyPanel?.SetOpen(false);   // T-903: the trade window takes the party panel's place when a trade opens
         if (_tradePanel is { Open: true } && !trading) _duoPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _queuePanel?.SetOpen(false);
+        if (_tradePanel is { Open: true } && !trading) _riskPanel?.SetOpen(false);
         RefreshAutopilot();
         if (_indicatorCramped && _indicatorWanted) _autopilot.Visible = !FlashAreaBusy();   // T-811: a bool or two a frame, only in the cramped layout
         RefreshMinimap(connection.Phase == ConnectionPhase.Online && !ui.Dead);
@@ -1315,6 +1325,7 @@ public sealed partial class Hud
     /// sends the list, its own time and the end times; the time left is a read-out counted down from the message's arrival. A frame with nothing new costs two comparisons.
     /// </summary>
     private Game.Shared.Protocol.QueueBonusRecord? _eventBonus;
+    private Game.Shared.Protocol.RiskModeRecord? _eventRisk;   // T-1023: the risk mode that is on, marked like an event
 
     private void RefreshEvents()
     {
@@ -1325,11 +1336,15 @@ public sealed partial class Hud
         // T-1021: the bonus this character carries on its dungeon run is a mark like an event's, first in the row and with no time under it (it lasts as
         // long as the run); the events share what is left of the row with it.
         var carried = _session.DungeonQueue.Bonus;
-        if (_eventVersion == book.Version && _eventMinute == minute && ReferenceEquals(_eventBonus, carried)) return;
+        // T-1023: so is the risk mode that is on: it lasts until it is switched off. Its status (the stacks) is in the status row beside the marks.
+        var risked = _session.Risk.On;
+        if (_eventVersion == book.Version && _eventMinute == minute && ReferenceEquals(_eventBonus, carried) && ReferenceEquals(_eventRisk, risked)) return;
         _eventVersion = book.Version;
         _eventMinute = minute;
         _eventBonus = carried;
+        _eventRisk = risked;
         var first = 0;
+        if (risked is not null) ShowEventSlot(first++, UiText.StatusLetter(risked.Name), string.Empty);
         if (carried is not null) ShowEventSlot(first++, UiText.StatusLetter(carried.Name), string.Empty);
         var count = Math.Min(book.Active.Count + first, Game.Client.Core.Events.EventBook.MaxShown);
         for (var i = first; i < count; i++)

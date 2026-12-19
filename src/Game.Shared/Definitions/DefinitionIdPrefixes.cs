@@ -26,6 +26,7 @@ namespace Game.Shared.Definitions
                 [typeof(ScheduleDef)] = ScheduleDef.IdPrefix,
                 [typeof(LiveEventDef)] = LiveEventDef.IdPrefix,
                 [typeof(TrackDef)] = TrackDef.IdPrefix,
+                [typeof(RiskModeDef)] = RiskModeDef.IdPrefix,
                 [typeof(DropTableDef)] = DropTableDef.IdPrefix,
                 [typeof(MapDef)] = MapDef.IdPrefix,
                 [typeof(ExpTableDef)] = ExpTableDef.IdPrefix,

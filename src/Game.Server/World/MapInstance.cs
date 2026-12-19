@@ -150,6 +150,9 @@ public sealed class MapInstance
     /// <summary>T-1016: what this instance can say about a player's daily tracks (the track system sets it; the gateway reads it on this instance's tick).</summary>
     internal Game.Server.World.Tracks.InstanceTracks TrackState { get; } = new();
 
+    /// <summary>T-1023: what this instance answers about its players' risk modes (the gateway's <c>risk</c> message with a fresh view); set by the risk system.</summary>
+    internal Game.Server.World.RiskModes.InstanceRisk RiskView { get; } = new();
+
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
 

@@ -50,6 +50,7 @@ public static class ContentLoader
         var schedules = ctx.LoadFolder<ScheduleDef>();
         var liveEvents = ctx.LoadFolder<LiveEventDef>();
         var tracks = ctx.LoadFolder<TrackDef>();
+        var riskModes = ctx.LoadFolder<RiskModeDef>();
         var drops = ctx.LoadFolder<DropTableDef>();
         var maps = ctx.LoadFolder<MapDef>();
         var expTables = ctx.LoadRootDefs<ExpTableDef>(ContentLayout.ExpTablesFile);
@@ -84,7 +85,8 @@ public static class ContentLoader
             new Registry<MonsterDef>(monsters), new Registry<StatusDef>(statuses), new Registry<QuestDef>(quests),
             new Registry<NpcDef>(npcs), new Registry<DialogueDef>(dialogue), new Registry<DropTableDef>(drops),
             new Registry<MapDef>(maps), new Registry<ExpTableDef>(expTables), formulas!, elements!, balance!, appearance!, ctx.Sources, grids, refine!,
-            new Registry<ShopDef>(shops), new Registry<OutfitDef>(outfits), new Registry<ScheduleDef>(schedules), new Registry<LiveEventDef>(liveEvents), new Registry<TrackDef>(tracks));
+            new Registry<ShopDef>(shops), new Registry<OutfitDef>(outfits), new Registry<ScheduleDef>(schedules), new Registry<LiveEventDef>(liveEvents), new Registry<TrackDef>(tracks),
+            new Registry<RiskModeDef>(riskModes));
         return new LoadResult(db, errors);
     }
 

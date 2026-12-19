@@ -305,6 +305,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         events.Subscribe<Triggers.TriggerFired>(e => _triggersFired.Add(e));
         events.Subscribe<Auras.AuraCovered>(e => _auraChanges.Add(new AuraChange(e.Bearer.Value, e.Target.Value, e.StatusId, e.Level)));
         events.Subscribe<Auras.AuraUncovered>(e => _auraChanges.Add(new AuraChange(0, e.Target.Value, e.StatusId, 0)));
+        events.Subscribe<StatusHoldRequested>(e => _auraChanges.Add(new AuraChange(e.Target.Value, e.Target.Value, e.StatusId, 1, Math.Max(1, e.Stacks))));   // T-1023: its own bearer, at a count
         events.Subscribe<GroundZones.ZoneTriggered>(e => _zoneRuns.Add(e));
         events.Subscribe<Duo.DuoSkillRequested>(e => _duoSkills.Add(e));
 
@@ -841,10 +842,14 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         DropLoot(context, monster.Entity, def, owner);
         // T-1021: each player credited with the kill who carries a drop bonus of its own on this run (the dungeon queue's short-role bonus) gets one more
         // roll of the tables at that share of every chance, and what it drops is that player's: its loot is raised, nobody else's is touched.
+        // T-1023: a risk mode's drop bonus joins it under the same cap. With any of it in the roll, what the roll drops is pouch loot: only that player may
+        // ever take it, and it goes to the pouch whatever the mode is by then, so the bonus cannot be collected by a friend or after switching off.
         for (var i = 0; i < _eligible.Count; i++)
         {
-            var extra = DungeonQueue.RunBonus.Extra(_eligible[i], context.Instance, BonusKinds.DropRate, context.Bonuses.DropRate);
-            if (extra > 0) DropLoot(context, monster.Entity, def, _eligible[i].Id, extra);
+            var events = context.Bonuses.DropRate;
+            var run = DungeonQueue.RunBonus.Total(_eligible[i], context.Instance, BonusKinds.DropRate, events);
+            var total = RiskModes.RiskBonus.Total(_eligible[i], _content.Risk, BonusKinds.DropRate, run);
+            if (total > events) DropLoot(context, monster.Entity, def, _eligible[i].Id, total - events, pouch: total > run);
         }
         _eligible.Clear();
     }
@@ -948,8 +953,9 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private void Grant(TickContext context, Entity player, Entity monster, MonsterDef def, long damage, long baseExp, long jobExp)
     {
         var bonuses = context.Bonuses;
-        baseExp = Game.Shared.LiveEvents.LiveEventRules.Apply(baseExp, bonuses.Exp);
-        jobExp = Game.Shared.LiveEvents.LiveEventRules.Apply(jobExp, bonuses.JobExp);
+        // T-1023: a risk mode the player has on adds its own exp and job_exp, cut at the events' cap.
+        baseExp = Game.Shared.LiveEvents.LiveEventRules.Apply(baseExp, RiskModes.RiskBonus.Total(player, _content.Risk, BonusKinds.Exp, bonuses.Exp));
+        jobExp = Game.Shared.LiveEvents.LiveEventRules.Apply(jobExp, RiskModes.RiskBonus.Total(player, _content.Risk, BonusKinds.JobExp, bonuses.JobExp));
         // T-1019: the player's own exp_gain (a status's modify_stat, such as the duo bond's) on top, floored, never below 0; at 0 the share is untouched.
         if (player.Stats is { } sheet && sheet.Get(ExpGainStat) != 0)
         {
@@ -991,8 +997,11 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// Rolls every drop table of the monster and puts each drop on a walkable cell near the death cell. The live events' <c>drop_rate</c> bonus (T-1015) raises
     /// every entry's chance for the roll.
     /// </summary>
-    /// <remarks>T-1021: with a <paramref name="sharePercent"/> the roll is an extra one at that share of every chance (a carried drop bonus), owned by <paramref name="owner"/>.</remarks>
-    private void DropLoot(TickContext context, Entity monster, MonsterDef def, EntityId? owner, int sharePercent = 0)
+    /// <remarks>
+    /// T-1021: with a <paramref name="sharePercent"/> the roll is an extra one at that share of every chance (a carried drop bonus), owned by <paramref name="owner"/>.
+    /// T-1023: with <paramref name="pouch"/> its drops are pouch loot (<see cref="GroundItem.Pouch"/>): the owner's for their whole lifetime.
+    /// </remarks>
+    private void DropLoot(TickContext context, Entity monster, MonsterDef def, EntityId? owner, int sharePercent = 0, bool pouch = false)
     {
         _rolled.Clear();
         var tables = def.DropTableIds;
@@ -1014,7 +1023,11 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
                 context.Log.Warn($"[{grid.MapId}] no walkable cell near {monster.Cell} for a drop of {drop.ItemId}; it is lost.");
                 continue;
             }
-            var item = new GroundItem(drop.ItemId, drop.Quantity, monster.Id, owner, _nowMs, _nowMs + loot.PriorityMs, _nowMs + loot.LifetimeMs);
+            var item = new GroundItem(drop.ItemId, drop.Quantity, monster.Id, owner, _nowMs, _nowMs + (pouch ? loot.LifetimeMs : loot.PriorityMs), _nowMs + loot.LifetimeMs)
+            {
+                Loot = true,
+                Pouch = pouch,
+            };
             var id = context.Spawn(EntityKind.Item, cell, Directions.S, e =>
             {
                 e.DefinitionId = item.ItemId;

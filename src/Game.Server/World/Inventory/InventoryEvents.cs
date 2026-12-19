@@ -6,7 +6,10 @@ using Game.Shared.World;
 
 namespace Game.Server.World.Inventory;
 
-/// <summary><c>ItemAcquired</c>: <c>Player</c> put <c>Quantity</c> × <c>ItemId</c> in its inventory (picked up from the ground item <c>Source</c>).</summary>
+/// <summary>
+/// <c>ItemAcquired</c>: <c>Player</c> put <c>Quantity</c> × <c>ItemId</c> in its inventory (picked up from the ground item <c>Source</c>). T-1023: also when the
+/// pick-up went to a risk mode's pouch, which is not the bag: no <c>InventoryChanged</c> follows that one until the pouch is banked.
+/// </summary>
 public sealed record ItemAcquired(EntityId Player, string ItemId, int Quantity, EntityId Source) : IGameEvent
 {
     /// <inheritdoc />

@@ -238,6 +238,9 @@ public sealed class Gateway : IChatDirectory
             // T-1016, owner only: the daily tracks after anything that changes them, and a refused claim or voucher as rejected.
             events.Subscribe<Game.Server.World.Tracks.TrackChanged>(e => Owner(e.Player)?.Post(e.Message));
             events.Subscribe<Game.Server.World.Tracks.TrackRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(MessageTypes.TrackClaim, e.Reason, null)));
+            // T-1023: the owner's risk mode and pouch, and a refused toggle (the mode id travels in the rejection's item field)
+            events.Subscribe<Game.Server.World.RiskModes.RiskChanged>(e => Owner(e.Player)?.Post(e.Message));
+            events.Subscribe<Game.Server.World.RiskModes.RiskModeRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(MessageTypes.RiskToggle, e.Reason, null, Item: e.ModeId)));
             // The duo bond (T-1019): a check-in, a teleport or a revive the tick refused, to its owner. Everything else of a bond is the duo service's to say.
             events.Subscribe<Game.Server.World.Duo.DuoRefused>(e =>
                 Owner(e.Player)?.Post(new DuoRefusedMessage(e.Intent, e.Reason, e.RetryMs > 0 ? Math.Max(1, (e.RetryMs + 999) / 1000) : null)));
@@ -927,6 +930,12 @@ public sealed class Gateway : IChatDirectory
     internal void PostTrack(string mapId, EntityId player)
     {
         if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.TrackState.MessageFor(player) is { } message) session.Post(message);
+    }
+
+    /// <summary>Tick thread of the player's instance: its risk mode and pouch as they stand (T-1023), with every fresh view; nothing when the content has no mode.</summary>
+    internal void PostRisk(string mapId, EntityId player)
+    {
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.RiskView.MessageFor(player) is { } message) session.Post(message);
     }
 
     /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>

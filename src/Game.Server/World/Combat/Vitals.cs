@@ -101,6 +101,15 @@ public sealed record GroundItem(string ItemId, int Quantity, EntityId Monster, E
     /// An item a saved character put down (T-702): the save of that character without the item, which must land before any save of whoever picks it up. Null for anything else.
     /// </summary>
     public Saving.SaveLink? Source { get; init; }
+
+    /// <summary>True for a monster's drop (T-1023), false for an item a player put down: a player with a risk mode on takes a monster's drop into its pouch.</summary>
+    public bool Loot { get; init; }
+
+    /// <summary>
+    /// True for pouch loot (T-1023): a drop of the extra roll a risk mode's <c>drop_rate</c> bonus gave. Only <c>Owner</c> may take it, for its whole lifetime
+    /// (<c>OwnerUntilMs</c> is <c>ExpiresAtMs</c>), and it goes to the owner's pouch even when its mode is off by then.
+    /// </summary>
+    public bool Pouch { get; init; }
 }
 
 /// <summary>The loot rules as pure functions, so the pickup system (T-401) and the tests use the same answer.</summary>

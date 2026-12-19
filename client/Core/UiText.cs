@@ -483,6 +483,72 @@ public static class UiText
         _ => "The party is not available right now.",
     };
 
+    // ---- risk modes and the pouch (T-1023) ----
+
+    /// <summary>The bag's button that opens the risk panel when the game has more than one mode; with one mode the button wears its name.</summary>
+    public const string RiskButton = "Modes";
+
+    /// <summary>Switch the row's mode on (opens the confirmation).</summary>
+    public const string RiskSwitchOn = "Switch on";
+
+    /// <summary>Switch the mode off.</summary>
+    public const string RiskSwitchOff = "Switch off";
+
+    /// <summary>The confirmation's yes.</summary>
+    public const string RiskConfirm = "I accept the risk";
+
+    /// <summary>Beside the name of the mode that is on.</summary>
+    public const string RiskOn = "ON";
+
+    /// <summary>Under the pouch's heading, always: what happens to it.</summary>
+    public const string RiskPouchRule = "Lost if you die. Banked when you stand in a safe zone.";
+
+    /// <summary>The pouch with nothing in it.</summary>
+    public const string RiskPouchEmpty = "Nothing in it yet.";
+
+    /// <summary>The panel before the server has said which modes there are.</summary>
+    public const string RiskNone = "Nothing to switch on here.";
+
+    /// <summary>The confirmation's question, over the mode's own risk text.</summary>
+    public static string RiskAsk(string mode) => "Switch " + mode + " on?";
+
+    /// <summary>The pouch's heading: its name and how many of its item slots are used.</summary>
+    public static string RiskPouchTitle(string pouch, int used, int slots) => pouch + " (" + used + "/" + slots + ")";
+
+    /// <summary>One line of the pouch.</summary>
+    public static string RiskPouchLine(string item, int quantity) => item + " x" + quantity;
+
+    /// <summary>The wait before the next switch, on the row's button.</summary>
+    public static string RiskWait(int seconds) => "Wait " + Math.Max(1, seconds) + " s";
+
+    /// <summary>The words of a "Risk notices" term (a <c>risk</c> message's notice); empty for one that needs no line (a pick-up into the pouch).</summary>
+    public static string RiskNotice(string notice, string? reason, Game.Shared.Protocol.RiskModeRecord? mode)
+    {
+        var name = mode?.Name ?? "The mode";
+        var pouch = mode?.PouchName ?? "The pouch";
+        return notice switch
+        {
+            RiskNotices.On => name + " is on. Loot goes to: " + pouch + ".",
+            RiskNotices.Off => name + " is off. Bank the pouch in a safe zone.",
+            RiskNotices.Ended => name + " has ended.",
+            RiskNotices.Banked => pouch + ": banked into your bag.",
+            RiskNotices.BankRefused => reason == ItemReasons.TooHeavy ? pouch + ": too heavy to bank it all." : pouch + ": your bag is full. The rest stays.",
+            RiskNotices.Lost => "You died. " + pouch + " is lost.",
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>Why a switch was refused (a "Risk reasons" term).</summary>
+    public static string RiskRefused(string reason) => reason switch
+    {
+        RiskReasons.SafeZone => "Not in a safe zone. Step outside first.",
+        RiskReasons.InCombat => "Not in the middle of a fight.",
+        RiskReasons.OnCooldown => "Too soon. Wait a moment.",
+        RiskReasons.AlreadyOn => "It is already on.",
+        RiskReasons.NotOn => "It is not on.",
+        _ => "That cannot be switched now.",
+    };
+
     // ---- the dungeon queue (T-1021) ----
 
     /// <summary>The party panel's button that opens the queue.</summary>
@@ -1316,6 +1382,7 @@ public static class UiText
         ItemReasons.Unreachable => "You cannot get there.",
         ItemReasons.TooHeavy => "Too heavy to carry.",
         ItemReasons.InventoryFull => "Your bag is full.",
+        ItemReasons.PouchFull => "Your pouch is full. Bank it in a safe zone.",
         ItemReasons.NotUsable => "That cannot be used.",
         ItemReasons.Cooldown => "Not yet.",
         ItemReasons.NotEquipment => "That cannot be worn.",

@@ -44,8 +44,11 @@ public sealed class InventoryContent
         ArgumentNullException.ThrowIfNull(content);
         var items = content.Items.All.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var jobs = content.Jobs.All.ToDictionary(j => j.Id, j => j.WeaponTypes, StringComparer.Ordinal);
-        return new InventoryContent(items, content.Balance, jobs, refine: content.Refine);
+        return new InventoryContent(items, content.Balance, jobs, refine: content.Refine) { Risk = RiskModes.RiskContent.From(content) };
     }
+
+    /// <summary>T-1023: the risk modes, for the pouch's room and the owner's <c>risk</c> message. None when not given (tests with their own parts).</summary>
+    public RiskModes.RiskContent Risk { get; init; } = RiskModes.RiskContent.None;
 
     /// <summary>The rules (items, slots, weight thresholds, two-handed weapons, the refine table).</summary>
     public InventoryRules Rules { get; }

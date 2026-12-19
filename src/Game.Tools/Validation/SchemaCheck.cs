@@ -43,6 +43,7 @@ public static class SchemaCheck
         ["schedules"] = "schedule",
         ["events"] = "event",
         ["tracks"] = "track",
+        ["risk_modes"] = "risk_mode",
         ["drops"] = "drop_table",
         ["maps"] = "map",
     };

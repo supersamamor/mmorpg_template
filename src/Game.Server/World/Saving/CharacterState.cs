@@ -21,6 +21,15 @@ public sealed record SavedMissedDay(long Day, int Points, IReadOnlyList<int> Cla
 /// <summary>A track's claim being paid as it is saved: its turn-in number, whether it is a voucher, and the milestone's points.</summary>
 public sealed record SavedTrackClaim(long Token, bool Voucher, int Points);
 
+/// <summary>One item of a risk mode's pouch as it is saved (T-1023).</summary>
+public sealed record SavedPouchItem(string Item, int Quantity);
+
+/// <summary>
+/// A character's risk mode as it is saved (T-1023): the mode that is on (null: off), the status its stacks are of and how many, the milliseconds left until the
+/// next stack (the mode's time only runs in the world) and until the next switch is taken (as of <see cref="CharacterState.TakenAt"/>), and the pouch.
+/// </summary>
+public sealed record SavedRisk(string? Mode, string? Status, int Stacks, long StackInMs, long CooldownMs, IReadOnlyList<SavedPouchItem> Pouch);
+
 /// <summary>An item the current content has no place for (ARCHITECTURE §3 "Loading"): kept with the character, not in its bag, until content has it again.</summary>
 public sealed record SetAsideItem(InventoryEntry Entry, string Reason);
 
@@ -132,6 +141,9 @@ public sealed record CharacterState
 
     /// <summary>The game day it last cleared each private map on (T-1020), by map id; empty in what was saved before the set existed.</summary>
     public IReadOnlyDictionary<string, long> DungeonClears { get; init; } = new Dictionary<string, long>();
+
+    /// <summary>Its risk mode and pouch (T-1023); null for a character that has neither, and in what was saved before risk modes existed.</summary>
+    public SavedRisk? Risk { get; init; }
 
     // ---- how it looks ----
 

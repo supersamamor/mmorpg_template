@@ -38,7 +38,7 @@ public sealed partial class CombatSystem
                 if (target.Entity.Dead || !_combatants.TryGetValue(change.Bearer, out var bearer) || bearer.Entity.Dead) continue;
                 if (!_content.Effects.TryGetStatus(change.StatusId, out var status)) continue;
                 if (target.Entity.Kind == EntityKind.Player && target.Entity.OnPlayerSide != bearer.Entity.OnPlayerSide && InSafeZone(target.Entity.Cell)) continue;
-                if (_runner!.Hold(status, ActorOf(bearer), change.Target, change.Level)) AurasHeld++;
+                if (_runner!.Hold(status, ActorOf(bearer), change.Target, change.Level, change.Stacks)) AurasHeld++;
             }
         }
         finally
@@ -48,5 +48,6 @@ public sealed partial class CombatSystem
     }
 
     /// <summary>One request of the aura system: hold <c>StatusId</c> on <c>Target</c> for <c>Bearer</c> at <c>Level</c>, or with no bearer (0) end it.</summary>
-    private readonly record struct AuraChange(long Bearer, long Target, string StatusId, int Level);
+    /// <remarks>T-1023: with <c>Stacks</c> above 0 the status is held at that many stacks (a <see cref="Effects.StatusHoldRequested"/>).</remarks>
+    private readonly record struct AuraChange(long Bearer, long Target, string StatusId, int Level, int Stacks = 0);
 }

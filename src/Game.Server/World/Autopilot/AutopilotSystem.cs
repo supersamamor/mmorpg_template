@@ -714,7 +714,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         if (e.Intent != MessageTypes.PickUp || RunOf(e.Player) is not { Picking: { } item } run || item.Value != e.Target) return;
         run.Picking = null;
         run.Wake = true;
-        if (e.Reason is ItemReasons.InventoryFull or ItemReasons.TooHeavy) run.BagFull = true;
+        if (e.Reason is ItemReasons.InventoryFull or ItemReasons.TooHeavy or ItemReasons.PouchFull) run.BagFull = true;   // T-1023: a full pouch takes no more loot either
         else if (e.Reason is ItemReasons.Unreachable or ItemReasons.NotYours) Avoid(run, item);   // cancelled or gone: look again
     }
 

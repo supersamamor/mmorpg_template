@@ -40,6 +40,7 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             entity.Cooldowns.Load(loaded.SkillCooldowns);
             if (loaded.AutopilotDayAgeMs is { } age) entity.AutopilotUsage = Autopilot.AutopilotUsage.Restore(loaded.AutopilotUsedMs, age, now);
             if (entity.Stats is { } stats) entity.Vitals = Vitals.Restore(stats, loaded.Hp, loaded.Sp, loaded.HpPercent);
+            entity.Risk = Restore(loaded.Risk, now);   // T-1023
             ticket.AsideItems = loaded.AsideItems;
             ticket.Aside = loaded.Aside;
         }
@@ -159,6 +160,7 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             ReachedMaps = progression.ReachedMaps.Count == 0 ? [] : progression.ReachedMaps.Order(StringComparer.Ordinal).ToArray(),
             DungeonClears = progression.DungeonClears.Count == 0 ? NoClears : new SortedDictionary<string, long>(progression.DungeonClears, StringComparer.Ordinal),
             Tracks = progression.Tracks.Count == 0 ? [] : progression.Tracks.Values.OrderBy(t => t.TrackId, StringComparer.Ordinal).Select(Track).ToArray(),
+            Risk = Saved(entity.Risk, nowMs),
             Outfits = progression.Wardrobe.Owned.Count == 0 ? [] : progression.Wardrobe.Owned.Order(StringComparer.Ordinal).ToArray(),
             OutfitSlots = progression.Wardrobe.Chosen.Count == 0 ? NoTexts : new Dictionary<string, string>(progression.Wardrobe.Chosen, StringComparer.Ordinal),
             OutfitsHidden = progression.Wardrobe.Hidden,
@@ -172,6 +174,30 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             AsideItems = ticket.AsideItems,
             Aside = ticket.Aside,
         };
+    }
+
+    /// <summary>The risk mode and pouch, copied (T-1023): times as milliseconds left; null when there is nothing to keep.</summary>
+    internal static SavedRisk? Saved(RiskModes.RiskState? risk, long nowMs)
+    {
+        if (risk is null || risk.IsIdle(nowMs)) return null;
+        var pouch = risk.Pouch.Count == 0 ? [] : risk.Pouch.Select(p => new SavedPouchItem(p.ItemId, p.Quantity)).ToArray();
+        return new SavedRisk(risk.ModeId, risk.StatusId, risk.Stacks, risk.ModeId is null ? 0 : Math.Max(0, risk.NextStackAtMs - nowMs), Math.Max(0, risk.ReadyAtMs - nowMs), pouch);
+    }
+
+    /// <summary>A loaded risk mode and pouch on the server's clock (T-1023); null for none.</summary>
+    internal static RiskModes.RiskState? Restore(SavedRisk? saved, long nowMs)
+    {
+        if (saved is null) return null;
+        var risk = new RiskModes.RiskState
+        {
+            ModeId = saved.Mode,
+            StatusId = saved.Status,
+            Stacks = Math.Max(0, saved.Stacks),
+            NextStackAtMs = nowMs + Math.Max(0, saved.StackInMs),
+            ReadyAtMs = nowMs + Math.Max(0, saved.CooldownMs),
+        };
+        foreach (var item in saved.Pouch) Game.Shared.RiskModes.RiskRules.TryAdd(risk.Pouch, item.Item, item.Quantity, int.MaxValue);
+        return risk;
     }
 
     /// <summary>A track's standing, copied (T-1016): the sets are the live ones, so nothing of them is shared with the copy.</summary>

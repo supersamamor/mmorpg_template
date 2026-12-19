@@ -366,7 +366,7 @@ public class CombatLoopTests
             item.DefinitionId.ShouldBe(d.ItemId);
             item.Cell.ShouldBe(d.Cell);
             GridDistance.Chebyshev(d.Cell, new GridCell(6, 4)).ShouldBeLessThanOrEqualTo(1);
-            item.GroundItem.ShouldBe(new GroundItem(d.ItemId, d.Quantity, monster, player, deathMs, deathMs + 3000, deathMs + 10_000));
+            item.GroundItem.ShouldBe(new GroundItem(d.ItemId, d.Quantity, monster, player, deathMs, deathMs + 3000, deathMs + 10_000) { Loot = true });   // T-1023: a monster's drop says so
             (d.Owner, d.OwnerUntilMs, d.ExpiresAtMs).ShouldBe((player, deathMs + 3000, deathMs + 10_000));
         }
 

@@ -158,6 +158,7 @@ public sealed class ClientSession : IViewSink, IChatSink
         _gateway.PostWardrobe(snapshot.MapId, snapshot.Observer); // and the own outfits (T-708)
         _gateway.PostEvents(snapshot.MapId, snapshot.Observer); // and the live events that are on (T-1015)
         _gateway.PostTrack(snapshot.MapId, snapshot.Observer); // and the own daily tracks, when the content has any (T-1016)
+        _gateway.PostRisk(snapshot.MapId, snapshot.Observer); // and the own risk mode and pouch, when the content has a mode (T-1023)
         if (!_autopilotTold)
         {
             _autopilotTold = true;
@@ -475,6 +476,9 @@ public sealed class ClientSession : IViewSink, IChatSink
                 break;
             case AbandonQuestMessage abandon:
                 if (Entity is { } quitter) _gateway.Enqueue(new AbandonQuest(quitter, abandon.Quest));
+                break;
+            case RiskToggleMessage toggle:   // T-1023: the risk mode system decides
+                if (Entity is { } risker) _gateway.Enqueue(new Game.Server.World.RiskModes.ToggleRiskMode(risker, toggle.ModeId, toggle.On));
                 break;
             case TrackClaimMessage claim:   // T-1016: the track system decides
                 if (Entity is { } claimer) _gateway.Enqueue(new Game.Server.World.Tracks.ClaimTrack(claimer, claim.Track, claim.Points, claim.Voucher));

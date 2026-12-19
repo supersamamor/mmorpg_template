@@ -31,6 +31,8 @@ public sealed class InventoryPanel
     private readonly Label _title = Label(UiText.BagTitle);
     private readonly Label _count = Label(string.Empty);
     private readonly Button _outfits = new() { Text = UiText.WardrobeButton };
+    private readonly Button _risk = new() { Text = UiText.RiskButton, ClipText = true, Visible = false };   // T-1023: opens the risk panel; only in a game with a risk mode
+    private int _riskVersion = -1;
     private readonly Button _close = new() { Text = UiText.Close };
     private readonly Label _weight = Label(string.Empty);
     private readonly ProgressBar _weightBar = new() { ShowPercentage = false, MaxValue = 1, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -79,7 +81,11 @@ public sealed class InventoryPanel
 
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _title.AutowrapMode = TextServer.AutowrapMode.Off;   // T-1023: one line beside three buttons, cut short on the narrowest screen instead of wrapping letter by letter
+        _title.ClipText = true;
+        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         header.AddChild(_title);
+        header.AddChild(_risk);
         header.AddChild(_outfits);
         header.AddChild(_close);
         _box.AddChild(header);
@@ -136,6 +142,8 @@ public sealed class InventoryPanel
         };
         _outfits.Pressed += () => { _tap(); SetOpen(false); ShowWardrobe?.Invoke(); };
         _interactive.Add(_outfits);
+        _risk.Pressed += () => { _tap(); SetOpen(false); ShowRisk?.Invoke(); };
+        _interactive.Add(_risk);
         _close.Pressed += () => { _tap(); SetOpen(false); };
         _interactive.Add(_close);
         _interactive.Add(_panel);
@@ -190,6 +198,12 @@ public sealed class InventoryPanel
     /// <summary>Raised by the Outfits button, after the panel closed: the HUD opens the wardrobe (T-708).</summary>
     public Action? ShowWardrobe { get; set; }
 
+    /// <summary>Raised by the risk mode button, after the panel closed: the HUD opens the risk panel (T-1023).</summary>
+    public Action? ShowRisk { get; set; }
+
+    /// <summary>The risk mode button (T-1023): shown once the server has named a mode, and wearing its name when there is only one.</summary>
+    public Button RiskButton => _risk;
+
     /// <summary>The Outfits button (for the scripted run).</summary>
     public Button OutfitsButton => _outfits;
 
@@ -225,7 +239,7 @@ public sealed class InventoryPanel
         // As many columns as fit the panel's inner width (minus room for the scroll bar), at least one; each cell is as wide as that allows.
         var inner = width - dp(16) - dp(12);
         // Every label wraps at a width fixed here, so its height is right the first time it is laid out (no waiting for the containers to settle).
-        _title.CustomMinimumSize = new Vector2(Mathf.Max(0, width - dp(24) - dp(96) * 2 - gap * 2), 0);
+        _title.CustomMinimumSize = new Vector2(Mathf.Max(0, width - dp(24) - dp(96) * 3 - gap * 3), 0);   // room for the three buttons of the heading (T-1023: the risk mode's is there in a game with one); the title fills what is left
         foreach (var label in new[] { _count, _weight, _hint }) label.CustomMinimumSize = new Vector2(width - dp(24), 0);
         _offer.CustomMinimumSize = _crafter.CustomMinimumSize = new Vector2(inner, 0);
         var columns = Mathf.Max(1, Mathf.FloorToInt((inner + gap) / (dp(CellDp) + gap)));
@@ -236,6 +250,7 @@ public sealed class InventoryPanel
         _weightBar.CustomMinimumSize = new Vector2(0, dp(10));
         _close.CustomMinimumSize = new Vector2(dp(96), target);
         _outfits.CustomMinimumSize = new Vector2(dp(96), target);
+        _risk.CustomMinimumSize = new Vector2(dp(96), target);
         _actions.AddThemeConstantOverride("h_separation", gap);
         _actions.AddThemeConstantOverride("v_separation", gap);
         foreach (var action in ActionButtons) action.CustomMinimumSize = new Vector2(dp(80), target);
@@ -266,6 +281,13 @@ public sealed class InventoryPanel
     public void Refresh()
     {
         if (!_center.Visible) return;
+        if (_riskVersion != _session.Risk.Version && !_samples)
+        {
+            _riskVersion = _session.Risk.Version;
+            var modes = _session.Risk.Modes;
+            _risk.Visible = modes.Count > 0;
+            _risk.Text = modes.Count == 1 ? modes[0].Name : UiText.RiskButton;
+        }
         var inventory = _session.Inventory;
         if (_shownVersion == inventory.Version && !_samples) return;
         _shownVersion = inventory.Version;
@@ -439,6 +461,8 @@ public sealed class InventoryPanel
         _samples = true;
         _sampleName = longName;
         _center.Visible = true;
+        _risk.Visible = true;   // T-1023: the heading at its fullest, three buttons
+        _risk.Text = UiText.RiskButton;
         Refresh();
     }
 
@@ -446,6 +470,8 @@ public sealed class InventoryPanel
     public void ClearSamples()
     {
         _samples = false;
+        _riskVersion = -1;
+        _risk.Visible = false;
         SetOpen(false);
     }
 

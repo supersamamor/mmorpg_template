@@ -80,6 +80,13 @@
 #   .\client\run-e2e.ps1 -Run trial                       T-1021: the duo trial. The door of Coffee Break refuses a character without a bond; two characters bond, walk in
 #                                                         (one instance), catch the Runaway Trolley, and the clear is their check-in for the day and pays the trial's reward
 #                                                         (content copy: weak monsters, new characters start at the trial's exit, five seconds of cleared grace)
+#   .\client\run-e2e.ps1 -Run overtime                    T-1023: the risk mode, one dev-login client, two runs on two servers. First: the switch is refused in the safe
+#                                                         zone in words; outside, the confirmation states the risk and switches Overtime on (its mark on the HUD); kills
+#                                                         drop loot that goes to the pouch while Burnout stacks; the pouch shows as a list; walking back into the safe
+#                                                         zone banks it; switched off there, Burnout goes. Second: loot in the pouch, then the character attacks a monster
+#                                                         the copy made deadly and dies: the pouch is lost and the mode is off (content copy: the quests run's, a stack
+#                                                         every 4 s, a 2 s cooldown, +100% drops so every kill rolls pouch loot, and the start map's second herd hits to
+#                                                         kill; pictures -confirm, -hud and -pouch with -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -96,7 +103,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
@@ -362,6 +369,39 @@ function Get-TrialContent {
     return (Join-Path $script:trialTemp "content")
 }
 
+# The overtime run's copy (T-1023): the quests run's (weak monsters, every slime drops a glob), and the first risk mode stacks its status every 4 seconds, takes a
+# switch every 2 seconds and gives +100% drops (the cap), so every kill rolls pouch loot too. The start map's second herd (the first spawn that is not the hunted
+# monster) is made deadly: it does not attack first, has HP to spare and kills in one hit. Risk modes, drops and monster stats are server-only data: the bundle
+# hash does not change.
+$script:overtimeTemp = $null
+function Get-OvertimeContent {
+    if ($script:overtimeTemp) { return (Join-Path $script:overtimeTemp "content") }
+    $script:overtimeTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1023-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:overtimeTemp | Out-Null
+    Copy-Item (Get-QuestsContent) (Join-Path $script:overtimeTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:overtimeTemp "themes") -Recurse
+    $mode = @(Get-ChildItem (Join-Path $script:overtimeTemp "content/risk_modes") -Filter *.yaml)[0]
+    if (-not $mode) { throw "content/risk_modes is empty: the overtime run has nothing to run." }
+    $text = [IO.File]::ReadAllText($mode.FullName)
+    $status = [regex]::Match($text, '(?m)^status_id:\s*(\S+)')
+    $changed = $text -replace '(?m)^status_interval_seconds:.*$', 'status_interval_seconds: 4' -replace '(?m)^toggle_cooldown_seconds:.*$', 'toggle_cooldown_seconds: 2' -replace 'kind: drop_rate, percent: \d+', 'kind: drop_rate, percent: 100'
+    if (-not $status.Success -or $changed -eq $text) { throw "$($mode.Name) changed: teach the overtime run's content copy its new shape." }
+    [IO.File]::WriteAllText($mode.FullName, $changed)
+    $balance = [IO.File]::ReadAllText((Join-Path $script:overtimeTemp "content/balance.yaml"))
+    $startMap = [regex]::Match($balance, '(?m)^\s+start_map_id:\s*(\S+)').Groups[1].Value -replace '^map\.', ''
+    $spawn = @((Get-Content (Join-Path $script:overtimeTemp "content/maps/$startMap.grid.json") -Raw | ConvertFrom-Json).spawns | Where-Object { $_.monster_id -ne "monster.gel_slime" })[0]
+    if (-not $spawn) { throw "$startMap has no second herd: the overtime run has nothing to die to." }
+    $file = Join-Path $script:overtimeTemp ("content/monsters/" + ($spawn.monster_id -replace '^monster\.', '') + ".yaml")
+    $text = [IO.File]::ReadAllText($file)
+    $changed = $text -replace 'max_hp: \d+', 'max_hp: 100000' -replace '\batk: \d+', 'atk: 5000'
+    if ($changed -eq $text) { throw "$file changed: teach the overtime run's content copy its new shape." }
+    [IO.File]::WriteAllText($file, $changed)
+    $script:overtimeStatus = $status.Groups[1].Value
+    $script:overtimeDeadly = $spawn.monster_id
+    $script:overtimeGoal = "$($spawn.area.x + [int]($spawn.area.w / 2)),$($spawn.area.y + [int]($spawn.area.h / 2))"
+    return (Join-Path $script:overtimeTemp "content")
+}
+
 # The tour's copy when -TourStart is given (T-1020): the weak monsters, and a new character starts on the named cell. Server-only data: the bundle hash does not change.
 $script:tourTemp = $null
 function Get-TourContent {
@@ -433,7 +473,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -443,6 +483,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Dungeon) { $arguments += (Get-DungeonContent) }
     elseif ($Queue) { $arguments += (Get-QueueContent) }
     elseif ($Trial) { $arguments += (Get-TrialContent) }
+    elseif ($Overtime) { $arguments += (Get-OvertimeContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
@@ -1058,6 +1099,20 @@ function Invoke-Scenario([string] $Name) {
                 if ($lines | Where-Object { $_.Line -match 'e2e' }) { Write-Host "[run-e2e] A NAME IS IN A QUEUE LOG LINE"; return 1 }
                 return $result.Code
             }
+            "overtime" {
+                # T-1023: one dev-login client, no database, the overtime content copy; a server for each of the two runs, so the second starts with nothing of the first.
+                $null = Get-OvertimeContent
+                Write-Host "[run-e2e] overtime: the status is $script:overtimeStatus; $script:overtimeDeadly near $script:overtimeGoal kills"
+                $hunted = @(); if (-not $Monster) { $hunted += @("--e2e-monster", "monster.gel_slime") }
+                $server = Start-GameServer -Overtime
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-overtime", $script:overtimeStatus) $hunted) -EngineArgs $engineArgs
+                $first = (Wait-GodotClient $run 420).Code
+                if ($first -ne 0) { return $first }
+                Stop-GameServer $server
+                $server = Start-GameServer -Overtime
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-overtime-death", $script:overtimeDeadly, "--e2e-overtime-goal", $script:overtimeGoal) $hunted) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 420).Code
+            }
             "trial" {
                 # T-1021: two dev-login clients, no database (the server keeps bonds in memory), the trial content copy. The door, the trial and where its monster
                 # stands are read from the content.
@@ -1331,7 +1386,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1372,6 +1427,7 @@ finally {
     if ($script:dungeonTemp) { Remove-Item $script:dungeonTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:queueTemp) { Remove-Item $script:queueTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:trialTemp) { Remove-Item $script:trialTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:overtimeTemp) { Remove-Item $script:overtimeTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }

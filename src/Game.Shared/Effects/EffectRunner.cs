@@ -398,17 +398,18 @@ namespace Game.Shared.Effects
         /// <c>on_apply</c> runs once; <see cref="StatusChange.Applied"/>). One that was there, held by another bearer or at another level, or
         /// timed, is taken over without ending: its modifiers are worked out again with the new bearer's numbers and level
         /// (<see cref="StatusChange.Refreshed"/>; no other <c>on_apply</c> effect runs again). False when the target is dead, gone or cannot
-        /// have statuses.
+        /// have statuses. With <paramref name="stacks"/> above 0 (T-1023) the status is held at that many stacks (within its <c>max_stacks</c>): its
+        /// <c>modify_stat</c> effects count once per stack, as for a timed status that stacked.
         /// </summary>
-        public bool Hold(CompiledStatus status, in EffectActor bearer, long target, int level)
+        public bool Hold(CompiledStatus status, in EffectActor bearer, long target, int level, int stacks = 0)
         {
             if (status == null) throw new ArgumentNullException(nameof(status));
             if (!bearer.IsSet) throw new ArgumentException("The bearer has no stats.", nameof(bearer));
             if (!TryTarget(target, out var onto)) return false;
             var set = _world.StatusesOf(onto.Id, true);
             if (set == null) return false;
-            var active = set.Hold(status, bearer, level, _world.NowMs, out var change);
-            if (change == StatusChange.Refreshed) onto.Stats.Modifiers.RemoveBySource(status.ModifierSource);   // the last holder's numbers
+            var active = set.Hold(status, bearer, level, _world.NowMs, out var change, stacks);
+            if (change != StatusChange.Applied) onto.Stats.Modifiers.RemoveBySource(status.ModifierSource);   // the last holder's numbers, or the last count's
             Fill(bearer, onto, level);
             if (status.Absorb != null)
             {

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.burnout
+name: Burnout
+description: Too long on the clock. Less ATK, MATK and DEF per stack.
+debuff: true
+# T-1023 (risk_modes/overtime.yaml): held on a character by the risk mode, one more stack for every minute on overtime. No timer: it goes when the character is
+# off overtime and in a safe zone, or dies. Its own tag, so no cleanse takes it: rest is the only cure.
+tags: [burnout]
+max_stacks: 10
+# Per stack (a stacked modify_stat counts once per stack): 3% of ATK and MATK, 2% of DEF. Ten stacks: -30% damage, -20% DEF.
+on_apply:
+  - type: modify_stat
+    modifier: { stat: atk, op: percent, value: "-3" }
+  - type: modify_stat
+    modifier: { stat: matk, op: percent, value: "-3" }
+  - type: modify_stat
+    modifier: { stat: def, op: percent, value: "-2" }
+icon_asset_key: icon.status.burnout

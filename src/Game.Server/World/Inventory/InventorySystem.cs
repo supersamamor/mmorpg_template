@@ -38,11 +38,13 @@ namespace Game.Server.World.Inventory;
 /// refuses; so the items and the currency move together or not at all, in one <see cref="InventoryChanged"/>. Opening a shop is answered with <see cref="ShopOpened"/> (its priced stock).</para>
 /// <para><b>Time:</b> ground items use the instance's simulated time, like combat's drops; cooldowns use the injected server clock, so they hold
 /// across maps. <b>Randomness:</b> a refine draws one value from the instance's seeded random source.</para>
+/// <para><b>The risk mode's pouch (T-1023, ARCHITECTURE §6.17)</b> is in <c>InventorySystem.Pouch.cs</c>: a monster's drop picked up with a mode on, and pouch loot
+/// always, goes to <see cref="RiskModes.RiskState.Pouch"/> instead of the bag; a pouch whose owner stands alive in a safe zone is moved to the bag.</para>
 /// <para><b>Refining through a skill (T-1022).</b> While the open <c>refine</c> service is the player's own skill's (<see cref="Entity.ServiceBySkill"/>), a refine's chance is the
 /// step's plus the player's <c>refine_bonus</c> within <c>refine.yaml</c> <c>skill_bonus_cap</c> (<see cref="InventoryRules.SuccessPercent"/>), and a success stamps the entry
 /// with <see cref="Entity.CrafterId"/>. Everything else is the NPC's refine: the same checks, material, failure outcomes and single roll.</para>
 /// </remarks>
-public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
+public sealed partial class InventorySystem : ITickSystem, Reload.IContentReloadable
 {
     private static readonly IReadOnlyCollection<Type> Owned =
         [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer)];
@@ -168,6 +170,7 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
         {
             SyncLimit(context, holder, publish: true);
             SyncShopPrices(context, holder);
+            if (holder.Entity.Risk is { Pouch.Count: > 0 } risk) BankPouch(context, holder, risk);   // T-1023
         }
         ExpireDropped(context);
     }
@@ -1102,6 +1105,11 @@ public sealed class InventorySystem : ITickSystem, Reload.IContentReloadable
             target.GroundItem = null;
             context.Despawn(target.Id);
             Refuse(context, holder, MessageTypes.PickUp, ItemReasons.ItemGone, target: target.Id.Value);
+            return;
+        }
+        if (GoesToPouch(player, item))
+        {
+            TakeToPouch(context, holder, target, item);   // T-1023
             return;
         }
         _delta.Clear();

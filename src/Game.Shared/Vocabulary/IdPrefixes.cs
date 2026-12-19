@@ -42,6 +42,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>track.</c>: Daily track (<c>track.dtr</c>): daily quests worth points, milestones with rewards and catch-up vouchers, T-1016.</summary>
         public const string Track = "track.";
 
+        /// <summary><c>risk_mode.</c>: Risk mode (<c>risk_mode.overtime</c>): a toggle a player switches on for bonuses, a growing status and a pouch that is lost on death, T-1023.</summary>
+        public const string RiskMode = "risk_mode.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -66,6 +69,7 @@ namespace Game.Shared.Vocabulary
             Schedule,
             Event,
             Track,
+            RiskMode,
             Map,
             Drop,
             Exp);

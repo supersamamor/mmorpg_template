@@ -427,11 +427,11 @@ public class GatewayTests
     // ---- back-pressure ----
 
     /// <summary>
-    /// What a join puts on a new session's queue at once: ten messages, counted from a real join: welcome, snapshot, EXP, inventory, skills, stats, the quest log, the wardrobe (T-708), the live events (T-1015) and the daily tracks (T-1016, when the content has one: the sample has); the
+    /// What a join puts on a new session's queue at once: eleven messages, counted from a real join: welcome, snapshot, EXP, inventory, skills, stats, the quest log, the wardrobe (T-708), the live events (T-1015), the risk modes (T-1023, when the content has one) and the daily tracks (T-1016, when the content has one: the sample has); the
     /// tests below assert it. A queue must hold this with room to spare, or a busy machine, where the send loop has not yet drained the burst when the next player's
     /// delta arrives, overflows it during the join itself: the test then fails on a join, not on the back-pressure it is about (ADR-002 rows 276, 282).
     /// </summary>
-    private const int JoinBurst = 10;
+    private const int JoinBurst = 11;
 
     /// <summary>Twice a join's burst (T-408): the walker's join delta and a slow tick land on top of the burst without touching the limit, and a control message needs 2x this.</summary>
     private const int RoomyQueue = 2 * JoinBurst;

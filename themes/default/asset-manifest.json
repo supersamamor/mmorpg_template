@@ -677,6 +677,9 @@
   "icon.status.watched": {
     "file": "icons/status/watched.png"
   },
+  "icon.status.burnout": {
+    "file": "icons/status/burnout.png"
+  },
   "icon.status.duo_tandem": {
     "file": "icons/status/duo_tandem.png"
   },

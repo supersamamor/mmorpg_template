@@ -53,6 +53,9 @@ public sealed class LoadedCharacter
     /// <summary>How long ago that day began, or null before any run.</summary>
     public long? AutopilotDayAgeMs { get; init; }
 
+    /// <summary>Its risk mode and pouch (T-1023), the cooldown shortened by the time away; null for none.</summary>
+    public SavedRisk? Risk { get; init; }
+
     /// <summary>Items the content has no place for.</summary>
     public required IReadOnlyList<SetAsideItem> AsideItems { get; init; }
 
@@ -153,10 +156,23 @@ public sealed class CharacterLoader
             ItemCooldowns = Left(saved.ItemCooldowns, away, id => _content.Items.Contains(id)),
             AutopilotUsedMs = saved.AutopilotUsedMs,
             AutopilotDayAgeMs = saved.AutopilotDayStartedAt is { } day ? Math.Max(0, (long)(now - day).TotalMilliseconds) : null,
+            Risk = Risk(saved.Risk, away),
             AsideItems = asideItems,
             Aside = aside,
             Notes = notes,
         };
+    }
+
+    /// <summary>
+    /// T-1023: the saved risk mode as it comes back. The cooldown ran while the character was away; the time to the next stack did not (the mode's time only runs in
+    /// the world). A pouch entry without an id or a quantity is dropped; an item or a mode the content has lost is kept as it is: the risk system switches a lost
+    /// mode off, and the inventory banks a lost item when the content has it again.
+    /// </summary>
+    private static SavedRisk? Risk(SavedRisk? saved, long awayMs)
+    {
+        if (saved is null) return null;
+        var pouch = (saved.Pouch ?? []).Where(p => p is not null && !string.IsNullOrEmpty(p.Item) && p.Quantity > 0).ToArray();
+        return saved with { Stacks = Math.Max(0, saved.Stacks), StackInMs = Math.Max(0, saved.StackInMs), CooldownMs = Math.Max(0, saved.CooldownMs - awayMs), Pouch = pouch };
     }
 
     // ---- progression --------------------------------------------------------------------------------------------------------------------

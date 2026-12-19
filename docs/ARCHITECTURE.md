@@ -490,6 +490,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Daily tracks (T-1016) | — (names, today's numbers and marks arrive in the owner's `track` message, §6.14) | all of it: ids, entries and points, milestones and their rewards, the voucher numbers; a quest's `reset` |
 | Duo bond (T-1019) | — (the card's option lists with their names, the level's and the unlocks' names arrive in the owner's `duo_profile` and `duo` messages, §6.16) | all of it: affinity per kill and per check-in, the daily cap, every level's threshold, the range, the cooldowns |
 | Dungeon queue (T-1021) | — (the own role, each dungeon's name, composition, level range and short roles, and the bonus's name and text arrive in the owner's `queue` message, §5.3.2) | all of it: a job's `role`, a map's `queue` and `clear_reward`, the `queue` section with the bonus's kinds and percents |
+| Risk modes (T-1023) | — (each mode's name, description, risk text and pouch name, the mode that is on and the pouch arrive in the owner's `risk` message, §6.17; the status is a status like any other) | all of it: a mode's bonuses and percents, the status's interval, the pouch's rules, the cooldown |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -1785,6 +1786,80 @@ server configuration (`DuoOptions`, `--duo-<name>` or `GAME_DUO_<NAME>`: `intent
   a field, a full discover page, the break confirmation and the ask prompt): no layout problem; the run's quiet frames allocated 872 bytes in 98 frames, HUD
   included (968 in 104 before the task). Two icons were added to the theme pack (about 2.4 KB); no model, no audio.
 
+### 6.17 Risk modes: the toggle, the growing status and the pouch (T-1023)
+
+The owner's brief: "Overtime (OT) Risk-Reward Mode: Optional post-stamina farming toggle (+50% rare drop rate, stacking Burnout debuff; dying loses unbanked OT
+loot)". The engine knows no "overtime": it knows **risk modes**, `risk_mode.*` definitions in `content/risk_modes/` (a namespace and a folder, not a section of
+`balance.yaml`: a mode has a name, texts, bonuses and a status of its own, and a second mode is one more file). The game has no stamina and none was added, so a
+mode is switched on at any time outside a safe zone ("post-stamina" is dropped). Drop tables have no rarity, so `drop_rate` raises every entry, as it does for a
+live event ("rare" is dropped; no rarity system was invented).
+
+**State** is `Entity.Risk` (`RiskState`): the mode that is on, the status and the stacks the character is owed, when the next stack is due, when the next switch
+is taken, and the pouch. It travels with the entity across maps and instances and is saved with the character. Times are the server's monotonic clock (`IClock`),
+so they hold across maps. Two systems write it, on the tick thread of the instance the character stands on: `RiskModeSystem` (the mode, the stacks, the times;
+it empties the pouch on death) and the inventory (`InventorySystem.Pouch.cs`: it alone moves items, so it fills the pouch and banks it). They call each other
+nowhere (hard rule 7): what the risk system asks of combat is an event, and both tell the owner with `RiskChanged`.
+
+**The toggle** (`risk_toggle`, the intent `ToggleRiskMode`). On is refused for an unknown mode, while a mode is on (one at a time), **inside a safe zone**, and
+within `toggle_cooldown_seconds` of the last switch. Off is refused when that mode is not on, **while in combat** (damage dealt or taken within
+`regen.out_of_combat_delay_ms`) and within the cooldown. Every switch, and the death that ends a mode, starts the cooldown: the toggle cannot be flipped around a
+fight. A dead character's toggle never arrives. Switching off moves nothing: the pouch stays at risk until it is banked. Entering a safe zone does not switch the
+mode off.
+
+**The bonus** goes through the live events' path and cap (§6.13): at the two places a kill is paid, combat reads `RiskBonus.Total(player, kind, others)`, where
+`others` is the events' percent and, for drops, the run bonus's (§5.3.2) already under the cap; the mode's percent is added last and the sum cut at
+`events.max_bonus_percent`. `exp` and `job_exp` raise the player's share in `Grant`. `drop_rate` is the run bonus's mechanism: **one more roll** of the monster's
+tables for each credited player with a bonus of its own, at that percent of every chance, owned by that player; nobody else's roll changes. When any of that roll
+is the mode's, its drops are **pouch loot** (`GroundItem.Pouch`): the owner's alone for their whole lifetime (`OwnerUntilMs` is `ExpiresAtMs`), and pouched
+whatever the owner's mode is when it picks them up. So a friend who is not at risk cannot collect the bonus, and neither can its owner by switching off first.
+
+**The status** (`status_id`, `status_interval_seconds`): while the mode is on the character is owed one more stack per interval, up to the status's own
+`max_stacks`. The count is kept on `RiskState`, not on the status: every tick the risk system compares it with the status on the entity and, when they differ,
+asks combat to hold the status at that count (`StatusHoldRequested`; a held status has no timer, and since this task `StatusSet.Hold` takes a stack count, its
+`modify_stat` effects counting once per stack). So a map change (statuses end on one, T-1017), a login and a cleanse do not lose the stacks: they are held again
+within two ticks. The stacks go when the mode is **off and** the character stands in a safe zone, and on death. Off and on again does not reset them.
+
+**The pouch.** While a mode is on, a monster's drop the character picks up (`GroundItem.Loot`; never an item a player put down) goes to the pouch instead of the
+bag, and pouch loot always does. The pouch holds item ids with quantities, each id once, at most `pouch_slots` different items (a full pouch refuses a new item
+with `pouch_full`; the item stays on the ground). It has no weight and is no bag entry: it has no entry id, so nothing that names one can reach it: use, equip,
+drop, sell, refine, card, trade offer, personal and guild storage. A collect objective counts the bag, so pouched loot counts once banked.
+
+**Banking.** Every tick the inventory looks at each tracked player with a non-empty pouch: alive and in a `safe` zone, each stack goes to the bag by the bag's own
+rule (`InventoryRules.TryAdd`: entries and weight); of a stack that is too heavy the part that fits goes. One tick, one `InventoryChanged` (`banked`): an item is
+in the pouch or in the bag, never both or neither, and one saved copy holds both (hard rule 10). What does not fit stays, the owner is told why (`bank_refused`
+with `inventory_full` or `too_heavy`), and it is tried again when the bag's revision or the weight limit changed and at the next arrival in a safe zone, not every
+tick. So walking in banks, arriving by a warp banks, and switching off inside one banks nothing more than standing there did.
+
+**Death** (`EntityDied`, heard on the bus in the tick it happens, before that tick's saved copy): the pouch is **destroyed**, the mode goes off, the stacks go and
+the cooldown starts. Nothing is put on the ground: a pouch that dropped would be handed to whoever stood by, or to a second character of the same player.
+
+**Decided for each way around the loss:**
+
+| What | Rule |
+|------|------|
+| Logout, a dropped connection | The whole state is saved (an optional `risk` key of the `quests` document, like `maps` and `dungeons`): the mode, the stacks, the time to the next stack, the cooldown left and the pouch. Nothing is banked and nothing is cleared; a character in its disconnect grace period still stands in the world and still dies. The cooldown runs while away; the mode's own time does not |
+| Dying right after switching off | The pouch is lost whatever the mode: only a safe zone banks it |
+| A warp, a door, a duo teleport, an instance closing | The state travels with the entity; arriving on a safe cell banks |
+| A friend collecting the loot | The bonus roll's drops are the owner's alone and always pouched. The monster's own roll is what anyone gets without the mode: no bonus to launder |
+| Trade, storage, guild storage, shop, drop, use, equip | Cannot name a pouch item (no entry id). There is no vending in the game |
+| Party | Nothing shared: the pouch, the bonus and the status are one character's. A party member's own roll is untouched |
+| Revive where it lies (the duo's) | The pouch went with the death; a revive brings back the character, not the loot |
+| Auto-battle and the quest autopilot | Allowed: it is a farming mode. A pick-up into the pouch is an `ItemAcquired` like any other, and `pouch_full` stops the looting as a full bag does. A collect step counts the bag, so it completes after the bank |
+| Hot reload | A mode the content lost goes off (`ended`); its pouch stays and is banked as usual. A pouch item the content lost stays in the pouch |
+| A save from before this task | No `risk` key: the mode off, an empty pouch. No migration |
+
+**The wire** (§10): `risk_toggle` from the client; `risk` to the owner alone, with every fresh view and after every change: the modes (id, name, description,
+risk text, pouch name), the one that is on, the wait before the next switch, the pouch's slots and contents, and a notice. Words and the pouch only: no percent
+and no interval (hard rule 11).
+
+**The client** (§7.4): the bag's heading has a button (wearing the mode's name when the game has one mode) that opens the risk panel: a row per mode with Switch
+on or Switch off (or the seconds to wait), **one confirmation** that states the mode's own `risk_text` before switching on, and the pouch as a list with its
+count and the line "Lost if you die. Banked when you stand in a safe zone." While a mode is on its first letter is a mark at the head of the HUD's event row; the
+status and its stacks show in the status row like any status.
+
+**Costs.** A tick with nobody in a mode costs one null check per player in the risk system and one in the inventory's holder loop. Nothing is allocated except on
+a change (a message for the owner).
+
 ## 7. Client
 
 **Shape** (T-206). `client/Core` is the pure part, with no Godot namespace, and is compiled into `Game.Tests` too: settings, bundle reader, protocol parsing, the
@@ -2647,6 +2722,16 @@ loading bay; the two dungeons add 21 and 23 KB of scene, 10 KB of minimap pictur
 test budget: **6 KB left**. The next file added to the placeholder theme does not fit: either the budget of the test is raised by the owner, or something is
 taken out first (a map's minimap picture is 16 bytes a cell, stored uncompressed by design: compressing the canonical PNG would free about 100 KB).
 
+**Risk modes (T-1023).** `run-e2e.ps1 -Run ui` (headless, the 48 screens x scales): the risk panel filled with two modes of the longest names, the
+confirmation and a pouch of six long item names, and the bag with the third button in its heading, have no layout problem (the bag's title is now one clipped
+line: beside three buttons on the narrowest screen at the largest scale it wrapped letter by letter and pushed the panel out of the safe area). The run's quiet
+frames allocated 968 bytes in 102 frames, HUD included, and 240 frames with the server select open allocated 0 bytes: what they were before the task. The first
+build of the panel failed that check with 24 bytes a frame: a lambda in its `Refresh` captured a variable, and C# allocates the closure on entry to the
+method, open or not; it is a loop now. The HUD has 1,131 UI nodes after every panel was drawn once (the count before the task was not taken), and the panel redraws only when the book's version
+moves or a second of the cooldown passes. Draw calls were not measured (the windowed runs took pictures only). One icon was added to the theme pack (1.2 KB); no
+model, no audio. On the server a tick with nobody in a mode costs one null check per player in each of the two systems; neither was profiled beyond the suite's
+existing budget tests, which pass.
+
 **The duo trial and the room for it (T-1021).** The budget was not raised. The minimap pictures are now written with two bits a pixel instead of eight (three
 colours need no more; still stored, so still canonical without a compressor): 4 bytes a cell, and the seven pictures went from 101 KB to 27 KB. With that the trial
 is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one mesh), its picture 0.9 KB, its authoring scene 2 KB; the office floor's scene
@@ -2826,6 +2911,8 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `queue` | S→C (owner) | `queue`: `{state, role?, waited?, dungeons: [{id, name, needs: [{role, count}], min, max?, short?, queued?, closed?}], offer?: {name, text?}, bonus?: {name, text?}}`: the queue as this character sees it: after a `queue_look`, whenever its place changes, and with a welcome while it is queued or carries the bonus. No percent and no count of who waits |
   | `queue_match` | S→C (each member of a found group) | `queue`: `{id, name, expires_in, size, bonus?}`: answer with `queue_answer` |
   | `queue_notice`, `queue_refused` | S→C (owner) | `notice` (a "Queue notices" term), `name?`; `intent`, `reason` (a "Queue reasons" term), `retry_after?`, `name?` |
+  | `risk_toggle` | C→S | `mode` (a `risk_mode.*` id), `on` (true or false). Refused as `rejected` with `intent` `risk_toggle`, a "Risk reasons" term and the mode id in `item` (T-1023) |
+  | `risk` | S→C (owner) | `risk`: `{on?, cooldown_ms?, slots, notice?, reason?, modes: [{id, name, text, risk, pouch}], pouch: [{item, quantity}]}`: with every fresh view and after every change of the mode or the pouch; `notice` is a "Risk notices" term (T-1023, §6.17) |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

@@ -53,7 +53,7 @@ public class ContentLoaderTests
         db.Skills.Count.ShouldBe(99);    // T-1018: the 26 skills of the boss roster; T-1019: the duo bond's revive; T-1022: Asset Appraisal
         db.Items.Count.ShouldBe(70);     // T-1018: ten trophies   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
         db.Monsters.Count.ShouldBe(30);  // T-1018: nine bosses, the Christmas Inaanak and three that are only summoned
-        db.Statuses.Count.ShouldBe(63);  // T-1019: Tandem, the duo bond's shared-EXP status; T-1018: twelve of the bosses'   // T-1017: Cleared Inspection and Visitor
+        db.Statuses.Count.ShouldBe(64);  // T-1023: Burnout   // T-1019: Tandem, the duo bond's shared-EXP status; T-1018: twelve of the bosses'   // T-1017: Cleared Inspection and Visitor
         db.Quests.Count.ShouldBe(24);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In; T-1020: its sixth, the Dungeon Run
         db.Npcs.Count.ShouldBe(22);     // T-1016: the timekeeper; T-1017: the four guards
         db.Dialogue.Count.ShouldBe(22);  // T-1017: one for each guard
@@ -61,6 +61,7 @@ public class ContentLoaderTests
         db.Schedules.Count.ShouldBe(4);
         db.LiveEvents.Count.ShouldBe(3);   // T-1018: the Pamasko Rush   // T-1015
         db.Tracks.Count.ShouldBe(1);       // T-1016
+        db.RiskModes.Count.ShouldBe(1);    // T-1023: Overtime
         db.Drops.Count.ShouldBe(29);     // T-1018: one per boss and the inaanak's
         db.Maps.Count.ShouldBe(7);       // T-1020: the two party dungeons; T-1021: the duo trial
         db.ExpTables.Count.ShouldBe(3);

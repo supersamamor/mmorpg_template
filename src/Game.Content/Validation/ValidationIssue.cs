@@ -70,6 +70,8 @@ public static class ValidationCodes
     public const string CalendarInvalid = "calendar.invalid";
     /// <summary>A live event (T-1015) is unusable: no name, a bonus of an unknown kind, a kind twice, a percent out of range, an announcement that is empty, too long or not one line.</summary>
     public const string EventInvalid = "event.invalid";
+    /// <summary>A risk mode (T-1023) is unusable: no name or texts, a bonus of a kind a mode cannot give, a kind twice, a percent out of range, a status without an interval, or numbers out of range.</summary>
+    public const string RiskModeInvalid = "risk_mode.invalid";
     /// <summary>
     /// A daily track (T-1016) is unusable: no name, no entries, an entry with no points or listed twice or whose quest is not <c>reset: daily</c>, a milestone out of
     /// the entries' reach or twice at the same points or with a bad reward, or catch-up numbers out of range.

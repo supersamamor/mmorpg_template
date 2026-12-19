@@ -19,6 +19,7 @@ Add new terms here in the same change that introduces them.
 | `schedule.`  | Schedule: when something is on, by the server's calendar (T-1014) | `schedule.night_shift` |
 | `event.`     | Live event: bonuses and announcements while a schedule is active (T-1015) | `event.night_differential` |
 | `track.`     | Daily track: daily quests worth points, milestones with rewards, catch-up vouchers (T-1016) | `track.dtr` |
+| `risk_mode.` | Risk mode: a toggle with bonuses, a growing status and a pouch that is lost on death (T-1023) | `risk_mode.overtime` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -147,6 +148,28 @@ or did not answer in time, and is out of the queue), `job_changed` (it or a memb
 out of the queue), `in_instance` (it walked into a private instance: out of the queue), `entering` (everyone confirmed; `name`: the dungeon), `bonus_on` (it carries
 the short-role bonus on this run; `name`: the bonus), `bonus_off` (it left the instance: the bonus is over), `bonus_lost` (it did not enter in time, or changed job
 after the match), `not_entered` (it was dead or in combat until the time to enter ran out; it may walk in).
+
+## Risk reasons
+Why a risk mode toggle was refused (T-1023, ARCHITECTURE §6.17); in `RiskModeRefused` and on the wire as `rejected` with `intent` `risk_toggle` (the mode id in
+`item`); nothing changed. Switching on, checked in this order: `unknown_mode` (no `risk_mode.*` with this id), `already_on` (one mode at a time), `safe_zone`
+(a mode is not switched on inside a safe zone), `on_cooldown` (within the mode's `toggle_cooldown_seconds` of the last switch or of the death that ended it).
+Switching off: `not_on` (that mode is not on), `in_combat` (the character dealt or took damage within `regen.out_of_combat_delay_ms`), `on_cooldown`.
+
+## Risk notices
+The `notice` of a `risk` message (T-1023); none for the plain state sent with a fresh view: `on`, `off` (the pouch stays at risk until banked), `ended` (the
+content no longer has the mode: it went off), `pouched` (a pick-up went to the pouch), `banked` (the whole pouch moved to the bag in a safe zone), `bank_refused`
+(some of it did not fit and stays; `reason` is the "Item reasons" term `inventory_full` or `too_heavy`), `lost` (the character died: the pouch was destroyed and
+the mode went off).
+
+## Risk terms
+(T-1023, ARCHITECTURE §6.17.) **Risk mode**: a `risk_mode.*` definition (`content/risk_modes/`): `name`, `description`, `risk_text` (what the player confirms
+before switching on), `pouch_name`, `bonuses` (each a "Bonus kinds" `kind` of `exp`, `job_exp` or `drop_rate` and a `percent`), `status_id` with
+`status_interval_seconds` (optional: the status that grows a stack per interval while the mode is on, up to its own `max_stacks`), `pouch_slots` (1 to 100) and
+`toggle_cooldown_seconds` (0 to 3600). Server only: a client is sent the names and texts, never a number. **Pouch**: what a character picked up at risk and has
+not banked: item ids with quantities, each id once, at most `pouch_slots` different items; not part of the bag (no entry id, no weight). **Pouch loot**: a
+ground item of the extra roll a mode's `drop_rate` gave: its owner's alone for its whole lifetime, and pouched whatever the owner's mode is by then.
+**Banking**: the pouch moving to the bag while its owner stands alive in a `safe` zone. **Held at a count**: a status the server holds without a timer at a
+number of stacks (`StatusHoldRequested`), as an aura's status is held.
 
 ## Queue terms
 (T-1021, ARCHITECTURE §5.3.2.) **Dungeon queue**: the list of characters waiting to be grouped for a private map with a `queue`; in one server process's memory,
@@ -929,6 +952,11 @@ gone). `WarpRejected` also carries the "Instance reasons" (above). `DungeonClear
 raises `DuoCheckedIn` for the two inside and the day's check-in points for their bond).
 `CurrencyRewardRequested` (T-1021: a system asks the inventory, which alone keeps the bags, to add currency to a player's: the player and the amount. Raised by the
 instance system for a cleared map's `clear_reward`; the inventory answers with `InventoryChanged`, cause `reward`)
+Risk modes (T-1023, ARCHITECTURE §6.17): `RiskChanged` (a player's risk mode or pouch changed: the player and the `risk` message its owner is sent. Raised by the
+risk mode system for a switch, an ended mode and a death, and by the inventory for a pick-up into the pouch and a bank), `RiskModeRefused` (a toggle was refused:
+the player, the mode id and a "Risk reasons" term), `StatusHoldRequested` (a system asks combat, which alone changes statuses, to hold a status on a player at a
+number of stacks with no timer: the target, the status id and the stacks. Combat does it on its next tick as it holds an aura's status; `AuraUncovered` ends it).
+`ItemAcquired` is also raised for a pick-up that went to the pouch (no `InventoryChanged` follows that one until it is banked).
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -974,7 +1002,9 @@ In `ItemRefused` and on the wire in `rejected` (`intent` `pick_up`, `use_item`, 
 `item_gone`, `not_yours`, `unreachable`, `cancelled`, `too_heavy`, `inventory_full`, `not_usable`, `cooldown`, `not_equipment`,
 `wrong_slot`, `level_too_low`, `wrong_job`, `not_equipped`, `item_equipped`, `invalid_quantity`, `not_a_card`, `card_does_not_fit`, `no_free_socket`,
 `not_refinable`, `at_max_refine`, `missing_material`, `reset_in_combat`, `reset_dead`, `nothing_to_reset`, `service_required`,
-`out_of_range`, `not_in_stock`, `quantity_limit`, `cannot_afford`, `not_sellable`, `currency_full`, `dead`.
+`out_of_range`, `not_in_stock`, `quantity_limit`, `cannot_afford`, `not_sellable`, `currency_full`, `dead`, `pouch_full`.
+`pouch_full` (T-1023): the pick-up belongs in the risk mode's pouch (a monster's drop with a mode on, or pouch loot) and the pouch has no slot for another item;
+it stays on the ground and never falls through to the bag.
 Shops (T-603), for `intent` `shop_buy` and `shop_sell`: `service_required` (no `shop` service open), `out_of_range` (the shop's NPC is beyond `dialogue.talk_range` or gone), `dead`,
 `not_in_stock` (the open shop does not sell the item), `invalid_quantity` (below 1, or more than the entry holds when selling), `quantity_limit` (more than `shop.max_buy_quantity`),
 `cannot_afford` (the total is beyond the balance, or beyond the number range), `inventory_full` and `too_heavy` (the bag cannot take the purchase), `item_gone` (no such entry), `item_equipped`,
@@ -995,6 +1025,7 @@ In `inventory_changed` `cause`: `picked_up`, `used`, `equipped`, `unequipped`, `
 `card_inserted`, `refined` (any refine attempt: the material is used up whatever the result), `exchanged` (a dialogue's `take_item` / `give_item` actions, T-601),
 `quest` (a quest step's turn-in: its consumed items taken and its item and currency rewards given, one transaction, T-602),
 `shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `reward` (T-1021: currency the world paid by itself: a cleared dungeon's `clear_reward`), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818), `skill_cost` (T-1009: a skill's `currency_cost` was taken when its cast ended; only `currency` changed).
+`banked` (T-1023: items of the risk mode's pouch moved to the bag in a safe zone, one change for the whole bank).
 
 ## Refine failures
 What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the level stays), `down` (one level down, not below 0), `break` (the item is gone, with its cards).
@@ -1070,6 +1101,7 @@ Duo (T-1019): client → server `duo_card`, `duo_discover`, `duo_ask`, `duo_answ
 `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`. Own only: `duo_profile`, `duo`, `duo_list`, `duo_refused`; only to the asked: `duo_asked`; to one or both of a bond: `duo_notice`.
 Dungeon queue (T-1021): client → server `queue_join`, `queue_leave`, `queue_answer`, `queue_look`; server → client `queue`, `queue_match`, `queue_notice`, `queue_refused`. All
 own only; `queue_match` goes to each member of a found group.
+Risk modes (T-1023): client → server `risk_toggle`; server → client `risk` (own only: the modes, the one that is on, the wait before the next switch, the pouch).
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons
@@ -1142,6 +1174,10 @@ T-1021: the dungeon queue's short-role bonus is a bonus of the kinds `currency` 
 events' and the sum cut at `events.max_bonus_percent`; it raises the map's `clear_reward` and the currency of a quest turned in inside that instance. Its
 `drop_rate` is what it adds under the same cap, as one more roll of the drop tables of every kill the carrier is credited with, at that percent of each chance,
 owned by the carrier.
+T-1023: a risk mode's bonuses are of the kinds `exp`, `job_exp` and `drop_rate` for the one character that has the mode on, while it is on (`currency` and
+`affinity` are load errors there: nothing a monster gives is currency, so the pouch could not put it at risk, and affinity is a bond's). Each is added last, after
+the live events' and a run bonus, and the sum is cut at `events.max_bonus_percent`. Its `drop_rate` joins the run bonus's extra roll (one roll for both); when any
+of the roll is the mode's, what it drops is pouch loot ("Risk terms"). Drop tables have no rarity, so the bonus is on every entry.
 
 ## Live event terms
 (T-1015, ARCHITECTURE §6.13.) **Live event**: an `event.*` definition (`content/events/`): `schedule_id` (the schedule it is on with), `name` and `description` (shown to players

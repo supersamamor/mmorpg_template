@@ -270,6 +270,9 @@ internal static class ContentWalker
                 }
         }
 
+        foreach (var r in db.RiskModes.All)   // T-1023: a risk mode names the status it stacks
+            if (!string.IsNullOrEmpty(r.StatusId)) yield return new(r.Id, "status_id", r.StatusId!, RefKind.Status);
+
         foreach (var e in db.LiveEvents.All)   // T-1015: an event names the schedule it is on with
             yield return new(e.Id, "schedule_id", e.ScheduleId, RefKind.Schedule);
 

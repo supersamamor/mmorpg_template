@@ -119,6 +119,9 @@ public sealed class ClientSession
     /// <summary>The party of this session (T-902): what the server last said, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Party.PartyBook Party { get; } = new Game.Client.Core.Party.PartyBook();
 
+    /// <summary>The risk mode and its pouch as the server last told them (T-1023).</summary>
+    public Game.Client.Core.Risk.RiskBook Risk { get; } = new Game.Client.Core.Risk.RiskBook();
+
     /// <summary>The dungeon queue as the server last told it (T-1021).</summary>
     public Game.Client.Core.DungeonQueue.QueueBook DungeonQueue { get; } = new Game.Client.Core.DungeonQueue.QueueBook();
 
@@ -246,6 +249,7 @@ public sealed class ClientSession
         Chat.Clear();
         Party.Clear();
         DungeonQueue.Clear();
+        Risk.Clear();
         Guild.Clear();
         Duo.Clear();
         Trade.Clear();
@@ -267,6 +271,7 @@ public sealed class ClientSession
             Chat.Clear();        // T-901: no chat outlives its session on the device
             Party.Clear();       // T-902: nor a party
             DungeonQueue.Clear(); // T-1021: nor a place in the dungeon queue
+            Risk.Clear();         // T-1023: nor the copy of a risk mode and its pouch (the server has them)
             Guild.Clear();       // T-904: nor a guild
             Duo.Clear();         // T-1019: nor a duo bond's copy
             Trade.Clear();       // T-903: nor a trade
@@ -708,6 +713,11 @@ public sealed class ClientSession
                 Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow);
                 PartyRefusedReceived?.Invoke(partyRefused);
                 break;
+            case RiskMessage risk:   // T-1023
+                Risk.Apply(risk, wallNow);
+                if (risk.Notice is { } riskNotice && UiText.RiskNotice(riskNotice, risk.Reason, Risk.Shown) is { Length: > 0 } riskWords) Ui.OnParty(riskWords, viewNow);
+                RiskReceived?.Invoke(risk);
+                break;
             case QueueMessage queue:   // T-1021
                 DungeonQueue.Apply(queue, wallNow);
                 QueueReceived?.Invoke(queue);
@@ -1146,6 +1156,15 @@ public sealed class ClientSession
     public void ReviveDuo()
     {
         if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoReviveMessage());
+    }
+
+    /// <summary>Raised for every <c>risk</c> message (T-1023; for the scripted run).</summary>
+    public event Action<RiskMessage>? RiskReceived;
+
+    /// <summary>Asks to switch a risk mode on or off (T-1023); the server decides, and answers with <c>risk</c> or a refusal.</summary>
+    public void ToggleRisk(string modeId, bool on)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new RiskToggleMessage(modeId, on));
     }
 
     /// <summary>Raised for every <c>queue</c> message (T-1021; for the scripted run).</summary>

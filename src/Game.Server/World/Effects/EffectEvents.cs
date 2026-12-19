@@ -313,3 +313,14 @@ public sealed record SkillsReset(EntityId Player, int Refunded) : IGameEvent
     /// <inheritdoc />
     public string Name => EventNames.SkillsReset;
 }
+
+/// <summary>
+/// <c>StatusHoldRequested</c> (T-1023): a system asks combat, which alone changes statuses, to hold <c>StatusId</c> on <c>Target</c> at <c>Stacks</c> stacks
+/// (within the status's <c>max_stacks</c>), with no timer and the target as its own applier. Combat does it on its next tick, as it holds an aura's status
+/// (a new one starts; one that is there is brought to the count); ended with <c>AuraUncovered</c>. Server-side only.
+/// </summary>
+public sealed record StatusHoldRequested(EntityId Target, string StatusId, int Stacks) : IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.StatusHoldRequested;
+}

@@ -122,6 +122,9 @@ public class ProtocolJsonTests
         { "queue_leave", new QueueLeaveMessage(), """{"type":"queue_leave"}""" },
         { "queue_answer", new QueueAnswerMessage(false), """{"type":"queue_answer","accept":false}""" },
         { "queue_look", new QueueLookMessage(), """{"type":"queue_look"}""" },
+        // T-1023: the risk mode's one intent.
+        { "risk_toggle on", new RiskToggleMessage("risk_mode.overtime", true), """{"type":"risk_toggle","mode":"risk_mode.overtime","on":true}""" },
+        { "risk_toggle off", new RiskToggleMessage("risk_mode.overtime", false), """{"type":"risk_toggle","mode":"risk_mode.overtime","on":false}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -453,7 +456,27 @@ public class ProtocolJsonTests
         { "queue_notice requeued", new QueueNoticeMessage("requeued"), """{"type":"queue_notice","notice":"requeued"}""" },
         { "queue_refused", new QueueRefusedMessage("queue_join", "level", null, "Bo"), """{"type":"queue_refused","intent":"queue_join","reason":"level","name":"Bo"}""" },
         { "queue_refused rate limited", new QueueRefusedMessage("queue_look", "rate_limited", 4), """{"type":"queue_refused","intent":"queue_look","reason":"rate_limited","retry_after":4}""" },
+        // T-1023: the risk mode and its pouch, under "risk": the content's own words and the pouch; no percent, no interval.
+        {
+            "risk", new RiskMessage([new RiskModeRecord("risk_mode.overtime", "Overtime", "More drops.", "You may lose it.", "Unbanked OT loot")], "risk_mode.overtime", 1500, 20,
+                [new RiskPouchRecord("item.gel_glob", 3)], "bank_refused", "inventory_full"),
+            """{"type":"risk","risk":{"on":"risk_mode.overtime","cooldown_ms":1500,"slots":20,"notice":"bank_refused","reason":"inventory_full","modes":[{"id":"risk_mode.overtime","name":"Overtime","text":"More drops.","risk":"You may lose it.","pouch":"Unbanked OT loot"}],"pouch":[{"item":"item.gel_glob","quantity":3}]}}"""
+        },
+        { "risk off and empty", new RiskMessage([], null, 0, 0, []), """{"type":"risk","risk":{"slots":0,"modes":[],"pouch":[]}}""" },
     };
+
+    [Theory]   // T-1023: a risk message without its data, and a toggle that does not say which mode or which way, are malformed
+    [InlineData("""{"type":"risk"}""", true)]
+    [InlineData("""{"type":"risk","risk":7}""", true)]
+    [InlineData("""{"type":"risk","risk":{"slots":1,"modes":[{"name":"X"}],"pouch":[]}}""", true)]
+    [InlineData("""{"type":"risk","risk":{"slots":1,"modes":[],"pouch":[{"quantity":2}]}}""", true)]
+    [InlineData("""{"type":"risk_toggle"}""", false)]
+    [InlineData("""{"type":"risk_toggle","mode":"risk_mode.overtime"}""", false)]
+    [InlineData("""{"type":"risk_toggle","on":true}""", false)]
+    [InlineData("""{"type":"risk_toggle","mode":"","on":true}""", false)]
+    [InlineData("""{"type":"risk_toggle","mode":"risk_mode.overtime","on":1}""", false)]
+    public void A_risk_message_of_the_wrong_shape_is_malformed(string json, bool server) =>
+        (server ? ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error : ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error).ShouldBe(ByeReasons.Malformed);
 
     [Theory]   // T-1021: a queue message whose data is missing or of the wrong shape is malformed
     [InlineData("""{"type":"queue"}""")]

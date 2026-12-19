@@ -51,6 +51,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-minimap") >= 0 || Array.IndexOf(args, "--e2e-minimap-join") >= 0 ||
         Array.IndexOf(args, "--e2e-duo") >= 0 || Array.IndexOf(args, "--e2e-duo-join") >= 0 ||
         Array.IndexOf(args, "--e2e-dungeon") >= 0 || Array.IndexOf(args, "--e2e-dungeon-join") >= 0 ||
+        Array.IndexOf(args, "--e2e-overtime") >= 0 || Array.IndexOf(args, "--e2e-overtime-death") >= 0 ||
         Array.IndexOf(args, "--e2e-queue") >= 0 || Array.IndexOf(args, "--e2e-queue-join") >= 0 || Array.IndexOf(args, "--e2e-trial") >= 0 || Array.IndexOf(args, "--e2e-trial-join") >= 0 ||
         Array.IndexOf(args, "--e2e-party-battle") >= 0 || Array.IndexOf(args, "--e2e-party-battle-join") >= 0 ||
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
@@ -93,6 +94,8 @@ public sealed partial class AutoRun
             else if (Array.IndexOf(_args, "--e2e-warp") >= 0) await WarpRunAsync();
             else if (Array.IndexOf(_args, "--e2e-hill") >= 0) await HillRunAsync();
             else if (Array.IndexOf(_args, "--e2e-items") >= 0) await ItemsRunAsync();
+            else if (Value("--e2e-overtime-death") is { } deadly) await OvertimeDeathRunAsync(deadly);   // T-1023
+            else if (Value("--e2e-overtime") is { } stacking) await OvertimeRunAsync(stacking);
             else if (Array.IndexOf(_args, "--e2e-statuses") >= 0) await StatusesRunAsync();
             else if (Array.IndexOf(_args, "--e2e-skills") >= 0) await SkillsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-jobs") >= 0) await JobsRunAsync();

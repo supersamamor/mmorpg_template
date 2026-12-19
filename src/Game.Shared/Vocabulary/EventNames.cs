@@ -426,6 +426,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>CurrencyRewardRequested</c> (T-1021): a system asks the inventory, which alone keeps the bags, to add currency to a player's (a dungeon's clear reward).</summary>
         public const string CurrencyRewardRequested = "CurrencyRewardRequested";
 
+        /// <summary><c>RiskChanged</c> (T-1023): a player's risk mode or pouch changed; carries what the owner is sent as <c>risk</c>.</summary>
+        public const string RiskChanged = "RiskChanged";
+
+        /// <summary><c>RiskModeRefused</c> (T-1023): a risk mode toggle was refused, with a "Risk reasons" term; nothing changed.</summary>
+        public const string RiskModeRefused = "RiskModeRefused";
+
+        /// <summary><c>StatusHoldRequested</c> (T-1023): a system asks combat, which alone changes statuses, to hold a status on a player at a number of stacks, with no timer.</summary>
+        public const string StatusHoldRequested = "StatusHoldRequested";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -560,6 +569,9 @@ namespace Game.Shared.Vocabulary
             DuoSkillRequested,
             DungeonCleared,
             InstanceClosing,
-            CurrencyRewardRequested);
+            CurrencyRewardRequested,
+            RiskChanged,
+            RiskModeRefused,
+            StatusHoldRequested);
     }
 }
