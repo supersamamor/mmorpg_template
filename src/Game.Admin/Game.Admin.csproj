@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- T-1044: not used directly. It lifts the version the sign-in package brings in (10.0.2) to the one fixed for GHSA-jhxf-6qff-p2jg; see Directory.Packages.props for when it can go. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 </Project>
