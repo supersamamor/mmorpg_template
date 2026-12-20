@@ -2359,6 +2359,11 @@ Chosen once at character creation; **cosmetic only** (never changes stats or rul
   `SubViewport`. The creation preview renders while it is open and turns by itself (`preview_turn_degrees`, 30 a second) or by drag (`Turntable`, pure); a picture in the character list renders once, when the character is
   dressed. Hidden, both free the character and shrink their render target. The preview wears the start job's look (the bundle's `start_job`) and no equipment.
 - *Outfits (T-708)* join `DressPlan` as parts with a role of their own (§7.5.2).
+- *Every equipment slot has an item since T-1041* (`head_mid`, `head_low`, `garment` and `footgear` had none; no engine change: the slots, the bundle's `slots` and the two
+  ways of wearing were there). The placeholder pieces are glasses and a mask attached at `head`, a shawl skinned to `spine` and slippers skinned to the legs; `themegen` picks
+  their shapes by the palette's `look` (`glasses`, `mask`, `shawl`, `slippers`), as it does for outfits. `run-e2e.ps1 -Run gear` puts the pieces named by `-GearItems` on a new
+  character through the bag and takes them off; windowed (1280x720, an integrated desktop GPU, not a phone) the frame was 51 draw calls before and 51 with all four on: the
+  pieces merge into the character's one mesh.
 
 ### 7.5.2 Outfits (T-708)
 Something a character owns and shows in place of its gear. **An outfit only ever changes how a character looks**: it has no modifiers, effects, requirements, price or drop, and cannot have them.

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.desk_tsinelas
+name: Under-Desk Tsinelas
+description: The slippers kept under the desk for after the client call. Light on the feet, loud on the tiles.
+kind: equip
+weight: 8
+buy_price: 130
+sell_price: 39
+icon_asset_key: icon.item.desk_tsinelas
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# The first footgear (T-1041): a little dodge, less than the Clipboard takes away. Dropped by the Basement Rat; no shop sells it, but every shop buys it.
+equip:
+  slots: [footgear]
+  card_slots: 0
+  modifiers:
+    - { stat: flee, op: flat, value: "2" }
+  visual_asset_key: model.equip.desk_tsinelas

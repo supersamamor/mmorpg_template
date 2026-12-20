@@ -51,7 +51,7 @@ public class ContentLoaderTests
         var db = result.Database!;
         db.Jobs.Count.ShouldBe(14);
         db.Skills.Count.ShouldBe(100);   // T-1018: the 26 skills of the boss roster; T-1019: the duo bond's revive; T-1022: Asset Appraisal; T-1024: Plaza Stall
-        db.Items.Count.ShouldBe(70);     // T-1018: ten trophies   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
+        db.Items.Count.ShouldBe(74);     // T-1041: one piece for each of the four slots that had none (glasses, mask, blanket, slippers); T-1018: ten trophies   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
         db.Monsters.Count.ShouldBe(30);  // T-1018: nine bosses, the Christmas Inaanak and three that are only summoned
         db.Statuses.Count.ShouldBe(64);  // T-1023: Burnout   // T-1019: Tandem, the duo bond's shared-EXP status; T-1018: twelve of the bosses'   // T-1017: Cleared Inspection and Visitor
         db.Quests.Count.ShouldBe(24);   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In; T-1020: its sixth, the Dungeon Run

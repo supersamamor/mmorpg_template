@@ -58,6 +58,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-trade") >= 0 || Array.IndexOf(args, "--e2e-trade-join") >= 0 ||
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
         Array.IndexOf(args, "--e2e-storage") >= 0 || Array.IndexOf(args, "--e2e-worlds") >= 0 ||
+        Array.IndexOf(args, "--e2e-gear") >= 0 ||
         Array.IndexOf(args, "--measure") >= 0;
 
     /// <summary>For a refused bundle: save a picture of the refusal screen if asked, then quit.</summary>
@@ -100,6 +101,7 @@ public sealed partial class AutoRun
             else if (Value("--e2e-vending") is { } stallSkill) await VendingOpenRunAsync(stallSkill);
             else if (Value("--e2e-overtime-death") is { } deadly) await OvertimeDeathRunAsync(deadly);   // T-1023
             else if (Value("--e2e-overtime") is { } stacking) await OvertimeRunAsync(stacking);
+            else if (Value("--e2e-gear") is { } gear) await GearRunAsync(gear.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));   // T-1041
             else if (Array.IndexOf(_args, "--e2e-statuses") >= 0) await StatusesRunAsync();
             else if (Array.IndexOf(_args, "--e2e-skills") >= 0) await SkillsRunAsync();
             else if (Array.IndexOf(_args, "--e2e-jobs") >= 0) await JobsRunAsync();

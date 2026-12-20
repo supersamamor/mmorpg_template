@@ -183,6 +183,10 @@ public static class Pack
             {
                 // an outfit piece (T-708)
             }
+            else if (skinned is not null && GearShapes.Skinned(lod0, r, look))
+            {
+                // a shawl or slippers (T-1041)
+            }
             else if (skinned is not null)
             {
                 // A garment just outside the T-222 torso and belt.
@@ -214,6 +218,8 @@ public static class Pack
                 else m.Ellipsoid(-1, headLocal + new Vector3(0, 0.36f, 0.05f), new Vector3(0.09f, 0.08f, 0.09f), 10, 6, look.Hair); // a topknot
                 break;
             case "head" when OutfitShapes.Head(m, headLocal, look): // an outfit piece (T-708)
+                break;
+            case "head" when GearShapes.Head(m, headLocal, look): // glasses or a mask (T-1041)
                 break;
             case "head": // headgear: a cap with a brim at the front
                 m.Dome(-1, headLocal + new Vector3(0, 0.03f, 0), Rigs.HeadRadii + new Vector3(0.035f), MathF.PI * 0.4f, 0.2f, 16, 5, look.Primary);

@@ -392,3 +392,29 @@ and `shop_sell_mod` (Tax Exempt) do not touch a stall's prices: those are player
 
 **What was not simulated.** There is no economy simulation in the template (`BalanceSimulator` duels have no drops and no currency). The numbers above are
 bounds chosen against the sample prices, not tuned against play; a fork with real players tunes `tax_percent` against the currency its quests and shops create.
+
+## 12. Gear for the four empty slots (T-1041, the game's branch)
+
+Until T-1041 no item fitted `head_mid`, `head_low`, `garment` or `footgear`. There is now one for each, and they are deliberately the weakest gear in the game: a
+character can wear all four on top of everything it wore before, so together they must not be a tier.
+
+| Item | Slot | Modifier | Buy / sell | Weight | Source |
+|------|------|----------|-----------|--------|--------|
+| `item.blue_light_glasses` | `head_mid` | `hit` +2 | 150 / 45 | 5 | `shop.meadow_goods` |
+| `item.commute_mask` | `head_low` | `mdef` +2 | 140 / 42 | 2 | `drop.duskwing_moth`, 6% |
+| `item.office_blanket` | `garment` | `def` +2 | 220 / 66 | 25 | `shop.meadow_goods` |
+| `item.desk_tsinelas` | `footgear` | `flee` +2 | 130 / 39 | 8 | `drop.dewhare`, 6% |
+
+**Against the curve.** The Company Cap gives `def` +1 and `mdef` +1 for 120; the Aircon Jacket `def` 4 (+2 a refine level) with a card slot for 250. The blanket is half an
+unrefined jacket with no card slot and no refining; the mask is the cap's magic half doubled and nothing else. `hit` and `flee` are `base_level + dex (agi) + 10`, so +2 is
+two points of a primary stat's worth of accuracy or dodge and nothing of what that stat gives besides; the Clipboard alone takes 3 `flee` away. None has a level or job
+requirement, a card slot or `refinable`, so no later system (cards, refining, Asset Appraisal) multiplies them.
+
+**All four on one character** add `hit` +2, `flee` +2, `def` +2 and `mdef` +2 and 40 weight, for 640 pesos if all were bought (two are drops only). The golden row is
+`GoldenCharacterTests.Wanderer_level_3_with_the_face_shoulder_and_foot_pieces_too`; the items' own rows are in `EmptySlotGearTests`. `content/formulas.yaml` is unchanged.
+
+**The drops** are 6%, between the cap's 5% on the Desk Plant and the jacket's 8% on the Jammed Printer (§5), on two monsters of the parking basement (§6): the Basement Rat (level 10), which already drops the cap, and the Lamp Moth (level 12).
+The skywalk's monsters drop no equipment (§7, `SkywalkBalanceTests`: no new equipment tier on that map), and that rule stands. Every shop buys them back at 30%, as other gear.
+
+**What was not simulated.** No duel was re-run: the weapon and skywalk goldens equip none of the four, so their rows did not move. +2 `flee` against a level 16 monster's
+`hit` and +2 `def` against its `atk` are below what one level changes; a fork that adds stronger pieces for these slots should add them to the duel rows.

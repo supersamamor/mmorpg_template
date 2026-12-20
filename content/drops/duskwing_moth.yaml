@@ -5,3 +5,4 @@ entries:
   - { item_id: item.thistle_down, chance: 0.4 }
   - { item_id: item.swift_elixir, chance: 0.05 }
   - { item_id: item.antidote, chance: 0.1 }
+  - { item_id: item.commute_mask, chance: 0.06 }

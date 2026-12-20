@@ -5,3 +5,4 @@ entries:
   - { item_id: item.thistle_down, chance: 0.3 }
   - { item_id: item.leather_cap, chance: 0.05 }
   - { item_id: item.temper_shard, chance: 0.08 }
+  - { item_id: item.desk_tsinelas, chance: 0.06 }

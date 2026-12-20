@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.blue_light_glasses
+name: Anti-Rad Specs
+description: Thick frames for the ones who stare at a monitor all shift. The glare goes, the target stays.
+kind: equip
+weight: 5
+buy_price: 150
+sell_price: 45
+icon_asset_key: icon.item.blue_light_glasses
+ground_asset_key: model.prop.loot_bag
+# The first head_mid piece (T-1041): a small accuracy bonus, below what one point of DEX gives over a few levels. Sold at Suki Corner.
+equip:
+  slots: [head_mid]
+  card_slots: 0
+  modifiers:
+    - { stat: hit, op: flat, value: "2" }
+  visual_asset_key: model.equip.blue_light_glasses

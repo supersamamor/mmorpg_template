@@ -113,6 +113,37 @@ public class GoldenCharacterTests
     }
 
     /// <summary>
+    /// The same Wanderer with a piece in each of the four slots that had no item before T-1041: item.blue_light_glasses (hit +2), item.commute_mask (mdef +2),
+    /// item.office_blanket (def +2), item.desk_tsinelas (flee +2). Four flat modifiers and nothing else moves: the pieces are small on purpose.
+    /// </summary>
+    [Fact]
+    public void Wanderer_level_3_with_the_face_shoulder_and_foot_pieces_too()
+    {
+        var c = NewCharacter("job.wanderer", 3, 4, str: 6, agi: 4, vit: 5, intel: 2, dex: 5, luk: 3);
+        Equip(c, "weapon", "item.bone_dirk");
+        Equip(c, "head_top", "item.leather_cap");
+        Equip(c, "head_mid", "item.blue_light_glasses");
+        Equip(c, "head_low", "item.commute_mask");
+        Equip(c, "garment", "item.office_blanket");
+        Equip(c, "footgear", "item.desk_tsinelas");
+
+        ShouldHave(c, "def", 5);            // floor(5/2)=2 + floor(3/5)=0 = 2; + cap 1 + blanket 2 = 5
+        ShouldHave(c, "mdef", 4);           // floor(2/3)=0 + floor(5/5)=1 = 1; + cap 1 + mask 2 = 4
+        ShouldHave(c, "hit", 20);           // 3 + 5 + 10 = 18; + glasses 2 = 20
+        ShouldHave(c, "flee", 19);          // 3 + 4 + 10 = 17; + tsinelas 2 = 19
+
+        // Everything else is as without them (Wanderer_level_3_with_dirk_and_cap).
+        ShouldHave(c, "max_hp", 67);
+        ShouldHave(c, "max_sp", 19);
+        ShouldHave(c, "atk", 7);
+        ShouldHave(c, "matk", 3);
+        ShouldHave(c, "crit", 1.9);
+        ShouldHave(c, "aspd", 1.1025);
+        ShouldHave(c, "move_speed", 3.54);
+        ShouldHave(c, "weight_limit", 2210);
+    }
+
+    /// <summary>
     /// Warden (job.warden), base 20 / job 12. STR 18, AGI 8, VIT 14, INT 1, DEX 10, LUK 4.
     /// Job bonuses at job 12: max_hp +12×0.5 = +6%, vit +floor(12/10) = +1.
     /// Equipment: item.iron_blade +3 (str +1), item.padded_vest +2 (def +4+2×2 = +8) with item.gelcap_card (max_hp +8%),

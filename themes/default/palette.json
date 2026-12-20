@@ -49,6 +49,10 @@
     "model.outfit.rain_coat_female": { "colors": ["cream", "bark"], "trim": "bark", "look": "coat_flared" },
     "model.outfit.rain_cape": { "colors": ["cream", "bark"], "trim": "bark", "look": "cape" },
     "model.outfit.visitor_vest": { "colors": ["amber", "amber"], "trim": "cream", "look": "coat" },
+    "model.equip.blue_light_glasses": { "colors": ["navy", "sky"], "trim": "navy", "look": "glasses" },
+    "model.equip.commute_mask": { "colors": ["mint", "steel"], "trim": "stone", "look": "mask" },
+    "model.equip.office_blanket": { "colors": ["rose", "cream"], "trim": "berry", "look": "shawl" },
+    "model.equip.desk_tsinelas": { "colors": ["sun", "amber"], "trim": "bark", "look": "slippers" },
     "model.npc.guide": { "colors": ["amber", "cream"], "trim": "bark", "look": "hood" },
     "model.npc.trainer": { "colors": ["navy", "steel"], "trim": "gold", "look": "helm" }
   }

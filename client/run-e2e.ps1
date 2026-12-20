@@ -28,6 +28,9 @@
 #   .\client\run-e2e.ps1 -Run tour -TourStops "a@12,12;warp;b@3,3"   T-1034: walk to each named cell in order ('warp' takes the nearest warp of the map the character is on) and, windowed
 #                                                         with -Screenshot x.png, take a picture and the frame's draw calls and triangles at each: a look at a map's dressing from the
 #                                                         game's camera (content copy: weak monsters, so the walk survives the fields; not part of -Run all)
+#   .\client\run-e2e.ps1 -Run gear                        T-1041: a new character that starts with the pieces named by -GearItems (one for each of head_mid, head_low, garment and footgear
+#                                                         by default) puts each on through the bag, is drawn with them, shows its face and its back, and takes each off (content copy: only the start
+#                                                         items differ, which is server-only data; pictures -before, -front, -back and -off with -Windowed -Screenshot x.png; not part of -Run all)
 #   .\client\run-e2e.ps1 -Run stats                       spend the new character's stat points through the stats panel (the server's costs, derived stats following), use the stat reset
 #                                                         from the bag after its confirmation and see the points and stats come back; the skill reset has nothing to take back and is refused
 #                                                         (T-503; real content: new characters start with 10 stat points, a Realign Tonic and a Blank Page; below level 10 a reset keeps the item)
@@ -112,12 +115,13 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $VendingNpc = "npc.merchant",   # vending: the NPC whose shop the two characters sell their start items at (a content id, so it is an argument)
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
     [string] $TourStops = "",        # tour: the stops in order, label@x,y cells and 'warp', separated by ';' (cells are data of the run, so they are an argument)
+    [string] $GearItems = "item.blue_light_glasses,item.commute_mask,item.office_blanket,item.desk_tsinelas",   # gear: the pieces the new character starts with and puts on (content ids, so they are an argument)
     [string] $TourStart = "",        # tour: where the new character starts, "map id,x,y", instead of the content's start (T-1020: a tour of a map far from the plaza, such as a dungeon's door)
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
@@ -438,6 +442,7 @@ function Get-VendingContent {
 
 # The tour's copy when -TourStart is given (T-1020): the weak monsters, and a new character starts on the named cell. Server-only data: the bundle hash does not change.
 $script:tourTemp = $null
+$script:gearTemp = $null
 function Get-TourContent {
     if ($script:tourTemp) { return (Join-Path $script:tourTemp "content") }
     $at = $TourStart -split ','
@@ -452,6 +457,25 @@ function Get-TourContent {
     if ($changed -eq $text) { throw "balance.yaml's new_character changed: teach the tour's content copy its new shape." }
     [IO.File]::WriteAllText($balance, $changed)
     return (Join-Path $script:tourTemp "content")
+}
+
+# The gear run's copy (T-1041): the real content, but a new character starts with the pieces of -GearItems in its bag and nothing else. Start items are server-only data:
+# the bundle hash does not change.
+function Get-GearContent {
+    if ($script:gearTemp) { return (Join-Path $script:gearTemp "content") }
+    $ids = @($GearItems -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($ids.Count -eq 0) { throw "-GearItems names no item." }
+    $script:gearTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1041-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:gearTemp | Out-Null
+    Copy-Item (Join-Path $root "content") (Join-Path $script:gearTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:gearTemp "themes") -Recurse   # the validator looks for it next to the content
+    $balance = Join-Path $script:gearTemp "content/balance.yaml"
+    $text = [IO.File]::ReadAllText($balance)
+    $rows = ($ids | ForEach-Object { "    - { item_id: $_ }`n" }) -join ""
+    $changed = $text -replace '(?ms)^  start_items:\r?\n(    - .*?\r?\n)+', "  start_items:`n$rows"
+    if ($changed -eq $text) { throw "balance.yaml's start_items changed: teach the gear run's content copy its new shape." }
+    [IO.File]::WriteAllText($balance, $changed)
+    return (Join-Path $script:gearTemp "content")
 }
 
 # The quests run's copy (T-602): the weak monsters, and every Gel Slime drops one or two Gel Globs, so First Hunt's kill-and-collect takes a few minutes at
@@ -507,7 +531,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Tour, [switch] $Gear, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -520,6 +544,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Overtime) { $arguments += (Get-OvertimeContent) }
     elseif ($Vending) { $arguments += (Get-VendingContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
+    elseif ($Gear) { $arguments += (Get-GearContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
     elseif ($Statuses) { $arguments += (Get-StatusesContent) }
@@ -1323,6 +1348,12 @@ function Invoke-Scenario([string] $Name) {
                 $run = Start-GodotClient (Get-RunClientArgs $officeArgs @()) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 300).Code
             }
+            "gear" {
+                # T-1041. Real content with other start items; the pieces are an argument.
+                $server = Start-GameServer -Gear
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-gear", $GearItems) @()) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 180).Code
+            }
             "tour" {
                 # T-1034. Weak monsters, so the walk through the fields does not end at the respawn cell.
                 if (-not $TourStops) { throw "-Run tour needs -TourStops, for example 'start@12,12;warp;arrival@2,7'" }
@@ -1489,6 +1520,7 @@ finally {
     if ($script:overtimeTemp) { Remove-Item $script:overtimeTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:vendingTemp) { Remove-Item $script:vendingTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:gearTemp) { Remove-Item $script:gearTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:wardrobeTemp) { Remove-Item $script:wardrobeTemp -Recurse -Force -ErrorAction SilentlyContinue }

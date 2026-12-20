@@ -275,6 +275,18 @@
   "icon.item.tipid_meal": {
     "file": "icons/item/tipid_meal.png"
   },
+  "icon.item.blue_light_glasses": {
+    "file": "icons/item/blue_light_glasses.png"
+  },
+  "icon.item.commute_mask": {
+    "file": "icons/item/commute_mask.png"
+  },
+  "icon.item.office_blanket": {
+    "file": "icons/item/office_blanket.png"
+  },
+  "icon.item.desk_tsinelas": {
+    "file": "icons/item/desk_tsinelas.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -912,6 +924,22 @@
   "model.equip.router_shield": {
     "file": "models/equip/router_shield.glb",
     "attach": "hand_l"
+  },
+  "model.equip.blue_light_glasses": {
+    "file": "models/equip/blue_light_glasses.glb",
+    "attach": "head"
+  },
+  "model.equip.commute_mask": {
+    "file": "models/equip/commute_mask.glb",
+    "attach": "head"
+  },
+  "model.equip.office_blanket": {
+    "file": "models/equip/office_blanket.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.desk_tsinelas": {
+    "file": "models/equip/desk_tsinelas.glb",
+    "skinned": "humanoid"
   },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",

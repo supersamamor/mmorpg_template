@@ -42,3 +42,6 @@ stock:
   - item_id: item.laser_stylus
   - item_id: item.cat6_whip
   - item_id: item.router_shield
+  # The first pieces for two slots that had none (T-1041): glasses (head_mid) and a blanket worn as a shawl (garment). The mask and the slippers are drops.
+  - item_id: item.blue_light_glasses
+  - item_id: item.office_blanket

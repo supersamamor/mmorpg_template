@@ -614,6 +614,18 @@ anything else. "Sari-Sari" (the corner variety store) is the one Tagalog word, a
 skill name is within a skill name's 14 characters and its description (81) within 85. Prices are the players' own: the game sets only the limits, the fee
 ("a permit") and the tax. There is no stall title a player types: a title would be user-generated text in the world, and the closed list needs no moderation.
 
+### Gear for the four empty slots (T-1041)
+
+One item for each equipment slot that had none (the owner, on the equipment design D-1040: "one item per empty slot to start, as a separate content task"). Any job wears them;
+each has one small flat modifier, no card slot and no refining (BALANCING §12). The design's working names were placeholders.
+
+| Id | Name | Slot | What it is |
+|----|------|------|------------|
+| `item.blue_light_glasses` | Anti-Rad Specs | `head_mid` | The "anti-rad" glasses of everyone who stares at a monitor all shift. Suki Corner sells them |
+| `item.commute_mask` | Rush-Hour Mask | `head_low` | A pleated mask for the ride home. The Lamp Moth drops it |
+| `item.office_blanket` | Cubicle Kumot | `garment` | The fleece blanket ("kumot") kept at the desk against the aircon, worn as a shawl. Suki Corner sells it |
+| `item.desk_tsinelas` | Under-Desk Tsinelas | `footgear` | The slippers kept under the desk. The Basement Rat drops them |
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse

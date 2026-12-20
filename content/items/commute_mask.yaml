@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.commute_mask
+name: Rush-Hour Mask
+description: A pleated mask for the ride home. Keeps out the worst of the fumes and most small talk.
+kind: equip
+weight: 2
+buy_price: 140
+sell_price: 42
+icon_asset_key: icon.item.commute_mask
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# The first head_low piece (T-1041): a little magic defence, as the Company Cap gives. Dropped by the Lamp Moth of the parking basement; no shop sells it, but every shop buys it.
+equip:
+  slots: [head_low]
+  card_slots: 0
+  modifiers:
+    - { stat: mdef, op: flat, value: "2" }
+  visual_asset_key: model.equip.commute_mask

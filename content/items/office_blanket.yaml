@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.office_blanket
+name: Cubicle Kumot
+description: The fleece blanket every desk hides against the aircon, worn as a shawl.
+kind: equip
+weight: 25
+buy_price: 220
+sell_price: 66
+icon_asset_key: icon.item.office_blanket
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# The first garment (T-1041): half the Aircon Jacket's defence, no card slot and no refining. Sold at Suki Corner. Worn, it takes the place of a job's back piece.
+equip:
+  slots: [garment]
+  card_slots: 0
+  modifiers:
+    - { stat: def, op: flat, value: "2" }
+  visual_asset_key: model.equip.office_blanket
