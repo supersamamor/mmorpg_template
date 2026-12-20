@@ -242,6 +242,24 @@ trade:
   ask_timeout_ms: 20000
   # Ten entries a side: fits one column of the trade window on the smallest phone; a bigger hand-over is two trades.
   max_entries: 10
+# Vending stalls (T-1024, ARCHITECTURE 6.18, BALANCING "Vending stalls"). Where one may stand is each map's stall zones; how often an account may open one or buy is
+# server configuration (GAME_VENDING_*).
+vending:
+  # Level 10 is where the second jobs start, and the stall's skill is on one of them: a fresh throwaway character cannot open a stall.
+  min_base_level: 10
+  # Twelve listings: two columns of six fit the stall window on the smallest phone; a bigger sale is a second stall later.
+  max_listings: 12
+  # One unit never sells for more than a million pesos, and a stall never lists more than five million in all: far above anything the sample items are worth
+  # (the dearest shop item is a few thousand), low enough that one stall cannot hand a fortune from one account to another in a single sale.
+  max_unit_price: 1000000
+  max_stall_value: 5000000
+  # The sinks. 100 pesos to open (a "permit": it makes opening and closing all day cost something), and 5% of every sale is not paid out.
+  open_fee: 100
+  tax_percent: 5
+  # A buyer reads and buys within three cells: stalls stand side by side, and a customer need not squeeze onto the next cell.
+  range: 3
+  # Eight hours: one shift. A stall stands that long with its owner away, then closes and the character leaves the world.
+  offline_limit_seconds: 28800
 guild:
   # Guild names use the letters of character names (characters.name_letters) and their separators, plus a space: "Iron Oaks". Up to 20 fits the guild panel's title on the smallest phone.
   name_min_length: 3

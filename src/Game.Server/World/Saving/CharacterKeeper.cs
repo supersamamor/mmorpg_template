@@ -41,6 +41,7 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             if (loaded.AutopilotDayAgeMs is { } age) entity.AutopilotUsage = Autopilot.AutopilotUsage.Restore(loaded.AutopilotUsedMs, age, now);
             if (entity.Stats is { } stats) entity.Vitals = Vitals.Restore(stats, loaded.Hp, loaded.Sp, loaded.HpPercent);
             entity.Risk = Restore(loaded.Risk, now);   // T-1023
+            entity.Stall = Restore(loaded.Stall);      // T-1024: never open; the inventory pays the proceeds out and tells how it ended
             ticket.AsideItems = loaded.AsideItems;
             ticket.Aside = loaded.Aside;
         }
@@ -161,6 +162,7 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
             DungeonClears = progression.DungeonClears.Count == 0 ? NoClears : new SortedDictionary<string, long>(progression.DungeonClears, StringComparer.Ordinal),
             Tracks = progression.Tracks.Count == 0 ? [] : progression.Tracks.Values.OrderBy(t => t.TrackId, StringComparer.Ordinal).Select(Track).ToArray(),
             Risk = Saved(entity.Risk, nowMs),
+            Stall = Saved(entity.Stall),
             Outfits = progression.Wardrobe.Owned.Count == 0 ? [] : progression.Wardrobe.Owned.Order(StringComparer.Ordinal).ToArray(),
             OutfitSlots = progression.Wardrobe.Chosen.Count == 0 ? NoTexts : new Dictionary<string, string>(progression.Wardrobe.Chosen, StringComparer.Ordinal),
             OutfitsHidden = progression.Wardrobe.Hidden,
@@ -183,6 +185,14 @@ public sealed class CharacterKeeper(CharacterSaves saves, IPlayerProgressionStor
         var pouch = risk.Pouch.Count == 0 ? [] : risk.Pouch.Select(p => new SavedPouchItem(p.ItemId, p.Quantity)).ToArray();
         return new SavedRisk(risk.ModeId, risk.StatusId, risk.Stacks, risk.ModeId is null ? 0 : Math.Max(0, risk.NextStackAtMs - nowMs), Math.Max(0, risk.ReadyAtMs - nowMs), pouch);
     }
+
+    /// <summary>The stall's held proceeds and untold end, copied (T-1024); null when there is nothing to keep. A stall that is open is saved as ended by a restart.</summary>
+    internal static SavedStall? Saved(Vending.StallState? stall) =>
+        stall is null || stall.IsIdle ? null : new SavedStall(stall.Proceeds, stall.Open ? Game.Shared.Vocabulary.StallEnds.Restart : stall.Ended);
+
+    /// <summary>A loaded stall (T-1024): closed, with its proceeds and how it ended; null for none.</summary>
+    internal static Vending.StallState? Restore(SavedStall? saved) =>
+        saved is null ? null : new Vending.StallState { Proceeds = Math.Max(0, saved.Proceeds), Ended = saved.Ended };
 
     /// <summary>A loaded risk mode and pouch on the server's clock (T-1023); null for none.</summary>
     internal static RiskModes.RiskState? Restore(SavedRisk? saved, long nowMs)

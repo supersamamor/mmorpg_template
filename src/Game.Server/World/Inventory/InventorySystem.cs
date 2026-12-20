@@ -40,6 +40,9 @@ namespace Game.Server.World.Inventory;
 /// across maps. <b>Randomness:</b> a refine draws one value from the instance's seeded random source.</para>
 /// <para><b>The risk mode's pouch (T-1023, ARCHITECTURE §6.17)</b> is in <c>InventorySystem.Pouch.cs</c>: a monster's drop picked up with a mode on, and pouch loot
 /// always, goes to <see cref="RiskModes.RiskState.Pouch"/> instead of the bag; a pouch whose owner stands alive in a safe zone is moved to the bag.</para>
+/// <para><b>Vending stalls (T-1024, ARCHITECTURE §6.18)</b> are in <c>InventorySystem.Stall.cs</c>: <see cref="Vending.OpenStall"/>, <see cref="Vending.CloseStall"/>,
+/// <see cref="Vending.ViewStall"/>, <see cref="Vending.BuyFromStall"/> and <see cref="Vending.StallOwnerPresence"/>. A listed item stays in its seller's bag until it is sold;
+/// while a stall is open every other bag intent of its owner is refused (<c>stall_open</c>); a sale is one step on one tick for both characters.</para>
 /// <para><b>Refining through a skill (T-1022).</b> While the open <c>refine</c> service is the player's own skill's (<see cref="Entity.ServiceBySkill"/>), a refine's chance is the
 /// step's plus the player's <c>refine_bonus</c> within <c>refine.yaml</c> <c>skill_bonus_cap</c> (<see cref="InventoryRules.SuccessPercent"/>), and a success stamps the entry
 /// with <see cref="Entity.CrafterId"/>. Everything else is the NPC's refine: the same checks, material, failure outcomes and single roll.</para>
@@ -47,7 +50,8 @@ namespace Game.Server.World.Inventory;
 public sealed partial class InventorySystem : ITickSystem, Reload.IContentReloadable
 {
     private static readonly IReadOnlyCollection<Type> Owned =
-        [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer)];
+        [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer),
+         typeof(Vending.OpenStall), typeof(Vending.CloseStall), typeof(Vending.ViewStall), typeof(Vending.BuyFromStall), typeof(Vending.StallOwnerPresence)];   // T-1024
     private static readonly int WeightLimitStat = StatIndex.IndexOf(DerivedStats.WeightLimit);
     private static readonly int ShopBuyModStat = StatIndex.IndexOf(DerivedStats.ShopBuyMod);
     private static readonly int RefineBonusStat = StatIndex.IndexOf(DerivedStats.RefineBonus);
@@ -77,6 +81,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
     private readonly InventoryDelta _otherDelta = new();
     private readonly InventoryDelta _delta = new();
     private readonly FormulaContext _equipContext = new();
+    private List<Holder>? _stallsToKeep;
     private MapInstance? _instance;
     private long _tick;
     private long _nowMs;
@@ -133,6 +138,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
         AnnounceShops(context);
         RunSwaps(context);
         RunSkillCosts(context);
+        RunStallNews(context);   // T-1024
         var intents = context.Intents;
         for (var i = 0; i < intents.Count; i++)
         {
@@ -144,8 +150,14 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
                 if (intents[i] is Storage.StorageTransfer left && left.TryStart()) left.Refuse(StorageReasons.ServiceRequired);   // T-818: not here, so not at the NPC
                 continue;
             }
+            if (HeldByStall(context, holder, intents[i])) continue;   // T-1024: an open stall holds its owner's bag
             switch (intents[i])
             {
+                case Vending.OpenStall open: OpenStallFor(context, holder, open); break;
+                case Vending.CloseStall: CloseStallFor(context, holder); break;
+                case Vending.ViewStall view: ShowStall(context, holder, view); break;
+                case Vending.BuyFromStall buy: BuyAtStall(context, holder, buy); break;
+                case Vending.StallOwnerPresence presence: SetStallPresence(context, holder, presence.Away); break;
                 case Admin.StaffItemChange staff: StaffChange(context, holder, staff); break;
                 case PickUp pick: StartPickup(context, holder, pick.Target); break;
                 case UseItem use: Use(context, holder, use.EntryId); break;
@@ -171,6 +183,13 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
             SyncLimit(context, holder, publish: true);
             SyncShopPrices(context, holder);
             if (holder.Entity.Risk is { Pouch.Count: > 0 } risk) BankPouch(context, holder, risk);   // T-1023
+            if (holder.Entity.Stall is { Open: true } stall) (_stallsToKeep ??= new()).Add(holder);       // T-1024: ending one changes nothing of this loop's
+        }
+        if (_stallsToKeep is { Count: > 0 })
+        {
+            foreach (var holder in _stallsToKeep)
+                if (holder.Entity.Stall is { Open: true } stall) KeepStall(context, holder, stall);
+            _stallsToKeep.Clear();
         }
         ExpireDropped(context);
     }
@@ -204,6 +223,8 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
             if (e.ShopId is not null && string.Equals(e.Service, ServiceIds.Shop, StringComparison.Ordinal)) _shopOpenings.Add(e);
         });
         foreach (var entity in _instance.Entities) Track(entity);
+        // T-1024: a player's own stall for the gateway's fresh views, answered on this instance's tick.
+        _instance.Stalls.Source = id => _holders.TryGetValue(id.Value, out var holder) ? SnapshotOf(holder.Entity.Stall) : null;
     }
 
     /// <summary>
@@ -223,6 +244,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
             if (entry.Slot is not null && !sheet.Modifiers.HasSource(SourceOf(entry.Id))) Apply(sheet, entry);
         Refresh(holder);
         SyncLimit(null, holder, publish: false);
+        TrackStall(entity);   // T-1024: proceeds to collect, or the news of how its stall ended
     }
 
     private void GiveStartItems(Holder holder)
@@ -274,7 +296,8 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
     private void OnLeft(EntityLeftMap e)
     {
         if (_instance!.TryGetEntity(e.Entity, out _)) return;   // a same-map warp leaves and comes back at once
-        if (!_holders.Remove(e.Entity.Value)) return;
+        if (!_holders.Remove(e.Entity.Value, out var gone)) return;
+        LeaveStall(gone.Entity);   // T-1024: its stall is over; the items never left its bag
         var index = FindPending(e.Entity.Value);
         if (index >= 0) _pending.RemoveAt(index);
         if (_instance.World.LocationOf(e.Entity) is null) _store.Release(e.Entity);

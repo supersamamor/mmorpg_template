@@ -12,11 +12,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>checkpoint</c> (T-1017): a dialogue opens for a player who walks into it.</summary>
         public const string Checkpoint = "checkpoint";
 
+        /// <summary><c>stall</c> (T-1024): players may open a vending stall on its cells; it lies inside a <c>safe</c> zone.</summary>
+        public const string Stall = "stall";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Safe,
             Pvp,
-            Checkpoint);
+            Checkpoint,
+            Stall);
     }
 
     /// <summary>What a map does with a monster that enters one of its <c>safe</c> zones (<c>MapDef.safe_zone_monsters</c>, T-1017). VOCABULARY.md: "Safe zone monster rules".</summary>

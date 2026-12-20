@@ -113,6 +113,12 @@ public sealed class AccountService
     /// <summary>Whether a character is in the world now (played, or in its grace period): the gateway's answer. Such a character is not deleted.</summary>
     public Func<Guid, bool> InWorld { get; set; } = _ => false;
 
+    /// <summary>
+    /// T-1024: asked before a character is deleted: whatever of it stands in the world with nobody playing it (a vending stall) is closed and leaves, saved; the task
+    /// ends when it has left or the wait is over. The gateway's. Does nothing by default.
+    /// </summary>
+    public Func<Guid, CancellationToken, Task> Vacate { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>The world this process is (T-819): a request that names no world is about this one, and <c>hello</c> plays only its characters.</summary>
     public LocalWorld World { get; }
 
@@ -391,6 +397,7 @@ public sealed class AccountService
     {
         if (await _store.FindCharacterAsync(account, character, cancellation).ConfigureAwait(false) is not { } found || found.World != (world ?? World.Id))
             return AccountResult<Done>.Fail(AccountErrors.UnknownCharacter);
+        await Vacate(character, cancellation).ConfigureAwait(false);   // T-1024: a stall it left standing closes first
         if (InWorld(character)) return AccountResult<Done>.Fail(AccountErrors.CharacterInUse);
         return await _store.DeleteCharacterAsync(account, character, UtcNow, cancellation).ConfigureAwait(false) switch
         {

@@ -120,7 +120,8 @@ public class EffectRuleTests
     public void Allows_open_service_of_refine_directly_in_a_skill_the_caster_uses_on_itself_and_nowhere_inside_another_effect()
     {
         EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, false).ShouldBeNull();
-        ServiceIds.BySkill.Ordered.ShouldBe([ServiceIds.Refine]);
+        ServiceIds.BySkill.Ordered.ShouldBe([ServiceIds.Refine, ServiceIds.Vending]);   // T-1024: a vending stall needs no NPC either
+        EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Vending }, EffectSite.SelfSkill, false).ShouldBeNull();
         // A service that does not exist is the vocabulary rule's error (vocab.unknown), reported once, not here as well.
         EffectSupport.Check(new OpenServiceEffect { Service = "forge" }, EffectSite.SelfSkill, false).ShouldBeNull();
         EffectSupport.Check(new OpenServiceEffect { Service = ServiceIds.Refine }, EffectSite.SelfSkill, false, parent: EffectTypes.Random).ShouldNotBeNull("one of a random's choices");

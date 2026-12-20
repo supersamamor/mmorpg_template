@@ -53,7 +53,7 @@ public class OfficeJobsPhysicalTests
     {
         [Sales] = ["skill.cold_call", "skill.overpromise", "skill.viral_campaign", "skill.commission_driven"],
         [Qa] = ["skill.zero_tolerance_shot", "skill.defect_spotter", "skill.auto_fail_compliance", "skill.eagle_eyed_calibration"],
-        [Payables] = ["skill.filing_cabinet_ram", "skill.petty_cash_liquidation", "skill.tax_exemption", "skill.asset_appraisal"],
+        [Payables] = ["skill.filing_cabinet_ram", "skill.petty_cash_liquidation", "skill.tax_exemption", "skill.asset_appraisal", "skill.plaza_vending_stall"],   // T-1024: the brief's "AFK Plaza Vending Stall capability"
         [Procurement] = ["skill.bulk_order_barrage", "skill.canvass_and_bid", "skill.emergency_restock", "skill.wholesale_master"],
     };
 

@@ -125,6 +125,11 @@ public class ProtocolJsonTests
         // T-1023: the risk mode's one intent.
         { "risk_toggle on", new RiskToggleMessage("risk_mode.overtime", true), """{"type":"risk_toggle","mode":"risk_mode.overtime","on":true}""" },
         { "risk_toggle off", new RiskToggleMessage("risk_mode.overtime", false), """{"type":"risk_toggle","mode":"risk_mode.overtime","on":false}""" },
+        // T-1024: the vending stall's four intents; the data of an opening and of a purchase is under "stall", and neither carries a price to pay.
+        { "stall_open", new StallOpenMessage("gear", [new StallOfferRecord(17, 3, 250), new StallOfferRecord(21, 1, 9000)]), """{"type":"stall_open","stall":{"sign":"gear","items":[[17,3,250],[21,1,9000]]}}""" },
+        { "stall_close", new StallCloseMessage(), """{"type":"stall_close"}""" },
+        { "stall_view", new StallViewMessage(42), """{"type":"stall_view","target":42}""" },
+        { "stall_buy", new StallBuyMessage(42, 7, 17, 2), """{"type":"stall_buy","stall":{"target":42,"id":7,"entry":17,"quantity":2}}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -463,6 +468,19 @@ public class ProtocolJsonTests
             """{"type":"risk","risk":{"on":"risk_mode.overtime","cooldown_ms":1500,"slots":20,"notice":"bank_refused","reason":"inventory_full","modes":[{"id":"risk_mode.overtime","name":"Overtime","text":"More drops.","risk":"You may lose it.","pouch":"Unbanked OT loot"}],"pouch":[{"item":"item.gel_glob","quantity":3}]}}"""
         },
         { "risk off and empty", new RiskMessage([], null, 0, 0, []), """{"type":"risk","risk":{"slots":0,"modes":[],"pouch":[]}}""" },
+        // T-1024: the own stall and another player's, under "stall": listings as a trade shows an item, the server's rules, never a buyer's price to pay.
+        {
+            "stall open", new StallMessage(true, 7, "gear", [new StallItemRecord(17, "item.iron_blade", 1, 900, ["item.gelcap_card"], 4, "Ada")], 855, new StallRulesRecord(10, 12, 1000000, 5000000, 100, 5, 28800), "sold", null, 855),
+            """{"type":"stall","stall":{"open":true,"id":7,"sign":"gear","proceeds":855,"notice":"sold","amount":855,"rules":{"min_level":10,"max_listings":12,"max_price":1000000,"max_value":5000000,"fee":100,"tax_percent":5,"offline_seconds":28800},"items":[{"entry":17,"item":"item.iron_blade","quantity":1,"price":900,"cards":["item.gelcap_card"],"refine":4,"crafter":"Ada"}]}}"""
+        },
+        {
+            "stall closed", new StallMessage(false, 0, null, [], 0, new StallRulesRecord(10, 12, 1000000, 5000000, 100, 5, 28800), "closed", "expired", 95),
+            """{"type":"stall","stall":{"open":false,"proceeds":0,"notice":"closed","reason":"expired","amount":95,"rules":{"min_level":10,"max_listings":12,"max_price":1000000,"max_value":5000000,"fee":100,"tax_percent":5,"offline_seconds":28800},"items":[]}}"""
+        },
+        {
+            "stall_shown", new StallShownMessage(42, "Ada", 7, "general", [new StallItemRecord(21, "item.healing_draught", 3, 25)]),
+            """{"type":"stall_shown","stall":{"target":42,"name":"Ada","id":7,"sign":"general","open":true,"items":[{"entry":21,"item":"item.healing_draught","quantity":3,"price":25}]}}"""
+        },
     };
 
     [Theory]   // T-1023: a risk message without its data, and a toggle that does not say which mode or which way, are malformed

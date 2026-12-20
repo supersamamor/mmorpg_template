@@ -65,6 +65,13 @@ if (partyOptions is null)
     return 2;
 }
 
+var stallOptions = Game.Server.Vending.StallGateOptions.FromEnvironment(Environment.GetEnvironmentVariable, out var stallError);   // T-1024
+if (stallOptions is null)
+{
+    Console.Error.WriteLine(stallError);
+    return 2;
+}
+
 var tradeOptions = Game.Server.Trade.TradeOptions.Parse(options.TradeArgs, Environment.GetEnvironmentVariable, out var tradeError);   // T-903
 if (tradeOptions is null)
 {
@@ -274,6 +281,8 @@ if (database is not null)
     gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database, localWorld.Id), saves!.NextItemId,
         i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log) { Crafters = crafters };
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
+// T-1024: stall intents are rate-limited per account and checked against the block lists, both ways, before the tick decides the rest.
+gateway.Stalls = new Game.Server.Vending.StallGate(stallOptions, gateway.StallBlocked, i => gateway.Enqueue(i), TimeProvider.System);
 // T-819: one character in play per account across worlds; the login writes the presence, the heartbeat ends games the account began elsewhere.
 var presence = worldStore is null ? null : new Game.Server.Worlds.WorldPresence(worldStore, localWorld.Id);
 gateway.Presence = presence;
@@ -285,6 +294,13 @@ try
 {
     if (accounts is not null) accounts.InWorld = id => gateway.HoldsCharacter(id) || saves!.Holds(id); // a character in the world, on its way in, or not saved yet is not deleted
     if (accounts is not null) accounts.SessionsEnded = gateway.EndSessions; // T-710: what played with them ends
+    // T-1024: deleting a character whose stall stands without its owner closes the stall and waits (up to 5 s) for the character's last save to land.
+    if (accounts is not null)
+        accounts.Vacate = async (id, cancellation) =>
+        {
+            if (!gateway.EndOfflineStall(id)) return;
+            for (var waited = 0; waited < 5000 && (gateway.HoldsCharacter(id) || saves!.Holds(id)); waited += 50) await Task.Delay(50, cancellation);
+        };
     host = await GatewayHost.StartAsync(gateway, accounts: accounts is null ? null : new AccountEndpoints(accounts, log));
 }
 catch (Exception e) when (e is InvalidOperationException or IOException)

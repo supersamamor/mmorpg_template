@@ -91,7 +91,11 @@ Keys of `audio.events` are "Events (event bus)" names.
 `walkable`, `blocks_los`
 
 ## Map object types
-`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017)
+`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017), `stall` (T-1024)
+
+A **stall** zone (T-1024, ARCHITECTURE §6.18) is where players may open a vending stall: one stall on a cell, so the zone's walkable cells are how many stalls a
+map holds. It lies wholly inside one `safe` zone of its map (a stall cannot be attacked) and has a walkable cell; a zone that does not is `grid.zone_invalid`.
+It carries no other field.
 
 A **checkpoint** zone (T-1017, ARCHITECTURE §6.4.1) carries `dialogue_id` (a `dialogue.*`) and `npc_id` (an `npc.*` placed on the same map): the dialogue opens, held
 with the nearest NPC of that id on the map, for a living player who **walks into** the zone (a step from outside it to inside: once per entry, never again while
@@ -170,6 +174,45 @@ not banked: item ids with quantities, each id once, at most `pouch_slots` differ
 ground item of the extra roll a mode's `drop_rate` gave: its owner's alone for its whole lifetime, and pouched whatever the owner's mode is by then.
 **Banking**: the pouch moving to the bag while its owner stands alive in a `safe` zone. **Held at a count**: a status the server holds without a timer at a
 number of stacks (`StatusHoldRequested`), as an aura's status is held.
+
+## Stall reasons
+Why a vending stall intent was refused (T-1024, ARCHITECTURE §6.18); in `StallRefused` and on the wire as `rejected` with `intent` `stall_open`, `stall_close`,
+`stall_view` or `stall_buy` (the `target` and the `entry` it was about); nothing changed. Opening, checked in this order: `dead`, `already_open`,
+`service_required` (the `vending` service is not open: the skill opens it), `level_too_low` (below `vending.min_base_level`), `in_combat` (dealt or took damage
+within `regen.out_of_combat_delay_ms`), `risk_on` (a risk mode is on), `invalid_sign` (not a "Stall signs" term), `not_in_stall_zone`, `cell_taken` (another stall
+stands on the cell), then the list: `no_listings`, `too_many_listings` (above `vending.max_listings`), `duplicate_item` (an entry twice), `item_gone` (not
+carried), `item_equipped`, `not_tradeable` (`tradeable: false`, or a quest item), `invalid_quantity`, `invalid_price` (below 1 or above
+`vending.max_unit_price`), `stall_value_limit` (the listings together above `vending.max_stall_value`), and last `cannot_afford` (the fee). Closing: `not_open`.
+Looking and buying, the gate first: `rate_limited`, `own_stall`, `blocked` (the seller's account blocks the buyer's character or the buyer's the seller's); then the
+tick: `dead`, `already_open` (a character whose own stall is open buys nothing), `stall_closed` (the target has no open stall here), `too_far` (beyond
+`vending.range`), `stale` (the stall was opened again since the buyer saw it: answered with the stall as it is, nothing bought), `cannot_trade` (a saved character
+and a development login), `item_gone` (no such listing, the bag no longer backs it, or fewer units than asked), `invalid_quantity`, `cannot_afford`,
+`currency_full` (the seller's held proceeds could not take the payment), `inventory_full`, `too_heavy`.
+
+## Stall ends
+Why a vending stall closed (T-1024): in `StallClosed`, and the `reason` of a `stall` message whose notice is `closed`: `closed` (its owner closed it), `sold_out`
+(its last listing was sold, or the bag backs none of its listings any more), `expired` (its owner was away for `vending.offline_limit_seconds`), `left` (its owner
+left the map or the world: what the instance says when the character is gone from it), `dead` (its owner died), `zone` (its owner no longer stands on the stall's
+cell in a stall zone), `restart` (what the owner is told at its next login when its character left the world with the stall open: the server stopped or crashed,
+staff ended its game, another character of the account plays, the account's sessions ended).
+
+## Stall notices
+The `notice` of a `stall` message (T-1024); none for the plain state sent with a fresh view: `opened` (`amount`: the fee paid), `sold` (`amount`: what the held
+proceeds grew by, the price less the tax), `closed` (`reason`: a "Stall ends" term; `amount`: what went to the bag), `collected` (`amount`: held proceeds that
+went to the bag when the owner came back).
+
+## Stall signs
+What a vending stall's sign says (T-1024): `general`, `gear`, `supplies`, `materials`, `cards`. A closed list the seller picks from; the client draws its words.
+There is no free text on a stall.
+
+## Stall terms
+(T-1024, ARCHITECTURE §6.18.) **Stall**: a player's list of bag entries for sale, each with a quantity and a unit price, standing on one cell of a `stall` zone.
+**Listing**: one line of it. A listed item stays in its seller's bag until it is sold; the stall says only what of the bag is for sale. **Held bag**: while a
+stall is open nothing of its owner's bag can be used, moved or lost but through a sale. **Proceeds**: what a stall's sales brought, less the tax, held for its
+owner outside the bag until collected (when the owner is at its stall and it closes, or when it comes back); saved with the character. **Fee**:
+`vending.open_fee`, taken when a stall opens. **Tax**: `vending.tax_percent` of every sale, rounded down, destroyed. **Stall without its owner**: a stall whose
+owner's session ended: the character stays in the world as its stall, holds no player slot and counts as online for nothing, for at most
+`vending.offline_limit_seconds`.
 
 ## Queue terms
 (T-1021, ARCHITECTURE §5.3.2.) **Dungeon queue**: the list of characters waiting to be grouped for a private map with a `queue`; in one server process's memory,
@@ -862,8 +905,9 @@ The `type` of a choice's `actions` entry (T-601); they run in order when the cho
 
 ## Service ids
 What an `open_service` action opens: `refine`, `shop` (T-603: buying and selling; the action's `shop_id` names the shop, and `shop_buy` / `shop_sell` work while it is open), `storage` (T-818:
-the account's personal storage; `storage_deposit` / `storage_withdraw` work while it is open, and opening it costs `storage.open_fee`, taken with the choice). A service stays open until the player walks beyond `dialogue.talk_range` of the NPC, warps, dies, closes or talks to someone else.
-**Opened by a skill** (T-1022): the `open_service` effect opens `refine` (and only it) for its caster with no NPC and no range. The refine is the same server path with the same steps, materials and
+the account's personal storage; `storage_deposit` / `storage_withdraw` work while it is open, and opening it costs `storage.open_fee`, taken with the choice), `vending` (T-1024: setting
+up a vending stall; `stall_open` works while it is open, in a `stall` zone; the stall, once open, stands whatever becomes of the service). A service stays open until the player walks beyond `dialogue.talk_range` of the NPC, warps, dies, closes or talks to someone else.
+**Opened by a skill** (T-1022): the `open_service` effect opens `refine` or (T-1024) `vending`, and only these, for its caster with no NPC and no range. The refine is the same server path with the same steps, materials and
 failure outcomes; the caster's `refine_bonus` is added to the chance (within `refine.yaml` `skill_bonus_cap`), and a **success** writes the **crafter's stamp** on the item: the refiner's permanent
 character id, shown as "Refined by <name>" to whoever sees the item's details (its owner, a trade partner), the name resolved on the server when the item is sent.
 
@@ -958,19 +1002,27 @@ the player, the mode id and a "Risk reasons" term), `StatusHoldRequested` (a sys
 number of stacks with no timer: the target, the status id and the stacks. Combat does it on its next tick as it holds an aura's status; `AuraUncovered` ends it).
 `ItemAcquired` is also raised for a pick-up that went to the pouch (no `InventoryChanged` follows that one until it is banked).
 
+Vending stalls (T-1024, ARCHITECTURE §6.18), all raised by the inventory: `StallOpened` (a player opened a stall: the player, the stall's id and its cell),
+`StallClosed` (a stall closed: the player, the stall's id and a "Stall ends" term; also raised, a tick later, for an owner that left the instance with its stall
+open), `StallChanged` (the owner's `stall` message: the stall as it stands, with a "Stall notices" term, the reason and the amount when something happened),
+`StallShown` (a player is shown another's stall: its `stall_shown` message), `StallRefused` (a stall intent was refused: the player, the intent, a "Stall reasons"
+term, and the target and entry it was about), `StallSold` (a sale: the stall, seller and buyer with their permanent character ids, the seller's and the buyer's
+entry ids, the item, the units, the unit price, the total and the tax; for quests, logs and dupe audits).
+
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
 `aoi.bucket_size` cells; an observer sees the buckets within `aoi.view_radius` of its own, up to the **crowd cap** (`aoi.max_visible`).
 **Snapshot**: an observer's full view. **Delta**: one tick's `appeared` / `changed` / `disappeared`.
 
 ## View fields
-In a view record and in a delta's `changed` field set: `cell`, `facing`, `next`, `speed`, `display_key`, `hp`, `dead`, `mine`, `weapon`, `worn`, `statuses`, `outfit`.
+In a view record and in a delta's `changed` field set: `cell`, `facing`, `next`, `speed`, `display_key`, `hp`, `dead`, `mine`, `weapon`, `worn`, `statuses`, `outfit`, `stall`.
 `hp`: HP as a fraction 0–1 in steps of 0.01 (never 0 while alive, never 1 while hurt), only for entities that fight. `dead`: true while dead.
 `mine`: a ground item only, true when this client may pick it up now. `weapon` (a "Weapon types" term) and `worn` (item ids with a worn visual, in
 "Equipment slots" order): players only, what they hold and wear; a change sends both.
 `statuses` (T-501): every entity's active statuses, each `{id, stacks, left_ms, debuff}` (`left_ms`: simulated ms left at the message's tick; `debuff` only when
 true), sent when one starts, stacks, is refreshed or ends (the whole list; empty when none is left), never per tick; never a chance, a number or the applier. A ground item's record also has `quantity` (it never changes).
 A player's record in a snapshot or an `appeared` entry also has `appearance` (T-705): `{gender, skin, face, hair, hair_color}`, ids from `appearance.yaml`; it is not a view field, a `changed` record never carries it.
+`stall` (T-1024): a player with an open vending stall: its sign, a "Stall signs" term; left out of a record when it has none, and `null` in a change when it closed. Looks only.
 `outfit` (T-708): a player's shown outfits by slot, `{"head":"outfit.x"}` ("Outfit slots" terms to outfit ids), left out of a record when none shows; a change sends all of them (`{}`: none). Looks only.
 A delta may also carry `hits` (this tick's attacks the client can see: `[attacker, target, amount, result]` with a "Hit results" term) and
 `vitals` (the client's own `hp`, `max_hp`, `sp`, `max_sp`, when they changed; also in every snapshot).
@@ -978,7 +1030,7 @@ A delta may also carry `hits` (this tick's attacks the client can see: `[attacke
 ## Movement reasons
 In `MoveRejected`: `out_of_bounds`, `not_walkable`, `start_not_walkable`, `no_path`, `path_too_long`, `search_limit`, `no_speed`, `cannot_move`
 In `MovementStopped`: `arrived`, `cancelled`, `warped`, `died`, `no_speed`, `cannot_move`
-`cannot_move`: a status with `prevents_move` holds the entity (refused, not queued; a walker stops on the last cell it reached). `warped` also ends a walk that a
+`cannot_move`: a status with `prevents_move`, or (T-1024) its own open vending stall, holds the entity (refused, not queued; a walker stops on the last cell it reached). `warped` also ends a walk that a
 same-map warp (a knockback, a pull, a teleport) interrupted.
 
 ## Monster AI states
@@ -1002,7 +1054,9 @@ In `ItemRefused` and on the wire in `rejected` (`intent` `pick_up`, `use_item`, 
 `item_gone`, `not_yours`, `unreachable`, `cancelled`, `too_heavy`, `inventory_full`, `not_usable`, `cooldown`, `not_equipment`,
 `wrong_slot`, `level_too_low`, `wrong_job`, `not_equipped`, `item_equipped`, `invalid_quantity`, `not_a_card`, `card_does_not_fit`, `no_free_socket`,
 `not_refinable`, `at_max_refine`, `missing_material`, `reset_in_combat`, `reset_dead`, `nothing_to_reset`, `service_required`,
-`out_of_range`, `not_in_stock`, `quantity_limit`, `cannot_afford`, `not_sellable`, `currency_full`, `dead`, `pouch_full`.
+`out_of_range`, `not_in_stock`, `quantity_limit`, `cannot_afford`, `not_sellable`, `currency_full`, `dead`, `pouch_full`, `stall_open`.
+`stall_open` (T-1024): the character's vending stall is open, and while it is its whole bag is held: nothing is picked up, used, worn, taken off, dropped, socketed,
+refined, bought from or sold to a shop (and no storage move or guild founding is taken) until the stall closes.
 `pouch_full` (T-1023): the pick-up belongs in the risk mode's pouch (a monster's drop with a mode on, or pouch loot) and the pouch has no slot for another item;
 it stays on the ground and never falls through to the bag.
 Shops (T-603), for `intent` `shop_buy` and `shop_sell`: `service_required` (no `shop` service open), `out_of_range` (the shop's NPC is beyond `dialogue.talk_range` or gone), `dead`,
@@ -1025,7 +1079,10 @@ In `inventory_changed` `cause`: `picked_up`, `used`, `equipped`, `unequipped`, `
 `card_inserted`, `refined` (any refine attempt: the material is used up whatever the result), `exchanged` (a dialogue's `take_item` / `give_item` actions, T-601),
 `quest` (a quest step's turn-in: its consumed items taken and its item and currency rewards given, one transaction, T-602),
 `shop_buy` (items bought; the currency went down in the same change, T-603), `shop_sell` (items sold; the currency went up, T-603), `staff` (staff gave or took items or currency through the admin API, T-806), `reward` (T-1021: currency the world paid by itself: a cleared dungeon's `clear_reward`), `traded` (a trade swapped both offers: items and currency in one change on each side, T-903), `guild_founded` (founding a guild took its cost, `guild.found_cost`; the guild and the change land in one transaction, T-904), `guild_storage` (items or currency went into or out of the guild's storage; the storage's side lands in the same transaction, T-905), `storage` (items or currency went into or out of the account's personal storage, the same way, T-818), `skill_cost` (T-1009: a skill's `currency_cost` was taken when its cast ended; only `currency` changed).
-`banked` (T-1023: items of the risk mode's pouch moved to the bag in a safe zone, one change for the whole bank).
+`banked` (T-1023: items of the risk mode's pouch moved to the bag in a safe zone, one change for the whole bank),
+`stall_fee` (T-1024: opening a vending stall took `vending.open_fee`; only the currency changed), `stall_sold` (a buyer took units of a listing out of the
+seller's bag; the payment went to the stall's held proceeds, not to the bag), `stall_bought` (items bought from a player's stall; the currency went down in the
+same change), `stall_collected` (a stall's held proceeds went into the bag; only the currency changed).
 
 ## Refine failures
 What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the level stays), `down` (one level down, not below 0), `break` (the item is gone, with its cards).
@@ -1102,6 +1159,10 @@ Duo (T-1019): client → server `duo_card`, `duo_discover`, `duo_ask`, `duo_answ
 Dungeon queue (T-1021): client → server `queue_join`, `queue_leave`, `queue_answer`, `queue_look`; server → client `queue`, `queue_match`, `queue_notice`, `queue_refused`. All
 own only; `queue_match` goes to each member of a found group.
 Risk modes (T-1023): client → server `risk_toggle`; server → client `risk` (own only: the modes, the one that is on, the wait before the next switch, the pouch).
+Vending stalls (T-1024): client → server `stall_open` (a sign and lines of `[entry, quantity, price]`), `stall_close`, `stall_view` (`target`), `stall_buy`
+(`target`, the stall's `id`, `entry`, `quantity`: never a price); server → client `stall` (own only: the own stall, its held proceeds and the rules of opening one,
+with every fresh view and after every change) and `stall_shown` (the asker only: another player's listings, never its proceeds). A refusal is a `rejected` with a
+"Stall reasons" term. The data of `stall_open`, `stall_buy`, `stall` and `stall_shown` is under `stall`.
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons

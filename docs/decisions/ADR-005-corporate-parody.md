@@ -177,7 +177,7 @@ The three quests were given by `npc.trainer` (TL Carmela) until T-1032 gave each
 
 The four damage jobs, by the same rules. Seven of the brief's skill names are shortened to the skill-name limit (point 6); the id keeps the brief's words.
 "BIR" in the brief is a real government agency (point 4): the passive is "Tax Exempt". Accounts Payable had three skills in T-1012; the brief's fourth, Asset Appraisal,
-came with the player refine service (T-1022, "Asset Appraisal" below); its vending stall is a later task.
+came with the player refine service (T-1022, "Asset Appraisal" below); its fifth, the vending stall, with T-1024 ("The plaza stall" below).
 
 | Id | Name on this branch | Brief name, if different | What it is |
 |----|---------------------|--------------------------|------------|
@@ -596,6 +596,24 @@ the office floor, a dungeon's entry room. Burnout has a tag of its own, so no cl
 The lost loot is destroyed, not dropped. The texts follow point 6: the names within 24 characters, the description within a quest description's 66, Burnout's
 within a status description's 68; the confirmation's `risk_text` is a new field, 85 characters, drawn wrapped in the panel (the layout run draws 102).
 
+### The plaza stall (T-1024)
+
+The owner's brief: "AFK Plaza Vending Stall capability" (in Accounts Payable's kit) and a "player-driven economy". Built as generic vending (ARCHITECTURE §6.18):
+a skill opens the `vending` service, a stall opens in a map's `stall` zone, and it goes on selling after its owner has logged out. The names are content and
+client words.
+
+| Id | Name on this branch | Brief name, if different | What it is |
+|----|---------------------|--------------------------|------------|
+| `skill.plaza_vending_stall` | Plaza Stall | AFK Plaza Vending Stall | Accounts Payable's fifth skill, one level, after one level of Tax Exempt: opens the stall window |
+| (the `stall` zone of `map.starter_meadow`) | (the stalls' row of Sinag Plaza) | | Six cells along the south edge of the welcome court |
+| `model.prop.vending_stall` | (no name: the stall beside its seller) | | A variant of the loot bag, bigger and yellow: a sack of wares, until the game's theme has a stall |
+| "Stall signs": `general`, `gear`, `supplies`, `materials`, `cards` | Sari-Sari, Gear, Supplies, Materials, Cards | | What a stall's sign says: a closed list, no free text |
+
+What the brief says and what was built: "AFK" is the stall standing on after a logout, for one shift (eight hours); the seller is not kept "online" for
+anything else. "Sari-Sari" (the corner variety store) is the one Tagalog word, and the sign beside it is the plain English list, so it reads on its own. The
+skill name is within a skill name's 14 characters and its description (81) within 85. Prices are the players' own: the game sets only the limits, the fee
+("a permit") and the tax. There is no stall title a player types: a title would be user-generated text in the world, and the closed list needs no moderation.
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse
@@ -695,7 +713,8 @@ All are children of `job.wanderer` (Trainee).
 12. The instanced 5-player dungeons, private map instances per party with the nine bosses moved into two of them, and the DTR's sixth task: T-1020.
 13. The dungeon queue with the short-role bonus (Hazard Pay), the jobs' roles, the dungeons' clear rewards and the duo trial (Coffee Break): T-1021.
 14. Overtime, the risk mode with Burnout and the unbanked pouch: T-1023.
-15. After that, each as its own task: more events of the calendar and the rest of the request.
+15. The plaza stall: vending from the bag in a stall zone, selling on after a logout, with a fee and a tax: T-1024.
+16. After that, each as its own task: more events of the calendar and the rest of the request.
 
 ## Consequences
 - Docs that describe the template's content (FORKING's role tables, the examples in ARCHITECTURE, BALANCING and VOCABULARY) still use the template's display names. They are correct

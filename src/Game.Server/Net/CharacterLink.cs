@@ -43,4 +43,23 @@ public sealed class CharacterLink(EntityId character, string? displayName, Clien
 
     /// <summary>True while it waits for a resume.</summary>
     public bool InGrace => _session is null;
+
+    private volatile bool _vending, _offlineStall;
+
+    /// <summary>T-1024: its vending stall is open (the instance said so). Set on tick threads under the link lock.</summary>
+    public bool Vending
+    {
+        get => _vending;
+        internal set => _vending = value;
+    }
+
+    /// <summary>
+    /// T-1024: its session ended while its stall was open, so it stands in the world as a stall with nobody playing it: no grace period runs, it holds no player
+    /// slot, and it counts as online for nothing (party, duo, queue, chat). It ends when the stall closes, or when a login or a resume takes the character over.
+    /// </summary>
+    public bool OfflineStall
+    {
+        get => _offlineStall;
+        internal set => _offlineStall = value;
+    }
 }

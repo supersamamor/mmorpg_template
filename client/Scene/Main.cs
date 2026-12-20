@@ -217,6 +217,7 @@ public partial class Main : Node3D
         _mapData = map;
         _session!.Numbers.Clear();
         _map!.Load(map!);
+        _presenter?.ShowStallCells(map!);   // T-1024: where a stall may stand is painted on the ground
         _audio?.OnMapLoaded(map!);
     }
 

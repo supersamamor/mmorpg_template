@@ -207,6 +207,15 @@ public sealed class MapGridRule : IValidationRule
             if (!RectInBounds(grid, z.Area))
                 Error(p + ".area", ValidationCodes.GridRect, $"zone area {z.Area} is empty or outside the {grid.Width}x{grid.Height} grid");
             CheckCheckpoint(db, grid, z, p, Error);
+            // T-1024: a stall zone lies inside one safe zone, so a stall cannot be attacked, and has a cell to stand on.
+            if (z.Kind == ZoneKinds.Stall && RectInBounds(grid, z.Area))
+            {
+                if (!grid.Zones.Any(s => s.Kind == ZoneKinds.Safe && s.Area.X <= z.Area.X && s.Area.Y <= z.Area.Y
+                                         && s.Area.X + s.Area.W >= z.Area.X + z.Area.W && s.Area.Y + s.Area.H >= z.Area.Y + z.Area.H))
+                    Error(p + ".area", ValidationCodes.GridZoneInvalid, $"a {ZoneKinds.Stall} zone lies inside a {ZoneKinds.Safe} zone of its map: {z.Area} on {grid.MapId} does not");
+                if (!AnyWalkable(grid, z.Area))
+                    Error(p + ".area", ValidationCodes.GridZoneInvalid, $"the {ZoneKinds.Stall} zone {z.Area} on {grid.MapId} has no walkable cell");
+            }
         }
     }
 

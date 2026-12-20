@@ -56,6 +56,9 @@ public sealed class LoadedCharacter
     /// <summary>Its risk mode and pouch (T-1023), the cooldown shortened by the time away; null for none.</summary>
     public SavedRisk? Risk { get; init; }
 
+    /// <summary>Its stall's held proceeds and untold end (T-1024); null for none.</summary>
+    public SavedStall? Stall { get; init; }
+
     /// <summary>Items the content has no place for.</summary>
     public required IReadOnlyList<SetAsideItem> AsideItems { get; init; }
 
@@ -157,6 +160,7 @@ public sealed class CharacterLoader
             AutopilotUsedMs = saved.AutopilotUsedMs,
             AutopilotDayAgeMs = saved.AutopilotDayStartedAt is { } day ? Math.Max(0, (long)(now - day).TotalMilliseconds) : null,
             Risk = Risk(saved.Risk, away),
+            Stall = Stall(saved.Stall),
             AsideItems = asideItems,
             Aside = aside,
             Notes = notes,
@@ -173,6 +177,15 @@ public sealed class CharacterLoader
         if (saved is null) return null;
         var pouch = (saved.Pouch ?? []).Where(p => p is not null && !string.IsNullOrEmpty(p.Item) && p.Quantity > 0).ToArray();
         return saved with { Stacks = Math.Max(0, saved.Stacks), StackInMs = Math.Max(0, saved.StackInMs), CooldownMs = Math.Max(0, saved.CooldownMs - awayMs), Pouch = pouch };
+    }
+
+    /// <summary>T-1024: the saved stall as it comes back: proceeds never below 0, an end only when it is a "Stall ends" term; nothing of either is nothing.</summary>
+    private static SavedStall? Stall(SavedStall? saved)
+    {
+        if (saved is null) return null;
+        var ended = saved.Ended is { } term && Game.Shared.Vocabulary.StallEnds.All.Contains(term) ? term : null;
+        var proceeds = Math.Max(0, saved.Proceeds);
+        return proceeds == 0 && ended is null ? null : new SavedStall(proceeds, ended);
     }
 
     // ---- progression --------------------------------------------------------------------------------------------------------------------

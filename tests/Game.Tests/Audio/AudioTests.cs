@@ -145,7 +145,7 @@ public class AudioTests : IDisposable
     public void The_real_fallbacks_table_passes()
     {
         Validate(rules: [new ThemeFallbackRule()]).Issues.ShouldBeEmpty();
-        AudioManifest.Parse(RealManifestText(), "m.json").Fallbacks.Select(f => f.Key).ShouldBe(["missing", "player", "monster", "npc", "item"]);
+        AudioManifest.Parse(RealManifestText(), "m.json").Fallbacks.Select(f => f.Key).ShouldBe(["missing", "player", "monster", "npc", "item", "stall"]);   // T-1024: the model beside a player whose vending stall is open
     }
 
     [Fact]

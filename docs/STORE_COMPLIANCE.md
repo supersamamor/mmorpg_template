@@ -38,6 +38,7 @@ Store rules change. Everything marked "read" was read on **2026-11-25**; read th
 | Duo bonds (T-1019): two characters' permanent ids, the bond's affinity (a number), the game day of its last points and check-in, and when it was made | `duo_bonds` | The game: the bond and what its level unlocks. Nothing else is shared between the two: no items, no storage, no chat of their own | Either breaks it (at once, in the app), either character is deleted, or either account is erased |
 | Maps a character has stood on (T-1019) | `character_states` (in the `quests` document, with the rest of its state) | The game: the duo teleport goes only to those | The account is erased |
 | Crafter's stamps (T-1022): on an equipment item, the permanent **id** of the character whose skill refine last succeeded on it. Never a name: the name is read from `characters` when the item is shown ("Refined by ..."), to the item's owner and to a trade partner. **A character name on other players' items is personal data** | `character_items.crafter`, `guild_storage_items.crafter`, `guild_storage_holds.crafter`, `account_storage.crafter` | The game: who refined the item | The item is refined through a skill by someone else, or is gone; or the crafter's character is deleted or its account erased (the stamp is blanked on every stored item, the items stay) |
+| Vending stalls (T-1024): the currency a character's stall holds for it (one number) and how its stall last ended (a term), with the character's state; each sale as the two characters' permanent **ids**, the entry ids, the item, units, price, total and tax, and when | `character_states` (the `stall` key of the `quests` document); sales in server **logs** only (one `[stall]` line per sale); no table. The listings and the sign are in server **memory** only | The game: money a buyer paid is the seller's whatever happens to the session or the server. The log: support and dupe or real-money-trading review | The state: the account is erased (or the character deleted and the account erased). The log: its own lifetime, **the fork decides** |
 | IP address | Server **logs** only (sign-ins and connections), and in memory for the limits on guessing (`AccountGuard.cs`) | Security | The log's own lifetime: **the fork decides** and says so in its policy. The template writes to standard output and keeps no log files |
 | Preferences: sound volumes, UI size | On the device only (`user://preferences.json`) | Convenience | The app is removed |
 
@@ -96,6 +97,14 @@ only on a Mac.** On the Mac, open the generated `PrivacyInfo.xcprivacy` and comp
    other laws and store programmes apply: ask your lawyer first.
 5. **Where you publish.** The EU, UK, Brazil, California and others have laws of their own about consent, data copies and answering times.
 
+**Player-to-player commerce (T-1024).** Stalls move the in-game currency and items between players; no real money, no purchase and no payment provider is
+involved, so the stores' purchase rules are not touched (they are when T-709 adds a store: an item bought with real money must then be marked not tradeable, or
+stalls and trades become a way to sell it on). A stall carries **no text a player wrote**: its sign is one of five words of the game's own, so nothing new is
+"user-generated content"; what another player is shown of the seller is its character name (already shown in trades and chat) and the crafter's name on an item
+(T-1022). Blocks apply both ways: a player sees no listings of, and buys nothing from, someone it blocks or who blocks it. A character whose stall stands while
+its player is away is **not** tracked or shown as online to anyone: it is a stall in the world, nothing else. Real-money trading through stalls is the fork's to
+police: the limits, the tax and the `[stall]` log lines (ids only) are the tools (ARCHITECTURE §6.18); say in your terms what you allow.
+
 **When you add something, come back here:** analytics, crash reporting, advertising, push messages, purchases (T-709), chat (done: T-901; a word filter or chat history would come back here), an e-mail address, a third-party login. Each changes the two forms, the privacy manifest and the
 policy, and whatever it stores about a person must be erased with the account: add it to `PostgresAccountStore.EraseAsync`. The test `Erasing_leaves_nothing_but_a_record_without_personal_data` reads every table and fails on
 names and ids that are left. Data a service of somebody else holds must be deleted there too.
@@ -136,7 +145,12 @@ names and ids that are left. Data a service of somebody else holds must be delet
    `Erasing_an_account_or_deleting_a_character_blanks_its_stamps_on_other_players_items_and_leaves_the_items`,
    `A_stamped_item_keeps_its_crafters_stamp_in_and_out_of_the_storage_and_erasing_the_crafter_blanks_it`, `A_stamps_name_is_the_characters_current_one_and_nobodys_once_it_is_deleted`; without one:
    `CrafterDirectoryTests`.
-4. What others got from the player (traded items) stays theirs. The app cannot tell the player that it is done, since it has no way to reach them; signing in then answers as if the account had never been.
+3f. **Vending stalls** (T-1024): a stall's held proceeds and how it ended are part of the character's state (`character_states`, the `stall` key of the `quests` document) and go with
+   it. A stall that stands in the world while its player is away is closed first: erasing the account ends its sessions, which takes the character out of the world (saved) before the
+   pass erases its rows; deleting the character closes the stall and waits for its last save (`AccountService.Vacate`) instead of refusing the deletion as "in use". Nothing of a stall
+   is in another table. What buyers bought stays theirs (point 4); proceeds not collected are erased with the character. Tests (no database needed):
+   `Deleting_the_character_closes_the_stall_it_left_standing_first`, `Deleting_the_account_ends_the_stall_it_left_standing`.
+4. What others got from the player (traded items, and (T-1024) what they bought at its stall) stays theirs. The app cannot tell the player that it is done, since it has no way to reach them; signing in then answers as if the account had never been.
 
 **Audit rows** (T-804, ARCHITECTURE §12.3). Erasing an account leaves the audit rows about it: nothing may change or delete them (the table's triggers refuse it, the server's own role included), so a staff
 action can always be traced. They hold nothing personal of the player: the target is the account or character **id**, which leads nowhere once the account is gone, and before and after hold ids and numbers

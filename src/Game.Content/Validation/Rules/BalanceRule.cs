@@ -94,6 +94,7 @@ public sealed class BalanceRule : IValidationRule
         Autopilot(context, balance);
         Party(context, balance.Party);
         Trade(context, balance.Trade);
+        Vending(context, balance.Vending);
         Guild(context, balance);
         Storage(context, balance);
         Worlds(context, balance.Worlds);
@@ -270,6 +271,28 @@ public sealed class BalanceRule : IValidationRule
             Range(context, "trade.ask_timeout_ms", "must be above 0.");
         if (t.MaxEntries < 1)
             Range(context, "trade.max_entries", "must be at least 1.");
+    }
+
+    /// <summary>A stall may be opened, lists something at a price within the limits, and its fee, tax, reach and time away are usable (T-1024).</summary>
+    private static void Vending(ValidationContext context, VendingBalanceDef v)
+    {
+        if (v.MinBaseLevel < 1)
+            Range(context, "vending.min_base_level", "must be at least 1.");
+        if (v.MaxListings < 1)
+            Range(context, "vending.max_listings", "must be at least 1.");
+        var unitOk = v.MaxUnitPrice is >= 1 and <= VendingBalanceDef.LargestPrice;
+        if (!unitOk)
+            Range(context, "vending.max_unit_price", $"must be from 1 to {VendingBalanceDef.LargestPrice}.");
+        if ((unitOk && v.MaxStallValue < v.MaxUnitPrice) || v.MaxStallValue > VendingBalanceDef.LargestPrice || v.MaxStallValue < 1)
+            Range(context, "vending.max_stall_value", $"must be from max_unit_price ({v.MaxUnitPrice}) to {VendingBalanceDef.LargestPrice}.");
+        if (v.OpenFee < 0)
+            Range(context, "vending.open_fee", "must not be negative.");
+        if (v.TaxPercent is < 0 or > 100)
+            Range(context, "vending.tax_percent", "must be from 0 to 100.");
+        if (v.Range < 1)
+            Range(context, "vending.range", "must be at least 1.");
+        if (v.OfflineLimitSeconds <= 0)
+            Range(context, "vending.offline_limit_seconds", "must be above 0.");
     }
 
     /// <summary>A party has room for two, an invite waits, and the ranges and the level gap are not negative (T-902).</summary>

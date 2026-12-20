@@ -27,6 +27,12 @@ skills:
     requires:
       - skill_id: skill.tax_exemption
         level: 2
+  # The brief's "AFK Plaza Vending Stall capability" (T-1024): one level, it only opens the stall window. Knowing prices comes first.
+  - skill_id: skill.plaza_vending_stall
+    max_level: 1
+    requires:
+      - skill_id: skill.tax_exemption
+        level: 1
 stat_bonuses:
   - stat: weight_limit
     op: percent

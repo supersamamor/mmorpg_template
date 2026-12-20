@@ -18,13 +18,19 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string Storage = "storage";
 
+        /// <summary>
+        /// <c>vending</c> (T-1024): setting up a vending stall. While it is open the <c>stall_open</c> intent works, in a <c>stall</c> zone; the stall itself then stands
+        /// on its own, whatever becomes of the service.
+        /// </summary>
+        public const string Vending = "vending";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(Refine, Shop, Storage);
+        public static readonly VocabularySet All = new VocabularySet(Refine, Shop, Storage, Vending);
 
         /// <summary>
         /// The services a skill's <c>open_service</c> effect can open (T-1022): those that need no NPC to stand beside. A shop sells an NPC's stock and the
-        /// storage is a place with a fee, so only <c>refine</c>.
+        /// storage is a place with a fee, so only <c>refine</c> and (T-1024) <c>vending</c>.
         /// </summary>
-        public static readonly VocabularySet BySkill = new VocabularySet(Refine);
+        public static readonly VocabularySet BySkill = new VocabularySet(Refine, Vending);
     }
 }

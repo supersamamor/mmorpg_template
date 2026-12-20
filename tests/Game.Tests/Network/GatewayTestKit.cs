@@ -74,6 +74,12 @@ public sealed class GatewayRig : IAsyncDisposable
         if (accounts?.Worlds is { } worlds && Accounts is not null) Gateway.Presence = new Game.Server.Worlds.WorldPresence(worlds, Accounts.World.Id);   // T-819, as Program wires it
         if (Accounts is not null) Accounts.InWorld = id => Gateway.HoldsCharacter(id) || Saves?.Holds(id) == true;
         if (Accounts is not null) Accounts.SessionsEnded = Gateway.EndSessions;
+        if (Accounts is not null)   // T-1024, as Program wires it: a character's stall that stands without its owner closes before the character is deleted
+            Accounts.Vacate = async (id, cancellation) =>
+            {
+                if (!Gateway.EndOfflineStall(id)) return;
+                for (var waited = 0; waited < 5000 && (Gateway.HoldsCharacter(id) || Saves?.Holds(id) == true); waited += 20) await Task.Delay(20, cancellation);
+            };
         _runners = new InstanceRunners(World, clock, Log);   // after the gateway: its subscriptions to a new instance come first
     }
 
@@ -406,6 +412,7 @@ public sealed class TestClient : IDisposable
                     if ((c.Fields & ChangedFields.Dead) != 0) r = r with { Dead = c.Dead };
                     if ((c.Fields & ChangedFields.Mine) != 0) r = r with { Mine = c.Mine };
                     if ((c.Fields & ChangedFields.Outfit) != 0) r = r with { Outfit = c.Outfit };
+                    if ((c.Fields & ChangedFields.Stall) != 0) r = r with { Stall = c.Stall };   // T-1024
                     _view[c.Id] = r;
                 }
                 foreach (var id in d.Disappeared) _view.Remove(id);

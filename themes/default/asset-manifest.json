@@ -443,6 +443,9 @@
   "icon.skill.asset_appraisal": {
     "file": "icons/skill/asset_appraisal.png"
   },
+  "icon.skill.plaza_vending_stall": {
+    "file": "icons/skill/plaza_vending_stall.png"
+  },
   "icon.skill.bulk_order_barrage": {
     "file": "icons/skill/bulk_order_barrage.png"
   },
@@ -1121,6 +1124,11 @@
   "model.prop.loot_bag": {
     "file": "models/prop/loot_bag.glb"
   },
+  "model.prop.vending_stall": {
+    "variant_of": "model.prop.loot_bag",
+    "tint": "#f2c94c",
+    "scale": 2.4
+  },
   "model.missing": {
     "file": "models/missing.glb"
   },
@@ -1359,6 +1367,7 @@
     "player": "model.char.wanderer",
     "monster": "model.monster.gel_slime",
     "npc": "model.npc.guide",
-    "item": "model.prop.loot_bag"
+    "item": "model.prop.loot_bag",
+    "stall": "model.prop.vending_stall"
   }
 }

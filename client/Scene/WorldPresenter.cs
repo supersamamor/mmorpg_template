@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Client.Core;
 using Game.Client.Core.World;
 using Game.Shared.Protocol;
+using Game.Shared.World;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -19,6 +20,9 @@ public sealed class WorldPresenter
     private const float StatusMarkAbove = 0.22f;   // the status dot sits just above the HP bar
     private const float CastBarAbove = 0.14f;      // the cast bar (T-502) sits just above the HP bar, filling left to right as the cast runs
     private const float QuestMarkAbove = 0.45f;    // the quest "!" (T-602) floats above an NPC, where an HP bar would be
+    private const int MaxStalls = 12;              // T-1024: stalls drawn at once (a prop and a sign each); a plaza's stall zone holds fewer
+    private const float StallSignAbove = 0.55f;    // the sign floats above the seller's head
+    private const float StallInFront = 0.42f;      // the wares lie on the seller's own cell, on the camera's side of it
 
     private readonly WorldView _world;
     private readonly UiState _ui;
@@ -44,6 +48,24 @@ public sealed class WorldPresenter
     private int _groundVersion;
     private long _frame;
     private readonly List<Corpse> _corpses = new();
+    private readonly MultiMesh _stallCells;                 // T-1024: a tile on every walkable cell of the map's stall zones: one draw call
+    private readonly List<GridCell> _stallCellList = new();
+    private readonly Node3D _stallParent;
+    private readonly List<StallMark> _stallMarks = new();   // T-1024: pooled, one per stall in view
+    private int _stallCount;
+    private bool _stallsDirty;
+
+    /// <summary>Stalls drawn this frame (T-1024; for the scripted run and measuring).</summary>
+    public int StallCount => _stallCount;
+
+    /// <summary>The words of the signs drawn (for the scripted run).</summary>
+    public IEnumerable<string> StallSigns
+    {
+        get
+        {
+            for (var i = 0; i < _stallCount; i++) yield return _stallMarks[i].Sign.Text;
+        }
+    }
 
     /// <summary>A death became visible (after its killing blow landed): world x, ground height, world z. The combat effects play there.</summary>
     public event Action<float, float, float>? DeathShown;
@@ -128,6 +150,7 @@ public sealed class WorldPresenter
         _world = world;
         _ui = ui;
         _visuals = visuals;
+        _stallParent = parent;
 
         var shader = new Shader
         {
@@ -280,6 +303,28 @@ public sealed class WorldPresenter
             CustomAabb = new Aabb(new Vector3(-4096, -8, -4096), new Vector3(8192, 16, 8192)),
         });
 
+        // Stall cells (T-1024): a flat tile, a little smaller than a cell, on each cell a stall may stand on, so a seller sees where to go. Nothing is drawn on a
+        // map without a stall zone.
+        _stallCells = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            Mesh = new PlaneMesh { Size = new Vector2(0.86f, 0.86f) },
+            InstanceCount = 64,
+            VisibleInstanceCount = 0,
+        };
+        parent.AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = _stallCells,
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(PlaceholderColors.QuestOffer, 0.38f),
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(new Vector3(-4096, -8, -4096), new Vector3(8192, 16, 8192)),
+        });
+
         _marker = Disc(parent, 0.8f, PlaceholderColors.Marker);
         _ring = Disc(parent, 1.1f, PlaceholderColors.TargetRing);
     }
@@ -319,6 +364,7 @@ public sealed class WorldPresenter
             _barsDirty = true;
             _replan = true;
             _questMarksDirty = true;
+            if (entity.Stall is not null) _stallsDirty = true;
         }
         if (removed.Count > 0) _world.ClearRemoved();
 
@@ -334,6 +380,8 @@ public sealed class WorldPresenter
             _barsDirty = true;
             _uiVersion = -1;
             _questMarksDirty = true;
+            _stallsDirty = true;
+            PlaceStallCells();
         }
         for (var i = 0; i < entities.Count; i++)
         {
@@ -357,11 +405,13 @@ public sealed class WorldPresenter
                 entity.LookDirty = false;
                 _replan = true; // a death takes the outline off
                 _barsDirty = true;
+                if (entity.Kind == EntityKinds.Player) _stallsDirty = true;   // T-1024: a stall opened or closed (or anything else of its look changed: cheap enough)
             }
             if (entity.PoseDirty)
             {
                 visual.SetPose((float)entity.X, _ground.At(entity.X, entity.Z), (float)entity.Z, (float)entity.Yaw);
                 entity.PoseDirty = false;
+                if (entity.Stall is not null) _stallsDirty = true;
                 _replan = true; // distances to the player changed
                 if (entity.Hp.HasValue || entity.Mine) _barsDirty = true; // bars and rings follow
             }
@@ -392,6 +442,99 @@ public sealed class WorldPresenter
         SyncCasts();
         SyncMarkers();
         SyncQuestMarks();
+        if (_stallsDirty) SyncStalls();
+    }
+
+    /// <summary>
+    /// The stalls in view (T-1024): beside every player the server says has one open, the theme's stall model (<c>fallbacks.stall</c>, pooled like any visual) and
+    /// its sign in words over the seller's head. Rewritten only when a stall opened, closed, moved into or out of view; at most <see cref="MaxStalls"/> are drawn.
+    /// </summary>
+    private void SyncStalls()
+    {
+        _stallsDirty = false;
+        var entities = _world.Entities;
+        var count = 0;
+        for (var i = 0; i < entities.Count && count < MaxStalls; i++)
+        {
+            var entity = entities[i];
+            if (entity.Stall is not { } sign || entity.DeadShown) continue;
+            if (count == _stallMarks.Count)
+            {
+                var label = new Label3D
+                {
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                    FontSize = 40,
+                    OutlineSize = 10,
+                    PixelSize = 0.0075f,
+                    Modulate = PlaceholderColors.QuestOffer,
+                    OutlineModulate = new Color(0.08f, 0.06f, 0.04f),
+                    Shaded = false,
+                    DoubleSided = false,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Visible = false,
+                };
+                _stallParent.AddChild(label);
+                _stallMarks.Add(new StallMark(label));
+            }
+            var mark = _stallMarks[count++];
+            mark.Prop ??= _visuals.Acquire(Game.Client.Core.Theme.ThemeCatalog.StallName, null);
+            var ground = _ground.At(entity.X, entity.Z);
+            mark.Prop.SetPose((float)entity.X, ground, (float)entity.Z + StallInFront, 0);
+            var words = UiText.StallSign(sign);
+            if (!ReferenceEquals(mark.Words, words))
+            {
+                mark.Words = words;
+                mark.Sign.Text = words;
+            }
+            mark.Sign.Position = new Vector3((float)entity.X, ground + BarHeight + StallSignAbove, (float)entity.Z);
+            mark.Sign.Visible = true;
+        }
+        for (var i = count; i < _stallMarks.Count; i++)
+        {
+            var mark = _stallMarks[i];
+            if (mark.Prop is { } prop)
+            {
+                _visuals.Release(prop);
+                mark.Prop = null;
+            }
+            mark.Sign.Visible = false;
+        }
+        _stallCount = count;
+    }
+
+    /// <summary>Stall cells painted on the ground (for the scripted run and measuring).</summary>
+    public int StallCellCount => _stallCells.VisibleInstanceCount;
+
+    /// <summary>The map changed: its stall zones' walkable cells are painted (none on a map without one). Display only: the server decides where a stall opens.</summary>
+    public void ShowStallCells(Game.Client.Core.Bundle.MapData map)
+    {
+        _stallCellList.Clear();
+        foreach (var zone in map.Zones)
+        {
+            if (zone.Kind != Game.Shared.Vocabulary.ZoneKinds.Stall) continue;
+            for (var y = zone.Area.Y; y < zone.Area.Y + zone.Area.H; y++)
+                for (var x = zone.Area.X; x < zone.Area.X + zone.Area.W; x++)
+                    if (map.IsWalkable(x, y) && _stallCellList.Count < _stallCells.InstanceCount) _stallCellList.Add(new GridCell(x, y));
+        }
+        PlaceStallCells();
+    }
+
+    private void PlaceStallCells()
+    {
+        for (var i = 0; i < _stallCellList.Count; i++)
+        {
+            var (x, z) = (_stallCellList[i].X + 0.5f, _stallCellList[i].Y + 0.5f);
+            _stallCells.SetInstanceTransform(i, new Transform3D(Basis.Identity, new Vector3(x, _ground.At(x, z) + 0.025f, z)));
+        }
+        _stallCells.VisibleInstanceCount = _stallCellList.Count;
+    }
+
+    /// <summary>One stall's drawing: the pooled model while a stall uses it, and its sign.</summary>
+    private sealed class StallMark(Label3D sign)
+    {
+        public readonly Label3D Sign = sign;
+        public IEntityVisual? Prop;
+        public string? Words;
     }
 
     /// <summary>The quest "!" over every NPC in view the server marked for this player (T-602). Nothing per frame unless the markers or the NPCs in view changed.</summary>

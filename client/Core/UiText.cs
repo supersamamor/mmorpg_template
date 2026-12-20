@@ -549,6 +549,139 @@ public static class UiText
         _ => "That cannot be switched now.",
     };
 
+    // ---- vending stalls (T-1024) ----
+
+    /// <summary>The stall window's heading while a stall is put together.</summary>
+    public const string StallSetupTitle = "Set up your stall";
+
+    /// <summary>The stall window's heading while the own stall is open.</summary>
+    public const string StallOwnTitle = "Your stall is open";
+
+    /// <summary>Opens the stall with the list put together.</summary>
+    public const string StallOpenButton = "Open stall";
+
+    /// <summary>Closes the own stall.</summary>
+    public const string StallCloseButton = "Close stall";
+
+    /// <summary>Buys the chosen units of a listing.</summary>
+    public const string StallBuyButton = "Buy";
+
+    /// <summary>The price field of a line being listed.</summary>
+    public const string StallPriceHint = "Price";
+
+    /// <summary>Nothing in the bag can be listed.</summary>
+    public const string StallNothingToList = "Nothing you carry can be sold here.";
+
+    /// <summary>The stall being looked at has closed.</summary>
+    public const string StallHasClosed = "This stall has closed.";
+
+    /// <summary>What a seller reads under its open stall: how to come back to the window, and that the stall outlives the session.</summary>
+    public const string StallOwnHint = "It keeps selling after you log out. Tap your character to see it again.";
+
+    /// <summary>What a seller reads while putting its list together: where a stall may open, and how to get the window back.</summary>
+    public const string StallSetupHint = "Stand in a stall area to open. Tap your character to see this list again.";
+
+    /// <summary>The words of a "Stall signs" term, as the sign over a stall and its window show them.</summary>
+    public static string StallSign(string? sign) => sign switch
+    {
+        StallSigns.Gear => "Gear",
+        StallSigns.Supplies => "Supplies",
+        StallSigns.Materials => "Materials",
+        StallSigns.Cards => "Cards",
+        _ => "Sari-Sari",
+    };
+
+    /// <summary>The button that picks the sign, e.g. <c>Sign: Gear</c>.</summary>
+    public static string StallSignButton(string sign) => "Sign: " + StallSign(sign);
+
+    /// <summary>The heading of another player's stall, e.g. <c>Ada's stall (Gear)</c>.</summary>
+    public static string StallTitle(string name, string sign) => name + "'s stall (" + StallSign(sign) + ")";
+
+    /// <summary>The server's rules of opening a stall in one line: the fee, the tax, how many listings, the highest price, and how long it stands alone.</summary>
+    public static string StallRules(Game.Shared.Protocol.StallRulesRecord rules, string currencyName) =>
+        "Fee " + rules.Fee.ToString(CultureInfo.InvariantCulture) + " " + currencyName + " · tax " + rules.TaxPercent.ToString(CultureInfo.InvariantCulture) + "% of each sale · up to "
+        + rules.MaxListings.ToString(CultureInfo.InvariantCulture) + " items, " + rules.MaxPrice.ToString(CultureInfo.InvariantCulture) + " each at most · stays open "
+        + StallHours(rules.OfflineSeconds) + " after you log out";
+
+    private static string StallHours(int seconds) => seconds >= 3600 ? (seconds / 3600).ToString(CultureInfo.InvariantCulture) + " h" : Math.Max(1, seconds / 60).ToString(CultureInfo.InvariantCulture) + " min";
+
+    /// <summary>How many lines are listed, e.g. <c>3 / 12 listed</c>.</summary>
+    public static string StallListed(int listed, int most) => listed.ToString(CultureInfo.InvariantCulture) + " / " + most.ToString(CultureInfo.InvariantCulture) + " listed";
+
+    /// <summary>The units picked of a line, e.g. <c>2 / 5</c>.</summary>
+    public static string StallQuantity(int chosen, int of) => chosen.ToString(CultureInfo.InvariantCulture) + " / " + of.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>One listing, e.g. <c>Iron Blade +4 [1] x1 · 900 each</c>; the item part is the trade window's line.</summary>
+    public static string StallLine(string itemLine, long price) => itemLine + " · " + price.ToString(CultureInfo.InvariantCulture) + " each";
+
+    /// <summary>What the stall holds for its owner, e.g. <c>Held for you: 855 pesos</c>.</summary>
+    public static string StallHeld(long proceeds, string currencyName) => "Held for you: " + proceeds.ToString(CultureInfo.InvariantCulture) + " " + currencyName;
+
+    /// <summary>The longest listing a stall window may show, for the layout check.</summary>
+    public static string LongestStallLine => StallLine(LongestTradeLineWithCrafter, Game.Shared.Shop.ShopRules.MaxUnitPrice);
+
+    /// <summary>The words of a "Stall notices" term (a <c>stall</c> message's notice), with its "Stall ends" reason and its amount.</summary>
+    public static string StallNotice(string notice, string? reason, long amount, string currencyName)
+    {
+        var money = amount.ToString(CultureInfo.InvariantCulture) + " " + currencyName;
+        return notice switch
+        {
+            StallNotices.Opened => amount > 0 ? "Your stall is open. Fee paid: " + money + "." : "Your stall is open.",
+            StallNotices.Sold => "Sold! " + money + " held at your stall.",
+            StallNotices.Collected => "Collected " + money + " from your stall.",
+            StallNotices.Closed => StallEnded(reason) + (amount > 0 ? " Collected " + money + "." : string.Empty),
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>The words of a "Stall ends" term.</summary>
+    public static string StallEnded(string? reason) => reason switch
+    {
+        StallEnds.SoldOut => "Your stall sold out and closed.",
+        StallEnds.Expired => "Your stall closed: its shift without you was over.",
+        StallEnds.Left => "Your stall closed when you left the area.",
+        StallEnds.Dead => "Your stall closed: you were knocked out.",
+        StallEnds.Zone => "Your stall closed: it was moved out of the stall area.",
+        StallEnds.Restart => "Your stall closed while you were away.",
+        _ => "Your stall is closed.",
+    };
+
+    /// <summary>Why a stall intent was refused (a "Stall reasons" term).</summary>
+    public static string StallRefused(string reason) => reason switch
+    {
+        StallReasons.ServiceRequired => "Use the stall skill first.",
+        StallReasons.NotInStallZone => "Stand in a stall area to open a stall.",
+        StallReasons.CellTaken => "Another stall stands here. Pick the next spot.",
+        StallReasons.LevelTooLow => "Your level is too low to open a stall.",
+        StallReasons.AlreadyOpen => "Your own stall is open.",
+        StallReasons.NotOpen => "You have no stall open.",
+        StallReasons.InCombat => "Not in the middle of a fight.",
+        StallReasons.RiskOn => "Switch your risk mode off first.",
+        StallReasons.Dead => "You are knocked out.",
+        StallReasons.InvalidSign => "That sign is not available.",
+        StallReasons.DuplicateItem => "That item is listed twice.",
+        StallReasons.NoListings => "List something first.",
+        StallReasons.TooManyListings => "Too many items for one stall.",
+        StallReasons.InvalidQuantity => "That quantity is not available.",
+        StallReasons.InvalidPrice => "That price is not allowed.",
+        StallReasons.StallValueLimit => "The stall is worth too much in all. Lower a price or list less.",
+        StallReasons.ItemGone => "That is gone.",
+        StallReasons.ItemEquipped => "Take it off before selling it.",
+        StallReasons.NotTradeable => "That cannot be sold.",
+        StallReasons.CannotAfford => "You cannot afford that.",
+        StallReasons.StallClosed => "That stall is closed.",
+        StallReasons.Stale => "The stall changed. Look again.",
+        StallReasons.TooFar => "Step closer to the stall.",
+        StallReasons.OwnStall => "That is your own stall.",
+        StallReasons.Blocked => "This stall is not serving you.",
+        StallReasons.CannotTrade => "You cannot buy from this seller.",
+        StallReasons.InventoryFull => "Your bag is full.",
+        StallReasons.TooHeavy => "That is too heavy for you to carry.",
+        StallReasons.CurrencyFull => "The seller cannot take more money right now.",
+        StallReasons.RateLimited => "Too fast. Wait a moment.",
+        _ => "The stall could not do that.",
+    };
+
     // ---- the dungeon queue (T-1021) ----
 
     /// <summary>The party panel's button that opens the queue.</summary>
@@ -1383,6 +1516,7 @@ public static class UiText
         ItemReasons.TooHeavy => "Too heavy to carry.",
         ItemReasons.InventoryFull => "Your bag is full.",
         ItemReasons.PouchFull => "Your pouch is full. Bank it in a safe zone.",
+        ItemReasons.StallOpen => "Your stall is open. Close it first.",
         ItemReasons.NotUsable => "That cannot be used.",
         ItemReasons.Cooldown => "Not yet.",
         ItemReasons.NotEquipment => "That cannot be worn.",

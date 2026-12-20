@@ -297,6 +297,7 @@ assets:
 
 fallbacks:                           # optional: the manifest's fallbacks table
   missing: model.missing
+  stall: model.prop.vending_stall    # T-1024: what stands beside a player whose vending stall is open; left out, the missing model is drawn there
 ```
 
 Per asset: `source`, `scale` (default 1), `facing` (default `-z`), `rig`, `anims`, `attach`, `skinned`, `clips`, `impact_delay`, `meshes` (`lod0`, `lod1`),

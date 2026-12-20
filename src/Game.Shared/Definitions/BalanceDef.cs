@@ -102,6 +102,43 @@ namespace Game.Shared.Definitions
 
         /// <summary>The dungeon queue (T-1021, ARCHITECTURE §5.3.2): the confirm and enter times, and the bonus of the roles in short supply.</summary>
         public QueueBalanceDef Queue { get; init; } = new QueueBalanceDef();
+
+        /// <summary>Vending stalls (T-1024, ARCHITECTURE §6.18): who may open one, how much it may list and for how much, the fee and the tax, and how long it stands without its owner.</summary>
+        public VendingBalanceDef Vending { get; init; } = new VendingBalanceDef();
+    }
+
+    /// <summary>
+    /// Vending stalls (T-1024): the <c>vending</c> section of <c>balance.yaml</c>. The rules a player meets; how often an account may open stalls and buy is server
+    /// configuration (<c>GAME_VENDING_*</c>). Where stalls may stand is the maps' (<c>stall</c> zones).
+    /// </summary>
+    public sealed record VendingBalanceDef
+    {
+        /// <summary>The largest <see cref="MaxUnitPrice"/> and <see cref="MaxStallValue"/> a content set may ask for: what a shop's price may be.</summary>
+        public const long LargestPrice = Game.Shared.Shop.ShopRules.MaxUnitPrice;
+
+        /// <summary>The base level a character needs to open a stall. At least 1.</summary>
+        public int MinBaseLevel { get; init; } = 1;
+
+        /// <summary>Most listings (bag entries, whole or part of a stack) one stall holds. At least 1.</summary>
+        public int MaxListings { get; init; } = 12;
+
+        /// <summary>The highest unit price of a listing: a limit on what one sale can move between two characters. From 1 to <see cref="LargestPrice"/>.</summary>
+        public long MaxUnitPrice { get; init; } = 10_000_000;
+
+        /// <summary>The most all listings of one stall may be worth together (price × quantity, summed). From <see cref="MaxUnitPrice"/> to <see cref="LargestPrice"/>.</summary>
+        public long MaxStallValue { get; init; } = 50_000_000;
+
+        /// <summary>Currency taken when a stall opens, whatever it lists: a currency sink. 0 or more.</summary>
+        public long OpenFee { get; init; }
+
+        /// <summary>The share of every sale that is destroyed, in whole percent of the price, rounded down: the seller is credited the rest. 0 to 100.</summary>
+        public int TaxPercent { get; init; }
+
+        /// <summary>A buyer reads and buys from a stall while at most this many cells from it (Chebyshev), on the same map instance. At least 1.</summary>
+        public int Range { get; init; } = 3;
+
+        /// <summary>How long a stall stands while its owner is away (its session ended), in seconds; then it closes and the character leaves the world. Above 0.</summary>
+        public int OfflineLimitSeconds { get; init; } = 28_800;
     }
 
     /// <summary>

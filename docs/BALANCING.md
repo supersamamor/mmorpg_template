@@ -365,3 +365,30 @@ and the average over a ten-minute shift is about +28%. That is the intended loop
 safe zone), bank. The numbers are computed from the table, not simulated: `BalanceSimulator` duels have no drops, and a monster's kill time against damage is not
 exactly linear (overkill on weak monsters hides the first stacks; a boss fight shows all of it). The death itself already costs `death.exp_penalty_percent`; the
 pouch is on top. No drop table changed.
+
+## 11. Vending stalls (T-1024, the game's branch)
+
+Numbers in `content/balance.yaml` `vending`; nothing in `formulas.yaml` changed, and no golden value moved (a stall changes no stat and no drop).
+
+| Number | Value | Why |
+|--------|-------|-----|
+| `min_base_level` | 10 | Where the second jobs start; the stall's skill is on one of them (Accounts Payable, after one level of Tax Exempt). A fresh throwaway character cannot open a stall |
+| `max_listings` | 12 | Two screens of the stall window on the smallest phone; a bigger sale is a second stall later |
+| `max_unit_price` | 1,000,000 | No sample item is worth a thousandth of it (the dearest shop row is a few thousand pesos; a slime's drop sells for single digits), so it limits nothing honest; it bounds what one sale can move between two accounts |
+| `max_stall_value` | 5,000,000 | All listings of one stall together: five of the dearest units. With the rate limit on openings (4 a minute) it bounds what one account can put up for sale per minute |
+| `open_fee` | 100 | A "permit". About eight Warm Pandesal sold to the shop (12 each): nothing to a level-10 character, but opening and closing all day to dodge the offline limit costs something. A sink, paid whatever sells |
+| `tax_percent` | 5 | Of every sale, rounded down, out of the seller's price. The game's first standing currency sink that scales with the economy: quests and shops make pesos, stalls only move them and destroy a twentieth |
+| `range` | 3 | Stalls stand side by side on a row; a buyer two cells back still reads the one in front of it |
+| `offline_limit_seconds` | 28,800 | Eight hours: one shift. A stall stands that long with its owner away, then closes |
+
+**The arithmetic.** A sale of `price × quantity` takes that total from the buyer; `floor(total × tax_percent / 100)` is destroyed; the seller's held proceeds
+grow by the rest. So the tax on a 19-peso sale is 0, on 20 it is 1, on 1,000 it is 50. Small sales escaping the tax is accepted: splitting a sale into
+1-unit purchases to dodge it costs the buyer a rate-limited request per unit and saves at most `100 / tax_percent - 1` pesos a unit (19 at 5%). A fork that minds
+sets a minimum price instead of changing the rounding.
+
+**Against the shops.** A shop buys a draught for 12 and sells it for more; a stall lets a player sell it for anything from 1 up. Stalls therefore sit between
+the shop's two prices for anything a shop sells, and are the only price for what shops do not sell (cards, refined gear with a crafter's name). `shop_buy_mod`
+and `shop_sell_mod` (Tax Exempt) do not touch a stall's prices: those are players' own. The arbitrage guard of §shops is unaffected: a stall creates no currency.
+
+**What was not simulated.** There is no economy simulation in the template (`BalanceSimulator` duels have no drops and no currency). The numbers above are
+bounds chosen against the sample prices, not tuned against play; a fork with real players tunes `tax_percent` against the currency its quests and shops create.

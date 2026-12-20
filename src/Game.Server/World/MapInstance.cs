@@ -153,6 +153,9 @@ public sealed class MapInstance
     /// <summary>T-1023: what this instance answers about its players' risk modes (the gateway's <c>risk</c> message with a fresh view); set by the risk system.</summary>
     internal Game.Server.World.RiskModes.InstanceRisk RiskView { get; } = new();
 
+    /// <summary>T-1024: what this instance answers about its players' vending stalls (the gateway's <c>stall</c> message with a fresh view); set by the inventory.</summary>
+    internal Game.Server.World.Vending.InstanceStalls Stalls { get; } = new();
+
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
 

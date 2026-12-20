@@ -62,6 +62,12 @@ public sealed class ThemeCatalog
     /// <summary>The <c>fallbacks</c> name for the "missing asset" model.</summary>
     public const string MissingName = "missing";
 
+    /// <summary>
+    /// The name of the model that stands beside a player whose vending stall is open (T-1024): <c>fallbacks.stall</c> in a theme's manifest names its key, so no
+    /// asset key is written in code. A theme without it draws the missing model there.
+    /// </summary>
+    public const string StallName = "stall";
+
     private readonly IReadOnlyList<ThemeManifest> _layers;
     private readonly Func<string, bool> _exists;
     private readonly Action<string> _warn;

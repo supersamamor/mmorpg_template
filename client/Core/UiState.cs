@@ -191,6 +191,11 @@ public sealed class UiState
             if (UiText.ItemRefused(rejected.Reason) is { Length: > 0 } why) SetFlash(why, now);
             return;
         }
+        if (rejected.Intent is MessageTypes.StallOpen or MessageTypes.StallClose or MessageTypes.StallView or MessageTypes.StallBuy)
+        {
+            SetFlash(UiText.StallRefused(rejected.Reason), now);   // T-1024: a stall intent the server refused; nothing changed
+            return;
+        }
         if (rejected.Intent == MessageTypes.RiskToggle)
         {
             SetFlash(UiText.RiskRefused(rejected.Reason), now);   // T-1023: a switch the server refused; nothing changed

@@ -30,6 +30,13 @@ public sealed record SavedPouchItem(string Item, int Quantity);
 /// </summary>
 public sealed record SavedRisk(string? Mode, string? Status, int Stacks, long StackInMs, long CooldownMs, IReadOnlyList<SavedPouchItem> Pouch);
 
+/// <summary>
+/// A character's vending stall as it is saved (T-1024): the proceeds held for it, and why the stall closed if its owner has not been told yet (a "Stall ends" term;
+/// <c>restart</c> in every copy taken while it was open, so a stop or a crash tells the owner at its next login). The listings are not saved: a listed item never
+/// leaves the bag, and no stall is open after a restart.
+/// </summary>
+public sealed record SavedStall(long Proceeds, string? Ended);
+
 /// <summary>An item the current content has no place for (ARCHITECTURE §3 "Loading"): kept with the character, not in its bag, until content has it again.</summary>
 public sealed record SetAsideItem(InventoryEntry Entry, string Reason);
 
@@ -144,6 +151,9 @@ public sealed record CharacterState
 
     /// <summary>Its risk mode and pouch (T-1023); null for a character that has neither, and in what was saved before risk modes existed.</summary>
     public SavedRisk? Risk { get; init; }
+
+    /// <summary>Its stall's held proceeds and untold end (T-1024); null for a character with neither, and in what was saved before stalls existed.</summary>
+    public SavedStall? Stall { get; init; }
 
     // ---- how it looks ----
 

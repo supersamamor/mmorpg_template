@@ -119,6 +119,9 @@ public sealed class ClientSession
     /// <summary>The party of this session (T-902): what the server last said, in memory only, emptied at every new login and back on the login screen.</summary>
     public Game.Client.Core.Party.PartyBook Party { get; } = new Game.Client.Core.Party.PartyBook();
 
+    /// <summary>Vending stalls (T-1024): the own stall and the rules, another player's stall being looked at, and the list being put together.</summary>
+    public Game.Client.Core.Vending.StallBook Stalls { get; } = new Game.Client.Core.Vending.StallBook();
+
     /// <summary>The risk mode and its pouch as the server last told them (T-1023).</summary>
     public Game.Client.Core.Risk.RiskBook Risk { get; } = new Game.Client.Core.Risk.RiskBook();
 
@@ -250,6 +253,7 @@ public sealed class ClientSession
         Party.Clear();
         DungeonQueue.Clear();
         Risk.Clear();
+        Stalls.Clear();
         Guild.Clear();
         Duo.Clear();
         Trade.Clear();
@@ -272,6 +276,7 @@ public sealed class ClientSession
             Party.Clear();       // T-902: nor a party
             DungeonQueue.Clear(); // T-1021: nor a place in the dungeon queue
             Risk.Clear();         // T-1023: nor the copy of a risk mode and its pouch (the server has them)
+            Stalls.Clear();       // T-1024: nor the copy of a stall (the server has it, and it stands on)
             Guild.Clear();       // T-904: nor a guild
             Duo.Clear();         // T-1019: nor a duo bond's copy
             Trade.Clear();       // T-903: nor a trade
@@ -634,6 +639,7 @@ public sealed class ClientSession
                 break;
             case ServiceOpenedMessage service:
                 Dialogue.ServiceOpened(service.Service, bySkill: service.Npc == 0);   // T-1022: a service with no NPC is the player's own skill's
+                if (service.Service == Game.Shared.Vocabulary.ServiceIds.Vending) Stalls.BeginSetup();   // T-1024: the stall window, to put the list together
                 ServiceOpened?.Invoke(service);
                 break;
             case AutopilotMessage autopilot:
@@ -712,6 +718,16 @@ public sealed class ClientSession
                 Party.Apply(partyRefused);
                 Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow);
                 PartyRefusedReceived?.Invoke(partyRefused);
+                break;
+            case StallMessage stall:   // T-1024: the own stall
+                Stalls.Apply(stall);
+                if (stall.Notice is { } stallNotice && UiText.StallNotice(stallNotice, stall.Reason, stall.Amount, _bundle.CurrencyName) is { Length: > 0 } stallWords)
+                    Ui.OnParty(stallWords, viewNow);
+                StallReceived?.Invoke(stall);
+                break;
+            case StallShownMessage shown:   // T-1024: another player's stall
+                Stalls.Apply(shown);
+                StallShownReceived?.Invoke(shown);
                 break;
             case RiskMessage risk:   // T-1023
                 Risk.Apply(risk, wallNow);
@@ -1158,6 +1174,38 @@ public sealed class ClientSession
         if (Connection.Phase == ConnectionPhase.Online && Duo.Bonded) Send(new DuoReviveMessage());
     }
 
+    /// <summary>Raised for every <c>stall</c> message (T-1024; for the scripted run).</summary>
+    public event Action<StallMessage>? StallReceived;
+
+    /// <summary>Raised for every <c>stall_shown</c> message (T-1024; for the scripted run).</summary>
+    public event Action<StallShownMessage>? StallShownReceived;
+
+    /// <summary>Asks to open a stall with the list put together (T-1024): the entries, quantities and prices as typed. The server checks every one and decides.</summary>
+    public void OpenStall()
+    {
+        if (Connection.Phase != ConnectionPhase.Online) return;
+        var offers = Stalls.Offers(Inventory.Entries);
+        if (offers.Count > 0) Send(new StallOpenMessage(Stalls.Sign, offers));
+    }
+
+    /// <summary>Asks to close the own stall (T-1024).</summary>
+    public void CloseStall()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new StallCloseMessage());
+    }
+
+    /// <summary>Asks for the listings of the stall of the player <paramref name="entity"/> (T-1024); answered with <c>stall_shown</c> or a refusal.</summary>
+    public void ViewStall(long entity)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new StallViewMessage(entity));
+    }
+
+    /// <summary>Asks to buy <paramref name="quantity"/> units of the listing <paramref name="entry"/> of the stall being looked at (T-1024). No price is sent: the server charges its own.</summary>
+    public void BuyFromStall(long entry, int quantity)
+    {
+        if (Connection.Phase == ConnectionPhase.Online && Stalls.Shown is { Open: true } shown && quantity > 0) Send(new StallBuyMessage(shown.Target, shown.Stall, entry, quantity));
+    }
+
     /// <summary>Raised for every <c>risk</c> message (T-1023; for the scripted run).</summary>
     public event Action<RiskMessage>? RiskReceived;
 
@@ -1271,7 +1319,21 @@ public sealed class ClientSession
     }
 
     /// <summary>A player was tapped in the world: the party panel offers to invite it (nothing goes to the server yet).</summary>
-    public void TapPlayer(long entity) => Party.Tap(entity);
+    public void TapPlayer(long entity)
+    {
+        // T-1024: a tap on a player with a stall looks at the stall; on the own character while its stall is open, it brings the stall window back.
+        if (entity == Party.OwnId)
+        {
+            if (Stalls.IsOpen) Stalls.Ask();
+            else if (Dialogue.Service == Game.Shared.Vocabulary.ServiceIds.Vending) Stalls.BeginSetup();   // the service is still open: the list, as it was left
+        }
+        else if (World.Find(entity) is { Stall: not null })
+        {
+            ViewStall(entity);
+            return;
+        }
+        Party.Tap(entity);
+    }
 
     /// <summary>Binds the skill bar's slots to <see cref="PressSkill"/>, and a drag between them to <see cref="MoveSkillOnBar"/> (T-815).</summary>
     private sealed class SkillActivator(ClientSession session) : IHotbarActivator, IHotbarArranger

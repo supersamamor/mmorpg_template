@@ -170,6 +170,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
     | the game day its daily quests are of; per daily track: its game day and points, the entries done, the milestones claimed, the vouchers and their week, the missed day, a claim being paid (T-1016, §6.14) | yes | a daily task or a chest must not come back by signing in again, and a claim is paid once |
     | the maps it has stood on (T-1019, §6.16) | yes | the duo bond's teleport goes only to a map its caster has reached; signing in again must not forget them |
     | the game day it last cleared each private map on (T-1020, §5.3.1) | yes | the daily lockout must not end by signing in again |
+    | a vending stall's held proceeds, and how the stall ended if its owner has not been told (T-1024, §6.18) | yes | money a buyer paid is never lost with a session or a server; the listings are not saved: a listed item never leaves the bag, and no stall is open after a restart |
     | what the content has no place for ("Loading") | yes | nothing disappears |
     | an autopilot run; statuses; an open dialogue, service or shop; a cast, auto-attack, walk or pending pick-up; "in combat" | no | they belong to a moment and a map; statuses end on every map change too. An out-of-combat reset is possible right after signing in: accepted, the character is out of the fight |
     | owned outfits (each once), what each outfit slot shows, the hide switch (T-708) | yes | an id the content has lost is kept and ignored, and comes back with it |
@@ -178,7 +179,7 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 
   - **Tables.** `server_runs` (`id` from an identity sequence, `started_at`, `seen_at`, `ended_at`), `character_states` (`character_id`, `claim`, `held_by` → run, `version`, `saved_at`, and the state: one
     column per number or id, `jsonb` for stats, skills, quests, cooldowns and what is set aside; `version` 0 = never saved; T-1016 added two keys to the `quests` document, `day` and `tracks`, and no
-    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added; T-1020 added `dungeons` (the game day of its last clear of each private map, for the daily lockout, §5.3.1): a document without it reads as none), `character_items` (`id` primary key over **all** characters,
+    column: a document written before has neither and reads as day 0 and no tracks, "never seen a day", so an old save loads unchanged and starts its first day on arrival, with no migration; T-1019 added one more, `maps` (the maps the character has stood on): a document without it reads as none, and the maps it visits from then on are added; T-1020 added `dungeons` (the game day of its last clear of each private map, for the daily lockout, §5.3.1): a document without it reads as none; T-1023 added `risk`; T-1024 added `stall` (`{proceeds, ended}`, §6.18): a document without it reads as nothing held), `character_items` (`id` primary key over **all** characters,
     `character_id`, `item_id`, `quantity`, `slot`, `cards`, `refine`, `crafter` (T-1022: a nullable `uuid` with no foreign key, also on `guild_storage_items`, `guild_storage_holds` and `account_storage`; migration `CrafterStamp`, old rows are NULL), `aside`; one item per worn slot), and (T-708) `character_outfits` (`character_id`, `outfit_id`; the primary key keeps each outfit once) with `outfit_slots` (`jsonb`) and `outfits_hidden` on
     `character_states`. A check keeps the currency from going negative. T-705 and T-905 add tables or columns beside these. T-819 (§10 "Worlds") adds `world_id` to `characters`, `guilds` and
     `account_storage` (every row from before it in `main`), the tables `worlds` (one row per world: `id`, `name`, `public_address`, `players`, `player_limit`, `open_for_logins`,
@@ -491,6 +492,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Duo bond (T-1019) | — (the card's option lists with their names, the level's and the unlocks' names arrive in the owner's `duo_profile` and `duo` messages, §6.16) | all of it: affinity per kill and per check-in, the daily cap, every level's threshold, the range, the cooldowns |
 | Dungeon queue (T-1021) | — (the own role, each dungeon's name, composition, level range and short roles, and the bonus's name and text arrive in the owner's `queue` message, §5.3.2) | all of it: a job's `role`, a map's `queue` and `clear_reward`, the `queue` section with the bonus's kinds and percents |
 | Risk modes (T-1023) | — (each mode's name, description, risk text and pouch name, the mode that is on and the pouch arrive in the owner's `risk` message, §6.17; the status is a status like any other) | all of it: a mode's bonuses and percents, the status's interval, the pouch's rules, the cooldown |
+| Vending stalls (T-1024) | — (the rules of opening one and the own stall arrive in the owner's `stall` message, another player's listings in `stall_shown`, §6.18; the sign on a player is a "Stall signs" term in its view record) | all of it: the `vending` section; where a stall may stand is in the map's zones, which the bundle has |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -1841,7 +1843,8 @@ the cooldown starts. Nothing is put on the ground: a pouch that dropped would be
 | Dying right after switching off | The pouch is lost whatever the mode: only a safe zone banks it |
 | A warp, a door, a duo teleport, an instance closing | The state travels with the entity; arriving on a safe cell banks |
 | A friend collecting the loot | The bonus roll's drops are the owner's alone and always pouched. The monster's own roll is what anyone gets without the mode: no bonus to launder |
-| Trade, storage, guild storage, shop, drop, use, equip | Cannot name a pouch item (no entry id). There is no vending in the game |
+| Trade, storage, guild storage, shop, drop, use, equip | Cannot name a pouch item (no entry id) |
+| Vending (T-1024, §6.18) | A stall lists bag entries by entry id, so a pouch item can never be listed. A stall is not opened while a mode is on (`risk_on`); a pouch left over from a mode that is off banks into the seller's bag as usual, and what it adds is not for sale |
 | Party | Nothing shared: the pouch, the bonus and the status are one character's. A party member's own roll is untouched |
 | Revive where it lies (the duo's) | The pouch went with the death; a revive brings back the character, not the loot |
 | Auto-battle and the quest autopilot | Allowed: it is a farming mode. A pick-up into the pouch is an `ItemAcquired` like any other, and `pouch_full` stops the looting as a full bag does. A collect step counts the bag, so it completes after the bank |
@@ -1859,6 +1862,94 @@ status and its stacks show in the status row like any status.
 
 **Costs.** A tick with nobody in a mode costs one null check per player in the risk system and one in the inventory's holder loop. Nothing is allocated except on
 a change (a message for the owner).
+
+### 6.18 Vending stalls (T-1024)
+
+A character sells from its bag to whoever walks up, and goes on selling after its player has closed the app. `Game.Server/World/Inventory/InventorySystem.Stall.cs`
+(the inventory owns stalls, as it owns shops: items and currency are one step, hard rule 10), `Game.Server/World/Vending` (the intents, the state, the events,
+`StallWire`), the pure `Game.Shared/Items/StallRules`, `Game.Server/Vending/StallGate` (off the tick), the gateway's stall-without-its-owner links, and the
+client's `StallBook`, `StallPanel` and the presenter's stalls. Numbers from `balance.yaml` `vending`; the gate's rates are server configuration
+(`GAME_VENDING_OPENS_PER_MINUTE` 4, `_OPEN_BURST` 2, `_BUYS_PER_MINUTE` 60, `_BUY_BURST` 20).
+
+**The one idea that keeps it safe: a listed item never leaves its seller's bag until the moment it is sold.** A stall is a list of *which entries of the bag are
+for sale, how many units of each and at what price*. It holds no item. So closing a stall, a crash, a restart, a deleted character or an expired stall has
+nothing to give back and nothing to lose or double: the items are where the last save has them. The only thing a stall holds is **the proceeds**, one number,
+saved with the character.
+
+**Opening.** The stall skill (`skill.plaza_vending_stall`, on `job.accounts_payable`) has an `open_service` effect with `service: vending` (the primitive T-1022
+added; `vending` joins `refine` in `ServiceIds.BySkill`): the dialogue system opens the service for the caster and the client opens the stall window. `stall_open`
+then names a sign and up to `vending.max_listings` lines of (entry, quantity, unit price). Refused, in this order, when the character is dead, has a stall open,
+has no `vending` service open, is below `vending.min_base_level`, is in combat, has a risk mode on, names a sign that is not a "Stall signs" term, does not stand
+in a `stall` zone, or stands on a cell that already has a stall (**one stall a cell**, so a zone's cells bound how many stalls a map holds); then the list
+(`StallRules.Plan`: every entry carried, not worn, tradeable as a trade understands it and not a quest item, no entry twice, a quantity it holds, a price from 1
+to `vending.max_unit_price`, and all listings together worth at most `vending.max_stall_value`); last the fee. Then `vending.open_fee` is taken (a sink) and the
+stall is open: `StallOpened`, the owner's `stall` message, and the sign on the character for everyone who sees it (`Entity.StallLook` → the view record's `stall`).
+
+**The hold.** While its stall is open a character does not walk, attack or cast (`Entity.CannotMove` / `CannotAttack` / `CannotUseSkills` are true), talks to no
+NPC (`busy`), trades with nobody (`busy` both ways; a trade under way ends), and **its whole bag is held**: every pick-up, use, equip, unequip, drop, card,
+refine, shop purchase and sale, storage move and guild founding is refused `stall_open`. Holding the whole bag, not only the listed entries, is the simple rule
+that cannot be got around: nothing leaves the bag but through a sale. What may still change it is the server's own doing (a staff fix, a reward, a banked pouch):
+whenever the bag's revision moved, listings the bag no longer backs (the entry gone, worn, changed, or fewer units than listed) are taken off, and a stall with
+none left closes.
+
+**Looking and buying.** `stall_view` and `stall_buy` pass the gate first (the per-account rate, `own_stall`, and **blocks both ways**: the seller's account
+blocking the buyer's character or the buyer's the seller's is `blocked`; the seller's list is kept while its stall stands). On the tick the buyer must be alive,
+have no stall of its own open, be within `vending.range` of an open stall on its instance, and name the **stall id it was shown** (a stall opened again has a new
+id: `stale`, answered with the stall as it is, so a price the buyer never saw is never charged). The purchase is one step on one tick for both characters
+(`StallRules.TrySell`): the listing must still be backed by the seller's bag; the total is the listing's price × the units (overflow-safe; **the client sends no
+price and no total**); the buyer must hold it; the seller's proceeds must be able to take it; then the trade's own swap (`TradeRules.TrySwap`) moves the units
+with all its checks (the buyer's free entries and weight; a whole entry keeps its id, cards, refine level and crafter's stamp, part of a stack becomes a new entry),
+the price leaves the buyer's bag and the price less the tax is added to the stall's proceeds. Any refusal changes nothing. **Two buyers of one listing**: both
+intents run in arrival order on the same tick; the first buys, the second finds what is left (`item_gone`). Both saves are linked both ways (`PutDown` /
+`DependOn`, §3), so seller and buyer land in **one transaction** or not at all, exactly as a trade does. A saved character and a development login do not deal
+(`cannot_trade`).
+
+**The tax and the fee** are the stall's two sinks: `open_fee` once per opening, and `tax_percent` of each sale, whole percent of the price rounded down
+(`StallRules.Tax`, exact decimal arithmetic), paid by the seller out of the price.
+
+**The proceeds** are held outside the bag (`StallState.Proceeds`) and move into it in one step (`StallRules.Collect`, an `inventory_changed` `stall_collected`):
+when the stall closes while its owner is at it, and when an owner comes back. What a bag's currency cannot hold stays held and is tried again at the next
+occasion: nothing is lost to the cap.
+
+**A stall without its owner ("AFK").** When the session of a character whose stall is open ends (a `logout`, the app closed, the connection dropped) the gateway
+does not release the character and starts no grace period: the link stays with no session, marked `OfflineStall`, and the character stands in the world as its
+stall, its view detached. The inventory is told (`StallOwnerPresence`) and from then keeps the time; sales go to the proceeds and nobody is told.
+- **Who holds the claim:** this server run, as for any character in the world. The character is saved on its interval like any other; nothing about the saving
+  model changed. No other server can claim it while this run lives.
+- **It counts as nobody:** it holds no player slot (`SlotsInUse`, so not the world's population), is no chat peer (not `Online`: no whisper, party invite, trade
+  ask, duo ask or discover list finds it), and `IPartyDirectory.Holds` is false for it, so the party, the duo service and the dungeon queue let it go on their
+  next pulse as they do when a character leaves.
+- **Coming back:** a login of the account with the same character (or a resume after a drop; for a development login, the same name) takes the link over where
+  it stands, as a resume does. The stall is **still open**; the proceeds are collected at once and said (`collected`). After a `logout` the resume token is dead;
+  after a drop it still works.
+- **The time limit:** `vending.offline_limit_seconds` after its owner went away the stall closes (`expired`); a stall that closes for any reason while its owner
+  is away (expired, sold out) leaves nothing to stand for, so the gateway releases the character, which leaves saved. The owner hears why, and is paid, at its
+  next login (`StallState.Ended`, saved).
+- **Another character, a kick, ended sessions, a ban, another world:** all release the link as they release any character (§10): the stall is over, the
+  character saved. **Deleting the character** first closes a stall it left standing and waits for its save (`AccountService.Vacate`), so the deletion is not
+  refused as "in use"; **erasing the account** ends its sessions, which releases the link, and then deletes the character rows, the held proceeds with them.
+- **A restart or a crash:** no stall is open afterwards. Every copy taken while a stall is open records the proceeds and `ended: restart`; the listed items are
+  in the bag in that same copy. At the next login the inventory pays the proceeds into the bag and says the stall closed. A sale's two saves land together, so a
+  crash finds a sale done on both sides or on neither.
+- **Death, a push, a map or instance closing:** a stall zone lies inside a safe zone (a load error otherwise), where nothing hits a player. Should the owner die
+  or be off its cell all the same, the stall closes (`dead`, `zone`); leaving the instance for any reason closes it (`left`). Nothing is lost in any of them.
+
+**Logs.** One line per sale, `[stall] {"stall":…,"at":"<UTC>","seller":"<character id>","buyer":"<character id>","from":<entry>,"to":<entry>,"item":…,
+"quantity":…,"unit_price":…,"total":…,"tax":…}`, beside the `[trade]` lines and with the same rule: permanent ids only, never a name. The template keeps no
+log files (STORE_COMPLIANCE §2); a fork that reviews real-money trading reads these.
+
+**What makes laundering harder, and what does not.** A listing's price is bounded (`max_unit_price`), a stall's worth is bounded (`max_stall_value`), openings
+and purchases are rate-limited per account, every sale is taxed and logged with both ids, and a throwaway character cannot open a stall (`min_base_level`, and
+the skill sits on a second job). None of this stops two accounts from agreeing on a price: it bounds how much one sale moves and leaves a trail.
+
+**The client** (§7.4): the stall window has three views. *Setting up*: the server's rules in a line, a row per carried entry that may be sold with − and + for
+the units and a price field, the sign button (it goes round the closed list), and Open stall. *The own stall*: its listings, what is held, Close stall; a tap on
+the own character brings the window back. *Another player's stall* (a tap on a player with a sign opens it instead of the party panel): the listings with refine
+level, cards and crafter as a trade shows them, the price of one, − and +, Buy. In the world a stall is the theme's stall model beside the seller (the manifest's
+`fallbacks.stall` names its key, so no asset key is in code) and its sign in words over the seller's head; at most twelve are drawn.
+
+**Costs.** A tick with no stall open costs one null check per player in the inventory's holder loop; an open stall costs a few comparisons a tick. Nothing is
+allocated except on a change.
 
 ## 7. Client
 
@@ -2732,6 +2823,24 @@ moves or a second of the cooldown passes. Draw calls were not measured (the wind
 model, no audio. On the server a tick with nobody in a mode costs one null check per player in each of the two systems; neither was profiled beyond the suite's
 existing budget tests, which pass.
 
+**Vending stalls (T-1024).** Measured with `run-e2e.ps1 -Run vending -Windowed` (1280x720, an integrated desktop GPU, the 30 fps cap), at the end of the
+seller's second login: the client is told of twelve more players around the character (not the server's: nothing is sent), first with no stall and then with
+one each, the most the presenter draws (`MaxStalls`). **Draw calls, two runs: 93.0 and 94.5 on average with the twelve stalls against 68.0 and 71.0 with the same twelve
+players without them: about 2 per stall** (2.08 and 1.96: the stall model, a variant of the loot bag, and its sign, a `Label3D`); the frame stayed at 33.3 ms
+(the cap) both ways, and the frame path allocated 384 bytes in 92 quiet frames and 192 in 81 with the stalls standing (4.2 and 2.4 a frame, HUD included: under
+what the HUD alone allocated before the task, T-1023's 968 in 102). So twelve stalls cost about 25 draw calls: inside the 100 of the budget in that scene, but a quarter of it. The plaza's zone has six cells (about 12.5
+draw calls when every one is taken), and a map author who paints a longer row should know the price; batching the stall models and the signs into one
+multimesh each (as the bars and the quest marks are) would make it two for any number, and is the first thing to do if a fork wants a market street (a
+follow-up, not done). The cells of a stall zone are one multimesh (one draw call on a map that has a zone, none elsewhere). The stall and its signs are
+rewritten only when a stall opens, closes or enters or leaves view: nothing per frame. `run-e2e.ps1 -Run ui` (headless) draws the stall window at its fullest in both
+views (twelve rows of the longest lines, the largest numbers, the crafter's line) on the 48 screens x scales with no layout problem (the first build failed it
+on the smallest screen at the largest scale: the rules line stood above the list and left the panel 16 px too tall; it is the list's first row now and scrolls
+with it); the run's quiet frames allocated 384 bytes in 98 frames, HUD included, and the HUD has 1,229 UI nodes after every panel was drawn once (1,131 before
+the stall window's twelve rows). The two more layout matrices took that run's client to about 500 s, over the script's 480 s limit, which is 720 s now. Nothing was added to the theme pack but the
+skill's icon (1.2 KB): the stall model is a manifest variant of a model the pack has. On the server a tick with no stall open costs one null check per player in
+the inventory's holder loop; the suite's budget tests pass. Not measured: a phone (T-803), and the server with hundreds of stalls (a map holds as many as its
+stall zones have cells).
+
 **The duo trial and the room for it (T-1021).** The budget was not raised. The minimap pictures are now written with two bits a pixel instead of eight (three
 colours need no more; still stored, so still canonical without a compressor): 4 bytes a cell, and the seven pictures went from 101 KB to 27 KB. With that the trial
 is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one mesh), its picture 0.9 KB, its authoring scene 2 KB; the office floor's scene
@@ -2913,6 +3022,11 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `queue_notice`, `queue_refused` | S→C (owner) | `notice` (a "Queue notices" term), `name?`; `intent`, `reason` (a "Queue reasons" term), `retry_after?`, `name?` |
   | `risk_toggle` | C→S | `mode` (a `risk_mode.*` id), `on` (true or false). Refused as `rejected` with `intent` `risk_toggle`, a "Risk reasons" term and the mode id in `item` (T-1023) |
   | `risk` | S→C (owner) | `risk`: `{on?, cooldown_ms?, slots, notice?, reason?, modes: [{id, name, text, risk, pouch}], pouch: [{item, quantity}]}`: with every fresh view and after every change of the mode or the pouch; `notice` is a "Risk notices" term (T-1023, §6.17) |
+  | `stall_open` | C→S | `stall`: `{sign, items: [[entry, quantity, price], ...]}` (at most 64 lines are read; the game's limit is `vending.max_listings`). Refused as `rejected` with `intent` `stall_open` and a "Stall reasons" term (T-1024, §6.18) |
+  | `stall_close`, `stall_view` | C→S | nothing; `target` (the entity whose stall to look at) |
+  | `stall_buy` | C→S | `stall`: `{target, id, entry, quantity}`: the stall id the buyer was shown, the listing's entry id and the units. **No price**: the server charges its listing's |
+  | `stall` | S→C (owner) | `stall`: `{open, id?, sign?, proceeds, notice?, reason?, amount?, rules: {min_level, max_listings, max_price, max_value, fee, tax_percent, offline_seconds}, items: [{entry, item, quantity, price, cards?, refine?, crafter?}]}`: with every fresh view and after every change |
+  | `stall_shown` | S→C (the asker) | `stall`: `{target, name, id, sign, open, items: [...]}`: after a `stall_view`, after each of the asker's own purchases, and with a `stale` refusal. Never the proceeds |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

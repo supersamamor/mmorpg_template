@@ -305,6 +305,11 @@ public sealed class DialogueSystem : ITickSystem, Reload.IContentReloadable
             Refuse(player, MessageTypes.Talk, DialogueReasons.Dead, targetId);
             return;
         }
+        if (player.IsVending)   // T-1024: an open stall keeps its owner at it; no shop, storage or quest talk meanwhile
+        {
+            Refuse(player, MessageTypes.Talk, DialogueReasons.Busy, targetId);
+            return;
+        }
         if (!_instance!.TryGetEntity(targetId, out var npc))
         {
             Refuse(player, MessageTypes.Talk, DialogueReasons.TargetGone, targetId);

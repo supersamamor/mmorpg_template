@@ -97,7 +97,8 @@ public sealed class GatewayStats
 /// The network gateway (ARCHITECTURE §3, §10): turns WebSocket connections into <see cref="ClientSession"/>s, logs them in, puts their
 /// characters into the world through the thread-safe <see cref="GameWorld.Spawn(EntityKind, string, GridCell, string, Action{Entity})"/>,
 /// forwards their intents to the instance that holds the character, keeps a character whose connection dropped for the grace period so a
-/// resume token can hand it to a new session, and removes it on <c>logout</c>, at the end of the grace period, or at shutdown. Owns no
+/// resume token can hand it to a new session, and removes it on <c>logout</c>, at the end of the grace period, or at shutdown (T-1024: a character whose vending
+/// stall is open stays instead, as its stall, with no session and no grace period, until the stall closes or its player is back: <c>StartOfflineStall</c>). Owns no
 /// socket listener: <see cref="GatewayHost"/> accepts connections and calls <see cref="RunSessionAsync"/>.
 /// </summary>
 /// <remarks>
@@ -241,6 +242,15 @@ public sealed class Gateway : IChatDirectory
             // T-1023: the owner's risk mode and pouch, and a refused toggle (the mode id travels in the rejection's item field)
             events.Subscribe<Game.Server.World.RiskModes.RiskChanged>(e => Owner(e.Player)?.Post(e.Message));
             events.Subscribe<Game.Server.World.RiskModes.RiskModeRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(MessageTypes.RiskToggle, e.Reason, null, Item: e.ModeId)));
+            // Vending stalls (T-1024): which characters have one open (a session that ends then leaves the stall standing), the owner's own stall, a stall a buyer
+            // looks at, and a refused stall intent as rejected.
+            events.Subscribe<Game.Server.World.Vending.StallOpened>(e => OnStall(e.Player, open: true));
+            events.Subscribe<Game.Server.World.Vending.StallClosed>(e => OnStall(e.Player, open: false));
+            events.Subscribe<Game.Server.World.Vending.StallChanged>(e =>
+                Owner(e.Player)?.Post(Game.Server.World.Vending.StallWire.Own(e.Stall, Inventory?.Crafters, e.Notice, e.Reason, e.Amount)));
+            events.Subscribe<Game.Server.World.Vending.StallShown>(e =>
+                Owner(e.Player)?.Post(Game.Server.World.Vending.StallWire.Shown(e.Seller, NameOf(e.Seller), e.Stall, Inventory?.Crafters)));
+            events.Subscribe<Game.Server.World.Vending.StallRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(e.Intent, e.Reason, null, e.Target, e.EntryId)));
             // The duo bond (T-1019): a check-in, a teleport or a revive the tick refused, to its owner. Everything else of a bond is the duo service's to say.
             events.Subscribe<Game.Server.World.Duo.DuoRefused>(e =>
                 Owner(e.Player)?.Post(new DuoRefusedMessage(e.Intent, e.Reason, e.RetryMs > 0 ? Math.Max(1, (e.RetryMs + 999) / 1000) : null)));
@@ -258,6 +268,9 @@ public sealed class Gateway : IChatDirectory
 
     /// <summary>The trade ask gate (T-903): set once, before sessions arrive; null asks go to the tick with no rate limit or block check (tests).</summary>
     public Game.Server.Trade.TradeGate? Trade { get; set; }
+
+    /// <summary>The stall gate (T-1024): set once, before sessions arrive; null: stall intents go to the tick with no rate limit or block check (tests).</summary>
+    public Game.Server.Vending.StallGate? Stalls { get; set; }
 
     /// <summary>Guilds (T-904): set once, before sessions arrive; null when the server has none (no database: then guild messages are ignored).</summary>
     public Game.Server.Guild.GuildService? Guild { get; set; }
@@ -339,11 +352,23 @@ public sealed class Gateway : IChatDirectory
     /// </summary>
     public int SlotsInUse
     {
-        get { lock (_linkLock) return _links.Count + _joining; }
+        get { lock (_linkLock) return PlayersHeld() + _joining; }
+    }
+
+    /// <summary>Characters that hold a player slot: every one the gateway holds but the stalls whose owners are away (T-1024). Under the link lock.</summary>
+    private int PlayersHeld()
+    {
+        var held = 0;
+        foreach (var link in _links.Values)
+            if (!link.OfflineStall) held++;
+        return held;
     }
 
     /// <summary>Characters waiting in their grace period.</summary>
-    public int CharactersInGrace => _links.Values.Count(l => l.InGrace);
+    public int CharactersInGrace => _links.Values.Count(l => l.InGrace && !l.OfflineStall);
+
+    /// <summary>T-1024: characters that stand in the world as a vending stall with nobody playing them. They hold no player slot and count as online for nothing.</summary>
+    public int OfflineStalls => _links.Values.Count(l => l.OfflineStall);
 
     /// <summary>True while the gateway holds the account's character with this permanent id: played, or in its grace period. Any thread.</summary>
     public bool HoldsCharacter(Guid characterId) => _links.Values.Any(l => l.CharacterId == characterId);
@@ -432,7 +457,7 @@ public sealed class Gateway : IChatDirectory
     /// </summary>
     internal bool ClaimAccount(ClientSession session, LoginResult login)
     {
-        if (login.AccountId is not { } account) return false; // the dev login has no account
+        if (login.AccountId is not { } account) return ClaimOfflineStall(session, login); // the dev login has no account: it only finds a stall it left standing
         ClientSession? replaced;
         CharacterLink? taken = null;
         var token = string.Empty;
@@ -460,6 +485,7 @@ public sealed class Gateway : IChatDirectory
                     DungeonQueue?.Welcomed(link.Character);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
                     Enqueue(new Game.Server.World.Trade.TradeCancel(link.Character, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: two clients never share a trade
                     Enqueue(new StopAutopilot(link.Character, AutopilotStops.Disconnected));   // T-604: the new session has not asked for it
+                    BackAtStall(link);   // T-1024: its stall, if one stood without it, has its owner again
                     Enqueue(new AttachView(link.Character, session));
                     Enqueue(new RequestSnapshot(link.Character));
                 }
@@ -473,6 +499,107 @@ public sealed class Gateway : IChatDirectory
         if (taken is not null)
             Log.Info($"[net] {session.Peer} took over '{taken.DisplayName}' ({taken.Character}) with its account; new token {ResumeTokens.Fingerprint(token)}");
         return taken is not null;
+    }
+
+    /// <summary>
+    /// T-1024, development logins only (they have no account to find a character by): a dev login whose name is that of a character standing as a stall with nobody
+    /// playing it takes that character over where it stands, as an account's login does. True when it did.
+    /// </summary>
+    private bool ClaimOfflineStall(ClientSession session, LoginResult login)
+    {
+        if (login.DisplayName is not { } name) return false;
+        CharacterLink? taken = null;
+        var token = string.Empty;
+        lock (_linkLock)
+        {
+            if (session.State == SessionState.Closing || _shuttingDown) return false;
+            foreach (var link in _links.Values)
+            {
+                if (!link.OfflineStall || link.AccountId is not null || !string.Equals(link.DisplayName, name, StringComparison.Ordinal)) continue;
+                if (_world.LocationOf(link.Character) is not { } map) continue;
+                taken = link;
+                link.Session = session;
+                token = Tokens.Issue(link.Character);
+                session.OnResumed(link.Character, link.DisplayName, map, token);
+                PostChatState(session, null);
+                Party?.Welcomed(link.Character);
+                Duo?.Welcomed(link.Character);
+                DungeonQueue?.Welcomed(link.Character);
+                BackAtStall(link);
+                Enqueue(new AttachView(link.Character, session));
+                Enqueue(new RequestSnapshot(link.Character));
+                break;
+            }
+        }
+        if (taken is not null) Log.Info($"[net] {session.Peer} is back at the stall of '{taken.DisplayName}' ({taken.Character}); new token {ResumeTokens.Fingerprint(token)}");
+        return taken is not null;
+    }
+
+    /// <summary>
+    /// T-1024: a session took the character over (a login or a resume). If it stood as a stall with nobody playing it, it is a played character again; either way the
+    /// inventory is told that the owner is here, so held proceeds are collected and it hears what its stall did meanwhile. Under the link lock.
+    /// </summary>
+    private void BackAtStall(CharacterLink link)
+    {
+        link.OfflineStall = false;
+        Enqueue(new Game.Server.World.Vending.StallOwnerPresence(link.Character, Away: false));
+    }
+
+    /// <summary>
+    /// T-1024, tick thread: the instance says a character's stall opened or closed. A stall that closes while its owner is away (sold out, the time limit, anything)
+    /// leaves nothing to stand for: the character leaves the world, saved, like at the end of a grace period.
+    /// </summary>
+    private void OnStall(EntityId player, bool open)
+    {
+        lock (_linkLock)
+        {
+            if (!_links.TryGetValue(player, out var link)) return;
+            link.Vending = open;
+            if (open || !link.OfflineStall) return;
+            link.OfflineStall = false;
+            Release(link, "its stall closed while its owner was away");
+        }
+    }
+
+    /// <summary>
+    /// T-1024: the session of a character whose stall is open ended (a logout, the app closed, the connection dropped): the character stays in the world as its
+    /// stall, with its view detached, for as long as the stall stands (<c>vending.offline_limit_seconds</c> at most; the inventory keeps that time). No grace period
+    /// runs and it holds no player slot. After a logout its resume token is dead; after a drop a resume still finds it. Under the link lock.
+    /// </summary>
+    private void StartOfflineStall(CharacterLink link, bool loggedOut)
+    {
+        link.Session = null;
+        link.GraceEndsMs = long.MaxValue;
+        link.OfflineStall = true;
+        if (loggedOut) Tokens.Revoke(link.Character);
+        Enqueue(new StopAutopilot(link.Character, AutopilotStops.Disconnected));
+        Enqueue(new Game.Server.World.Trade.TradeCancel(link.Character, Game.Shared.Vocabulary.TradeEnds.Disconnected));
+        Enqueue(new Game.Server.World.Vending.StallOwnerPresence(link.Character, Away: true));
+        Enqueue(new AttachView(link.Character, null));
+        Log.Info($"[net] '{link.DisplayName}' ({link.Character}) stays in the world as its stall: {(loggedOut ? "logout" : "its connection ended")}.");
+    }
+
+    /// <summary>
+    /// T-1024: the stall of the account's character <paramref name="characterId"/> that stands with nobody playing it is closed and the character leaves the world,
+    /// saved (a character is deleted: nothing of it stays behind). Returns true when there was one. Any thread.
+    /// </summary>
+    public bool EndOfflineStall(Guid characterId)
+    {
+        lock (_linkLock)
+        {
+            if (_links.Values.FirstOrDefault(l => l.OfflineStall && l.CharacterId == characterId) is not { } link) return false;
+            link.OfflineStall = false;
+            Release(link, "its character is being deleted");
+            return true;
+        }
+    }
+
+    /// <summary>T-1024: whether the seller's account blocks the buyer's character or the buyer's account the seller's (T-901's lists, in memory). The seller may be away. Any thread.</summary>
+    public bool StallBlocked(ChatPeer buyer, EntityId seller)
+    {
+        if (Chat is not { } chat || !_links.TryGetValue(seller, out var link)) return false;
+        var other = new ChatPeer(seller, link.DisplayName ?? string.Empty, link.AccountId, link.CharacterId, null, buyer.Sink);
+        return chat.Blocks(other, buyer) || chat.Blocks(buyer, other);
     }
 
     /// <summary>
@@ -634,10 +761,10 @@ public sealed class Gateway : IChatDirectory
     {
         lock (_linkLock)
         {
-            if (_links.Count + _joining >= _playerLimit)
+            if (PlayersHeld() + _joining >= _playerLimit)
             {
-                Log.Warn($"[net] {session.Peer}: login refused, the server is full ({_links.Count} characters held, " +
-                         $"{_links.Values.Count(l => l.InGrace)} of them in their grace period; {_joining} joining).");
+                Log.Warn($"[net] {session.Peer}: login refused, the server is full ({PlayersHeld()} characters held, " +
+                         $"{CharactersInGrace} of them in their grace period; {_joining} joining).");
                 return null;
             }
             _joining++;
@@ -713,6 +840,7 @@ public sealed class Gateway : IChatDirectory
                     DungeonQueue?.Welcomed(id);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
                     Enqueue(new Game.Server.World.Trade.TradeCancel(id, Game.Shared.Vocabulary.TradeEnds.Disconnected));   // T-903: a resume never finds a trade under way
                     Enqueue(new StopAutopilot(id, AutopilotStops.Disconnected));   // T-604: a resume never plays on (a dropped session's run ended with its grace period's start)
+                    BackAtStall(link);   // T-1024
                     Enqueue(new AttachView(id, session));
                     Enqueue(new RequestSnapshot(id));
                 }
@@ -760,6 +888,7 @@ public sealed class Gateway : IChatDirectory
             lock (_linkLock)
             {
                 if (!_links.TryGetValue(id, out var link)) ReleaseUnlinked(id); // still joining: the link does not exist yet
+                else if (link.Session == session && link.Vending) StartOfflineStall(link, loggedOut: true);   // T-1024: the stall stays
                 else if (link.Session == session) Release(link, "logout");
             }
         }
@@ -787,6 +916,7 @@ public sealed class Gateway : IChatDirectory
                 else if (link.Session != session) { } // replaced by a resume: the character is the new session's
                 else if (_shuttingDown) Release(link, "server shutdown");
                 else if (!session.Welcomed) Release(link, "left before its welcome");
+                else if (link.Vending) StartOfflineStall(link, loggedOut: false);   // T-1024: its stall stands on without it
                 else StartGrace(link);
             }
         }
@@ -938,6 +1068,13 @@ public sealed class Gateway : IChatDirectory
         if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.RiskView.MessageFor(player) is { } message) session.Post(message);
     }
 
+    /// <summary>Tick thread of the player's instance: its own stall as it stands (T-1024), with every fresh view.</summary>
+    internal void PostStall(string mapId, EntityId player)
+    {
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.Stalls.For(player) is { } stall)
+            session.Post(Game.Server.World.Vending.StallWire.Own(stall, Inventory?.Crafters));
+    }
+
     /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>
     private void PostEvents(MapInstance instance)
     {
@@ -1083,7 +1220,7 @@ public sealed class Gateway : IChatDirectory
                 {
                     var ticks = elapsed.TotalMilliseconds / TickRate.IntervalMs;
                     var perPlayer = joined == 0 ? 0 : 1.0 / elapsed.TotalSeconds / joined / 1024;
-                    Log.Info($"[net] {joined} player(s), {CharactersInGrace} in their grace period, {SlotsInUse}/{PlayerLimit} slots; " +
+                    Log.Info($"[net] {joined} player(s), {CharactersInGrace} in their grace period, {OfflineStalls} stall(s) without their owner, {SlotsInUse}/{PlayerLimit} slots; " +
                              $"out {bytes / elapsed.TotalSeconds / 1024:0.0} KB/s total, {bytes * perPlayer:0.00} KB/s per player, " +
                              $"wire {wire * perPlayer:0.00} KB/s per player{(Options.Compression ? " (permessage-deflate on)" : "")}; " +
                              $"view sinks {sink.TotalMicroseconds / ticks:0.0} us per tick (all instances); rate-limited {Stats.RateLimited}");

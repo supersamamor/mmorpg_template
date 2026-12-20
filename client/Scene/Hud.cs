@@ -112,6 +112,7 @@ public sealed partial class Hud
     private DuoPanel? _duoPanel;       // T-1019: opened from the party panel's Duo button; the ask prompt
     private QueuePanel? _queuePanel;   // T-1021: opened from the party panel's Queue button; the match prompt
     private RiskPanel? _riskPanel;     // T-1023: opened from the bag's heading: the risk modes and the pouch
+    private StallPanel? _stallPanel;   // T-1024: the vending stall: opened by the stall skill, by the own open stall, and by a tap on another player's stall
     private TradePanel? _tradePanel;   // T-903: the trade window while a trade is open, and the ask prompt
     private StoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
     private StoragePanel? _storagePanel;        // T-818: the personal storage, opened by a storage NPC's service
@@ -358,6 +359,7 @@ public sealed partial class Hud
         if (_partyPanel is not null) _partyPanel.OpenQueue = () => { _partyPanel.SetOpen(false); _queuePanel?.SetOpen(true); };
         if (session is not null) _riskPanel = new RiskPanel(_safe, session, bundle, _interactive, Tap);   // T-1023
         if (_bag is not null) _bag.ShowRisk = () => _riskPanel?.SetOpen(true);
+        if (session is not null) _stallPanel = new StallPanel(_safe, session, bundle, _interactive, Tap);   // T-1024
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
         if (session is not null) _guildPanel = new GuildPanel(_safe, session, bundle?.GuildEmblems ?? [], _interactive, Tap);   // T-904
         if (session is not null) _guildStoragePanel = new StoragePanel(_safe, session, new Game.Client.Core.Storage.GuildStorageSource(session), bundle, _interactive, Tap);   // T-905
@@ -514,6 +516,9 @@ public sealed partial class Hud
 
     /// <summary>The risk modes' panel with the pouch (T-1023), or null without a session.</summary>
     public RiskPanel? Risk => _riskPanel;
+
+    /// <summary>The vending stall's window (T-1024), or null without a session.</summary>
+    public StallPanel? Stall => _stallPanel;
 
     /// <summary>The guild panel (T-904), or null without a session.</summary>
     public GuildPanel? Guild => _guildPanel;
@@ -862,6 +867,7 @@ public sealed partial class Hud
         _duoPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _queuePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _riskPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _stallPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildStoragePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _storagePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -976,6 +982,7 @@ public sealed partial class Hud
                 _duoPanel?.SetOpen(false);
                 _queuePanel?.SetOpen(false);
                 _riskPanel?.SetOpen(false);
+                _stallPanel?.SetOpen(false);
                 _guildPanel?.SetOpen(false);
                 _guildStoragePanel?.SetOpen(false);
                 _storagePanel?.SetOpen(false);
@@ -1053,6 +1060,17 @@ public sealed partial class Hud
             _queuePanel.Refresh(connection.Phase);
         }
         _riskPanel?.Refresh(connection.Phase);
+        if (_stallPanel is not null)
+        {
+            var stallWasOpen = _stallPanel.Open;
+            _stallPanel.Refresh(connection.Phase);
+            if (_stallPanel.Open && !stallWasOpen)   // T-1024: the stall window takes the place of the panels it would lie over
+            {
+                _bag?.SetOpen(false);
+                _partyPanel?.SetOpen(false);
+                _riskPanel?.SetOpen(false);
+            }
+        }
         _guildPanel?.Refresh(connection.Phase);
         _guildStoragePanel?.Refresh(connection.Phase);
         _storagePanel?.Refresh(connection.Phase);
@@ -1064,6 +1082,7 @@ public sealed partial class Hud
         if (_tradePanel is { Open: true } && !trading) _duoPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _queuePanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _riskPanel?.SetOpen(false);
+        if (_tradePanel is { Open: true } && !trading) _stallPanel?.SetOpen(false);
         RefreshAutopilot();
         if (_indicatorCramped && _indicatorWanted) _autopilot.Visible = !FlashAreaBusy();   // T-811: a bool or two a frame, only in the cramped layout
         RefreshMinimap(connection.Phase == ConnectionPhase.Online && !ui.Dead);

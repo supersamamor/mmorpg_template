@@ -146,6 +146,7 @@ public sealed class TradeSystem : ITickSystem, Reload.IContentReloadable
         else if (asked.Dead) reason = TradeReasons.Dead;
         else if (!InRange(asker, asked)) reason = TradeReasons.TooFar;
         else if (_trades.ContainsKey(to.Value) || _asksTo.ContainsKey(to.Value) || _asksFrom.ContainsKey(to.Value)) reason = TradeReasons.Busy;
+        else if (asker.IsVending || asked.IsVending) reason = TradeReasons.Busy;   // T-1024: an open stall holds its owner's bag; it sells through the stall
         if (reason is not null)
         {
             context.Publish(new TradeRefused(from, intent, reason));
@@ -178,6 +179,7 @@ public sealed class TradeSystem : ITickSystem, Reload.IContentReloadable
         else if (asked.Dead || asker.Dead) reason = TradeReasons.Dead;
         else if (!InRange(asker, asked)) reason = TradeReasons.TooFar;
         else if (_trades.ContainsKey(who.Value) || _trades.ContainsKey(ask.From.Value)) reason = TradeReasons.Busy;
+        else if (asked.IsVending || asker.IsVending) reason = TradeReasons.Busy;   // T-1024
         if (reason is not null)
         {
             context.Publish(new TradeRefused(who, intent, reason));
@@ -428,6 +430,7 @@ public sealed class TradeSystem : ITickSystem, Reload.IContentReloadable
             if (!hasA || !hasB) Close(context, trade, TradeEnds.Left, hasA ? trade.B.Player : trade.A.Player);
             else if (a.Dead || b.Dead) Close(context, trade, TradeEnds.Dead, a.Dead ? a.Id : b.Id);
             else if (!InRange(a, b)) Close(context, trade, TradeEnds.TooFar, null);
+            else if (a.IsVending || b.IsVending) Close(context, trade, TradeEnds.Cancelled, a.IsVending ? a.Id : b.Id);   // T-1024: it opened a stall instead
         }
     }
 

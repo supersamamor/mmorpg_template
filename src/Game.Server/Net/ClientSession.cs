@@ -159,6 +159,7 @@ public sealed class ClientSession : IViewSink, IChatSink
         _gateway.PostEvents(snapshot.MapId, snapshot.Observer); // and the live events that are on (T-1015)
         _gateway.PostTrack(snapshot.MapId, snapshot.Observer); // and the own daily tracks, when the content has any (T-1016)
         _gateway.PostRisk(snapshot.MapId, snapshot.Observer); // and the own risk mode and pouch, when the content has a mode (T-1023)
+        _gateway.PostStall(snapshot.MapId, snapshot.Observer); // and the own stall, its held proceeds and the rules of opening one (T-1024)
         if (!_autopilotTold)
         {
             _autopilotTold = true;
@@ -476,6 +477,33 @@ public sealed class ClientSession : IViewSink, IChatSink
                 break;
             case AbandonQuestMessage abandon:
                 if (Entity is { } quitter) _gateway.Enqueue(new AbandonQuest(quitter, abandon.Quest));
+                break;
+            case StallOpenMessage stallOpen:   // T-1024: the gate (rate limit), then the inventory decides
+                if (Entity is { } vendor)
+                {
+                    if (_gateway.Stalls is null)
+                        _gateway.Enqueue(new Game.Server.World.Vending.OpenStall(vendor, stallOpen.Sign,
+                            stallOpen.Items.Select(i => new Game.Shared.Items.StallOffer(i.Entry, i.Quantity, i.Price)).ToArray()));
+                    else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Stalls.Open(peer, stallOpen);
+                }
+                break;
+            case StallCloseMessage:
+                if (Entity is { } stallCloser) _gateway.Enqueue(new Game.Server.World.Vending.CloseStall(stallCloser));
+                break;
+            case StallViewMessage stallView:   // the gate (rate limit, blocks both ways), then the inventory
+                if (Entity is { } looker)
+                {
+                    if (_gateway.Stalls is null) _gateway.Enqueue(new Game.Server.World.Vending.ViewStall(looker, new EntityId(stallView.Target)));
+                    else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Stalls.View(peer, stallView);
+                }
+                break;
+            case StallBuyMessage stallBuy:
+                if (Entity is { } stallBuyer)
+                {
+                    if (_gateway.Stalls is null)
+                        _gateway.Enqueue(new Game.Server.World.Vending.BuyFromStall(stallBuyer, new EntityId(stallBuy.Target), stallBuy.Stall, stallBuy.Entry, stallBuy.Quantity));
+                    else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Stalls.Buy(peer, stallBuy);
+                }
                 break;
             case RiskToggleMessage toggle:   // T-1023: the risk mode system decides
                 if (Entity is { } risker) _gateway.Enqueue(new Game.Server.World.RiskModes.ToggleRiskMode(risker, toggle.ModeId, toggle.On));

@@ -106,6 +106,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>pouch_full</c> (T-1023): the pick-up belongs in the risk mode's pouch, and the pouch has no room for another item.</summary>
         public const string PouchFull = "pouch_full";
 
+        /// <summary><c>stall_open</c> (T-1024): the character has a vending stall open: its bag is held until the stall closes (nothing is used, worn, dropped, sold, stored, refined or picked up).</summary>
+        public const string StallOpen = "stall_open";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             ItemGone,
@@ -140,7 +143,8 @@ namespace Game.Shared.Vocabulary
             NotSellable,
             CurrencyFull,
             Dead,
-            PouchFull);
+            PouchFull,
+            StallOpen);
     }
 
     /// <summary>
@@ -225,8 +229,20 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>banked</c> (T-1023): items of the risk mode's pouch were moved to the bag in a safe zone.</summary>
         public const string Banked = "banked";
 
+        /// <summary><c>stall_fee</c> (T-1024): opening a vending stall took <c>vending.open_fee</c>; only the currency changed.</summary>
+        public const string StallFee = "stall_fee";
+
+        /// <summary><c>stall_sold</c> (T-1024): a buyer took units of a listing from the character's stall; the payment went to the stall's held proceeds, not the bag.</summary>
+        public const string StallSold = "stall_sold";
+
+        /// <summary><c>stall_bought</c> (T-1024): items bought from a player's stall; the currency went down in the same change.</summary>
+        public const string StallBought = "stall_bought";
+
+        /// <summary><c>stall_collected</c> (T-1024): a stall's held proceeds went into the bag; only the currency changed.</summary>
+        public const string StallCollected = "stall_collected";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost, Reward, Banked);
+        public static readonly VocabularySet All = new VocabularySet(PickedUp, Used, Equipped, Unequipped, Dropped, Weight, CardInserted, Refined, Exchanged, Quest, ShopBuy, ShopSell, Staff, Traded, GuildFounded, GuildStorage, Storage, SkillCost, Reward, Banked, StallFee, StallSold, StallBought, StallCollected);
     }
 
     /// <summary>What a failed refine does to the equipment, per level of <c>refine.yaml</c> (<c>failure</c>; ARCHITECTURE §6.8). VOCABULARY.md: "Refine failures".</summary>

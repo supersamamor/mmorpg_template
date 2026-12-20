@@ -32,7 +32,7 @@ public sealed class GatewayPartyDirectory(Gateway gateway, ChatService? chat) : 
     public ChatPeer? Online(string nameKey) => _chat.Online(nameKey);
 
     /// <inheritdoc />
-    public bool Holds(EntityId character) => gateway.LinkOf(character) is not null;
+    public bool Holds(EntityId character) => gateway.LinkOf(character) is { OfflineStall: false };   // T-1024: a stall whose owner is away is nobody's party, duo or queue member
 
     /// <inheritdoc />
     public bool Blocks(ChatPeer listener, ChatPeer speaker) => chat?.Blocks(listener, speaker) ?? false;

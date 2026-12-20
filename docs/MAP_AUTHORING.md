@@ -26,8 +26,15 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
    | `spawn` | `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds` |
    | `warp` | `map_target_map_id`, `map_target_x`, `map_target_y` |
    | `npc` | `map_npc_id`, `map_facing` (`n`, `ne`, `e`, ...) |
-   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`), `map_w`, `map_h` |
+   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`, `stall`), `map_w`, `map_h` |
    | `zone` with `map_zone_kind = "checkpoint"` (T-1017) | also `map_dialogue_id` (the `dialogue.*` that opens for a player who walks in) and `map_npc_id` (the `npc.*` of this map who speaks) |
+
+   A **stall** zone (T-1024, ARCHITECTURE §6.18) is where players may open a vending stall. **One stall stands on a cell**, so the zone's walkable cells are
+   how many stalls the map holds: a row of six to twelve is a market that still reads on a phone (the client draws at most twelve stalls at once). It must lie
+   wholly inside one `safe` zone (`validate` and the export's own check refuse it otherwise: a stall must not be attackable) and needs a walkable cell. Keep it
+   off warps, off NPC cells and off the cell new characters arrive on, and leave the row in front of it free so buyers can stand there (a buyer reads and buys
+   within `vending.range`, 3 cells). A character with an open stall does not move, so do not put the zone where people must walk through. It carries no other
+   metadata. The plaza's is `Zone_stall`: six cells along the south edge of the welcome court, one row below the start cell.
 
    A **checkpoint** opens its dialogue for whoever walks into the area from outside it, once per entry, and stops nobody (ARCHITECTURE §6.15). Put it where people walk
    through, one row deep is enough; keep it off the cell a warp arrives on (arriving is not walking in, so a player who arrives inside the zone is never asked) and

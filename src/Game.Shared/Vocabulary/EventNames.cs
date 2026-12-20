@@ -435,6 +435,24 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>StatusHoldRequested</c> (T-1023): a system asks combat, which alone changes statuses, to hold a status on a player at a number of stacks, with no timer.</summary>
         public const string StatusHoldRequested = "StatusHoldRequested";
 
+        /// <summary><c>StallOpened</c> (T-1024): a player opened a vending stall on its cell.</summary>
+        public const string StallOpened = "StallOpened";
+
+        /// <summary><c>StallClosed</c> (T-1024): a player's vending stall closed, with a "Stall ends" term.</summary>
+        public const string StallClosed = "StallClosed";
+
+        /// <summary><c>StallChanged</c> (T-1024): a player's own stall, proceeds or rules changed; carries what the owner is sent as <c>stall</c>.</summary>
+        public const string StallChanged = "StallChanged";
+
+        /// <summary><c>StallShown</c> (T-1024): a player asked for a stall's listings (or just bought from it); carries what it is sent as <c>stall_shown</c>.</summary>
+        public const string StallShown = "StallShown";
+
+        /// <summary><c>StallRefused</c> (T-1024): a stall intent was refused, with a "Stall reasons" term; nothing changed.</summary>
+        public const string StallRefused = "StallRefused";
+
+        /// <summary><c>StallSold</c> (T-1024): a buyer bought units of a listing: the items, the price, the tax and both permanent ids, for logs and dupe audits.</summary>
+        public const string StallSold = "StallSold";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -572,6 +590,12 @@ namespace Game.Shared.Vocabulary
             CurrencyRewardRequested,
             RiskChanged,
             RiskModeRefused,
-            StatusHoldRequested);
+            StatusHoldRequested,
+            StallOpened,
+            StallClosed,
+            StallChanged,
+            StallShown,
+            StallRefused,
+            StallSold);
     }
 }

@@ -169,6 +169,26 @@ public class BalanceTests : IDisposable
         issue.Line.ShouldBeGreaterThan(0);
     }
 
+    [Theory]   // T-1024
+    [InlineData("min_base_level: 10", "min_base_level: 0", "vending.min_base_level")]
+    [InlineData("max_listings: 12", "max_listings: 0", "vending.max_listings")]
+    [InlineData("max_unit_price: 1000000", "max_unit_price: 0", "vending.max_unit_price")]
+    [InlineData("max_unit_price: 1000000", "max_unit_price: 1000000001", "vending.max_unit_price")]
+    [InlineData("max_stall_value: 5000000", "max_stall_value: 999999", "vending.max_stall_value")]      // below one unit's highest price
+    [InlineData("max_stall_value: 5000000", "max_stall_value: 1000000001", "vending.max_stall_value")]
+    [InlineData("open_fee: 100", "open_fee: -1", "vending.open_fee")]
+    [InlineData("tax_percent: 5", "tax_percent: -1", "vending.tax_percent")]
+    [InlineData("tax_percent: 5", "tax_percent: 101", "vending.tax_percent")]
+    [InlineData("  range: 3\n", "  range: 0\n", "vending.range")]
+    [InlineData("offline_limit_seconds: 28800", "offline_limit_seconds: 0", "vending.offline_limit_seconds")]
+    public void Vending_numbers_out_of_range_are_errors(string from, string to, string path)
+    {
+        Edit(from, to);
+        var issue = Validate().Issues.Single(i => i.Code == ValidationCodes.BalanceRange);
+        (issue.File, issue.Path).ShouldBe(("balance.yaml", path));
+        issue.Line.ShouldBeGreaterThan(0);
+    }
+
     [Theory]
     [InlineData("busy_percent: 75", "busy_percent: 0", "worlds.busy_percent")]          // T-819
     [InlineData("busy_percent: 75", "busy_percent: 100", "worlds.busy_percent")]

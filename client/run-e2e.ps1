@@ -87,6 +87,15 @@
 #                                                         the copy made deadly and dies: the pouch is lost and the mode is off (content copy: the quests run's, a stack
 #                                                         every 4 s, a 2 s cooldown, +100% drops so every kill rolls pouch loot, and the start map's second herd hits to
 #                                                         kill; pictures -confirm, -hud and -pouch with -Windowed -Screenshot x.png)
+#   .\client\run-e2e.ps1 -Run vending                     T-1024: the vending stall, three dev-login clients one after the other on one server. The seller fights until
+#                                                         the job with the stall skill is open, changes to it, learns the skill, sells a start item at the shop for the
+#                                                         fee, is refused outside the stall zone in words, opens a stall in it (two units, a price, a sign) and logs
+#                                                         out. The buyer sees the stall of a player who is not there, is refused for lack of money, sells at the shop,
+#                                                         and buys one unit at the server's price. The seller logs in again: the same character at its stall, still
+#                                                         open; the price less the tax is collected; it closes the stall; then twelve stalls in view are measured.
+#                                                         (content copy: the jobs run's, and the opening fee is 10 so one start item pays it; the skill, its job and
+#                                                         the stall zone are read from the content; pictures -setup, -plaza, -stall, -buyer, -return and -many with
+#                                                         -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -103,8 +112,9 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
+    [string] $VendingNpc = "npc.merchant",   # vending: the NPC whose shop the two characters sell their start items at (a content id, so it is an argument)
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
     [string] $OfficeChoice = "",     # office: pick the dialogue choice whose text contains this where an NPC offers it (T-1016: "Time in" at the timekeeper fills the checklist's first entry)
     [string] $TourStops = "",        # tour: the stops in order, label@x,y cells and 'warp', separated by ';' (cells are data of the run, so they are an argument)
@@ -402,6 +412,30 @@ function Get-OvertimeContent {
     return (Join-Path $script:overtimeTemp "content")
 }
 
+# The vending run's copy (T-1024): the jobs run's (weak monsters worth 3000 EXP, three skill points a job level, no job asks for a quest or an unlock), and
+# opening a stall costs 10, so the one start item a new character can sell at the shop pays it. The skill that opens the vending service and the job that has it
+# are found in the content. The vending section is server-only data: the bundle hash does not change.
+$script:vendingTemp = $null
+function Get-VendingContent {
+    if ($script:vendingTemp) { return (Join-Path $script:vendingTemp "content") }
+    $script:vendingTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1024-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:vendingTemp | Out-Null
+    Copy-Item (Get-JobsContent) (Join-Path $script:vendingTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:vendingTemp "themes") -Recurse
+    $balance = Join-Path $script:vendingTemp "content/balance.yaml"
+    $text = [IO.File]::ReadAllText($balance)
+    $changed = $text -replace '(?m)^  open_fee: \d+', '  open_fee: 10'
+    if ($changed -eq $text) { throw "balance.yaml changed: teach the vending run's content copy its new shape." }
+    [IO.File]::WriteAllText($balance, $changed)
+    $skill = @(Get-ChildItem (Join-Path $script:vendingTemp "content/skills") -Filter *.yaml | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '(?m)^\s+service:\s*vending\s*$' })[0]
+    if (-not $skill) { throw "no skill opens the vending service: the vending run has nothing to run." }
+    $script:vendingSkill = [regex]::Match([IO.File]::ReadAllText($skill.FullName), '(?m)^id:\s*(\S+)').Groups[1].Value
+    $job = @(Get-ChildItem (Join-Path $script:vendingTemp "content/jobs") -Filter *.yaml | Where-Object { [IO.File]::ReadAllText($_.FullName) -match ('skill_id:\s*' + [regex]::Escape($script:vendingSkill) + '\s') })[0]
+    if (-not $job) { throw "no job has $script:vendingSkill: the vending run has nobody to open a stall." }
+    $script:vendingJob = [regex]::Match([IO.File]::ReadAllText($job.FullName), '(?m)^id:\s*(\S+)').Groups[1].Value
+    return (Join-Path $script:vendingTemp "content")
+}
+
 # The tour's copy when -TourStart is given (T-1020): the weak monsters, and a new character starts on the named cell. Server-only data: the bundle hash does not change.
 $script:tourTemp = $null
 function Get-TourContent {
@@ -473,7 +507,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Tour, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -484,6 +518,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Queue) { $arguments += (Get-QueueContent) }
     elseif ($Trial) { $arguments += (Get-TrialContent) }
     elseif ($Overtime) { $arguments += (Get-OvertimeContent) }
+    elseif ($Vending) { $arguments += (Get-VendingContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
     elseif ($Items) { $arguments += (Get-ItemsContent) }
@@ -646,7 +681,7 @@ function Invoke-Scenario([string] $Name) {
             "ui" {
                 $server = Start-GameServer -Easy
                 $run = Start-GodotClient (Get-RunClientArgs "--e2e-ui" @()) -EngineArgs $engineArgs
-                return (Wait-GodotClient $run 480).Code   # about 300 s of layout matrix since the rank editor (T-810)
+                return (Wait-GodotClient $run 720).Code   # about 300 s of layout matrix since the rank editor (T-810); T-1024 added the stall window twice (the client then ran about 500 s) and raised 480 to 720
             }
             "items" {
                 $server = Start-GameServer -Items
@@ -1113,6 +1148,30 @@ function Invoke-Scenario([string] $Name) {
                 $run = Start-GodotClient (Get-RunClientArgs @("--e2e-overtime-death", $script:overtimeDeadly, "--e2e-overtime-goal", $script:overtimeGoal) $hunted) -EngineArgs $engineArgs
                 return (Wait-GodotClient $run 420).Code
             }
+            "vending" {
+                # T-1024: three dev-login clients one after the other, no database, the vending content copy, one server: the stall stands on it between them.
+                $null = Get-VendingContent
+                Write-Host "[run-e2e] vending: $script:vendingSkill on $script:vendingJob; the shop is $VendingNpc"
+                $hunted = @(); if (-not $Monster) { $hunted += @("--e2e-monster", "monster.gel_slime") }
+                $server = Start-GameServer -Vending
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-vending", $script:vendingSkill, "--e2e-vending-job", $script:vendingJob, "--e2e-vending-npc", $VendingNpc) $hunted) -EngineArgs $engineArgs
+                $first = (Wait-GodotClient $run 600).Code
+                if ($first -ne 0) { Write-Host "[run-e2e] the seller failed to open its stall (exit code $first)"; return $first }
+                if (-not (Select-String -Path $server.Log -Pattern "stays in the world as its stall: logout" -Quiet)) { Write-Host "[run-e2e] the server did not keep the stall at the logout"; return 1 }
+                $buyerArgs = @("--e2e-vending-buy", $VendingNpc, "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-buyer")
+                if ($Screenshot) { $buyerArgs += @("--screenshot", $Screenshot) }
+                $run = Start-GodotClient ($buyerArgs + $ClientArgs) -EngineArgs $engineArgs
+                $second = (Wait-GodotClient $run 300).Code
+                if ($second -ne 0) { Write-Host "[run-e2e] the buyer failed (exit code $second)"; return $second }
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-vending-return", $script:vendingSkill) @()) -EngineArgs $engineArgs
+                $third = (Wait-GodotClient $run 300).Code
+                $lines = @(Select-String -Path $server.Log -Pattern "\[stall\] \{")
+                Write-Host "[run-e2e] stall log lines: $(@($lines | ForEach-Object { ($_.Line -split '\[stall\] ')[1] }) -join '; ')"
+                if ($third -eq 0 -and $lines.Count -ne 1) { Write-Host "[run-e2e] expected one sale on the server log, found $($lines.Count)"; return 1 }
+                if ($lines | Where-Object { $_.Line -match 'e2e' }) { Write-Host "[run-e2e] A NAME IS IN A STALL LOG LINE"; return 1 }
+                if (-not (Select-String -Path $server.Log -Pattern "is back at the stall of" -Quiet)) { Write-Host "[run-e2e] the seller's second login did not return to its stall"; return 1 }
+                return $third
+            }
             "trial" {
                 # T-1021: two dev-login clients, no database (the server keeps bonds in memory), the trial content copy. The door, the trial and where its monster
                 # stands are read from the content.
@@ -1386,7 +1445,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1428,6 +1487,7 @@ finally {
     if ($script:queueTemp) { Remove-Item $script:queueTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:trialTemp) { Remove-Item $script:trialTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:overtimeTemp) { Remove-Item $script:overtimeTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:vendingTemp) { Remove-Item $script:vendingTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:statusesTemp) { Remove-Item $script:statusesTemp -Recurse -Force -ErrorAction SilentlyContinue }

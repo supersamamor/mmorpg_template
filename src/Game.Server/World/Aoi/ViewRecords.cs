@@ -24,9 +24,10 @@ namespace Game.Server.World.Aoi;
 /// <param name="Appearance">A player's looks (<see cref="Entity.Appearance"/>, T-705): ids only, fixed while it is in the world, so no <see cref="ViewFields"/> flag exists for it
 /// and a change record never carries it. Null for every other kind.</param>
 /// <param name="Outfit">The outfits a player shows (<see cref="Entity.Outfit"/>, T-708): ids by slot, display data only; null when it has shown none.</param>
+/// <param name="Stall">A player's open vending stall (<see cref="Entity.StallLook"/>, T-1024): its sign only; null when it has none open.</param>
 public readonly record struct EntityView(EntityId Id, EntityKind Kind, string? DisplayKey, GridCell Cell, string Facing, GridCell? Next, double Speed,
     int HpPercent = -1, bool Dead = false, int Quantity = 0, EntityId? LootOwner = null, Inventory.WornLook? Look = null, Effects.StatusLook? Statuses = null,
-    Game.Shared.Protocol.AppearanceRecord? Appearance = null, Outfits.OutfitLook? Outfit = null);
+    Game.Shared.Protocol.AppearanceRecord? Appearance = null, Outfits.OutfitLook? Outfit = null, Vending.StallLook? Stall = null);
 
 /// <summary>The HP bar others see: a whole percentage, so exact HP never leaks, that reads 0 only at 0 HP and 100 only at full HP.</summary>
 public static class HpBar
@@ -92,6 +93,9 @@ public enum ViewFields
 
     /// <summary><c>outfit</c>: <see cref="EntityView.Outfit"/> (a player shows another outfit, or none; T-708).</summary>
     Outfit = 1024,
+
+    /// <summary><c>stall</c>: <see cref="EntityView.Stall"/> (a player opened or closed a vending stall; T-1024).</summary>
+    Stall = 2048,
 }
 
 /// <summary>

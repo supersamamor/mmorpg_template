@@ -145,6 +145,19 @@ public sealed class UiRuns
         Check(Hud.Blocks(risk.CloseButton.GetGlobalRect().GetCenter()), "a touch on the risk panel never reaches the world");
         Check(Hud.Blocks(risk.ConfirmButton.GetGlobalRect().GetCenter()), "a touch on the risk confirmation never reaches the world");
         risk.ClearSamples();
+        // T-1024: the stall window at its fullest, twice: a list being put together (twelve rows of the longest item line with the units and a price field, the
+        // rules of the largest numbers, the sign and Open stall), and another player's stall (twelve of the longest listings with the crafter's name and Buy).
+        var stall = Hud.Stall!;
+        stall.ShowSamples(other: false);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("stall window, setting up");
+        Check(Hud.Blocks(stall.CloseButton.GetGlobalRect().GetCenter()), "a touch on the stall window never reaches the world");
+        Check(Hud.Blocks(stall.PrimaryButton.GetGlobalRect().GetCenter()), "a touch on Open stall never reaches the world");
+        stall.ShowSamples(other: true);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("stall window, another player's stall");
+        Check(Hud.Blocks(stall.CloseButton.GetGlobalRect().GetCenter()), "a touch on a stall's listings never reaches the world");
+        stall.ClearSamples();
         // T-904: the guild panel with the longest guild, rank and member names, a notice of the longest length, the leader's buttons on every row and the invite prompt over it;
         // then the founding form with the emblem picker.
         var guild = Hud.Guild!;

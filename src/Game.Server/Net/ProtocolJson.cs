@@ -66,6 +66,8 @@ public static class ProtocolJson
             bool? voucher = null;
             string? riskMode = null;   // risk_toggle (T-1023)
             bool? riskOn = null;
+            Utf8JsonReader stallAt = default;   // stall_open, stall_buy (T-1024)
+            bool hasStall = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -140,6 +142,11 @@ public static class ProtocolJson
                         reader.Skip();
                         break;
                     case "mode": riskMode = String(ref reader); break;
+                    case "stall":
+                        stallAt = reader;
+                        hasStall = true;
+                        reader.Skip();
+                        break;
                     case "on": riskOn = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     default: reader.Skip(); break;
                 }
@@ -241,6 +248,10 @@ public static class ProtocolJson
                 MessageTypes.QueueAnswer => accept is { } confirms ? new QueueAnswerMessage(confirms) : null,
                 MessageTypes.QueueLook => new QueueLookMessage(),
                 MessageTypes.RiskToggle => riskMode is { Length: > 0 } toggled && riskOn is { } switched ? new RiskToggleMessage(toggled, switched) : null,   // T-1023
+                MessageTypes.StallOpen => hasStall ? ReadStallOpen(ref stallAt) : null,   // T-1024
+                MessageTypes.StallClose => new StallCloseMessage(),
+                MessageTypes.StallView => target is { } stallOf ? new StallViewMessage(stallOf) : null,
+                MessageTypes.StallBuy => hasStall ? ReadStallBuy(ref stallAt) : null,
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -337,6 +348,32 @@ public static class ProtocolJson
             case RiskToggleMessage toggle:   // T-1023
                 w.WriteString("mode", toggle.ModeId);
                 w.WriteBoolean("on", toggle.On);
+                break;
+            case StallOpenMessage stallOpen:   // T-1024: a stall message's own data is under "stall", like the queue's and the risk mode's
+                w.WriteStartObject("stall");
+                w.WriteString("sign", stallOpen.Sign);
+                w.WriteStartArray("items");
+                foreach (var offer in stallOpen.Items)
+                {
+                    w.WriteStartArray();
+                    w.WriteNumberValue(offer.Entry);
+                    w.WriteNumberValue(offer.Quantity);
+                    w.WriteNumberValue(offer.Price);
+                    w.WriteEndArray();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                break;
+            case StallViewMessage stallView:
+                w.WriteNumber("target", stallView.Target);
+                break;
+            case StallBuyMessage stallBuy:
+                w.WriteStartObject("stall");
+                w.WriteNumber("target", stallBuy.Target);
+                w.WriteNumber("id", stallBuy.Stall);
+                w.WriteNumber("entry", stallBuy.Entry);
+                w.WriteNumber("quantity", stallBuy.Quantity);
+                w.WriteEndObject();
                 break;
             case TrackClaimMessage claim:   // T-1016
                 w.WriteString("track", claim.Track);
@@ -509,7 +546,7 @@ public static class ProtocolJson
                 if (delta.Changed.Count > 0)
                 {
                     w.WriteStartArray("changed");
-                    foreach (var c in delta.Changed) WriteChange(w, c.Id, c.Fields, c.Cell, c.Facing, c.Next, c.Speed, c.DisplayKey, c.Hp, c.Dead, c.Mine, c.Weapon, c.Worn, c.Statuses, c.Outfit);
+                    foreach (var c in delta.Changed) WriteChange(w, c.Id, c.Fields, c.Cell, c.Facing, c.Next, c.Speed, c.DisplayKey, c.Hp, c.Dead, c.Mine, c.Weapon, c.Worn, c.Statuses, c.Outfit, c.Stall);
                     w.WriteEndArray();
                 }
                 if (delta.Disappeared.Count > 0)
@@ -1026,6 +1063,37 @@ public static class ProtocolJson
                 w.WriteEndArray();
                 w.WriteEndObject();
                 break;
+            case StallMessage stall:   // T-1024: under "stall"
+                w.WriteStartObject("stall");
+                w.WriteBoolean("open", stall.Open);
+                if (stall.Stall != 0) w.WriteNumber("id", stall.Stall);
+                if (stall.Sign is not null) w.WriteString("sign", stall.Sign);
+                w.WriteNumber("proceeds", stall.Proceeds);
+                if (stall.Notice is not null) w.WriteString("notice", stall.Notice);
+                if (stall.Reason is not null) w.WriteString("reason", stall.Reason);
+                if (stall.Amount != 0) w.WriteNumber("amount", stall.Amount);
+                w.WriteStartObject("rules");
+                w.WriteNumber("min_level", stall.Rules.MinLevel);
+                w.WriteNumber("max_listings", stall.Rules.MaxListings);
+                w.WriteNumber("max_price", stall.Rules.MaxPrice);
+                w.WriteNumber("max_value", stall.Rules.MaxValue);
+                w.WriteNumber("fee", stall.Rules.Fee);
+                w.WriteNumber("tax_percent", stall.Rules.TaxPercent);
+                w.WriteNumber("offline_seconds", stall.Rules.OfflineSeconds);
+                w.WriteEndObject();
+                WriteStallItems(w, stall.Items);
+                w.WriteEndObject();
+                break;
+            case StallShownMessage shown:   // T-1024
+                w.WriteStartObject("stall");
+                w.WriteNumber("target", shown.Target);
+                w.WriteString("name", shown.Name);
+                w.WriteNumber("id", shown.Stall);
+                w.WriteString("sign", shown.Sign);
+                w.WriteBoolean("open", shown.Open);
+                WriteStallItems(w, shown.Items);
+                w.WriteEndObject();
+                break;
             case QueueMessage queue:   // T-1021: a queue message's own data is under "queue", so its keys never meet another message's
                 w.WriteStartObject("queue");
                 w.WriteString("state", queue.State);
@@ -1308,6 +1376,8 @@ public static class ProtocolJson
             bool hasQueue = false;
             Utf8JsonReader riskAt = default;   // risk (T-1023): the same
             bool hasRisk = false;
+            Utf8JsonReader stallAt = default;   // stall, stall_shown (T-1024)
+            bool hasStall = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -1328,6 +1398,11 @@ public static class ProtocolJson
                     case "risk":
                         riskAt = reader;
                         hasRisk = true;
+                        reader.Skip();
+                        break;
+                    case "stall":
+                        stallAt = reader;
+                        hasStall = true;
                         reader.Skip();
                         break;
                     case "version": version = reader.GetInt32(); break;
@@ -1519,6 +1594,8 @@ public static class ProtocolJson
                 MessageTypes.DuoRefused => intent is null || reason is null ? null : new DuoRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.Queue => hasQueue ? ReadQueue(ref queueAt) : null,
                 MessageTypes.Risk => hasRisk ? ReadRisk(ref riskAt) : null,
+                MessageTypes.Stall => hasStall ? ReadStall(ref stallAt, own: true) : null,
+                MessageTypes.StallShown => hasStall ? ReadStall(ref stallAt, own: false) : null,
                 MessageTypes.QueueMatch => hasQueue ? ReadQueueMatch(ref queueAt) : null,
                 MessageTypes.QueueNotice => notice is null ? null : new QueueNoticeMessage(notice, name),
                 MessageTypes.QueueRefused => intent is null || reason is null ? null : new QueueRefusedMessage(intent, reason, retryAfter, name),
@@ -1541,11 +1618,11 @@ public static class ProtocolJson
     // ---- shared pieces (also used by ViewMessageWriter) ----
 
     private static void WriteRecord(Utf8JsonWriter w, EntityRecord e) =>
-        WriteRecord(w, e.Id, e.Kind, e.DisplayKey, e.Cell, e.Facing, e.Next, e.Speed, e.Hp, e.Dead, e.Quantity, e.Mine, e.Weapon, e.Worn, e.Statuses, e.Appearance, e.Outfit);
+        WriteRecord(w, e.Id, e.Kind, e.DisplayKey, e.Cell, e.Facing, e.Next, e.Speed, e.Hp, e.Dead, e.Quantity, e.Mine, e.Weapon, e.Worn, e.Statuses, e.Appearance, e.Outfit, e.Stall);
 
     internal static void WriteRecord(Utf8JsonWriter w, long id, string kind, string? displayKey, GridCell cell, string facing, GridCell? next, double speed,
         double? hp, bool dead, int quantity, bool? mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, AppearanceRecord? appearance = null,
-        IReadOnlyList<ShownOutfit>? outfit = null)
+        IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null)
     {
         w.WriteStartObject();
         w.WriteNumber("id", id);
@@ -1564,6 +1641,7 @@ public static class ProtocolJson
         if (statuses is { Count: > 0 }) WriteStatuses(w, statuses);
         if (appearance is not null) WriteAppearance(w, "appearance", appearance);
         if (outfit is { Count: > 0 }) WriteOutfit(w, "outfit", outfit);
+        if (stall is not null) w.WriteString("stall", stall);   // T-1024
         w.WriteEndObject();
     }
 
@@ -2223,7 +2301,7 @@ public static class ProtocolJson
     }
 
     internal static void WriteChange(Utf8JsonWriter w, long id, ChangedFields fields, GridCell cell, string? facing, GridCell? next, double speed, string? displayKey,
-        double hp, bool dead, bool mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, IReadOnlyList<ShownOutfit>? outfit = null)
+        double hp, bool dead, bool mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null)
     {
         w.WriteStartObject();
         w.WriteNumber("id", id);
@@ -2250,6 +2328,11 @@ public static class ProtocolJson
         }
         if ((fields & ChangedFields.Statuses) != 0) WriteStatuses(w, statuses ?? Array.Empty<StatusRecord>());
         if ((fields & ChangedFields.Outfit) != 0) WriteOutfit(w, "outfit", outfit ?? Array.Empty<ShownOutfit>());
+        if ((fields & ChangedFields.Stall) != 0)   // T-1024: null means the stall closed
+        {
+            if (stall is null) w.WriteNull("stall");
+            else w.WriteString("stall", stall);
+        }
         w.WriteEndObject();
     }
 
@@ -2283,6 +2366,7 @@ public static class ProtocolJson
             List<StatusRecord>? statuses = null;
             AppearanceRecord? appearance = null;
             List<ShownOutfit>? outfit = null;
+            string? stall = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var name = reader.GetString();
@@ -2305,10 +2389,11 @@ public static class ProtocolJson
                     case "statuses": statuses = ReadStatuses(ref reader); break;
                     case "appearance": appearance = ReadAppearance(ref reader); break;
                     case "outfit": outfit = ReadOutfit(ref reader); break;
+                    case "stall": stall = String(ref reader); break;
                     default: reader.Skip(); break;
                 }
             }
-            into.Add(new EntityRecord(id, kind ?? throw Bad(), key, cell, facing ?? throw Bad(), next, speed, hp, dead, quantity, mine, weapon, worn, statuses, appearance, outfit));
+            into.Add(new EntityRecord(id, kind ?? throw Bad(), key, cell, facing ?? throw Bad(), next, speed, hp, dead, quantity, mine, weapon, worn, statuses, appearance, outfit, stall));
         }
     }
 
@@ -2328,6 +2413,7 @@ public static class ProtocolJson
             List<string>? worn = null;
             List<StatusRecord>? statuses = null;
             List<ShownOutfit>? outfit = null;
+            string? stall = null;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var name = reader.GetString();
@@ -2347,10 +2433,11 @@ public static class ProtocolJson
                     case "worn": worn = ReadStrings(ref reader); fields |= ChangedFields.Look; break;
                     case "statuses": statuses = ReadStatuses(ref reader); fields |= ChangedFields.Statuses; break;
                     case "outfit": outfit = ReadOutfit(ref reader); fields |= ChangedFields.Outfit; break;
+                    case "stall": stall = String(ref reader); fields |= ChangedFields.Stall; break;
                     default: reader.Skip(); break;
                 }
             }
-            into.Add(new ChangeRecord(id, fields, cell, facing, next, speed, key, hp, dead, mine, weapon, worn, statuses, outfit));
+            into.Add(new ChangeRecord(id, fields, cell, facing, next, speed, key, hp, dead, mine, weapon, worn, statuses, outfit, stall));
         }
     }
 
@@ -2687,6 +2774,163 @@ public static class ProtocolJson
             }
         }
         return new RiskMessage(modes, on, cooldown, slots, pouch, notice, reason);
+    }
+
+    // ---- vending stalls (T-1024) ----------------------------------------------------------------------------------------------------------
+
+    private static void WriteStallItems(Utf8JsonWriter w, IReadOnlyList<StallItemRecord> items)
+    {
+        w.WriteStartArray("items");
+        foreach (var item in items)
+        {
+            w.WriteStartObject();
+            w.WriteNumber("entry", item.Entry);
+            w.WriteString("item", item.Item);
+            w.WriteNumber("quantity", item.Quantity);
+            w.WriteNumber("price", item.Price);
+            if (item.Cards is { Count: > 0 }) WriteStrings(w, "cards", item.Cards);
+            if (item.Refine != 0) w.WriteNumber("refine", item.Refine);
+            if (item.Crafter is not null) w.WriteString("crafter", item.Crafter);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+    }
+
+    /// <summary><c>"stall":{"sign":"general","items":[[entry,quantity,price],...]}</c>: at most <see cref="StallOpenMessage.MostItems"/> lines of three whole numbers.</summary>
+    private static StallOpenMessage? ReadStallOpen(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? sign = null;
+        List<StallOfferRecord>? items = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "sign": sign = String(ref reader); break;
+                case "items":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    items = new List<StallOfferRecord>();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartArray)
+                    {
+                        if (items.Count >= StallOpenMessage.MostItems) throw Bad();
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt64(out var entry)) throw Bad();
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out var quantity)) throw Bad();
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt64(out var price)) throw Bad();
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
+                        items.Add(new StallOfferRecord(entry, quantity, price));
+                    }
+                    if (reader.TokenType != JsonTokenType.EndArray) throw Bad();
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return sign is { Length: > 0 } && items is not null ? new StallOpenMessage(sign, items) : null;
+    }
+
+    /// <summary><c>"stall":{"target":42,"id":7,"entry":17,"quantity":2}</c>: all four, whole numbers.</summary>
+    private static StallBuyMessage? ReadStallBuy(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        long? target = null, id = null, entry = null;
+        int? quantity = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "target": target = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var t) ? t : throw Bad(); break;
+                case "id": id = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var i) ? i : throw Bad(); break;
+                case "entry": entry = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var e) ? e : throw Bad(); break;
+                case "quantity": quantity = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var q) ? q : throw Bad(); break;
+                default: reader.Skip(); break;
+            }
+        }
+        return target is { } to && id is { } stall && entry is { } listing && quantity is { } units ? new StallBuyMessage(to, stall, listing, units) : null;
+    }
+
+    private static ServerMessage? ReadStall(ref Utf8JsonReader reader, bool own)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        bool open = false;
+        long id = 0, proceeds = 0, amount = 0;
+        long? target = null;
+        string? sign = null, notice = null, reason = null, name = null;
+        StallRulesRecord? rules = null;
+        var items = new List<StallItemRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "open": open = reader.GetBoolean(); break;
+                case "id": id = reader.GetInt64(); break;
+                case "target": target = reader.GetInt64(); break;
+                case "name": name = String(ref reader); break;
+                case "sign": sign = String(ref reader); break;
+                case "proceeds": proceeds = reader.GetInt64(); break;
+                case "notice": notice = String(ref reader); break;
+                case "reason": reason = String(ref reader); break;
+                case "amount": amount = reader.GetInt64(); break;
+                case "rules":
+                {
+                    if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+                    int minLevel = 0, maxListings = 0, tax = 0, offline = 0;
+                    long maxPrice = 0, maxValue = 0, fee = 0;
+                    while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                    {
+                        var ruleKey = reader.GetString();
+                        reader.Read();
+                        switch (ruleKey)
+                        {
+                            case "min_level": minLevel = reader.GetInt32(); break;
+                            case "max_listings": maxListings = reader.GetInt32(); break;
+                            case "max_price": maxPrice = reader.GetInt64(); break;
+                            case "max_value": maxValue = reader.GetInt64(); break;
+                            case "fee": fee = reader.GetInt64(); break;
+                            case "tax_percent": tax = reader.GetInt32(); break;
+                            case "offline_seconds": offline = reader.GetInt32(); break;
+                            default: reader.Skip(); break;
+                        }
+                    }
+                    rules = new StallRulesRecord(minLevel, maxListings, maxPrice, maxValue, fee, tax, offline);
+                    break;
+                }
+                case "items":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        long entry = 0, price = 0;
+                        int quantity = 0, refine = 0;
+                        string? item = null, crafter = null;
+                        List<string>? cards = null;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var itemKey = reader.GetString();
+                            reader.Read();
+                            switch (itemKey)
+                            {
+                                case "entry": entry = reader.GetInt64(); break;
+                                case "item": item = String(ref reader); break;
+                                case "quantity": quantity = reader.GetInt32(); break;
+                                case "price": price = reader.GetInt64(); break;
+                                case "cards": cards = ReadStrings(ref reader); break;
+                                case "refine": refine = reader.GetInt32(); break;
+                                case "crafter": crafter = String(ref reader); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        items.Add(new StallItemRecord(entry, item ?? throw Bad(), quantity, price, cards, refine, crafter));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        if (own) return rules is null ? null : new StallMessage(open, id, sign, items, proceeds, rules, notice, reason, amount);
+        return target is null || name is null || sign is null ? null : new StallShownMessage(target.Value, name, id, sign, items, open);
     }
 
     private static QueueMessage ReadQueue(ref Utf8JsonReader reader)

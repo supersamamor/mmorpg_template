@@ -72,6 +72,9 @@ public sealed class EntityView
     /// <summary>A player: the outfits it shows by slot (T-708), as the server says; empty for none and for other kinds. A new list means a change.</summary>
     public IReadOnlyList<ShownOutfit> Outfit { get; private set; } = Array.Empty<ShownOutfit>();
 
+    /// <summary>A player with an open vending stall (T-1024): its sign, a "Stall signs" term; null otherwise.</summary>
+    public string? Stall { get; private set; }
+
     /// <summary>Counts changes to <see cref="Weapon"/> and <see cref="Worn"/>, so a visual re-dresses only when they changed (T-403).</summary>
     public int LookVersion { get; private set; }
 
@@ -140,6 +143,7 @@ public sealed class EntityView
         Worn = record.Worn ?? Array.Empty<string>();
         Appearance = record.Appearance;
         Outfit = record.Outfit ?? Array.Empty<ShownOutfit>();
+        Stall = record.Stall;
         LookVersion++;
         StartedStatuses.Clear();
         SetStatuses(record.Statuses, now, announce: false);
@@ -188,6 +192,11 @@ public sealed class EntityView
         {
             Outfit = change.Outfit ?? Array.Empty<ShownOutfit>();
             LookDirty = true;
+        }
+        if ((fields & ChangedFields.Stall) != 0)
+        {
+            Stall = change.Stall;
+            LookDirty = true;   // the presenter puts the stall beside it, or takes it away
         }
         if ((fields & ChangedFields.Statuses) != 0) SetStatuses(change.Statuses, now, announce: true);
         if ((fields & ChangedFields.Speed) != 0) Speed = change.Speed;

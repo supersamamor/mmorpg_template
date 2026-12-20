@@ -121,3 +121,10 @@ metadata/map_marker = "zone"
 metadata/map_zone_kind = "safe"
 metadata/map_w = 10
 metadata/map_h = 7
+
+[node name="Zone_stall" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 13.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "stall"
+metadata/map_w = 6
+metadata/map_h = 1

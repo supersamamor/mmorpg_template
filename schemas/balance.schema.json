@@ -1118,6 +1118,45 @@
       },
       "additionalProperties": false,
       "description": "The dungeon queue (T-1021, ARCHITECTURE §5.3.2): the confirm and enter times, and the bonus of the roles in short supply."
+    },
+    "vending": {
+      "type": "object",
+      "properties": {
+        "min_base_level": {
+          "type": "integer",
+          "description": "The base level a character needs to open a stall. At least 1."
+        },
+        "max_listings": {
+          "type": "integer",
+          "description": "Most listings (bag entries, whole or part of a stack) one stall holds. At least 1."
+        },
+        "max_unit_price": {
+          "type": "integer",
+          "description": "The highest unit price of a listing: a limit on what one sale can move between two characters. From 1 to LargestPrice."
+        },
+        "max_stall_value": {
+          "type": "integer",
+          "description": "The most all listings of one stall may be worth together (price × quantity, summed). From MaxUnitPrice to LargestPrice."
+        },
+        "open_fee": {
+          "type": "integer",
+          "description": "Currency taken when a stall opens, whatever it lists: a currency sink. 0 or more."
+        },
+        "tax_percent": {
+          "type": "integer",
+          "description": "The share of every sale that is destroyed, in whole percent of the price, rounded down: the seller is credited the rest. 0 to 100."
+        },
+        "range": {
+          "type": "integer",
+          "description": "A buyer reads and buys from a stall while at most this many cells from it (Chebyshev), on the same map instance. At least 1."
+        },
+        "offline_limit_seconds": {
+          "type": "integer",
+          "description": "How long a stall stands while its owner is away (its session ended), in seconds; then it closes and the character leaves the world. Above 0."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Vending stalls (T-1024, ARCHITECTURE §6.18): who may open one, how much it may list and for how much, the fee and the tax, and how long it stands without its owner."
     }
   },
   "additionalProperties": false,

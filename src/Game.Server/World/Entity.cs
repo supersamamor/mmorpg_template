@@ -184,6 +184,18 @@ public sealed class Entity
     public RiskModes.RiskState? Risk { get; set; }
 
     /// <summary>
+    /// T-1024: a player's vending stall and the proceeds held for it, or null for one that never had a stall (and for every other kind). The inventory alone
+    /// changes it; it travels with the entity and its proceeds are saved with the character.
+    /// </summary>
+    public Vending.StallState? Stall { get; set; }
+
+    /// <summary>What observers see of an open stall (T-1024: its sign), or null. Set by the inventory, read by the AOI; a new object means a change.</summary>
+    public Vending.StallLook? StallLook { get; set; }
+
+    /// <summary>True while the player's vending stall is open (T-1024): it does not walk, attack or cast, and its bag is held.</summary>
+    public bool IsVending => Stall is { Open: true };
+
+    /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
     /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>. A skill may open one too (T-1022, <see cref="ServiceBySkill"/>):
     /// that one has no NPC and no range, and ends when the player dies, leaves the map, talks to an NPC, closes it or opens it again.
@@ -234,14 +246,14 @@ public sealed class Entity
     /// </summary>
     public Auras.EntityAuras? Auras { get; set; }
 
-    /// <summary>A status with <c>prevents_move</c> holds it (only statuses timed on its current map count: see <see cref="Game.Shared.Effects.StatusSet.MapId"/>).</summary>
-    public bool CannotMove => Statuses is { PreventsMove: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
+    /// <summary>An open vending stall (T-1024) or a status with <c>prevents_move</c> holds it (only statuses timed on its current map count: see <see cref="Game.Shared.Effects.StatusSet.MapId"/>).</summary>
+    public bool CannotMove => IsVending || Statuses is { PreventsMove: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
 
     /// <summary>A status with <c>prevents_attack</c> holds it.</summary>
-    public bool CannotAttack => Statuses is { PreventsAttack: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
+    public bool CannotAttack => IsVending || Statuses is { PreventsAttack: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
 
     /// <summary>A status with <c>prevents_skills</c> holds it.</summary>
-    public bool CannotUseSkills => Statuses is { PreventsSkills: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
+    public bool CannotUseSkills => IsVending || Statuses is { PreventsSkills: true } s && string.Equals(s.MapId, MapId, StringComparison.Ordinal);
 }
 
 /// <summary>Thread-safe, monotonically increasing id source shared by every instance of one <see cref="GameWorld"/>.</summary>
