@@ -99,6 +99,13 @@
 #                                                         (content copy: the jobs run's, and the opening fee is 10 so one start item pays it; the skill, its job and
 #                                                         the stall zone are read from the content; pictures -setup, -plaza, -stall, -buyer, -return and -many with
 #                                                         -Windowed -Screenshot x.png)
+#   .\client\run-e2e.ps1 -Run channels                    T-1025: channels of a hub map, three dev-login clients on one server. A channel holds two on the content copy:
+#                                                         the leader and the mate fill channel 1, the third lands on channel 2 and sees neither; it is refused the
+#                                                         full channel, its own and one that is not open. The leader and the mate form a party, the mate takes the
+#                                                         lift off the map, the leader switches to channel 2 through the list in the full map's heading (the HUD's
+#                                                         line follows) and is held by the cooldown; the third switches to channel 1; called back on the party
+#                                                         channel, the mate lands on its leader's channel 2 (content copy: the weak monsters, and the start map's
+#                                                         channels hold 2 of at most 3; pictures -map, -list and -party with -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -115,7 +122,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "vending", "channels", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $VendingNpc = "npc.merchant",   # vending: the NPC whose shop the two characters sell their start items at (a content id, so it is an argument)
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
@@ -416,6 +423,27 @@ function Get-OvertimeContent {
     return (Join-Path $script:overtimeTemp "content")
 }
 
+# The channels run's copy (T-1025): the weak monsters (the mate walks to the lift past the field), and the start map's channels hold two characters of at most
+# three channels, so three clients show the arrival rule. Which map that is comes from balance.yaml's new_character. A map's channels are server-only data: the
+# bundle hash does not change.
+$script:channelsTemp = $null
+function Get-ChannelsContent {
+    if ($script:channelsTemp) { return (Join-Path $script:channelsTemp "content") }
+    $script:channelsTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1025-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:channelsTemp | Out-Null
+    Copy-Item (Get-EasyContent) (Join-Path $script:channelsTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:channelsTemp "themes") -Recurse
+    $start = [regex]::Match([IO.File]::ReadAllText((Join-Path $script:channelsTemp "content/balance.yaml")), '(?m)^\s+start_map_id:\s*(\S+)').Groups[1].Value
+    $map = @(Get-ChildItem (Join-Path $script:channelsTemp "content/maps") -Filter *.yaml | Where-Object { [IO.File]::ReadAllText($_.FullName) -match ('(?m)^id:\s*' + [regex]::Escape($start) + '\s*$') })[0]
+    if (-not $map) { throw "no map file for the start map '$start': the channels run has nowhere to run." }
+    $text = [IO.File]::ReadAllText($map.FullName)
+    $changed = $text -replace '(?m)^channels:\s*\r?\n\s+players:\s*\d+\s*\r?\n\s+max:\s*\d+', "channels:`n  players: 2`n  max: 3"
+    if ($changed -eq $text) { throw "$($map.Name) has no channels block any more: teach the channels run's content copy its new shape." }
+    [IO.File]::WriteAllText($map.FullName, $changed)
+    $script:channelsMap = $start
+    return (Join-Path $script:channelsTemp "content")
+}
+
 # The vending run's copy (T-1024): the jobs run's (weak monsters worth 3000 EXP, three skill points a job level, no job asks for a quest or an unlock), and
 # opening a stall costs 10, so the one start item a new character can sell at the shop pays it. The skill that opens the vending service and the job that has it
 # are found in the content. The vending section is server-only data: the bundle hash does not change.
@@ -531,7 +559,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Tour, [switch] $Gear, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Channels, [switch] $Tour, [switch] $Gear, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -543,6 +571,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Trial) { $arguments += (Get-TrialContent) }
     elseif ($Overtime) { $arguments += (Get-OvertimeContent) }
     elseif ($Vending) { $arguments += (Get-VendingContent) }
+    elseif ($Channels) { $arguments += (Get-ChannelsContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
     elseif ($Gear) { $arguments += (Get-GearContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
@@ -1197,6 +1226,35 @@ function Invoke-Scenario([string] $Name) {
                 if (-not (Select-String -Path $server.Log -Pattern "is back at the stall of" -Quiet)) { Write-Host "[run-e2e] the seller's second login did not return to its stall"; return 1 }
                 return $third
             }
+            "channels" {
+                # T-1025: three dev-login clients, no database, the channels content copy, one server. The leader asks for the mate and then for the third by markers.
+                $null = Get-ChannelsContent
+                Write-Host "[run-e2e] channels: $script:channelsMap holds 2 a channel, 3 channels at most"
+                $server = Start-GameServer -Channels
+                $holder = @{ Second = $null; Third = $null }
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-channels", "e2e-mate", "--e2e-channels-third", "e2e-third") @()) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 600 -OnMarker {
+                    param($marker)
+                    if ($marker -like "channels-second:*") {
+                        Write-Host "[run-e2e] starting the mate"
+                        $holder.Second = Start-GodotClient @("--e2e-channels-join", $marker.Substring(16), "--e2e-channels-role", "mate", "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-mate") -EngineArgs $engineArgs -Headless
+                    }
+                    elseif ($marker -like "channels-third:*") {
+                        Write-Host "[run-e2e] starting the third"
+                        $holder.Third = Start-GodotClient @("--e2e-channels-join", $marker.Substring(15), "--e2e-channels-role", "third", "--server", "ws://127.0.0.1:$Port/ws", "--name", "e2e-third") -EngineArgs $engineArgs -Headless
+                    }
+                }
+                if (-not $holder.Second -or -not $holder.Third) { Write-Host "[run-e2e] the leader never asked for the mate and the third"; return 1 }
+                $second = Wait-GodotClient $holder.Second 120
+                if ($second.Code -ne 0) { Write-Host "[run-e2e] the mate failed (exit code $($second.Code))"; return 1 }
+                $third = Wait-GodotClient $holder.Third 120
+                if ($third.Code -ne 0) { Write-Host "[run-e2e] the third failed (exit code $($third.Code))"; return 1 }
+                $opened = @(Select-String -Path $server.Log -Pattern "\] channel \d+ opened")
+                Write-Host "[run-e2e] channel log lines: $(@($opened | ForEach-Object { $_.Line.Trim() }) -join '; ')"
+                if ($result.Code -eq 0 -and -not ($opened | Where-Object { $_.Line -match [regex]::Escape("[$script:channelsMap] channel 2 opened") })) { Write-Host "[run-e2e] the server never opened channel 2 of $script:channelsMap"; return 1 }
+                if (Select-String -Path $server.Log -Pattern "e2esaid" -Quiet) { Write-Host "[run-e2e] A PLAYER'S LINE IS IN THE SERVER LOG"; return 1 }
+                return $result.Code
+            }
             "trial" {
                 # T-1021: two dev-login clients, no database (the server keeps bonds in memory), the trial content copy. The door, the trial and where its monster
                 # stands are read from the content.
@@ -1476,7 +1534,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1519,6 +1577,7 @@ finally {
     if ($script:trialTemp) { Remove-Item $script:trialTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:overtimeTemp) { Remove-Item $script:overtimeTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:vendingTemp) { Remove-Item $script:vendingTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:channelsTemp) { Remove-Item $script:channelsTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:gearTemp) { Remove-Item $script:gearTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }

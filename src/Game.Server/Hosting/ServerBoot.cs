@@ -233,7 +233,7 @@ public static class ServerPipeline
     /// inventory and combat as events, applied on their next tick. The outfit system (T-708) only says what
     /// others see, so its place does not matter. The autopilot (T-604) comes after all of them: it looks at what this tick made of
     /// the world and queues intents, which the systems get in the next tick like a player's. The track system (T-1016) follows the quests: it hears their completions and their daily reset on the bus, so its place only orders its claims. The party system (T-902) reports its members' state and turns a kill into party kill credit
-    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The risk mode system (T-1023) follows the inventory: it owns the toggle and the stacks, hears deaths on the bus, and what it asks of combat (a status held at a count) is an event. The queue system (T-1021) is beside the instance system: it answers the queue service through the shared roster and its warps in are structural requests too. The admin system (T-804) runs the steps of admin commands
+    /// (an event, which the quest system counts on its next tick), so its place does not matter either; it follows the quests. The duo system (T-1019) is beside it for the same reason: it hears kills, and what it asks of combat and the quests are events. The instance system (T-1020) follows: on a private instance it hears deaths, and its warps out are structural requests like any other. The risk mode system (T-1023) follows the inventory: it owns the toggle and the stacks, hears deaths on the bus, and what it asks of combat (a status held at a count) is an event. The queue system (T-1021) is beside the instance system: it answers the queue service through the shared roster and its warps in are structural requests too. The channel system (T-1025) is beside them: it answers the channel list, decides a player's side of a switch (the move is a structural request) and lets an empty extra channel go; on a map without channels it does nothing. The admin system (T-804) runs the steps of admin commands
     /// after every game system, so a step sees this tick's world and what it changes is in this tick's view messages. The AOI does
     /// its work in phase 5 (outbound), after every system, so its place in the list only orders its intents; it is last.
     /// </summary>
@@ -297,6 +297,7 @@ public static class ServerPipeline
             .Add(() => new Game.Server.World.Duo.DuoSystem(duos, duo, progressions, clock, partyStatusTicks))   // T-1019: hears kills, asks combat and the quests over the bus
             .Add(() => new Game.Server.World.Instances.InstanceSystem(progressions))   // T-1020: a private instance's clear, its end and its players' way out; nothing on a shared map
             .Add(() => new Game.Server.World.DungeonQueue.QueueSystem(queue, built.Queue, progressions, clock, built.Instances, policy))   // T-1021: after the instances, whose clears and doors it has nothing to do with: it answers the queue service and sends matched players in
+            .Add(() => new Game.Server.World.Channels.ChannelSystem(built.Channels, parties, duos, clock))   // T-1025: a channeled map's list, a player's switch and the end of an empty extra channel; one comparison on every other map
             .Add(() => new OutfitSystem(outfits, progressions))
             .Add(() => new AutopilotSystem(autopilot, progressions, clock, parties))
             .Add(() => new Game.Server.World.Admin.AdminSystem())
@@ -304,6 +305,8 @@ public static class ServerPipeline
         if (keeper is not null) pipeline.Add(() => new SaveSystem(keeper, clock, keeper.Saves.Options.IntervalMs));
         // T-1020: the world built with this pipeline keeps a private instance per party for the maps that ask for one.
         pipeline.Instancing = new Game.Server.World.Instances.Instancing(built.Instances, policy);
+        // T-1025: and several channels of the maps that ask for them; an arrival follows its party's leader and its duo partner.
+        pipeline.Channeling = new Game.Server.World.Channels.Channeling(built.Channels, new Game.Server.World.Channels.PartyChannelPolicy(parties, duos));
         return pipeline;
     }
 }

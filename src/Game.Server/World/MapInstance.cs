@@ -75,9 +75,10 @@ public sealed class MapInstance
     private long _generation;
 
     internal MapInstance(GameWorld world, MapGrid grid, IReadOnlyList<ITickSystem> systems, IRandom random, IClock clock, IServerLog log, int intentCapacity,
-        Instances.PrivateInstance? lease = null, long startTick = 0)
+        Instances.PrivateInstance? lease = null, long startTick = 0, Channels.MapChannel? channel = null)
     {
         Private = lease;
+        Channel = channel;
         TickNumber = startTick;
         World = world;
         Grid = grid;
@@ -155,6 +156,16 @@ public sealed class MapInstance
 
     /// <summary>T-1024: what this instance answers about its players' vending stalls (the gateway's <c>stall</c> message with a fresh view); set by the inventory.</summary>
     internal Game.Server.World.Vending.InstanceStalls Stalls { get; } = new();
+
+    /// <summary>T-1025: what makes this instance one channel of a channeled map (its number, who is inside), or null on every other map. A channel is a shared
+    /// instance in every other respect: <see cref="Private"/> is null.</summary>
+    public Channels.MapChannel? Channel { get; }
+
+    /// <summary>T-1025: the channels of this instance's map as one of its players is sent them (the gateway's <c>channels</c> message with every fresh view).</summary>
+    internal Channels.InstanceChannels ChannelView { get; } = new();
+
+    /// <summary>T-1025: whether a trade is open for one of this instance's players (the trade system answers).</summary>
+    internal Trade.InstanceTrades Trades { get; } = new();
 
     /// <summary>Ticks completed, which is also the number the next tick will have.</summary>
     public long TickNumber { get; private set; }
@@ -397,6 +408,7 @@ public sealed class MapInstance
                 case StructuralChange.Add add: ApplyAdd(add.Entity, add.Reason, add.Initialize); break;
                 case StructuralChange.Remove remove: ApplyRemove(remove.Id); break;
                 case StructuralChange.Warp warp: ApplyWarp(warp); break;
+                case StructuralChange.Switch move: ApplySwitch(move); break;
             }
         }
         catch (Exception ex)
@@ -470,6 +482,7 @@ public sealed class MapInstance
         World.RemovalDone(id);
         World.ClearLocation(id, this);
         World.Left(this, id);
+        World.Remember(this, entity);   // T-1025: the channel it leaves the world on, for its next login
         Events.Publish(new EntityLeftMap(id, entity.Kind, MapId, entity.Cell, MapChangeReason.Spawn));
     }
 
@@ -511,13 +524,19 @@ public sealed class MapInstance
         var target = this;
         if (!same)
         {
-            var admitted = World.Admit(entity, this, warp.TargetMapId, out var refusal);
+            var admitted = World.Admit(entity, this, warp.TargetMapId, out var refusal, warp.Toward);
             if (admitted is null)
             {
                 Events.Publish(new WarpRejected(warp.Id, MapId, warp.TargetMapId, warp.TargetCell, refusal ?? "unknown map"));
                 return;
             }
             target = admitted;
+        }
+        else if (Channel is not null && warp.Toward is { } toward && World.Follow(entity, this, toward) is { } theirs)
+        {
+            // T-1025: a warp to somebody on another channel of this map (the duo bond's teleport) goes to that channel while it has room.
+            Events.Publish(new Channels.ChannelSwitched(entity.Id, MapId, Channel.Number, theirs.Channel!.Number));
+            target = theirs;
         }
 
         Events.Publish(new EntityLeftMap(entity.Id, entity.Kind, MapId, entity.Cell, MapChangeReason.Warp));
@@ -527,11 +546,43 @@ public sealed class MapInstance
             Events.Publish(new EntityEnteredMap(entity.Id, entity.Kind, MapId, entity.Cell, MapChangeReason.Warp));
             return;
         }
+        Transfer(entity, target, warp.TargetCell);
+    }
 
+    /// <summary>
+    /// T-1025: a player's own move to another channel of this map, to the cell it stands on. The world decides under its lock (the channel is open, is another
+    /// one and has room) and counts the player as inside from then on; a refusal is a <c>ChannelRefused</c> followed by the list as it stands.
+    /// </summary>
+    private void ApplySwitch(StructuralChange.Switch move)
+    {
+        if (!_entities.TryGetValue(move.Id, out var entity) || Channel is null)
+        {
+            Counters.StructuralIgnored++;
+            return;
+        }
+        var target = World.SwitchTo(entity, this, move.Channel, out var refusal);
+        if (target is null)
+        {
+            Events.Publish(new Channels.ChannelRefused(move.Id, Game.Shared.Protocol.MessageTypes.ChannelSwitch, refusal ?? Game.Shared.Vocabulary.ChannelReasons.UnknownChannel));
+            if (ChannelView.MessageFor(move.Id) is { } list) Events.Publish(new Channels.ChannelsShown(move.Id, list));
+            return;
+        }
+        entity.ChannelReadyAtMs = move.ReadyAtMs;
+        Events.Publish(new Channels.ChannelSwitched(entity.Id, MapId, Channel.Number, target.Channel!.Number));
+        Events.Publish(new EntityLeftMap(entity.Id, entity.Kind, MapId, entity.Cell, MapChangeReason.Warp));
+        Transfer(entity, target, entity.Cell);
+    }
+
+    /// <summary>The entity leaves this instance for <paramref name="target"/>, which the world has let it into; it arrives on that instance's next tick.</summary>
+    private void Transfer(Entity entity, MapInstance target, GridCell cell)
+    {
         Detach(entity.Id, out _);
         World.Left(this, entity.Id);
+        if (Channel is { } left) (entity.LastChannels ??= new Dictionary<string, long>(StringComparer.Ordinal))[MapId] = left.Serial;   // T-1025: where it comes back to
+        // T-1025: another channel of the same map is another world with its own clock: what was timed here ends on arrival, as on any map change.
+        if (entity.Statuses is { } set && string.Equals(target.MapId, MapId, StringComparison.Ordinal)) set.MapId = null;
         entity.SavedAt = target.Private is { } entering ? (entering.Rules.ExitMapId, entering.Rules.ExitCell) : null;
-        entity.Cell = warp.TargetCell;
+        entity.Cell = cell;
         entity.MapId = target.MapId;
         World.SetLocation(entity.Id, target);
         target.Post(new StructuralChange.Add(entity, MapChangeReason.Warp));

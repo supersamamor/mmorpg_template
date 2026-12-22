@@ -432,11 +432,20 @@ namespace Game.Shared.Protocol
         /// <summary><c>stall_shown</c> (server → client, the asker only, T-1024): the listings of the stall it asked for.</summary>
         public const string StallShown = "stall_shown";
 
+        /// <summary><c>channel_list</c> (client → server, T-1025): ask for the channels of the map the character stands on.</summary>
+        public const string ChannelList = "channel_list";
+
+        /// <summary><c>channel_switch</c> (client → server, T-1025): move to another channel of the map the character stands on.</summary>
+        public const string ChannelSwitch = "channel_switch";
+
+        /// <summary><c>channels</c> (server → client, owner only, T-1025): the channels of the map the character stands on, and which one it is on.</summary>
+        public const string Channels = "channels";
+
         /// <summary>Types a client may send.</summary>
-        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive, QueueJoin, QueueLeave, QueueAnswer, QueueLook, RiskToggle, StallOpen, StallClose, StallView, StallBuy);
+        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive, QueueJoin, QueueLeave, QueueAnswer, QueueLook, RiskToggle, StallOpen, StallClose, StallView, StallBuy, ChannelList, ChannelSwitch);
 
         /// <summary>Types the server sends.</summary>
-        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, Queue, QueueMatch, QueueNotice, QueueRefused, Risk, Stall, StallShown, ContentChanged, Pong, Bye);
+        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, Queue, QueueMatch, QueueNotice, QueueRefused, Risk, Stall, StallShown, Channels, ContentChanged, Pong, Bye);
 
         /// <summary>Every message type, client → server first.</summary>
         public static readonly VocabularySet All = VocabularySet.Union(ClientToServer, ServerToClient);

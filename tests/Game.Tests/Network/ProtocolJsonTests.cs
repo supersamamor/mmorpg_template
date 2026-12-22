@@ -130,6 +130,9 @@ public class ProtocolJsonTests
         { "stall_close", new StallCloseMessage(), """{"type":"stall_close"}""" },
         { "stall_view", new StallViewMessage(42), """{"type":"stall_view","target":42}""" },
         { "stall_buy", new StallBuyMessage(42, 7, 17, 2), """{"type":"stall_buy","stall":{"target":42,"id":7,"entry":17,"quantity":2}}""" },
+        // T-1025: the two channel intents; neither says anything the server does not decide.
+        { "channel_list", new ChannelListMessage(), """{"type":"channel_list"}""" },
+        { "channel_switch", new ChannelSwitchMessage(2), """{"type":"channel_switch","number":2}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -481,7 +484,27 @@ public class ProtocolJsonTests
             "stall_shown", new StallShownMessage(42, "Ada", 7, "general", [new StallItemRecord(21, "item.healing_draught", 3, 25)]),
             """{"type":"stall_shown","stall":{"target":42,"name":"Ada","id":7,"sign":"general","open":true,"items":[{"entry":21,"item":"item.healing_draught","quantity":3,"price":25}]}}"""
         },
+        // T-1025: the channels of the own map, under "channels": numbers and counts, where the party and the duo partner are, nobody's name.
+        {
+            "channels", new ChannelsMessage("map.starter_meadow", 2, 60, 12, [new ChannelRecord(1, 60, 2), new ChannelRecord(2, 41, 0, true), new ChannelRecord(3, 0)]),
+            """{"type":"channels","channels":{"map":"map.starter_meadow","current":2,"capacity":60,"cooldown":12,"list":[{"n":1,"players":60,"party":2},{"n":2,"players":41,"duo":true},{"n":3,"players":0}]}}"""
+        },
+        {
+            "channels alone", new ChannelsMessage("map.office_floor", 1, 60, 0, [new ChannelRecord(1, 3)]),
+            """{"type":"channels","channels":{"map":"map.office_floor","current":1,"capacity":60,"list":[{"n":1,"players":3}]}}"""
+        },
     };
+
+    [Theory]   // T-1025: a channels message without its data, and a switch that does not say where to, are malformed
+    [InlineData("""{"type":"channels"}""", true)]
+    [InlineData("""{"type":"channels","channels":7}""", true)]
+    [InlineData("""{"type":"channels","channels":{"current":1,"capacity":60,"list":[]}}""", true)]
+    [InlineData("""{"type":"channels","channels":{"map":"map.a","current":1,"capacity":60,"list":7}}""", true)]
+    [InlineData("""{"type":"channel_switch"}""", false)]
+    [InlineData("""{"type":"channel_switch","number":"2"}""", false)]
+    [InlineData("""{"type":"channel_switch","channel":2}""", false)]
+    public void A_channel_message_of_the_wrong_shape_is_malformed(string json, bool server) =>
+        (server ? ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error : ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error).ShouldBe(ByeReasons.Malformed);
 
     [Theory]   // T-1023: a risk message without its data, and a toggle that does not say which mode or which way, are malformed
     [InlineData("""{"type":"risk"}""", true)]

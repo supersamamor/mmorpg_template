@@ -14,3 +14,9 @@ respawn:
 # in. Kuya Dodong, the roving guard who stands in the zone, is shown dealing with it.
 safe_zone_monsters: slay
 safe_zone_guard_npc_id: npc.patrol_guard
+# T-1025: the plaza runs as channels. 60 characters a channel: the phone draws 50 at most (balance.yaml aoi.max_visible), so a full channel is a full
+# screen and little is cut; 6 channels hold 360 before the least full one takes the rest (nobody is refused entry to a hub). The stall cells are per
+# channel: six stalls a channel.
+channels:
+  players: 60
+  max: 6

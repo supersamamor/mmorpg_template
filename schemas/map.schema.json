@@ -175,6 +175,24 @@
       },
       "additionalProperties": false,
       "description": "The dungeon queue of this map (T-1021, ARCHITECTURE §5.3.2), or null (default): it is entered on foot only. Only with instance: party."
+    },
+    "channels": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "players": {
+          "type": "integer",
+          "description": "How many characters a channel holds before arrivals go to another (1 to 1000). A soft number: when Max channels are open and all hold it, the least full one takes the next arrival, so nobody is refused entry to a hub. A switch to a channel that holds it is refused."
+        },
+        "max": {
+          "type": "integer",
+          "description": "The most channels of this map open at once (2 to 20): each is a tick thread and a full copy of the map's monsters and NPCs."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Channels (T-1025, ARCHITECTURE §5.3.3), or null (default): the whole world shares one instance of this map. With it, a shared map runs as several full copies (\"channels\") so that a busy hub stays lively and not packed: channel 1 always, more as players arrive, each a world of its own (monsters, NPCs, stalls, map chat). Only with instance: shared (validated at load)."
     }
   },
   "additionalProperties": false,

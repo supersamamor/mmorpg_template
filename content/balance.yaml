@@ -260,6 +260,16 @@ vending:
   range: 3
   # Eight hours: one shift. A stall stands that long with its owner away, then closes and the character leaves the world.
   offline_limit_seconds: 28800
+# Channels of hub maps (T-1025). Which maps have channels, how many and how full is on each map (`channels` in its YAML); these are the times.
+channels:
+  # Half a minute between two switches: long enough that nobody hops through every channel to scout stalls or dodge somebody, short enough that a wrong
+  # pick is not a punishment.
+  switch_cooldown_seconds: 30
+  # An extra channel with nobody in it closes after five minutes: a party that steps into a dungeon and wipes at the first pull still finds its channel.
+  empty_close_seconds: 300
+  # The channel a character logged out on is where it logs in again for half an hour (while it is open and has room): a dropped connection, a phone call,
+  # a restart of the app. After that it arrives like anyone else.
+  remember_seconds: 1800
 guild:
   # Guild names use the letters of character names (characters.name_letters) and their separators, plus a space: "Iron Oaks". Up to 20 fits the guild panel's title on the smallest phone.
   name_min_length: 3

@@ -196,6 +196,11 @@ public sealed class UiState
             SetFlash(UiText.StallRefused(rejected.Reason), now);   // T-1024: a stall intent the server refused; nothing changed
             return;
         }
+        if (rejected.Intent is MessageTypes.ChannelSwitch or MessageTypes.ChannelList)
+        {
+            SetFlash(UiText.ChannelRefused(rejected.Reason), now);   // T-1025: a channel intent the server refused; nothing changed
+            return;
+        }
         if (rejected.Intent == MessageTypes.RiskToggle)
         {
             SetFlash(UiText.RiskRefused(rejected.Reason), now);   // T-1023: a switch the server refused; nothing changed

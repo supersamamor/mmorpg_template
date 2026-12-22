@@ -122,6 +122,9 @@ public sealed class ClientSession
     /// <summary>Vending stalls (T-1024): the own stall and the rules, another player's stall being looked at, and the list being put together.</summary>
     public Game.Client.Core.Vending.StallBook Stalls { get; } = new Game.Client.Core.Vending.StallBook();
 
+    /// <summary>The channels of the map the character stands on, as the server last told them (T-1025); empty on a map without channels.</summary>
+    public Game.Client.Core.Channels.ChannelBook Channels { get; } = new Game.Client.Core.Channels.ChannelBook();
+
     /// <summary>The risk mode and its pouch as the server last told them (T-1023).</summary>
     public Game.Client.Core.Risk.RiskBook Risk { get; } = new Game.Client.Core.Risk.RiskBook();
 
@@ -254,6 +257,7 @@ public sealed class ClientSession
         DungeonQueue.Clear();
         Risk.Clear();
         Stalls.Clear();
+        Channels.Clear();
         Guild.Clear();
         Duo.Clear();
         Trade.Clear();
@@ -277,6 +281,7 @@ public sealed class ClientSession
             DungeonQueue.Clear(); // T-1021: nor a place in the dungeon queue
             Risk.Clear();         // T-1023: nor the copy of a risk mode and its pouch (the server has them)
             Stalls.Clear();       // T-1024: nor the copy of a stall (the server has it, and it stands on)
+            Channels.Clear();     // T-1025: nor the list of a map's channels
             Guild.Clear();       // T-904: nor a guild
             Duo.Clear();         // T-1019: nor a duo bond's copy
             Trade.Clear();       // T-903: nor a trade
@@ -566,6 +571,7 @@ public sealed class ClientSession
                 break;
             case SnapshotMessage snapshot:
                 World.ApplySnapshot(snapshot, viewNow);
+                Channels.OnView(snapshot.MapId);   // T-1025: another map's channels are not this one's; a channeled map's list follows its view
                 if (snapshot.Vitals is { } own) Ui.OnVitals(own);
                 break;
             case WelcomeMessage welcome:
@@ -728,6 +734,10 @@ public sealed class ClientSession
             case StallShownMessage shown:   // T-1024: another player's stall
                 Stalls.Apply(shown);
                 StallShownReceived?.Invoke(shown);
+                break;
+            case ChannelsMessage channels:   // T-1025: the channels of the map the character stands on
+                if (Channels.Apply(channels, wallNow)) Ui.OnParty(UiText.ChannelNotice(channels.Current), viewNow);
+                ChannelsReceived?.Invoke(channels);
                 break;
             case RiskMessage risk:   // T-1023
                 Risk.Apply(risk, wallNow);
@@ -1204,6 +1214,21 @@ public sealed class ClientSession
     public void BuyFromStall(long entry, int quantity)
     {
         if (Connection.Phase == ConnectionPhase.Online && Stalls.Shown is { Open: true } shown && quantity > 0) Send(new StallBuyMessage(shown.Target, shown.Stall, entry, quantity));
+    }
+
+    /// <summary>Raised for every <c>channels</c> message (T-1025; for the scripted run).</summary>
+    public event Action<ChannelsMessage>? ChannelsReceived;
+
+    /// <summary>Asks for the channels of the map the character stands on (T-1025): the channel panel was opened, or is open and a few seconds have passed.</summary>
+    public void LookAtChannels()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new ChannelListMessage());
+    }
+
+    /// <summary>Asks to stand on channel <paramref name="number"/> of this map (T-1025); the server decides, and answers with a fresh view and <c>channels</c>, or a refusal.</summary>
+    public void SwitchChannel(int number)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new ChannelSwitchMessage(number));
     }
 
     /// <summary>Raised for every <c>risk</c> message (T-1023; for the scripted run).</summary>

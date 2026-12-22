@@ -682,6 +682,63 @@ public static class UiText
         _ => "The stall could not do that.",
     };
 
+    // ---- channels of a hub map (T-1025) ----
+
+    /// <summary>The chat panel's button that opens the channel list; shown on a map with channels only.</summary>
+    public const string ChannelButton = "Channel";
+
+    /// <summary>The channel panel's heading.</summary>
+    public const string ChannelTitle = "Channels";
+
+    /// <summary>A row's button: stand on that channel.</summary>
+    public const string ChannelSwitch = "Switch";
+
+    /// <summary>On the row of the channel the character is on, in place of the button.</summary>
+    public const string ChannelHere = "You are here";
+
+    /// <summary>On the row of a channel that takes nobody, in place of the button.</summary>
+    public const string ChannelFull = "Full";
+
+    /// <summary>While the list has not come.</summary>
+    public const string ChannelLoading = "Counting heads...";
+
+    /// <summary>A channel's name, also what the HUD's connection line says while online on a map with channels.</summary>
+    public static string ChannelName(int number) => "Channel " + number;
+
+    /// <summary>How full a channel is.</summary>
+    public static string ChannelLoad(int players, int capacity) => players + " / " + capacity + " players";
+
+    /// <summary>Who of the reader's own is on a channel, in words; empty when nobody is.</summary>
+    public static string ChannelFriends(int party, bool duo)
+    {
+        var members = party <= 0 ? string.Empty : party == 1 ? "1 party member" : party + " party members";
+        if (!duo) return members;
+        return members.Length == 0 ? "Your duo partner" : members + " and your duo partner";
+    }
+
+    /// <summary>The panel's first line: where the character is, and how long until it may switch again.</summary>
+    public static string ChannelStatus(int current, int cooldownSeconds) =>
+        "You are on " + ChannelName(current).ToLowerInvariant() + "." + (cooldownSeconds > 0 ? " You can switch again in " + cooldownSeconds + " s." : string.Empty);
+
+    /// <summary>Said in the chat line when a switch went through.</summary>
+    public static string ChannelNotice(int current) => "You are on " + ChannelName(current).ToLowerInvariant() + " now.";
+
+    /// <summary>Why a channel intent was refused (a "Channel reasons" term).</summary>
+    public static string ChannelRefused(string reason) => reason switch
+    {
+        ChannelReasons.NotChanneled => "This place has no channels.",
+        ChannelReasons.UnknownChannel => "That channel has closed.",
+        ChannelReasons.SameChannel => "You are on that channel already.",
+        ChannelReasons.ChannelFull => "That channel is full.",
+        ChannelReasons.Dead => "Not while you are down.",
+        ChannelReasons.InCombat => "Not in the middle of a fight.",
+        ChannelReasons.Trading => "Finish your trade first.",
+        ChannelReasons.StallOpen => "Close your stall first. It stays on its channel.",
+        ChannelReasons.OnCooldown => "Too soon. Wait a moment.",
+        ChannelReasons.RateLimited => "Too fast. Wait a moment.",
+        _ => "You cannot switch channels now.",
+    };
+
     // ---- the dungeon queue (T-1021) ----
 
     /// <summary>The party panel's button that opens the queue.</summary>

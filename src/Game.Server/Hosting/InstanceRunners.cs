@@ -72,12 +72,14 @@ public sealed class InstanceRunners
             if (!_started) return;
         }
         runner.Start();
-        _log.Info($"[{instance.MapId}] private instance {instance.Private?.Ordinal} opened for {instance.Private?.Owner}; {_world.PrivateInstances} open.");
+        if (instance.Channel is { } channel) _log.Info($"[{instance.MapId}] channel {channel.Number} opened; {_world.ChannelsOf(instance.MapId).Count} open.");   // T-1025
+        else _log.Info($"[{instance.MapId}] private instance {instance.Private?.Ordinal} opened for {instance.Private?.Owner}; {_world.PrivateInstances} open.");
     }
 
     private void Dropped(MapInstance instance)
     {
         lock (_runners) _runners.RemoveAll(r => ReferenceEquals(r.Instance, instance));
-        _log.Info($"[{instance.MapId}] private instance {instance.Private?.Ordinal} closed ({instance.Private?.CloseReason}) after tick {instance.TickNumber}; {_world.PrivateInstances} open.");
+        if (instance.Channel is { } channel) _log.Info($"[{instance.MapId}] channel {channel.Number} closed (empty) after tick {instance.TickNumber}; {_world.ChannelsOf(instance.MapId).Count} open.");   // T-1025
+        else _log.Info($"[{instance.MapId}] private instance {instance.Private?.Ordinal} closed ({instance.Private?.CloseReason}) after tick {instance.TickNumber}; {_world.PrivateInstances} open.");
     }
 }

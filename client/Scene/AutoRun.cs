@@ -59,6 +59,7 @@ public sealed partial class AutoRun
         Array.IndexOf(args, "--e2e-guild") >= 0 || Array.IndexOf(args, "--e2e-guild-join") >= 0 || Array.IndexOf(args, "--e2e-reload") >= 0 ||
         Array.IndexOf(args, "--e2e-storage") >= 0 || Array.IndexOf(args, "--e2e-worlds") >= 0 ||
         Array.IndexOf(args, "--e2e-gear") >= 0 ||
+        Array.IndexOf(args, "--e2e-channels") >= 0 || Array.IndexOf(args, "--e2e-channels-join") >= 0 ||
         Array.IndexOf(args, "--measure") >= 0;
 
     /// <summary>For a refused bundle: save a picture of the refusal screen if asked, then quit.</summary>
@@ -96,6 +97,8 @@ public sealed partial class AutoRun
             else if (Array.IndexOf(_args, "--e2e-warp") >= 0) await WarpRunAsync();
             else if (Array.IndexOf(_args, "--e2e-hill") >= 0) await HillRunAsync();
             else if (Array.IndexOf(_args, "--e2e-items") >= 0) await ItemsRunAsync();
+            else if (Value("--e2e-channels-join") is { } channelLeader) await ChannelsJoinRunAsync(channelLeader, Value("--e2e-channels-role") ?? "mate");   // T-1025
+            else if (Value("--e2e-channels") is { } channelMate) await ChannelsLeaderRunAsync(channelMate, Value("--e2e-channels-third") ?? throw new InvalidOperationException("--e2e-channels-third is missing"));
             else if (Value("--e2e-vending-return") is { } returning) await VendingReturnRunAsync(returning);   // T-1024
             else if (Value("--e2e-vending-buy") is { } clerk) await VendingBuyRunAsync(clerk);
             else if (Value("--e2e-vending") is { } stallSkill) await VendingOpenRunAsync(stallSkill);

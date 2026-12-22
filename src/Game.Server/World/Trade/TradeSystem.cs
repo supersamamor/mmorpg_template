@@ -109,6 +109,7 @@ public sealed class TradeSystem : ITickSystem, Reload.IContentReloadable
     private void Setup(TickContext context)
     {
         _instance = context.Instance;
+        _instance.Trades.Source = who => _trades.ContainsKey(who.Value);   // T-1025: a channel switch is refused while a trade is open
         var events = _instance.Events;
         events.Subscribe<EntityLeftMap>(e =>
         {
@@ -523,4 +524,13 @@ public sealed class TradeSystem : ITickSystem, Reload.IContentReloadable
 
         public Side SideOf(EntityId player) => A.Player == player ? A : B;
     }
+}
+
+/// <summary>What an instance answers about its players' trades outside the trade system (T-1025): whether a trade is open for a player. Tick thread only.</summary>
+public sealed class InstanceTrades
+{
+    internal Func<EntityId, bool>? Source { get; set; }
+
+    /// <summary>True while <paramref name="player"/> has a trade open on this instance (an ask that has not been answered is not one).</summary>
+    public bool Open(EntityId player) => Source?.Invoke(player) ?? false;
 }

@@ -195,12 +195,16 @@ public sealed class DuoSystem : ITickSystem, Reload.IContentReloadable
             Refuse(context, player, intent, DuoReasons.UnreachedMap);
             return;
         }
-        if (here && cell.X == player.Cell.X && cell.Y == player.Cell.Y)
+        // T-1025: on a channeled map the partner may stand on the same cell of another channel; that is not "already there".
+        var sameChannel = here && view.Partner is { } beside && _instance.TryGetEntity(beside, out _);
+        if (here && cell.X == player.Cell.X && cell.Y == player.Cell.Y && (sameChannel || !_instance.World.IsChanneled(map)))
         {
             Refuse(context, player, intent, DuoReasons.AlreadyThere);
             return;
         }
-        context.Warp(player.Id, map, cell);
+        // T-1025: toward the partner, so on a channeled map the teleport lands on the partner's channel while that has room.
+        if (view.Partner is { } toward) context.WarpToward(player.Id, map, cell, toward);
+        else context.Warp(player.Id, map, cell);
         context.Publish(new Teleported(player.Id, map, cell));
         _roster.StartCooldown(player.Id, view.Self, DuoUnlocks.Teleport, _clock.NowMilliseconds + Math.Max(0, _content.Balance.Teleport!.CooldownMs));
     }

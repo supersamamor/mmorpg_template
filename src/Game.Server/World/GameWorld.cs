@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using Game.Server.World.Channels;
 using Game.Server.World.Instances;
 using Game.Shared.Random;
 using Game.Shared.Vocabulary;
@@ -33,6 +34,12 @@ public sealed class GameWorld
     private readonly IServerLog _log;
     private readonly int _intentCapacity;
     private readonly Instancing? _instancing;
+    // T-1025: channeled maps. The lists (each map's open channels, channel 1 first) and every channel's Inside are under _privateLock too.
+    private readonly Channeling? _channeling;
+    private readonly Dictionary<string, List<MapInstance>> _channels = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (Dictionary<string, long> Channels, long UntilMs)> _remembered = new(StringComparer.Ordinal);
+    private long _channelSerial;
+    private int _rememberedSince;
     private volatile MapInstance[] _all;
     private int _open;
     private Reload.ContentSwap? _lastSwap;
@@ -54,6 +61,7 @@ public sealed class GameWorld
         _log = log;
         _intentCapacity = intentCapacity;
         _instancing = pipeline.Instancing;
+        _channeling = pipeline.Channeling;
         var instances = new List<MapInstance>();
         foreach (var grid in grids.OrderBy(g => g.MapId, StringComparer.Ordinal))
         {
@@ -63,8 +71,11 @@ public sealed class GameWorld
                 _privateGrids.Add(grid.MapId, grid);
                 continue;
             }
-            var instance = new MapInstance(this, grid, pipeline.Build(), new Pcg32Random(seed, StreamFor(grid.MapId)), clock, log, intentCapacity);
+            // T-1025: a channeled map's instance is its channel 1, which always exists; its other channels are made as players arrive.
+            var first = _channeling is not null && _channeling.Rules.TryGet(grid.MapId, out var spec) ? new MapChannel(spec, ChannelRules.First, ++_channelSerial) : null;
+            var instance = new MapInstance(this, grid, pipeline.Build(), new Pcg32Random(seed, StreamFor(grid.MapId)), clock, log, intentCapacity, channel: first);
             _byMap.Add(grid.MapId, instance);
+            if (first is not null) _channels.Add(grid.MapId, [instance]);
             instances.Add(instance);
         }
         _all = instances.ToArray();
@@ -121,7 +132,7 @@ public sealed class GameWorld
     /// <summary>Intents refused by <see cref="TryEnqueue"/> because the entity is not in the world.</summary>
     public long IntentsUnknownEntity => Interlocked.Read(ref _unknownEntityIntents);
 
-    /// <summary>Finds a shared map's instance. A private map (T-1020) has none to find by its id: see <see cref="TryGetInstanceOf"/>.</summary>
+    /// <summary>Finds a shared map's instance (of a channeled map, T-1025: its channel 1). A private map (T-1020) has none to find by its id: see <see cref="TryGetInstanceOf"/>.</summary>
     public bool TryGetInstance(string mapId, [NotNullWhen(true)] out MapInstance? instance) => _byMap.TryGetValue(mapId, out instance);
 
     /// <summary>The instance that holds (or is about to receive) the entity: shared or private. Thread-safe.</summary>
@@ -161,11 +172,25 @@ public sealed class GameWorld
     public EntityId Spawn(EntityKind kind, string mapId, GridCell cell, string facing, Action<Entity>? initialize) => Spawn(kind, mapId, cell, facing, initialize, null);
 
     /// <summary>The same for a saved character (T-702): <paramref name="save"/> is on the entity from the start, so the <see cref="Keeper"/> hears of it whatever becomes of it.</summary>
-    public EntityId Spawn(EntityKind kind, string mapId, GridCell cell, string facing, Action<Entity>? initialize, Saving.CharacterTicket? save)
+    public EntityId Spawn(EntityKind kind, string mapId, GridCell cell, string facing, Action<Entity>? initialize, Saving.CharacterTicket? save) =>
+        Spawn(kind, mapId, cell, facing, initialize, save, null);
+
+    /// <summary>
+    /// The same, and (T-1025) <paramref name="returnKey"/> is what the world remembers the player's channels by: the channel it left the world on is where it
+    /// enters again, while that is open and has room and <c>channels.remember_seconds</c> are not over. A player entering a channeled map goes to a channel by
+    /// the arrival rule (<see cref="ChannelRules.Choose"/>); every other kind, and a player without a key, is put on channel 1 or by that rule without a memory.
+    /// </summary>
+    public EntityId Spawn(EntityKind kind, string mapId, GridCell cell, string facing, Action<Entity>? initialize, Saving.CharacterTicket? save, string? returnKey)
     {
         var instance = GetInstanceOrThrow(mapId);
         var entity = CreateEntity(kind, mapId, cell, facing);
         entity.Save = save;
+        if (kind == EntityKind.Player && _channeling is not null)
+        {
+            entity.ReturnKey = returnKey;
+            if (returnKey is not null) entity.LastChannels = Recall(returnKey);
+            if (instance.Channel is not null) instance = Arrive(entity, mapId, instance.TickNumber, null);
+        }
         _locations[entity.Id] = instance;
         instance.Post(new StructuralChange.Add(entity, MapChangeReason.Spawn, initialize));
         return entity.Id;
@@ -236,10 +261,11 @@ public sealed class GameWorld
     /// the instance of the entity's group, made now if there is none, or a refusal (an "Instance reasons" term) and null. Called on <paramref name="from"/>'s tick
     /// thread in phase 3; a character let in counts as inside from here on, so the cap holds for characters still on their way.
     /// </summary>
-    internal MapInstance? Admit(Entity entity, MapInstance from, string targetMapId, out string? refusal)
+    internal MapInstance? Admit(Entity entity, MapInstance from, string targetMapId, out string? refusal, EntityId? toward = null)
     {
         refusal = null;
-        if (_byMap.TryGetValue(targetMapId, out var shared)) return shared;
+        if (_byMap.TryGetValue(targetMapId, out var shared))
+            return shared.Channel is not null && entity.Kind == EntityKind.Player ? Arrive(entity, targetMapId, from.TickNumber, toward) : shared;   // T-1025
         if (_instancing is null || entity.Kind != EntityKind.Player || !_privateGrids.TryGetValue(targetMapId, out var grid) || !_instancing.Rules.TryGet(targetMapId, out var rules))
         {
             refusal = "unknown map";
@@ -327,21 +353,32 @@ public sealed class GameWorld
         _ordinals[grid.MapId] = ordinal + 1;
         var lease = new PrivateInstance(rules, owner, ordinal, startTick);
         var instance = new MapInstance(this, grid, _pipeline.Build(), new Pcg32Random(_seed, StreamFor(grid.MapId, ordinal)), _clock, _log, _intentCapacity, lease, startTick);
-        if (_lastSwap is { } swap) instance.Adopt(swap.Next);   // made after a hot reload: its systems were built from the first content
         _private.Add((grid.MapId, owner), instance);
         _open++;
+        List(instance);
+        return instance;
+    }
+
+    /// <summary>Under the lock: an instance made after the start takes the newest content, is handed to whoever listens (<see cref="OnInstance"/>) and joins <see cref="Instances"/>.</summary>
+    private void List(MapInstance instance)
+    {
+        if (_lastSwap is { } swap) instance.Adopt(swap.Next);   // made after a hot reload: its systems were built from the first content
         foreach (var attach in _onInstance) attach(instance);
         var all = _all;
         var next = new MapInstance[all.Length + 1];
         all.CopyTo(next, 0);
         next[^1] = instance;
         _all = next;   // last: whoever ticks what is listed finds it with its subscribers in place
-        return instance;
     }
 
     /// <summary>The entity is no longer inside (or on its way into) the private <paramref name="instance"/>. Called on that instance's tick thread.</summary>
     internal void Left(MapInstance instance, EntityId id)
     {
+        if (instance.Channel is { } channel)   // T-1025
+        {
+            lock (_privateLock) channel.Inside.Remove(id);
+            return;
+        }
         if (instance.Private is not { } lease) return;
         lock (_privateLock) lease.Inside.Remove(id);
     }
@@ -376,6 +413,178 @@ public sealed class GameWorld
         }
         InstanceDropped?.Invoke(instance);
         return true;
+    }
+
+    // ---- T-1025: channels ------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>True when <paramref name="mapId"/> runs as channels in this world (T-1025).</summary>
+    public bool IsChanneled(string mapId) => mapId is not null && _channels.ContainsKey(mapId);
+
+    /// <summary>The open channels of <paramref name="mapId"/> by number, each with the characters inside or on their way in; empty for a map without channels. A copy. Thread-safe.</summary>
+    public IReadOnlyList<ChannelLoad> ChannelsOf(string mapId)
+    {
+        if (mapId is null || !_channels.TryGetValue(mapId, out var list)) return [];
+        lock (_privateLock) return Loads(list);
+    }
+
+    /// <summary>The number of the channel of <paramref name="mapId"/> that holds (or is about to receive) the entity; 0 when it is elsewhere or the map has no channels. Thread-safe.</summary>
+    public int ChannelOn(EntityId id, string mapId) =>
+        _locations.TryGetValue(id, out var instance) && instance.Channel is { } channel && string.Equals(instance.MapId, mapId, StringComparison.Ordinal) ? channel.Number : 0;
+
+    /// <summary>The number of the channel that holds (or is about to receive) the entity, whatever the map; 0 when it is on no channeled map. Thread-safe.</summary>
+    public int ChannelOf(EntityId id) => _locations.TryGetValue(id, out var instance) && instance.Channel is { } channel ? channel.Number : 0;
+
+    /// <summary>The open channel <paramref name="number"/> of <paramref name="mapId"/>, or false. Thread-safe.</summary>
+    public bool TryGetChannel(string mapId, int number, [NotNullWhen(true)] out MapInstance? instance)
+    {
+        instance = null;
+        if (mapId is null || !_channels.TryGetValue(mapId, out var list)) return false;
+        lock (_privateLock)
+            foreach (var candidate in list)
+                if (candidate.Channel!.Number == number) instance = candidate;
+        return instance is not null;
+    }
+
+    private static ChannelLoad[] Loads(List<MapInstance> list)
+    {
+        var loads = new ChannelLoad[list.Count];
+        for (var i = 0; i < loads.Length; i++) loads[i] = new ChannelLoad(list[i].Channel!.Number, list[i].Channel!.Inside.Count);
+        Array.Sort(loads, (a, b) => a.Number.CompareTo(b.Number));
+        return loads;
+    }
+
+    /// <summary>
+    /// The channel of the channeled map <paramref name="mapId"/> that an arriving player goes to (<see cref="ChannelRules.Choose"/>): that of
+    /// <paramref name="toward"/> and of the policy's companions (the party leader, the duo partner) while it has room, else the one it last stood on, else
+    /// the fullest with room, else a new one, else the least full. The player counts as inside from here on. Called on the tick thread it leaves from, or
+    /// on a login's thread; <paramref name="startTick"/> is the tick a new channel starts at.
+    /// </summary>
+    private MapInstance Arrive(Entity entity, string mapId, long startTick, EntityId? toward)
+    {
+        var companions = _channeling!.Policy.Companions(entity);   // rosters, read outside the lock
+        lock (_privateLock)
+        {
+            var list = _channels[mapId];
+            var spec = list[0].Channel!.Spec;
+            var preferred = new List<int>(companions.Count + 2);
+            if (toward is { } followed && ChannelOn(followed, mapId) is > 0 and var theirs) preferred.Add(theirs);
+            foreach (var companion in companions)
+                if (ChannelOn(companion, mapId) is > 0 and var number) preferred.Add(number);
+            if (entity.LastChannels is { } last && last.TryGetValue(mapId, out var serial))
+                foreach (var candidate in list)
+                    if (candidate.Channel!.Serial == serial) preferred.Add(candidate.Channel.Number);
+            var loads = Loads(list);
+            var chosen = ChannelRules.Choose(loads, spec.Players, spec.Max, preferred);
+            MapInstance? instance = null;
+            if (chosen == ChannelRules.OpenNew) instance = OpenChannel(list, spec, ChannelRules.NextNumber(loads), startTick);
+            else
+                foreach (var candidate in list)
+                    if (candidate.Channel!.Number == chosen) instance = candidate;
+            instance!.Channel!.Inside.Add(entity.Id);
+            return instance;
+        }
+    }
+
+    /// <summary>Under the lock: opens one more channel of a channeled map, with its own systems, tick thread and random stream, exactly as a private instance is made.</summary>
+    private MapInstance OpenChannel(List<MapInstance> list, ChannelSpec spec, int number, long startTick)
+    {
+        var grid = list[0].Grid;
+        _ordinals.TryGetValue(grid.MapId, out var ordinal);
+        _ordinals[grid.MapId] = ordinal + 1;
+        var channel = new MapChannel(spec, number, ++_channelSerial);
+        var instance = new MapInstance(this, grid, _pipeline.Build(), new Pcg32Random(_seed, StreamFor(grid.MapId, ordinal)), _clock, _log, _intentCapacity, null, startTick, channel);
+        list.Add(instance);
+        List(instance);
+        return instance;
+    }
+
+    /// <summary>
+    /// A player's own switch from the channel <paramref name="from"/> to channel <paramref name="number"/> of the same map: the instance, with the player
+    /// counted as inside, or null and a "Channel reasons" term (<c>unknown_channel</c>, <c>same_channel</c>, <c>channel_full</c>). Called on
+    /// <paramref name="from"/>'s tick thread in phase 3.
+    /// </summary>
+    internal MapInstance? SwitchTo(Entity entity, MapInstance from, int number, out string? refusal)
+    {
+        refusal = null;
+        if (from.Channel is null || !_channels.TryGetValue(from.MapId, out var list))
+        {
+            refusal = ChannelReasons.NotChanneled;
+            return null;
+        }
+        lock (_privateLock)
+        {
+            MapInstance? target = null;
+            foreach (var candidate in list)
+                if (candidate.Channel!.Number == number) target = candidate;
+            if (target is null) refusal = ChannelReasons.UnknownChannel;
+            else if (ReferenceEquals(target, from)) refusal = ChannelReasons.SameChannel;
+            else if (!ChannelRules.HasRoom(target.Channel!.Inside.Count, target.Channel.Spec.Players)) refusal = ChannelReasons.ChannelFull;
+            if (refusal is not null) return null;
+            target!.Channel!.Inside.Add(entity.Id);
+            return target;
+        }
+    }
+
+    /// <summary>
+    /// The other channel of <paramref name="from"/>'s map that holds <paramref name="toward"/>, with <paramref name="entity"/> counted as inside, when it has
+    /// room; null when <paramref name="toward"/> is on this channel, on another map, or its channel is full (the warp then stays on this channel).
+    /// </summary>
+    internal MapInstance? Follow(Entity entity, MapInstance from, EntityId toward)
+    {
+        if (from.Channel is null || entity.Kind != EntityKind.Player) return null;
+        lock (_privateLock)
+        {
+            if (!_locations.TryGetValue(toward, out var theirs) || ReferenceEquals(theirs, from) || theirs.Channel is not { } channel || theirs.Dropped) return null;
+            if (!string.Equals(theirs.MapId, from.MapId, StringComparison.Ordinal) || !ChannelRules.HasRoom(channel.Inside.Count, channel.Spec.Players)) return null;
+            channel.Inside.Add(entity.Id);
+            return theirs;
+        }
+    }
+
+    /// <summary>
+    /// A channel other than the first, with nobody inside or on the way in, leaves the world: no arrival finds it any more, its tick thread ends, and what
+    /// lay on its ground is gone with it. False (and nothing changes) for channel 1 and while somebody is inside. Called on its tick thread.
+    /// </summary>
+    internal bool CloseChannel(MapInstance instance)
+    {
+        if (instance.Channel is not { } channel || channel.Number == ChannelRules.First) return false;
+        lock (_privateLock)
+        {
+            if (channel.Inside.Count > 0 || instance.Dropped) return false;
+            instance.Dropped = true;
+            _channels[instance.MapId].Remove(instance);
+            _all = _all.Where(i => !ReferenceEquals(i, instance)).ToArray();
+        }
+        foreach (var entity in instance.Entities) ClearLocation(entity.Id, instance);   // its monsters, NPCs and ground items are no longer anywhere
+        InstanceDropped?.Invoke(instance);
+        return true;
+    }
+
+    /// <summary>The player leaves the world from <paramref name="instance"/>: its channels are kept under its key for its next login. Tick thread.</summary>
+    internal void Remember(MapInstance instance, Entity entity)
+    {
+        if (_channeling is not { Rules.RememberMs: > 0 } channeling || entity.ReturnKey is not { } key) return;
+        var channels = entity.LastChannels;
+        if (instance.Channel is { } here) (channels ??= new Dictionary<string, long>(StringComparer.Ordinal))[instance.MapId] = here.Serial;
+        if (channels is null) return;
+        var now = _clock.NowMilliseconds;
+        lock (_privateLock)
+        {
+            _remembered[key] = (channels, now + channeling.Rules.RememberMs);
+            if (++_rememberedSince < RememberedSweep) return;
+            _rememberedSince = 0;
+            foreach (var old in _remembered.Where(r => r.Value.UntilMs <= now).Select(r => r.Key).ToList()) _remembered.Remove(old);
+        }
+    }
+
+    /// <summary>How many leaves pass between two sweeps of the remembered channels whose time is over.</summary>
+    private const int RememberedSweep = 64;
+
+    /// <summary>The channels remembered under <paramref name="key"/>, taken out; null when there are none or their time is over.</summary>
+    private Dictionary<string, long>? Recall(string key)
+    {
+        lock (_privateLock)
+            return _remembered.Remove(key, out var kept) && kept.UntilMs > _clock.NowMilliseconds ? new Dictionary<string, long>(kept.Channels, StringComparer.Ordinal) : null;
     }
 
     private MapInstance GetInstanceOrThrow(string mapId) =>

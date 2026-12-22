@@ -47,6 +47,26 @@ public sealed class ChatServiceTests
 
     // ---- routing ----
 
+    [Fact]   // T-1025
+    public async Task A_map_line_on_a_channeled_map_reaches_the_speakers_channel_only()
+    {
+        ChatPeer On(long entity, string name, int channel)
+        {
+            var peer = _directory.Add(entity, name, "map.meadow") with { Channel = channel };
+            _directory.Peers[^1] = peer;
+            _store.Know(peer);
+            return peer;
+        }
+        var (ada, bo, cy) = (On(1, "Ada", 1), On(2, "Bo", 1), On(3, "Cy", 2));
+
+        await Say(ada, "hello one");
+        await Say(cy, "hello two");
+
+        Sink(ada).Lines.Select(l => l.Text).ShouldBe(["hello one"]);
+        Sink(bo).Lines.Select(l => l.Text).ShouldBe(["hello one"]);
+        Sink(cy).Lines.Select(l => l.Text).ShouldBe(["hello two"], "the same map, another channel: another place");
+    }
+
     [Fact]
     public async Task A_map_line_reaches_everyone_on_the_map_the_sender_too_and_nobody_on_another_map()
     {

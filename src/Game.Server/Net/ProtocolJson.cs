@@ -68,6 +68,7 @@ public static class ProtocolJson
             bool? riskOn = null;
             Utf8JsonReader stallAt = default;   // stall_open, stall_buy (T-1024)
             bool hasStall = false;
+            int? channelNumber = null;   // channel_switch (T-1025)
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -148,6 +149,7 @@ public static class ProtocolJson
                         reader.Skip();
                         break;
                     case "on": riskOn = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
+                    case "number": channelNumber = reader.GetInt32(); break;
                     default: reader.Skip(); break;
                 }
             }
@@ -252,6 +254,8 @@ public static class ProtocolJson
                 MessageTypes.StallClose => new StallCloseMessage(),
                 MessageTypes.StallView => target is { } stallOf ? new StallViewMessage(stallOf) : null,
                 MessageTypes.StallBuy => hasStall ? ReadStallBuy(ref stallAt) : null,
+                MessageTypes.ChannelList => new ChannelListMessage(),   // T-1025
+                MessageTypes.ChannelSwitch => channelNumber is { } toChannel ? new ChannelSwitchMessage(toChannel) : null,
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -366,6 +370,9 @@ public static class ProtocolJson
                 break;
             case StallViewMessage stallView:
                 w.WriteNumber("target", stallView.Target);
+                break;
+            case ChannelSwitchMessage channelSwitch:   // T-1025
+                w.WriteNumber("number", channelSwitch.Channel);
                 break;
             case StallBuyMessage stallBuy:
                 w.WriteStartObject("stall");
@@ -1033,6 +1040,25 @@ public static class ProtocolJson
                 if (duoRefused.RetryAfterSeconds is { } duoWait) w.WriteNumber("retry_after", duoWait);
                 if (duoRefused.Name is not null) w.WriteString("name", duoRefused.Name);
                 break;
+            case ChannelsMessage channels:   // T-1025: under "channels", like the queue's
+                w.WriteStartObject("channels");
+                w.WriteString("map", channels.MapId);
+                w.WriteNumber("current", channels.Current);
+                w.WriteNumber("capacity", channels.Capacity);
+                if (channels.CooldownSeconds > 0) w.WriteNumber("cooldown", channels.CooldownSeconds);
+                w.WriteStartArray("list");
+                foreach (var channel in channels.Channels)
+                {
+                    w.WriteStartObject();
+                    w.WriteNumber("n", channel.Number);
+                    w.WriteNumber("players", channel.Players);
+                    if (channel.Party > 0) w.WriteNumber("party", channel.Party);
+                    if (channel.Duo) w.WriteBoolean("duo", true);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                break;
             case RiskMessage risk:   // T-1023: under "risk", like the queue's
                 w.WriteStartObject("risk");
                 if (risk.On is not null) w.WriteString("on", risk.On);
@@ -1376,6 +1402,8 @@ public static class ProtocolJson
             bool hasQueue = false;
             Utf8JsonReader riskAt = default;   // risk (T-1023): the same
             bool hasRisk = false;
+            Utf8JsonReader channelsAt = default;   // channels (T-1025): the same
+            bool hasChannels = false;
             Utf8JsonReader stallAt = default;   // stall, stall_shown (T-1024)
             bool hasStall = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
@@ -1398,6 +1426,11 @@ public static class ProtocolJson
                     case "risk":
                         riskAt = reader;
                         hasRisk = true;
+                        reader.Skip();
+                        break;
+                    case "channels":
+                        channelsAt = reader;
+                        hasChannels = true;
                         reader.Skip();
                         break;
                     case "stall":
@@ -1594,6 +1627,7 @@ public static class ProtocolJson
                 MessageTypes.DuoRefused => intent is null || reason is null ? null : new DuoRefusedMessage(intent, reason, retryAfter, name),
                 MessageTypes.Queue => hasQueue ? ReadQueue(ref queueAt) : null,
                 MessageTypes.Risk => hasRisk ? ReadRisk(ref riskAt) : null,
+                MessageTypes.Channels => hasChannels ? ReadChannels(ref channelsAt) : null,
                 MessageTypes.Stall => hasStall ? ReadStall(ref stallAt, own: true) : null,
                 MessageTypes.StallShown => hasStall ? ReadStall(ref stallAt, own: false) : null,
                 MessageTypes.QueueMatch => hasQueue ? ReadQueueMatch(ref queueAt) : null,
@@ -2707,6 +2741,50 @@ public static class ProtocolJson
             }
         }
         return new QueueBonusRecord(name ?? throw Bad(), text);
+    }
+
+    private static ChannelsMessage ReadChannels(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? map = null;
+        int current = 0, capacity = 0, cooldown = 0;
+        var list = new List<ChannelRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "map": map = String(ref reader); break;
+                case "current": current = reader.GetInt32(); break;
+                case "capacity": capacity = reader.GetInt32(); break;
+                case "cooldown": cooldown = reader.GetInt32(); break;
+                case "list":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        int number = 0, players = 0, party = 0;
+                        var duo = false;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var channelKey = reader.GetString();
+                            reader.Read();
+                            switch (channelKey)
+                            {
+                                case "n": number = reader.GetInt32(); break;
+                                case "players": players = reader.GetInt32(); break;
+                                case "party": party = reader.GetInt32(); break;
+                                case "duo": duo = reader.TokenType == JsonTokenType.True; break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        list.Add(new ChannelRecord(number, players, party, duo));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new ChannelsMessage(map ?? throw Bad(), current, capacity, cooldown, list);
     }
 
     private static RiskMessage ReadRisk(ref Utf8JsonReader reader)

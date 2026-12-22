@@ -112,6 +112,8 @@ public sealed partial class Hud
     private DuoPanel? _duoPanel;       // T-1019: opened from the party panel's Duo button; the ask prompt
     private QueuePanel? _queuePanel;   // T-1021: opened from the party panel's Queue button; the match prompt
     private RiskPanel? _riskPanel;     // T-1023: opened from the bag's heading: the risk modes and the pouch
+    private MapChannelPanel? _channelPanel;   // T-1025: opened from the full map's heading on a map with channels
+    private int _channelShown = -1;           // the channel the connection line last named (0: none)
     private StallPanel? _stallPanel;   // T-1024: the vending stall: opened by the stall skill, by the own open stall, and by a tap on another player's stall
     private TradePanel? _tradePanel;   // T-903: the trade window while a trade is open, and the ask prompt
     private StoragePanel? _guildStoragePanel;   // T-905: opened from the guild panel's Storage button
@@ -358,6 +360,8 @@ public sealed partial class Hud
         if (session is not null) _queuePanel = new QueuePanel(_safe, session, _interactive, Tap);   // T-1021
         if (_partyPanel is not null) _partyPanel.OpenQueue = () => { _partyPanel.SetOpen(false); _queuePanel?.SetOpen(true); };
         if (session is not null) _riskPanel = new RiskPanel(_safe, session, bundle, _interactive, Tap);   // T-1023
+        if (session is not null) _channelPanel = new MapChannelPanel(_safe, session, _interactive, Tap);   // T-1025
+        if (_minimap is not null) _minimap.OpenChannels = () => { _minimap.SetOpen(false); _channelPanel?.SetOpen(true); };
         if (_bag is not null) _bag.ShowRisk = () => _riskPanel?.SetOpen(true);
         if (session is not null) _stallPanel = new StallPanel(_safe, session, bundle, _interactive, Tap);   // T-1024
         if (session is not null) _tradePanel = new TradePanel(_safe, session, bundle, _interactive, Tap);
@@ -513,6 +517,12 @@ public sealed partial class Hud
 
     /// <summary>The dungeon queue's panel and match prompt (T-1021), or null without a session.</summary>
     public QueuePanel? Queue => _queuePanel;
+
+    /// <summary>The channel list of a hub map (T-1025), or null without a session.</summary>
+    public MapChannelPanel? Channels => _channelPanel;
+
+    /// <summary>What the connection line says now (T-1025's scripted run reads the channel off it).</summary>
+    public string ConnectionText => _connection.Text;
 
     /// <summary>The risk modes' panel with the pouch (T-1023), or null without a session.</summary>
     public RiskPanel? Risk => _riskPanel;
@@ -867,6 +877,7 @@ public sealed partial class Hud
         _duoPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _queuePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _riskPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _channelPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _stallPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _guildStoragePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -966,6 +977,7 @@ public sealed partial class Hud
             panelChanged = true;
             RefreshBanner(connection, ui);
             SetText(_connection, UiText.Connection(connection.Phase));
+            _channelShown = -1;   // T-1025: the line is the phase's word again; the channel's name goes back on it below
             _connection.AddThemeColorOverride("font_color", connection.Phase == ConnectionPhase.Online ? new Color(0.55f, 0.9f, 0.55f) : new Color(1f, 0.8f, 0.4f));
             _logout.Visible = connection.Phase == ConnectionPhase.Online;
             _bagButton.Visible = connection.Phase == ConnectionPhase.Online;
@@ -982,6 +994,7 @@ public sealed partial class Hud
                 _duoPanel?.SetOpen(false);
                 _queuePanel?.SetOpen(false);
                 _riskPanel?.SetOpen(false);
+                _channelPanel?.SetOpen(false);
                 _stallPanel?.SetOpen(false);
                 _guildPanel?.SetOpen(false);
                 _guildStoragePanel?.SetOpen(false);
@@ -1060,6 +1073,14 @@ public sealed partial class Hud
             _queuePanel.Refresh(connection.Phase);
         }
         _riskPanel?.Refresh(connection.Phase);
+        _channelPanel?.Refresh(connection.Phase);
+        // T-1025: on a map with channels the connection line names the channel while online ("Channel 2" in place of "Online"); one comparison a frame.
+        var onChannel = connection.Phase == ConnectionPhase.Online ? _session.Channels.Current : 0;
+        if (onChannel != _channelShown)
+        {
+            _channelShown = onChannel;
+            SetText(_connection, onChannel > 0 ? UiText.ChannelName(onChannel) : UiText.Connection(connection.Phase));
+        }
         if (_stallPanel is not null)
         {
             var stallWasOpen = _stallPanel.Open;
@@ -1082,6 +1103,7 @@ public sealed partial class Hud
         if (_tradePanel is { Open: true } && !trading) _duoPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _queuePanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _riskPanel?.SetOpen(false);
+        if (_tradePanel is { Open: true } && !trading) _channelPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _stallPanel?.SetOpen(false);
         RefreshAutopilot();
         if (_indicatorCramped && _indicatorWanted) _autopilot.Visible = !FlashAreaBusy();   // T-811: a bool or two a frame, only in the cramped layout

@@ -251,6 +251,9 @@ public sealed class Gateway : IChatDirectory
             events.Subscribe<Game.Server.World.Vending.StallShown>(e =>
                 Owner(e.Player)?.Post(Game.Server.World.Vending.StallWire.Shown(e.Seller, NameOf(e.Seller), e.Stall, Inventory?.Crafters)));
             events.Subscribe<Game.Server.World.Vending.StallRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(e.Intent, e.Reason, null, e.Target, e.EntryId)));
+            // Channels (T-1025), owner only: the list it asked for (or that follows a refused switch), and a refused channel intent as rejected.
+            events.Subscribe<Game.Server.World.Channels.ChannelsShown>(e => Owner(e.Player)?.Post(e.Message));
+            events.Subscribe<Game.Server.World.Channels.ChannelRefused>(e => Owner(e.Player)?.Post(new RejectedMessage(e.Intent, e.Reason, null)));
             // The duo bond (T-1019): a check-in, a teleport or a revive the tick refused, to its owner. Everything else of a bond is the duo service's to say.
             events.Subscribe<Game.Server.World.Duo.DuoRefused>(e =>
                 Owner(e.Player)?.Post(new DuoRefusedMessage(e.Intent, e.Reason, e.RetryMs > 0 ? Math.Max(1, (e.RetryMs + 999) / 1000) : null)));
@@ -271,6 +274,9 @@ public sealed class Gateway : IChatDirectory
 
     /// <summary>The stall gate (T-1024): set once, before sessions arrive; null: stall intents go to the tick with no rate limit or block check (tests).</summary>
     public Game.Server.Vending.StallGate? Stalls { get; set; }
+
+    /// <summary>The channel gate (T-1025): set once, before sessions arrive; null: channel intents go to the tick with no rate limit (tests).</summary>
+    public Game.Server.Channels.ChannelGate? Channels { get; set; }
 
     /// <summary>Guilds (T-904): set once, before sessions arrive; null when the server has none (no database: then guild messages are ignored).</summary>
     public Game.Server.Guild.GuildService? Guild { get; set; }
@@ -794,7 +800,7 @@ public sealed class Gateway : IChatDirectory
             if (login.CharacterId is not null) Guild?.Welcomed(entity.Id);   // T-904: its guild, with the notice (read in the background)
             Duo?.Welcomed(entity.Id);                  // T-1019: what a card may say, its own card and its bond (read in the background)
             DungeonQueue?.Welcomed(entity.Id);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
-        }, entered?.Ticket);
+        }, entered?.Ticket, login.CharacterId?.ToString("N") ?? "name:" + session.DisplayName);   // T-1025: what its channel is remembered by
         Log.Info($"[net] {session.Peer} joined as '{session.DisplayName}' ({id} on {map})");
         return id;
     }
@@ -985,6 +991,7 @@ public sealed class Gateway : IChatDirectory
     private ChatPeer? PeerOf(CharacterLink link) =>
         link.Session is { State: SessionState.Joined } session
             ? new ChatPeer(link.Character, link.DisplayName ?? string.Empty, link.AccountId, link.CharacterId, _world.LocationOf(link.Character), session)
+                { Channel = _world.ChannelOf(link.Character) }   // T-1025: map chat is per channel
             : null;
 
     /// <inheritdoc />
@@ -1073,6 +1080,12 @@ public sealed class Gateway : IChatDirectory
     {
         if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.Stalls.For(player) is { } stall)
             session.Post(Game.Server.World.Vending.StallWire.Own(stall, Inventory?.Crafters));
+    }
+
+    /// <summary>Tick thread of the player's instance: the channels of its map and the one it is on (T-1025), with every fresh view of a channeled map.</summary>
+    internal void PostChannels(string mapId, EntityId player)
+    {
+        if (Owner(player) is { } session && InstanceOf(mapId, player, out var instance) && instance.ChannelView.MessageFor(player) is { } message) session.Post(message);
     }
 
     /// <summary>Tick thread of <paramref name="instance"/>: its list of live events changed (T-1015), so every session playing on it is told.</summary>

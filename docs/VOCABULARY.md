@@ -134,6 +134,31 @@ A private map may also have `clear_reward` (T-1021: `currency`, 1 or more: paid 
 bonuses that hold for that player then; needs `clear_monster_ids`) and, with `party` only, `queue` (the dungeon queue: `composition`, a list of `role` (a "Queue
 slot roles" term, none twice) and `count` (1 or more), adding up to no more than `max_players`; `min_level` (1) and `max_level` (0: none), base levels).
 
+## Map channels
+`MapDef.channels` (T-1025, ARCHITECTURE §5.3.3), only on a map with `instance: shared`: the map runs as several full copies of itself, its **channels**.
+`players` (1 to 1000: how many characters a channel holds before arrivals go to another, and the most a switch may find there) and `max` (2 to 20: the most
+channels open at once). Without the block (the default) the whole world shares the map's one instance. A block on a `party` or `duo` map, or a number out of
+range, is `map.rule_invalid`. The times are `balance.yaml` `channels`: `switch_cooldown_seconds` (30; 0 to 86400), `empty_close_seconds` (300; 1 to 86400),
+`remember_seconds` (1800; 0 to 86400; 0: a login never goes back to its channel). None of it is in the client bundle: the server tells a player the channels of
+the map it stands on in `channels`.
+
+## Channel reasons
+Why a channel intent was refused (T-1025); in `ChannelRefused` and on the wire as `rejected` with `intent` `channel_switch` or `channel_list`; nothing changed.
+The gate first: `rate_limited`. Then the tick: `not_channeled` (the map the character stands on has no channels; the only reason a `channel_list` is refused
+on the tick). A switch, the player's own state in this order: `dead`, `in_combat` (dealt or took damage within `regen.out_of_combat_delay_ms`), `trading` (a
+trade is open; an ask that has not been answered is none), `stall_open` (the character's vending stall is open: a stall belongs to its channel), `on_cooldown`
+(within `channels.switch_cooldown_seconds` of its last switch); then the channel's, decided under the world's lock in the same tick: `unknown_channel` (no open
+channel has that number), `same_channel`, `channel_full` (it holds `players` characters, counting those on their way in). A refused switch on a channeled map
+is followed by a `channels` message.
+
+## Channel terms
+(T-1025, ARCHITECTURE §5.3.3.) **Channel**: one of several full instances of a shared map, numbered from 1; its own monsters, NPCs, guards, live events, ground
+items, stalls and map chat. **Channel 1**: the channel that always exists (the map's instance as the world made it). **Extra channel**: any other; opened by an
+arrival that finds every channel full, closed when nobody has been inside for `channels.empty_close_seconds`. **Arrival rule**: where a character that enters a
+channeled map goes: the channel of its party's leader or its duo partner while that has room, else the channel it last stood on, else the fullest with room,
+else a new one, else the least full. **Soft cap**: `players` is passed only when `max` channels are open and all are full; nobody is refused entry to a hub.
+**Switch**: a player's own move to another channel of the map it stands on, to the same cell.
+
 ## Job roles
 `JobDef.role` (T-1021): what a job does in a group, and the role its characters fill in the dungeon queue. `tank` (stands in front and takes the hits), `healer`
 (keeps the group alive), `damage` (the default: brings the enemy down), `support` (strengthens the group or weakens the enemy). An unknown term is
@@ -1022,6 +1047,10 @@ open), `StallChanged` (the owner's `stall` message: the stall as it stands, with
 `StallShown` (a player is shown another's stall: its `stall_shown` message), `StallRefused` (a stall intent was refused: the player, the intent, a "Stall reasons"
 term, and the target and entry it was about), `StallSold` (a sale: the stall, seller and buyer with their permanent character ids, the seller's and the buyer's
 entry ids, the item, the units, the unit price, the total and the tax; for quests, logs and dupe audits).
+Channels (T-1025, ARCHITECTURE §5.3.3): `ChannelsShown` (a player is shown the channels of its map: its `channels` message; after a `channel_list` and with a
+refused switch), `ChannelRefused` (a channel intent was refused: the player, the intent and a "Channel reasons" term), `ChannelSwitched` (a player left this
+channel for another of the same map, by its own switch or by teleporting to its duo partner: the player, the map and both numbers; raised on the channel it left,
+before that channel's `EntityLeftMap`).
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -1177,6 +1206,11 @@ Vending stalls (T-1024): client → server `stall_open` (a sign and lines of `[e
 (`target`, the stall's `id`, `entry`, `quantity`: never a price); server → client `stall` (own only: the own stall, its held proceeds and the rules of opening one,
 with every fresh view and after every change) and `stall_shown` (the asker only: another player's listings, never its proceeds). A refusal is a `rejected` with a
 "Stall reasons" term. The data of `stall_open`, `stall_buy`, `stall` and `stall_shown` is under `stall`.
+Channels (T-1025): client → server `channel_list` (no data) and `channel_switch` (`number`: the channel to stand on; never a cell or a map); server → client
+`channels` (own only: under `channels`, the `map`, the `current` channel's number, the `capacity` of a channel, the `cooldown` in seconds until the next switch
+when there is one, and a `list` of the open channels, each `n`, `players`, and when not zero `party` (how many other members of the reader's party are on it)
+and `duo` (its duo partner is); with every fresh view of a channeled map, after a `channel_list` and with a refused switch). A refusal is a `rejected` with a
+"Channel reasons" term.
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons

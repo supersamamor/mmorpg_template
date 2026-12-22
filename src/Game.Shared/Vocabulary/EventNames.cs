@@ -453,6 +453,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>StallSold</c> (T-1024): a buyer bought units of a listing: the items, the price, the tax and both permanent ids, for logs and dupe audits.</summary>
         public const string StallSold = "StallSold";
 
+        /// <summary><c>ChannelsShown</c> (T-1025): a player asked for the channels of its map, or a switch of its was refused; carries what it is sent as <c>channels</c>.</summary>
+        public const string ChannelsShown = "ChannelsShown";
+
+        /// <summary><c>ChannelRefused</c> (T-1025): a channel intent was refused, with a "Channel reasons" term; nothing changed.</summary>
+        public const string ChannelRefused = "ChannelRefused";
+
+        /// <summary><c>ChannelSwitched</c> (T-1025): a player left this channel of a map for another, by its own choice or by following its duo partner; raised on the channel it left.</summary>
+        public const string ChannelSwitched = "ChannelSwitched";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -596,6 +605,9 @@ namespace Game.Shared.Vocabulary
             StallChanged,
             StallShown,
             StallRefused,
-            StallSold);
+            StallSold,
+            ChannelsShown,
+            ChannelRefused,
+            ChannelSwitched);
     }
 }

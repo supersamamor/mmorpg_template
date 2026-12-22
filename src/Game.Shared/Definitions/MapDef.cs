@@ -99,6 +99,27 @@ namespace Game.Shared.Definitions
         /// The dungeon queue of this map (T-1021, ARCHITECTURE §5.3.2), or null (default): it is entered on foot only. Only with <c>instance: party</c>.
         /// </summary>
         public MapQueueDef? Queue { get; init; }
+
+        /// <summary>
+        /// Channels (T-1025, ARCHITECTURE §5.3.3), or null (default): the whole world shares one instance of this map. With it, a shared map runs as several
+        /// full copies ("channels") so that a busy hub stays lively and not packed: channel 1 always, more as players arrive, each a world of its own
+        /// (monsters, NPCs, stalls, map chat). Only with <c>instance: shared</c> (validated at load).
+        /// </summary>
+        public MapChannelsDef? Channels { get; init; }
+    }
+
+    /// <summary>A shared map's channels (T-1025, <c>MapDef.channels</c>). When an empty extra channel closes and how soon a player may switch again are
+    /// <c>balance.yaml</c> <c>channels</c>.</summary>
+    public sealed record MapChannelsDef
+    {
+        /// <summary>
+        /// How many characters a channel holds before arrivals go to another (1 to 1000). A soft number: when <see cref="Max"/> channels are open and all hold it, the least full
+        /// one takes the next arrival, so nobody is refused entry to a hub. A switch to a channel that holds it is refused.
+        /// </summary>
+        public int Players { get; init; }
+
+        /// <summary>The most channels of this map open at once (2 to 20): each is a tick thread and a full copy of the map's monsters and NPCs.</summary>
+        public int Max { get; init; }
     }
 
     /// <summary>What a cleared instance pays each player inside (T-1021, <c>MapDef.clear_reward</c>).</summary>

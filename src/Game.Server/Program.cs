@@ -283,6 +283,8 @@ if (database is not null)
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
 // T-1024: stall intents are rate-limited per account and checked against the block lists, both ways, before the tick decides the rest.
 gateway.Stalls = new Game.Server.Vending.StallGate(stallOptions, gateway.StallBlocked, i => gateway.Enqueue(i), TimeProvider.System);
+// T-1025: channel intents are rate-limited per account before the tick decides the rest.
+gateway.Channels = new Game.Server.Channels.ChannelGate(new Game.Server.Channels.ChannelGateOptions(), i => gateway.Enqueue(i), TimeProvider.System);
 // T-819: one character in play per account across worlds; the login writes the presence, the heartbeat ends games the account began elsewhere.
 var presence = worldStore is null ? null : new Game.Server.Worlds.WorldPresence(worldStore, localWorld.Id);
 gateway.Presence = presence;

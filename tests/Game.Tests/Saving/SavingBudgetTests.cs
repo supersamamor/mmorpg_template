@@ -19,7 +19,9 @@ public sealed class SavingBudgetTests(ITestOutputHelper output)
     /// <summary>100 characters that own and have done something: 40 entries, 8 skills, 5 active and 30 completed quests.</summary>
     private static async Task<(SaveRig Rig, List<EntityId> Ids)> CrowdAsync(ICharacterStore store, Func<int, Guid> id)
     {
-        var rig = SaveRig.Start(store);
+        // T-1025: the budget is of one tick with all hundred due on it, so they must stand on one instance: the plaza's channels hold 60 in the game's
+        // content (the 61st character opens channel 2, with a save system of its own), and here one channel holds them all.
+        var rig = SaveRig.Start(store, content: Game.Tests.Channels.GatewayChannelTests.Content(players: 2 * Players, max: 2, cooldownSeconds: 30));
         var ids = new List<EntityId>();
         for (var i = 0; i < Players; i++)
         {

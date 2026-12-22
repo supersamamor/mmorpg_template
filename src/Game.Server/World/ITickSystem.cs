@@ -43,6 +43,12 @@ public sealed class SystemPipeline
     /// </summary>
     public Instances.Instancing? Instancing { get; set; }
 
+    /// <summary>
+    /// T-1025: which maps run as channels and whom an arrival follows, or null (default): every shared map has its one instance. A world built with this
+    /// pipeline reads it once, at its start.
+    /// </summary>
+    public Channels.Channeling? Channeling { get; set; }
+
     /// <summary>Number of registered systems.</summary>
     public int Count => _factories.Count;
 

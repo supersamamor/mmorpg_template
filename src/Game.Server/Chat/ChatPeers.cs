@@ -14,7 +14,11 @@ public interface IChatSink
 /// A character that plays now (its session has had its welcome), as chat sees it: who it is, which map instance it is on, and where its lines go. <see cref="AccountId"/> and
 /// <see cref="CharacterId"/> are null for a dev login, which can then not block, report or be blocked.
 /// </summary>
-public sealed record ChatPeer(EntityId Character, string Name, Guid? AccountId, Guid? CharacterId, string? MapId, IChatSink Sink);
+public sealed record ChatPeer(EntityId Character, string Name, Guid? AccountId, Guid? CharacterId, string? MapId, IChatSink Sink)
+{
+    /// <summary>T-1025: the number of the channel of <see cref="MapId"/> the character is on; 0 on a map without channels. Map chat is heard on the speaker's channel only.</summary>
+    public int Channel { get; init; }
+}
 
 /// <summary>Who plays where (T-901): the gateway answers from the characters it holds. Thread-safe; nothing here reads the database or the tick's state.</summary>
 public interface IChatDirectory

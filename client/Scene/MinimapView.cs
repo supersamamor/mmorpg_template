@@ -192,6 +192,14 @@ public sealed class MinimapView
     private readonly Label _title = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Label _hint = new() { Text = UiText.MapTapToWalk, AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Button _close = new() { Text = UiText.Close };
+    // T-1025: on a map with channels, which one the character is on; a tap opens the channel list. Beside the map's name: the channel is a property of the place.
+    // Its text is clipped to the button, so its minimum is the button's own and never the text's at the font of the screen laid out before (a wider minimum
+    // for a frame holds the whole panel wider than the safe area); "Channel 20" fits the button at every scale, as both grow with it.
+    private readonly Button _channel = new() { Visible = false, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+    private int _channelVersion = -1;
+    private bool _channelSample;
+    private float _titleRoom;
+    private Func<double, float> _dp = dp => (float)dp;
     private readonly MinimapCanvas _fullCanvas = new() { MouseFilter = Control.MouseFilterEnum.Stop, ClipContents = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
     private readonly List<MinimapMark> _marks = new();
     private IReadOnlyList<PartyMemberView> _members = Array.Empty<PartyMemberView>();
@@ -221,7 +229,9 @@ public sealed class MinimapView
         _fullPanel.AddChild(_box);
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         header.AddChild(_title);
+        header.AddChild(_channel);
         header.AddChild(_close);
+        _channel.Pressed += () => { _tap(); OpenChannels?.Invoke(); };
         _box.AddChild(header);
         _box.AddChild(_hint);
         _box.AddChild(_fullCanvas);
@@ -230,7 +240,36 @@ public sealed class MinimapView
         interactive.Add(_corner);
         interactive.Add(_fullPanel);
         interactive.Add(_close);
+        interactive.Add(_channel);
     }
+
+    /// <summary>What the channel button does (T-1025): the HUD closes the map and opens the channel list.</summary>
+    public Action? OpenChannels { get; set; }
+
+    /// <summary>The channel button in the full map's heading (T-1025); hidden on a map without channels.</summary>
+    public Button ChannelButton => _channel;
+
+    /// <summary>The layout check (T-1025): shows the channel button with its longest text, whatever the map; false ends it.</summary>
+    public void ShowChannelSample(bool shown)
+    {
+        _channelSample = shown;
+        _channelVersion = -1;
+        UpdateChannel();
+    }
+
+    /// <summary>The channel button follows the book: shown with the own channel's number on a map with channels, and the title wraps in the room that is left.</summary>
+    private void UpdateChannel()
+    {
+        var channels = _session.Channels;
+        if (_channelVersion == channels.Version) return;
+        _channelVersion = channels.Version;
+        var shown = channels.Channeled || _channelSample;
+        _channel.Visible = shown;
+        if (shown) _channel.Text = UiText.ChannelName(_channelSample ? Game.Shared.World.ChannelRules.MaxChannels : channels.Current);
+        _title.CustomMinimumSize = new Vector2(Mathf.Max(0, _titleRoom - (shown ? _dp(ChannelButtonDp) + _dp(6) : 0)), 0);
+    }
+
+    private const double ChannelButtonDp = 112;
 
     /// <summary>Loads a texture by asset key through the theme chain (the HUD's icon loader), or null.</summary>
     public Func<string, Texture2D?>? PictureLoader { get; set; }
@@ -304,7 +343,11 @@ public sealed class MinimapView
         _panelStyle.SetCornerRadiusAll(Mathf.RoundToInt(dp(6)));
         _box.AddThemeConstantOverride("separation", Mathf.RoundToInt(dp(6)));
         _close.CustomMinimumSize = new Vector2(dp(96), target);
-        _title.CustomMinimumSize = new Vector2(Mathf.Max(0, width - dp(16) - dp(96) - dp(8)), 0);
+        _channel.CustomMinimumSize = new Vector2(dp(ChannelButtonDp), target);
+        _dp = dp;
+        _titleRoom = width - dp(16) - dp(96) - dp(8);
+        _channelVersion = -1;
+        UpdateChannel();   // the title's width, with or without the channel button
         _hint.CustomMinimumSize = new Vector2(width - dp(16), 0);
         _hint.AddThemeFontSizeOverride("font_size", Mathf.Max(8, Mathf.RoundToInt(dp(13))));
         _cornerShown = _fullShown = int.MinValue;
@@ -331,6 +374,7 @@ public sealed class MinimapView
     /// <summary>Once a frame: the map's picture when the map changed, the marks, and a redraw of what moved.</summary>
     public void Refresh(bool online)
     {
+        UpdateChannel();   // T-1025: one comparison while nothing changed
         var world = _session.World;
         if (world.MapId != _mapId)
         {

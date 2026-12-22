@@ -105,6 +105,31 @@ namespace Game.Shared.Definitions
 
         /// <summary>Vending stalls (T-1024, ARCHITECTURE §6.18): who may open one, how much it may list and for how much, the fee and the tax, and how long it stands without its owner.</summary>
         public VendingBalanceDef Vending { get; init; } = new VendingBalanceDef();
+
+        /// <summary>Channels of hub maps (T-1025, ARCHITECTURE §5.3.3): how soon a player may switch again, when an empty extra channel closes, how long a channel is remembered.</summary>
+        public ChannelsBalanceDef Channels { get; init; } = new ChannelsBalanceDef();
+    }
+
+    /// <summary>
+    /// Channels (T-1025): the <c>channels</c> section of <c>balance.yaml</c>. Which maps have channels, how many and how full is on each map
+    /// (<c>MapDef.channels</c>).
+    /// </summary>
+    public sealed record ChannelsBalanceDef
+    {
+        /// <summary>The longest any of the three times may be, in seconds: a day.</summary>
+        public const int LongestSeconds = 86_400;
+
+        /// <summary>Seconds between two channel switches of one character (0 to <see cref="LongestSeconds"/>). Default 30.</summary>
+        public int SwitchCooldownSeconds { get; init; } = 30;
+
+        /// <summary>How long a channel other than the first stays open with nobody in it, in seconds (1 to <see cref="LongestSeconds"/>). Default 300.</summary>
+        public int EmptyCloseSeconds { get; init; } = 300;
+
+        /// <summary>
+        /// How long the channel a character left the world on is remembered, in seconds (0 to <see cref="LongestSeconds"/>): a login within that time goes back
+        /// to it when it is still open and has room. 0: never. Default 1800.
+        /// </summary>
+        public int RememberSeconds { get; init; } = 1800;
     }
 
     /// <summary>

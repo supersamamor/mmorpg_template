@@ -145,6 +145,16 @@ public sealed class UiRuns
         Check(Hud.Blocks(risk.CloseButton.GetGlobalRect().GetCenter()), "a touch on the risk panel never reaches the world");
         Check(Hud.Blocks(risk.ConfirmButton.GetGlobalRect().GetCenter()), "a touch on the risk confirmation never reaches the world");
         risk.ClearSamples();
+        // T-1025: the channel list at its fullest: twenty channels with the largest numbers, every one with party members and the duo partner on it, one the
+        // own and one full, and the longest wait.
+        var channels = Hud.Channels!;
+        channels.ShowSamples();
+        await FramesAsync(3);
+        await LayoutMatrixAsync("channel list");
+        Check(Hud.Blocks(channels.CloseButton.GetGlobalRect().GetCenter()), "a touch on the channel list never reaches the world");
+        Check(channels.SwitchButtonOf(1) is { } sampleSwitch && Hud.Blocks(sampleSwitch.GetGlobalRect().GetCenter()), "a touch on a channel's Switch never reaches the world");
+        Check(channels.SwitchButtonOf(2) is null && channels.SwitchButtonOf(3) is null, "the own channel and a full one have no Switch");
+        channels.ClearSamples();
         // T-1024: the stall window at its fullest, twice: a list being put together (twelve rows of the longest item line with the units and a price field, the
         // rules of the largest numbers, the sign and Open stall), and another player's stall (twelve of the longest listings with the crafter's name and Buy).
         var stall = Hud.Stall!;
@@ -430,6 +440,12 @@ public sealed class UiRuns
         await FramesAsync(3);
         Check(Hud.Minimap.Open, "the full map opens on a map with a picture");
         await LayoutMatrixAsync("full map open");
+        // T-1025: and with the channel button of a map with channels in its heading, at its longest ("Channel 20").
+        Hud.Minimap.ShowChannelSample(true);
+        await FramesAsync(3);
+        Check(Hud.Minimap.ChannelButton.IsVisibleInTree() && Hud.Blocks(Hud.Minimap.ChannelButton.GetGlobalRect().GetCenter()), "the full map's channel button shows on a map with channels and takes its touch");
+        await LayoutMatrixAsync("full map open on a map with channels");
+        Hud.Minimap.ShowChannelSample(false);
         Hud.Minimap.SetOpen(false);
         Hud.SetScale(scaleBefore, false);
         Hud.ForceRefresh();

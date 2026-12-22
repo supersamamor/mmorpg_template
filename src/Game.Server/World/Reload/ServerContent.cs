@@ -41,6 +41,7 @@ public sealed class ServerContent
         Instances = Game.Server.World.Instances.InstanceContent.From(database);   // the private maps' rules (T-1020)
         Queue = Game.Server.World.DungeonQueue.QueueContent.From(database);       // and if a dungeon queue or its bonus is (T-1021)
         Risk = Game.Server.World.RiskModes.RiskContent.From(database);            // and if a risk mode is (T-1023)
+        Channels = Game.Server.World.Channels.ChannelContent.From(database);       // and if a map's channels or their times are (T-1025)
     }
 
     /// <summary>Builds the systems' content; throws (<see cref="ArgumentException"/>, <see cref="InvalidOperationException"/>, ...) when a number is unusable.</summary>
@@ -97,6 +98,9 @@ public sealed class ServerContent
 
     /// <summary>The risk modes (T-1023).</summary>
     public Game.Server.World.RiskModes.RiskContent Risk { get; }
+
+    /// <summary>The channeled maps and their times (T-1025).</summary>
+    public Game.Server.World.Channels.ChannelContent Channels { get; }
 
     /// <summary>Autopilot numbers and journeys.</summary>
     public AutopilotContent Autopilot { get; }

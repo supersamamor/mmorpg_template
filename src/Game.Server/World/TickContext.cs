@@ -84,6 +84,21 @@ public sealed class TickContext
     public void Warp(EntityId id, string targetMapId, GridCell targetCell) =>
         _instance.Defer(new StructuralChange.Warp(id, targetMapId, targetCell));
 
+    /// <summary>
+    /// T-1025: a <see cref="Warp"/> to where <paramref name="toward"/> stands (the duo bond's teleport). On a channeled map it goes to the channel that holds
+    /// <paramref name="toward"/> while that has room, also when the map is the one the entity is on; otherwise exactly as <see cref="Warp"/>.
+    /// </summary>
+    public void WarpToward(EntityId id, string targetMapId, GridCell targetCell, EntityId toward) =>
+        _instance.Defer(new StructuralChange.Warp(id, targetMapId, targetCell) { Toward = toward });
+
+    /// <summary>
+    /// T-1025: queues the entity's move to channel <paramref name="number"/> of this instance's map, to the cell it stands on; applied in phase 3, where the world
+    /// decides (a "Channel reasons" term in a <c>ChannelRefused</c> when it says no). <paramref name="readyAtMs"/> is the clock time from which its next switch
+    /// is taken, set only when this one goes through.
+    /// </summary>
+    public void SwitchChannel(EntityId id, int number, long readyAtMs) =>
+        _instance.Defer(new StructuralChange.Switch(id, number, readyAtMs));
+
     internal static void CheckFacing(string facing)
     {
         if (facing is null || !Directions.All.Contains(facing))
@@ -105,5 +120,12 @@ internal abstract record StructuralChange
     public sealed record Remove(EntityId Id) : StructuralChange;
 
     /// <summary>Move an entity to a cell of this or another map.</summary>
-    public sealed record Warp(EntityId Id, string TargetMapId, GridCell TargetCell) : StructuralChange;
+    public sealed record Warp(EntityId Id, string TargetMapId, GridCell TargetCell) : StructuralChange
+    {
+        /// <summary>T-1025: the entity this warp leads to, or null; on a channeled map the warp follows it to its channel.</summary>
+        public EntityId? Toward { get; init; }
+    }
+
+    /// <summary>T-1025: the entity moves to another channel of the map it is on, keeping its cell.</summary>
+    public sealed record Switch(EntityId Id, int Channel, long ReadyAtMs) : StructuralChange;
 }

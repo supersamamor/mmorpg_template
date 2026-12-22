@@ -427,11 +427,11 @@ public class GatewayTests
     // ---- back-pressure ----
 
     /// <summary>
-    /// What a join puts on a new session's queue at once: twelve messages (T-1024 added the own `stall`), counted from a real join: welcome, snapshot, EXP, inventory, skills, stats, the quest log, the wardrobe (T-708), the live events (T-1015), the risk modes (T-1023, when the content has one) and the daily tracks (T-1016, when the content has one: the sample has); the
+    /// What a join puts on a new session's queue at once: thirteen messages (T-1024 added the own `stall`, T-1025 the `channels` of the plaza), counted from a real join: welcome, snapshot, EXP, inventory, skills, stats, the quest log, the wardrobe (T-708), the live events (T-1015), the risk modes (T-1023, when the content has one) and the daily tracks (T-1016, when the content has one: the sample has); the
     /// tests below assert it. A queue must hold this with room to spare, or a busy machine, where the send loop has not yet drained the burst when the next player's
     /// delta arrives, overflows it during the join itself: the test then fails on a join, not on the back-pressure it is about (ADR-002 rows 276, 282).
     /// </summary>
-    private const int JoinBurst = 12;   // T-1024: the own stall (its rules, and what it holds) comes with every fresh view too
+    private const int JoinBurst = 13;   // T-1024: the own stall (its rules, and what it holds) comes with every fresh view too; T-1025: and the channels of a channeled map (the plaza is one)
 
     /// <summary>Twice a join's burst (T-408): the walker's join delta and a slow tick land on top of the burst without touching the limit, and a control message needs 2x this.</summary>
     private const int RoomyQueue = 2 * JoinBurst;

@@ -1157,6 +1157,25 @@
       },
       "additionalProperties": false,
       "description": "Vending stalls (T-1024, ARCHITECTURE §6.18): who may open one, how much it may list and for how much, the fee and the tax, and how long it stands without its owner."
+    },
+    "channels": {
+      "type": "object",
+      "properties": {
+        "switch_cooldown_seconds": {
+          "type": "integer",
+          "description": "Seconds between two channel switches of one character (0 to LongestSeconds). Default 30."
+        },
+        "empty_close_seconds": {
+          "type": "integer",
+          "description": "How long a channel other than the first stays open with nobody in it, in seconds (1 to LongestSeconds). Default 300."
+        },
+        "remember_seconds": {
+          "type": "integer",
+          "description": "How long the channel a character left the world on is remembered, in seconds (0 to LongestSeconds): a login within that time goes back to it when it is still open and has room. 0: never. Default 1800."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Channels of hub maps (T-1025, ARCHITECTURE §5.3.3): how soon a player may switch again, when an empty extra channel closes, how long a channel is remembered."
     }
   },
   "additionalProperties": false,

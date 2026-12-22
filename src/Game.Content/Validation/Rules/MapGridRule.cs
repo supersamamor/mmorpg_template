@@ -31,6 +31,7 @@ public sealed class MapGridRule : IValidationRule
                 RequireWalkable(grid, new GridCell(respawn.X, respawn.Y), "respawn", "respawn", (path, code, message) => context.Error(map.Id, path, code, message));
             CheckSafeZoneRule(context, map, grid);
             CheckInstanceRule(context, db, map, grid);
+            CheckChannels(context, map);
             Check(context, db, file, grid);
         }
 
@@ -78,6 +79,20 @@ public sealed class MapGridRule : IValidationRule
             if (safe.Any(z => Overlap(z.Area, grid.Spawns[i].Area)))
                 context.Error(map.Id, "safe_zone_monsters", ValidationCodes.MapRuleInvalid,
                     $"spawns[{i}] ({grid.Spawns[i].MonsterId}, {grid.Spawns[i].Area}) overlaps a safe zone of {map.Id}: with safe_zone_monsters: {SafeZoneMonsterRules.Slay} its monsters would die as they appear");
+    }
+
+    /// <summary>
+    /// T-1025, <c>channels</c>: only on a map with <c>instance: shared</c> (a private map is one instance per group already), with the numbers in the ranges of
+    /// <see cref="Game.Shared.World.ChannelRules"/>.
+    /// </summary>
+    private static void CheckChannels(ValidationContext context, MapDef map)
+    {
+        if (map.Channels is not { } channels) return;
+        if (MapInstanceModes.All.Contains(map.Instance) && map.Instance != MapInstanceModes.Shared)
+            context.Error(map.Id, "channels", ValidationCodes.MapRuleInvalid,
+                $"channels needs instance: {MapInstanceModes.Shared}: a map with instance: {map.Instance} is one instance per group already");
+        foreach (var problem in Game.Shared.World.ChannelRules.Problems(channels))
+            context.Error(map.Id, problem.Path, ValidationCodes.MapRuleInvalid, $"{problem.Path} {problem.Message}");
     }
 
     /// <summary>

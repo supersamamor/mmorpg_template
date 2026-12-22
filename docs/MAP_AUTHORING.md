@@ -141,6 +141,29 @@ that showed about changing a scripted map that has tests:
 T-1020 took the loading bay and the nine bosses off this map again (it is 64 x 22 as T-1033 made it, with the annex and its December horde) and added one cell:
 a third stair head at 58,15, off the east landing, the door of the Dagsa Underpass.
 
+## A hub with channels (T-1025)
+
+A shared map that fills up can run as several full copies of itself, its channels (ARCHITECTURE §5.3.3, VOCABULARY "Map channels"). Nothing in the scene or the
+grid knows it: it is two lines of the map's YAML.
+
+```yaml
+channels:
+  players: 60   # a channel holds this many before arrivals go to another (1 to 1000)
+  max: 6        # the most channels open at once (2 to 20); past it the least full takes the next arrival
+```
+
+- **Only on a map with `instance: shared`** (the default). A party or duo map is one instance per group already: `validate` refuses the block there.
+- **Pick `players` by what a phone draws**, not by what the map holds: `balance.yaml` `aoi.max_visible` (50) is the most entities one player is sent, so a
+  channel much fuller than that is a crowd most of which nobody sees. The sample's two hubs hold 60.
+- **Every channel is a whole map**: its own monsters (their respawns, their drops on the ground), its own NPCs and guards, its own stall cells. A stall zone of
+  six cells is six stalls a channel. A boss placed on a channeled map is there once per channel: do not put one on a hub.
+- **`max` is a cost**: each open channel is a tick thread and a copy of the map's simulation. A hub without monsters (the office floor) is cheap; a hunting map
+  is not, and it has no reason to have channels: its crowd is bounded by its spawns.
+- **Nothing to export**: the block is not in the grid, the scene or the client bundle, so the bundle hash does not change and no map is re-exported. Changing
+  it needs a server restart (a hot reload does not reach it).
+- The times (how soon a player may switch again, when an empty channel closes, how long a logout's channel is remembered) are `balance.yaml` `channels`, for
+  every map.
+
 ## A party dungeon (T-1020)
 
 `python tools/mapgen/dungeons.py <repo root> <godot console exe> [after_hours_floor|dagsa_underpass]` writes the two party dungeons' scenes. A dungeon is an

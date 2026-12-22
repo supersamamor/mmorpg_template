@@ -427,3 +427,25 @@ The skywalk's monsters drop no equipment (§7, `SkywalkBalanceTests`: no new equ
 
 **What was not simulated.** No duel was re-run: the weapon and skywalk goldens equip none of the four, so their rows did not move. +2 `flee` against a level 16 monster's
 `hit` and +2 `def` against its `atk` are below what one level changes; a fork that adds stronger pieces for these slots should add them to the duel rows.
+
+## 13. Channels of hub maps (T-1025, the game's branch)
+
+Numbers in the two hubs' YAML (`channels`) and in `content/balance.yaml` `channels`; nothing in `formulas.yaml` changed and no golden value moved (a channel
+changes no stat, no drop and no EXP: each channel is the map as it was).
+
+| Number | Value | Why |
+|--------|-------|-----|
+| `channels.players` (the plaza, the office floor) | 60 | `aoi.max_visible` is 50: a phone is sent at most 50 entities, monsters and NPCs among them. At 60 a full channel fills the view and little is cut; at 200 most of the crowd would be there and unseen |
+| `channels.max` (both) | 6 | 360 characters a hub before the soft cap, of a world's 1,000 slots; each channel is a tick thread, so the two hubs cost at most ten more |
+| `switch_cooldown_seconds` | 30 | Long enough that nobody hops through every channel to scout the stalls or to follow somebody who left; short enough that a wrong pick is not a punishment |
+| `empty_close_seconds` | 300 | A party that walks into a dungeon and wipes at the first pull is back within five minutes and finds its channel |
+| `remember_seconds` | 1800 | A dropped connection, a phone call, a restart of the app: the next login is back where it was. After half an hour it arrives like anyone else |
+
+**What channels do to the economy.** The plaza's stall zone has six cells, so each channel has six stalls: more channels, more stalls, and a buyer who wants
+to see them all pays the 30 s switch between them. That is the one balance lever here: a longer cooldown makes each channel more of a market of its own, a
+shorter one makes the plaza one market with a walk in it. Monsters are per channel too: the plaza's field (26 monsters) exists once per channel, so the EXP an
+hour of a crowded plaza is spread over as many fields as there are channels instead of being fought over. That favours the hub's low-level field slightly at
+peak times; it was not simulated (the field is for levels 1 to 5, and `players` counts everyone on the map, most of them standing in the safe zone).
+
+**Not measured.** Any of it with real players: the numbers are first values, chosen from the crowd cap and the thread cost, to be set again from the load test
+(T-803) and from how full the hubs get.

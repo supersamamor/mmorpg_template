@@ -185,7 +185,8 @@ public sealed class ChatService : IAsyncDisposable
                     Refuse(speaker, MessageTypes.Chat, ChatReasons.Unavailable, channel: chat.Channel);   // between maps
                     return;
                 }
-                Deliver(speaker, ChatChannels.Map, text, null, _directory.OnMap(map));
+                // T-1025: a channel of a map is a place of its own: the line is heard by whoever stands on the speaker's channel (every map without channels is 0).
+                Deliver(speaker, ChatChannels.Map, text, null, _directory.OnMap(map).Where(p => p.Channel == speaker.Channel).ToList());
                 return;
             case ChatChannels.Whisper:
                 Whisper(speaker, chat.To, text);

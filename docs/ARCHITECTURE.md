@@ -144,6 +144,8 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   `Game.Tools validate` prints; `validate` adds only the JSON Schema check (YAML documents and `maps/*.grid.json`) and the map scene check (§5.3).
 - **Map instances:** each shared map runs in its own instance, made when the world starts; warps move a character between instances. A **private map** (T-1020,
   §5.3.1: `instance: party`) has no instance until a party's first member walks in, then one per party, each with a tick thread of its own, dropped when it closes.
+  A shared map with **channels** (T-1025, §5.3.3: `channels`) runs as several instances of itself: channel 1 from the start, more as players arrive, each
+  closed again when it has been empty for a while.
 - **Persistence:** player state is saved on an interval, on map change and when a character leaves ("Saving characters" below, T-702). Content is never in the DB.
   **Base** (T-701, `Game.Server/Persistence`): EF Core with Npgsql. The connection string is the environment variable `GAME_DB_CONNECTION` (not an option: those
   show up in process listings); it is never committed or logged, and database error details (which quote row values) are off. Without it a development server runs with
@@ -384,7 +386,7 @@ is data on the `MapDef`; no map, monster or number is named in C#.
 - **What does not work inside.** The quest autopilot and auto-battle do not start (`instance`), and a run ends at the door (`left_area`). The duo bond's teleport
   never crosses into an instance (§6.16). A private map places no NPC, so there is no save point, shop or storage inside.
 - **Known limits.** One tick thread per open instance (the cap bounds them). The map chat channel is by map id, so two parties in the same dungeon read each
-  other's map chat. The admin status lists each private instance under its map id. The client is told the map, never the instance: it shows a dungeon like any
+  other's map chat (T-1025 made it per channel on a map with channels, §5.3.3; a private map has none). The admin status lists each private instance under its map id. The client is told the map, never the instance: it shows a dungeon like any
   map and has no indicator of the time left.
 - **The sample's two dungeons** (ADR-005 "The dungeons"): `map.after_hours_floor`, entered through the back door of meeting room A on the office floor, and
   `map.dagsa_underpass`, entered by a stair head on the skywalk's east landing; five characters, 30 minutes, 2 minutes empty, 1 minute after the clear, daily.
@@ -468,6 +470,104 @@ roles", "Queue states", "Queue reasons", "Queue notices", "Queue terms". Everyth
   queue's rate limit and pulse are fixed server settings (`QueueOptions`), without `--queue-*` options. A hot reload reaches the tick's queue content; the service
   keeps the content it started with until a restart, as the party service does.
 
+### 5.3.3 Channels of hub maps (T-1025)
+`Game.Server/World/Channels` (`ChannelContent`, `ChannelSystem`, `MapChannel`, `PartyChannelPolicy`), the world's part in `GameWorld`, the gate
+`Game.Server/Channels/ChannelGate`; the pure rules are `Game.Shared/World/ChannelRules`; the client's `ChannelBook` and `MapChannelPanel`. Vocabulary: VOCABULARY
+"Map channels", "Channel reasons", "Channel terms". A hub fills up; the crowd cap (§3) bounds what a phone draws but not how packed the place feels, and a
+world (ADR-004) is the whole game. A **channel** is one of several full copies of one shared map inside a world. Everything is data: a map's `channels` block
+and `balance.yaml` `channels`. No map or number is named in C#.
+
+- **A channel is a map instance**, made by the machinery of §5.3.1 and nothing else: its own systems from the pipeline, its own tick thread (`InstanceRunners`),
+  its own random stream (the map's ordinal stream, as a private instance's), its subscribers through `GameWorld.OnInstance`, the newest content after a hot
+  reload. What differs from a private instance is who gets in and when it ends, so a channel has `MapInstance.Channel` (its number, who is inside) and no
+  `Private`: every rule that asks "is this a private instance" (the autopilot, the respawn, the save at an exit, the dungeon queue) reads a channel as the
+  shared map it is. **Channel 1** is the map's instance as the world makes it at the start (`GameWorld.TryGetInstance` finds it) and never closes. The
+  pipeline carries which maps have channels and whom an arrival follows (`SystemPipeline.Channeling`, set by `ServerPipeline.Create`).
+- **The content.** `channels: { players, max }` on a map with `instance: shared`: `players` (1 to 1000) is how many characters a channel holds before
+  arrivals go elsewhere, `max` (2 to 20) the most channels open at once. `balance.yaml` `channels`: `switch_cooldown_seconds` (30), `empty_close_seconds`
+  (300), `remember_seconds` (1800). A block on a private map or a number out of range is a load error. The sample: the plaza and the office floor, 60
+  characters and 6 channels each (the phone draws 50, `aoi.max_visible`, so a full channel is a full screen). The office floor has them because it is where
+  everybody stands still (the Bundy clock, storage, the job desks, the dungeon doors); it has no monsters, so a channel of it is cheap.
+- **Who counts.** A channel's load is every character inside it or let in and still on its way (`MapChannel.Inside`, under the world's lock, as a private
+  instance's cap is counted): players, players in their disconnect grace period, and characters standing as a stall without their owner. The world's
+  population (the gateway's player slots, §10) is counted as before: a channel changes where a character stands, not whether it plays.
+- **Arrival** (`ChannelRules.Choose`, pure; decided by the world under its lock, in phase 3 of the tick the character leaves from, or on the login's
+  thread). Every way onto a channeled map goes through it: a login, a warp cell, a respawn on another map, the way out of a dungeon, the duo
+  teleport. In this order:
+  1. the channel of the **party's leader**, then of the **duo partner**, if they stand on that map and their channel has room (`PartyChannelPolicy`; a
+     teleport to the partner names it first);
+  2. the channel the character **last stood on** of that map, while it is open and has room (`Entity.LastChannels`, by the channel's serial, which no other
+     channel of the run has: a closed channel's number is given again, its serial never);
+  3. the **fullest channel that has room**, the lowest number among equals, so channels fill before another opens;
+  4. a **new channel**, with the lowest free number from 2, while fewer than `max` are open;
+  5. the **least full** channel, the lowest number among equals: a soft cap. Nobody is refused entry to a hub.
+  A warp to a cell of the map the character is on stays on its channel (§5.3.1's rule), except the duo teleport, which goes to the partner's channel while
+  that has room and else lands on the partner's cell of the caster's own channel.
+- **A login.** A character that enters the world is new to the server (a new entity): it has no party, and its bond reaches the roster a moment after the
+  spawn, so a login follows nobody. It goes back to the channel it left the world on (rule 2): the world keeps a leaving character's channels by its
+  permanent id (a development login: by its name) for `remember_seconds`, in memory. **Nothing is saved**: channels do not survive a restart, so a saved
+  number would mean nothing; no `Persistence/**` change. A resume and an account's takeover find the character where it stands, which is its channel.
+- **The list** (`channel_list`, and with every fresh view of a channeled map): the open channels by number with how many characters each holds, how many
+  other members of the reader's party and whether its duo partner are on each, the reader's own channel, what a channel holds, and the seconds until its
+  next switch. Counts only: no name, no cell.
+- **The switch** (`channel_switch`: a number, never a cell or a map). The gate first (a rate limit per account, `rate_limited`). On the tick the channel
+  system decides what is the player's own, in this order: `not_channeled`, `dead`, `in_combat`, `trading` (a trade is open), `stall_open`, `on_cooldown`.
+  What is the channel's is decided by the world in phase 3 of the same tick, under its lock, so two players who ask for the last place never both get it:
+  `unknown_channel`, `same_channel`, `channel_full`. A switch that goes through is a map change to the **same cell** of the other instance: the old channel
+  raises `ChannelSwitched` and `EntityLeftMap`, the new one `EntityEnteredMap`; statuses end as on any map change (the other channel is another world with
+  its own clock), whatever a warp ends ends (a walk, an attack, a cast, an open dialogue), the view is a fresh snapshot followed by `channels`, and
+  the cooldown starts (`Entity.ChannelReadyAtMs`, on the clock, so it holds on every channel; not saved). A refused switch changes nothing, starts no
+  cooldown and is followed by the list as it stands. Following the duo partner by teleport is not the player's own switch and starts none.
+- **Closing** (`ChannelSystem`, on the channel's own tick; one comparison on every other map). A channel other than the first that has held no player for
+  `empty_close_seconds` asks the world to let it go; the world refuses while anybody is inside or on the way in. A closed channel leaves the world's list,
+  its tick thread ends, its monsters, NPCs and ground items are gone with it (`InstanceDropped`), and its number is free.
+- **What belongs to a channel**, because each is an instance with its own systems:
+
+  | Thing | Rule |
+  |-------|------|
+  | Monsters, their spawns and respawn timers, ground items, ground zones, auras | each channel has its own: a kill on one changes nothing on another |
+  | NPCs, scheduled NPCs, guards, checkpoints, safe zones | in every channel, from the same grid and the same calendar (§6.12: instances see the same instants, at most a tick apart) |
+  | Live events (§6.13) | on in every channel; the world-wide announcement is said once (the announcer hears the instances the world started with, and channel 1 is one of them) |
+  | **Vending stalls** (§6.18) | a stall belongs to the channel it was opened on: one stall a cell **per channel**, seen and bought from on that channel only. Its owner does not switch while it is open (`stall_open`). A **stall without its owner** is a character of its channel: it counts toward the channel's load and keeps the channel open. The owner's next login takes the character over where it stands, so it is back on the stall's channel. After a restart there is no stall and one channel |
+  | **Map chat** | per channel: a line on the `map` channel is heard by whoever stands on the speaker's channel (`ChatPeer.Channel`; 0 on every map without channels) |
+  | Whisper, party chat, guild chat | world-wide, as before |
+  | Party, duo bond, guild | world-wide: a party's members may stand on different channels; the list says how many are on each. Party EXP sharing, auras and the duo's range need the members in one instance, as on any two maps |
+  | An invite by a tap on a player | only somebody in view, so on the own channel |
+  | Dungeon doors and the dungeon queue | work from any channel (a private instance is the party's, whatever channels its members came from); the way out leads back by the arrival rule, so to the channel a player left |
+  | Save point, respawn | a cell of a map: a respawn on the map the character died on stays on its channel, one on another map goes by the arrival rule |
+  | The world's population, the player limit, staff tools | unchanged: by character, not by channel. The admin status lists each channel under its map id, as it lists private instances |
+
+- **Messages** (the `Net/**` change, §10): `channel_list`, `channel_switch` from the client; `channels` to it (own only). A refusal is a `rejected` with a
+  "Channel reasons" term. Display data only: numbers and counts; the client is never told who is on a channel, and never decides anything.
+- **The client** (§7.4). On a map with channels the HUD's connection line reads "Channel 2" where it reads "Online" elsewhere (the same place and colour:
+  it says the character is online, and where). The full map's heading (opened by the corner map, or by Map in the chat panel) has a channel button beside
+  the map's name; it opens the channel list: where the character is and the wait until the next switch, then a row per channel with its load, who of the
+  party and whether the duo partner is there (in words, and in the event marks' gold), and Switch, or "You are here" or "Full" in its place. The list asks
+  the server again every 4 s while open. A switch that went through is said on the flash line; a refusal says its reason there. The HUD got no new
+  button: it has no room for one (§7.4), and the channel is a property of the place, so its control is with the map.
+- **Measured** (§9; this machine, debug builds). Server: opening a channel of the sample's plaza, with its first two ticks, took 3 to 5 ms in a
+  test (`ChannelRulesTests`; 32 entities after them); it happens on the thread of whoever arrives, at most `max` - 1 times per map between two
+  closings. The channel system costs a map without channels two comparisons a tick, a channel with nothing asked three more; the list is built only when asked
+  for or with a fresh view (one lock, one small array). Each open channel is one more tick thread and one more copy of the map's simulation, bounded by
+  `max` per map (the sample: at most 10 extra threads for its two hubs). Network: a `channels` message of six full channels with party and duo marks is
+  305 bytes of JSON; one with every fresh view of a channeled map, one every 4 s while the list is open, none otherwise. Client, `run-e2e.ps1
+  -Run ui` (headless): the channel list with twenty channels of the largest numbers, every row with party members and the duo partner, and the full map's
+  heading with the channel button at its longest have no layout problem in the 48 combinations (6 screens x notch x 4 scales) each (the first build failed
+  the smallest screen: the button's text minimum at the font of the screen laid out before held the map's panel 34 units too wide for a frame; its text is
+  clipped to the button now); a touch on the list never reaches the world; 1,379 UI nodes with every panel drawn once (the list: 7 a row, made when
+  first shown and kept: six rows on the sample's hubs, twenty in the check); the frame path allocated 384 bytes in 95 frames with no message, as before
+  this task (the HUD's part is one comparison a frame for the connection line, the map's one for its button, the list's nothing while closed and one
+  string a second while a wait runs). The two more layout matrices took that run's client from about 500 s to 561 s of the script's 720 s. `-Run
+  channels`, three clients on one server: 30 s headless, the same with the leader windowed at 1280x720. Draw calls were not measured anew
+  (the list is a `PanelContainer` of labels and buttons like the queue panel's, made when first shown; a headless run reports none).
+- **Known limits.** One tick thread per open channel. A map's `channels` block and the `channels` section are read when the world starts: a hot reload
+  (§5.5) does not reach them until a restart. A login follows no party leader or duo partner (above). The party panel and
+  the minimap show a member's map and cell, not its channel: a member on another channel of the same map is marked where it stands there. Staff tools do
+  not name channels (the admin status lists instances by map id). The remembered channels are in memory: a restart
+  forgets them, with the channels themselves. The gate's rates are fixed server settings (`ChannelGateOptions`), without options.
+- **The sample**: `map.starter_meadow` (Sinag Plaza) and `map.office_floor` (Sinag Tower, 12F): 60 characters a channel, 6 channels; 30 s between
+  switches, 5 minutes empty, 30 minutes remembered.
+
 ### 5.4 Server content vs client content
 The server loads everything. The client gets only what it needs to display: names,
 descriptions, asset keys, skill targeting info, UI text. That is the **client bundle**.
@@ -511,6 +611,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Dungeon queue (T-1021) | — (the own role, each dungeon's name, composition, level range and short roles, and the bonus's name and text arrive in the owner's `queue` message, §5.3.2) | all of it: a job's `role`, a map's `queue` and `clear_reward`, the `queue` section with the bonus's kinds and percents |
 | Risk modes (T-1023) | — (each mode's name, description, risk text and pouch name, the mode that is on and the pouch arrive in the owner's `risk` message, §6.17; the status is a status like any other) | all of it: a mode's bonuses and percents, the status's interval, the pouch's rules, the cooldown |
 | Vending stalls (T-1024) | — (the rules of opening one and the own stall arrive in the owner's `stall` message, another player's listings in `stall_shown`, §6.18; the sign on a player is a "Stall signs" term in its view record) | all of it: the `vending` section; where a stall may stand is in the map's zones, which the bundle has |
+| Channels (T-1025) | — (the channels of the map the character stands on, the one it is on, what a channel holds and the wait arrive in the owner's `channels` message, §5.3.3) | all of it: which maps have channels, a map's `channels` block, the `channels` section |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -2265,6 +2366,13 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   diamond, arrow). **Option:** "Minimap on/off" in the options panel (the Sound button became **Options**), kept in `user://preferences.json` (`minimap`). **Cost (§9):** no camera or viewport: one
   texture rectangle and one triangle array for all the marks (3 draw calls), redrawn only when a mark or the window moved by a pixel; every frame the marks are collected (no allocation) and compared
   (7.9 µs measured); see the §9 entry. The layout check holds the corner map to every other part of the HUD (nothing under it), runs the full map at every screen, notch and scale, and prints where the corner shows.
+- **Channels** (T-1025, §5.3.3; `client/Core/Channels/ChannelBook.cs`, `client/Scene/MapChannelPanel.cs`): on a map with channels only. The HUD's
+  connection line reads "Channel 2" where it reads "Online" on other maps. The full map's heading has a **channel button** beside the map's name (its text
+  is the channel; clipped to the button, so it never widens the heading); it closes the map and opens the **channel list**, in the queue panel's style: a
+  line with the own channel and the seconds until the next switch, then a row per open channel: its name, "41 / 60 players", who of the party and whether
+  the duo partner is there (words, in the event marks' gold), and **Switch**, or "You are here" or "Full" in the button's place. The list asks the server
+  again every 4 s while open and closes when the character leaves the map. A switch that went through is said on the flash line ("You are on channel 2
+  now."), a refusal says its reason there. The client keeps what the server last said and forgets it when a view of another map arrives; it decides nothing.
 - **Trade** (T-903, §6.10; `TradePanel`): the **ask prompt** (who asks, seconds left, Trade and No) at the top of the safe area; while a trade is open the **window** fills the safe area: the
   heading (whom with, the state line, Cancel), two columns (what this side gives, each line a button that takes it out, with **Add** opening the bag's tradeable carried entries in the columns'
   place, with a quantity picker for stacks; what the other side gives), and a footer (currency field, Set, Lock or Unlock, Confirm). Both columns are the server's last `trade`; Confirm sends the
@@ -2921,6 +3029,14 @@ skill's icon (1.2 KB): the stall model is a manifest variant of a model the pack
 the inventory's holder loop; the suite's budget tests pass. Not measured: a phone (T-803), and the server with hundreds of stalls (a map holds as many as its
 stall zones have cells).
 
+**Channels (T-1025).** §5.3.3 "Measured" has the numbers: a channel of the plaza opens in 3 to 5 ms on the arriving thread; each open channel is one more tick
+thread and one more copy of its map's simulation, at most `max` per map (the sample: ten more for its two hubs); a `channels` message of six channels is 305
+bytes, sent with a fresh view of a channeled map and every 4 s while the list is open; the client's frame path allocated what it did before. What a channel
+buys on a phone is the point of it and was **not measured**: with `players: 60` a full channel sends each client at most the crowd cap's 50 entities, as a
+full map without channels does, so the draw calls and the network of one client do not change; what changes is that at most 10 characters of its channel are cut
+from its view instead of hundreds. Not measured: a phone (T-803), a hub with all six channels full (360 characters on six threads; the tick's cost per instance is T-214's), and
+the theme pack is untouched (no file added: 21.2 KB of the 3 MB test budget left, as before).
+
 **The duo trial and the room for it (T-1021).** The budget was not raised. The minimap pictures are now written with two bits a pixel instead of eight (three
 colours need no more; still stored, so still canonical without a compressor): 4 bytes a cell, and the seven pictures went from 101 KB to 27 KB. With that the trial
 is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one mesh), its picture 0.9 KB, its authoring scene 2 KB; the office floor's scene
@@ -3107,6 +3223,9 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `stall_buy` | C→S | `stall`: `{target, id, entry, quantity}`: the stall id the buyer was shown, the listing's entry id and the units. **No price**: the server charges its listing's |
   | `stall` | S→C (owner) | `stall`: `{open, id?, sign?, proceeds, notice?, reason?, amount?, rules: {min_level, max_listings, max_price, max_value, fee, tax_percent, offline_seconds}, items: [{entry, item, quantity, price, cards?, refine?, crafter?}]}`: with every fresh view and after every change |
   | `stall_shown` | S→C (the asker) | `stall`: `{target, name, id, sign, open, items: [...]}`: after a `stall_view`, after each of the asker's own purchases, and with a `stale` refusal. Never the proceeds |
+  | `channel_list` | C→S | nothing: the channels of the map the character stands on. Refused as `rejected` with `intent` `channel_list` and a "Channel reasons" term (`rate_limited`, `not_channeled`) (T-1025, §5.3.3) |
+  | `channel_switch` | C→S | `number`: the channel to stand on. **No map and no cell**: the server moves the character to the cell it stands on. Refused as `rejected` with `intent` `channel_switch` and a "Channel reasons" term, followed by `channels` |
+  | `channels` | S→C (owner) | `channels`: `{map, current, capacity, cooldown?, list: [{n, players, party?, duo?}]}`: with every fresh view of a map with channels (none on any other map: a client forgets its list when a view of another map arrives), after a `channel_list` and with a refused switch. `cooldown` is seconds; `party` counts the other members of the reader's party on that channel; no name and no cell |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
   | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |

@@ -209,6 +209,24 @@ public sealed class Entity
     public bool IsVending => Stall is { Open: true };
 
     /// <summary>
+    /// T-1025: the clock time (ms) from which this player's next channel switch is taken; 0: at once. Set by the instance that lets a switch through; it travels
+    /// with the entity, so the cooldown holds on every channel. Not saved: a new login starts without one.
+    /// </summary>
+    public long ChannelReadyAtMs { get; set; }
+
+    /// <summary>
+    /// T-1025: the channel this player last stood on, per channeled map (the channel's serial, which no other channel of this run has), or null when it has left
+    /// none yet. Written by the world as the player leaves a channel; an arrival on that map goes back to it while it is open and has room.
+    /// </summary>
+    internal Dictionary<string, long>? LastChannels { get; set; }
+
+    /// <summary>
+    /// T-1025: what the world remembers this player's channels by when it leaves the world (the character's permanent id), or null: nothing is remembered. Set
+    /// at the spawn.
+    /// </summary>
+    internal string? ReturnKey { get; set; }
+
+    /// <summary>
     /// The NPC service (a <c>ServiceIds</c> term) a player has open (T-601), or null. Set by the dialogue system on an <c>open_service</c> action and cleared when the
     /// player leaves talking range, warps, dies or closes; the inventory reads it to gate <c>refine</c>. A skill may open one too (T-1022, <see cref="ServiceBySkill"/>):
     /// that one has no NPC and no range, and ends when the player dies, leaves the map, talks to an NPC, closes it or opens it again.

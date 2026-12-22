@@ -12,3 +12,8 @@ grid_file: office_floor.grid.json
 respawn:
   x: 24
   y: 31
+# T-1025: the floor runs as channels too. It is where everybody stands still (the Bundy clock, storage, the job desks, the dungeon doors), so it packs
+# sooner than the plaza; it has no monsters, so one more channel costs little. The same numbers as the plaza.
+channels:
+  players: 60
+  max: 6

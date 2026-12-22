@@ -205,7 +205,8 @@ public sealed class SaveRig : IAsyncDisposable
 
     public static SaveRig Start(ICharacterStore store, CharacterSaveOptions? options = null, ContentDatabase? content = null, FakeTime? time = null) => new(store, options, content, time);
 
-    public MapInstance On(EntityId id) => World.GetInstance(World.LocationOf(id)!);
+    // T-1025: by the entity, not by its map's id: a map with channels (the plaza) has several instances, and the 61st character of a crowd stands on the second.
+    public MapInstance On(EntityId id) => World.TryGetInstanceOf(id, out var instance) ? instance : throw new InvalidOperationException($"{id} is not in the world");
 
     public Entity Get(EntityId id) => On(id).TryGetEntity(id, out var e) ? e : throw new InvalidOperationException($"{id} is gone");
 

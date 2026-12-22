@@ -160,6 +160,7 @@ public sealed class ClientSession : IViewSink, IChatSink
         _gateway.PostTrack(snapshot.MapId, snapshot.Observer); // and the own daily tracks, when the content has any (T-1016)
         _gateway.PostRisk(snapshot.MapId, snapshot.Observer); // and the own risk mode and pouch, when the content has a mode (T-1023)
         _gateway.PostStall(snapshot.MapId, snapshot.Observer); // and the own stall, its held proceeds and the rules of opening one (T-1024)
+        _gateway.PostChannels(snapshot.MapId, snapshot.Observer); // and the channels of a channeled map (T-1025)
         if (!_autopilotTold)
         {
             _autopilotTold = true;
@@ -503,6 +504,20 @@ public sealed class ClientSession : IViewSink, IChatSink
                     if (_gateway.Stalls is null)
                         _gateway.Enqueue(new Game.Server.World.Vending.BuyFromStall(stallBuyer, new EntityId(stallBuy.Target), stallBuy.Stall, stallBuy.Entry, stallBuy.Quantity));
                     else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Stalls.Buy(peer, stallBuy);
+                }
+                break;
+            case ChannelListMessage:   // T-1025: the gate (rate limit), then the channel system answers
+                if (Entity is { } channelLooker)
+                {
+                    if (_gateway.Channels is null) _gateway.Enqueue(new Game.Server.World.Channels.LookChannels(channelLooker));
+                    else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Channels.List(peer);
+                }
+                break;
+            case ChannelSwitchMessage channelSwitch:   // the gate, then the channel system and the world decide
+                if (Entity is { } channelSwitcher)
+                {
+                    if (_gateway.Channels is null) _gateway.Enqueue(new Game.Server.World.Channels.SwitchChannel(channelSwitcher, channelSwitch.Channel));
+                    else if (_gateway.ChatPeerOf(this) is { } peer) _gateway.Channels.Switch(peer, channelSwitch);
                 }
                 break;
             case RiskToggleMessage toggle:   // T-1023: the risk mode system decides
