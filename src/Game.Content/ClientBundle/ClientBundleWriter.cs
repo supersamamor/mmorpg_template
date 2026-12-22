@@ -311,6 +311,7 @@ public static class ClientBundleWriter
             zw.WriteNumberValue(z.Area.W);
             zw.WriteNumberValue(z.Area.H);
             zw.WriteEndArray();
+            if (z.CameraDistanceScale is { } scale) zw.WriteNumber("camera", scale);   // T-1043: display data, only on a camera zone
         });
     }
 }

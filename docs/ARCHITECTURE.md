@@ -243,6 +243,24 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
   over cells flagged `blocks_los`.
   It is a supercover walk between cell centres, symmetric, and the two end cells never block. A line that passes exactly through a
   cell corner is blocked only if *both* cells beside that corner block; grazing a single blocking corner is allowed.
+- **Hit radius (T-1043).** A monster may have a **body** wider than its cell: `MonsterDef.hit_radius` `r` (cells, 0 to 4, default 0; VOCABULARY "Hit
+  radius") makes its body the square of cells within `r` of its cell (1: 3 x 3, 2: 5 x 5). It is the simplest rule that is sound on the grid:
+  - **The monster still stands on one cell.** Movement, pathfinding, spawning, warps, the AOI, facing and line of sight know only that cell, and "entities do
+    not block each other" still holds: a player may walk into a body, nothing stops it there, and it is hit from there as from anywhere in range. No footprint is
+    reserved on the grid and no path goes around a body.
+  - **Every range to or from the monster is counted to the body's edge**: the *reach*, `GridDistance.Reach` = the Chebyshev distance of the two cells less both
+    radii, never below 0 (a player's radius is 0, so radius 0 is the old distance exactly). That is: a player's auto-attack range and an aimed skill's range (so
+    the walk toward the monster's cell that both start ends at the body's edge); the monster's own `attack_range` and its skills' ranges (so a chasing monster
+    stops with its edge beside its target instead of walking its body over it); an `area` (it reaches a body whose edge is inside it, and an area around the
+    caster's own cell starts at the caster's edge); a ground zone and an aura (the same); a `chain`'s jump; a status's `struck_range` and `redirect_range`; the
+    formula variable `distance`; and a `pull`, which ends at the body's edge instead of the cell next to the origin.
+  - **What stays cell to cell**: line of sight (to the monster's cell; a range of 1 still needs none), `ai.aggro_range` and `ai.chase_range` (the monster's eyes
+    and its leash are at its cell), the EXP, kill-credit, party and duo ranges (between players, or to a death cell), talk, trade, pick-up and stall ranges,
+    auto-battle's search areas, and a `knockback`'s direction.
+  - **A radius is a square and does not turn.** A long body (the Leviathan's 7 x 3 cells) takes the radius of its short side (1); the rest of it is seen, not
+    counted. A rectangle that follows the facing would need the rules to know which way a body lies; that is not built.
+  - The radius is on the entity (`Entity.HitRadius`, set by the spawner from the definition) and in the effect runner's `EffectActor`; it is server only and
+    never sent. The client draws the model at the theme's size; its rings, bars, numbers and tap area follow the model, not the radius (§7.2).
 - **Height is visual only.** The client places entities on the terrain by raycast. The server
   never uses height in v1. Multi-floor maps, bridges, jumping and flying are non-goals.
 
@@ -1988,6 +2006,35 @@ Measured (T-206, pitch 50°, vertical field of view 30°, default distance 15; t
 The AOI always sends 12 cells (`view_radius` × `bucket_size`), so nothing pops in on screen. The zoom clamp keeps that true: at the farthest zoom (15.5) the top corners of a 19.5:9 screen
 are 11.6 cells away, and a test fails if the settings or `balance.yaml` break it. A phone wider than 19.5:9 needs this checked again.
 
+**Camera zones (T-1043, ADR-001 amendment 1).** The one thing about the camera that is content: a map zone of kind `camera` carries `camera_distance_scale` (1 to
+2.5), and while the player's own character stands on one of its cells the camera's distance is the player's own (pinch or wheel, within the clamp) times that
+scale. The client eases to it and back (`CameraMath.Ease`, about 95% of the way in `camera_zone_seconds`, 0.6 s; the pitch never moves). The scale travels in the
+client bundle as the zone's `camera`; it is display data. Why: how tall a model may be and still be whole on screen is `CameraMath.VisibleHeight` = 0.316 × distance
+− 0.70 × cells north of the player (pitch 50°, field of view 30°):
+
+| Distance | 1 cell north | 3 cells | 5 cells | 7 cells | A player on a 720-line screen |
+|----------|-------------:|--------:|--------:|--------:|------------------------------:|
+| 15 (usual) | 4.0 | 2.6 | 1.2 | off screen | 128 px |
+| 27 (scale 1.8) | 7.8 | 6.4 | 5.0 | 3.6 | 71 px |
+| 30 (scale 2.0) | 8.8 | 7.4 | 6.0 | 4.6 | 64 px |
+
+So a boss 4.4 to 5.0 cells tall is whole from five cells south at 1.8, and one of 5.3 to 5.7 at 2.0; from the south wall of a room 9 deep (seven or eight cells)
+its head is cut off at either, which is what a fixed pitch costs. A pulled-back camera shows more ground than the AOI sends (at 2.0 the top corners of a 19.5:9
+screen are 22 cells away), so a camera zone is at most 13 cells a side (`CameraZoneRules.MaxSide`, checked at load): wherever a player stands in it, every cell of
+the zone is within the 12 the server sends. What lies beyond the room (other rooms' monsters) may appear late at the screen's edges; the dungeons' walls and the
+dark around them are what is there. `BossSizeTests` holds each boss room's scale against its boss's height.
+
+**Tall models (T-1043).** What is drawn around an entity follows its model's size, read from the model once it is loaded (`IEntityVisual.Height` and `Radius`, a
+variant's scale included; `EntitySizing`): for a model taller than 2.5 cells (`EntitySizing.TallHeight`: above any character) the HP bar, the status mark and the cast bar sit 0.25 above its head, floating
+numbers start at 0.6 of its height and a tap anywhere on it picks it; the target ring is as wide as the body. For a model up to a
+character's size every one of these is where it always was. A living monster taller than 2.5 cells becomes see-through (`occluder_fade`, 0.65) while it stands
+between the camera and a player's character, the client's own or another's (`CameraMath.Hides`: the character is within its width and level with it or north of
+it within height / tan(pitch) cells), and loses its outline for as long. The theme's toon material is opaque, and an instance's own transparency is not drawn through it, so a see-through model is drawn with a
+blending material in place of its own (shared, one per twentieth of see-through; its vertex colours kept, the toon steps and a variant's tint not) and gets its
+own back afterwards. This was chosen over a short leash from content: it costs one loop over the entities while a tall model is
+in view and one blended draw while it is faded, and it changes nobody's balance. Bosses also start against a north wall (MAP_AUTHORING "Boss rooms"), so the fade
+is for the chase, not the opening.
+
 ### 7.3 Input
 One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, so a click, a press-and-hold and the wheel behave as fingers do). The pure part is
 `client/Core/Input/TapGestures.cs`; thresholds are client config, in dp (times the screen's units per dp), never canvas pixels.
@@ -2817,6 +2864,34 @@ separately timed); the world refuses a 65th. **The pack**: the skywalk's scene w
 loading bay; the two dungeons add 21 and 23 KB of scene, 10 KB of minimap picture and 4 KB of authoring scene each. The theme pack now holds 2.994 MB of its 3 MB
 test budget: **6 KB left**. The next file added to the placeholder theme does not fit: either the budget of the test is raised by the owner, or something is
 taken out first (a map's minimap picture is 16 bytes a cell, stored uncompressed by design: compressing the canonical PNG would free about 100 KB).
+
+**Big bosses (T-1043): the boss rooms with the camera moved back, measured** the same way (`run-e2e.ps1 -Run tour -Windowed`, 1280 x 720, the same machine,
+placeholder pack, weak-monster copy, one run each; the tour now also prints the camera zone's scale and, for every tall model in view, whether its top is on
+screen). The two maps are 32 x 37 cells now (the table above was taken on 32 x 20): the After-Hours Floor's look is 59 pieces and 254 triangles (256 with the
+ground), the underpass's 78 and 292 (294); each map is still 2 draw calls. Every stop is inside a camera zone, the character four or five cells south of the boss:
+
+| Stop | Camera | Draw calls avg / peak | Triangles peak | Entities on screen | The boss as drawn |
+|------|--------|-----------------------|----------------|--------------------|-------------------|
+| Ghosting Trainee | 1.8 (distance 27) | 57.0 / 57 | 19,484 | 9 | 4.40 tall, whole |
+| Marites | 1.8 | 50.7 / 51 | 17,398 | 5 | 4.61 tall, whole |
+| Un-Muted Micromanager | 1.8 | 54.0 / 54 | 18,990 | 8 | 4.90 tall, whole |
+| Karen | 1.8 | 52.0 / 52 | 16,104 | 7 | 4.88 tall, whole; see-through with the character behind it |
+| Mamser Per My Last Email | 2.0 (distance 30) | 49.0 / 49 | 11,438 | 4 | 5.29 tall, whole |
+| 4:59 PM Urgent Revision | 1.8 | 55.3 / 56 | 14,784 | 9 | placeholder 3.12 tall, 3.36 wide, whole |
+| Dagsa Gridlock Leviathan | 1.8 | 53.0 / 53 | 15,092 | 6 | placeholder 3.84 tall, 6.6 long, whole |
+| The Sudden Scope Creep | 2.0 | 53.0 / 53 | 14,184 | 5 | placeholder 3.00 tall, whole |
+| Tax-Season Dragon | 2.0 | 50.0 / 50 | 10,622 | 4 | placeholder 2.56 tall, 5.1 long, whole |
+| **Five players** beside the Ghosting Trainee | 1.8 | **58.5 / 59** | **31,294** | 12 | 4.40 tall, whole |
+
+All inside the 100 draw calls and the 150k triangles. A boss costs what any monster costs, one draw call and its model's triangles, whatever its scale; a
+pulled-back camera draws more of the map and more entities at once, and the dungeons' whole look is under 300 triangles, so the counts are those of the first
+table, not higher. The see-through boss is one more blended draw in place of its opaque one and its outline's (52 draw calls with Karen see-through, as
+without). **Five players** is five clients on one server (four headless ones standing in room 1, the fifth windowed and measuring), on a scratch copy of the
+content in which the After-Hours Floor is a shared map, since a party of five cannot be formed by a script yet; nothing else of the copy differs from the tour's.
+Not measured: a boss fight with skills, summons and effects on screen, the real models (T-1036: a boss's own triangles and its 1,024 texture), frame time, and
+anything on a phone (ADR-002 row 112): at scale 2.0 a player is 64 pixels tall on a 720-line screen, which has to be looked at on a device. **The pack**:
+the two larger maps cost 5.0 KB (scenes 0.9 KB less and 1.0 KB less, two minimap pictures 2.2 KB more each, authoring scenes 1.4 and 1.1 KB more): the theme
+pack holds 3,124,502 of the test's 3,145,728 bytes, **21.2 KB left** (26.2 KB before).
 
 **Risk modes (T-1023).** `run-e2e.ps1 -Run ui` (headless, the 48 screens x scales): the risk panel filled with two modes of the longest names, the
 confirmation and a pouch of six long item names, and the bag with the third button in its heading, have no layout problem (the bag's title is now one clipped

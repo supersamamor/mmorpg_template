@@ -234,7 +234,7 @@ namespace Game.Shared.Effects
                     if (!(active.RedirectShare > 0) || !set.Contains(active)) continue;
                     var to = active.Source.Id;
                     if (to == bearer || !TryTarget(to, out var protector)) continue;
-                    if (GridDistance.Chebyshev(self.Cell, protector.Cell) > active.Status.Def.RedirectRange) continue;
+                    if (self.DistanceTo(protector) > active.Status.Def.RedirectRange) continue;
                     var part = (int)Math.Min(left, Math.Floor(left * active.RedirectShare + FloorTolerance));
                     if (part <= 0 || !_world.Redirect(attacker, bearer, to, active, part, fromStatus)) continue;
                     left -= part;
@@ -347,7 +347,7 @@ namespace Game.Shared.Effects
                         alive = false;
                         break;
                     }
-                    if (GridDistance.Chebyshev(self.Cell, foe.Cell) > active.Status.Def.StruckRange) break;
+                    if (self.DistanceTo(foe) > active.Status.Def.StruckRange) break;
                     RunOne(effects[e], self, attacker, null, self.Cell, active.Level, true, 1);
                 }
                 _running = outer;
@@ -691,7 +691,7 @@ namespace Game.Shared.Effects
             a.AlwaysHits = tick;
             a.AttackerHpPercent = caster.HpPercent;
             a.DefenderHpPercent = target.HpPercent;
-            a.Distance = GridDistance.Chebyshev(caster.Cell, target.Cell);
+            a.Distance = caster.DistanceTo(target);
             a.CarriedWeight = caster.CarriedWeight;
             a.AttackerStacks = StacksOn(caster.Id, damage.StacksOf);
             a.DefenderStacks = StacksOn(target.Id, damage.StacksOf);
@@ -860,7 +860,9 @@ namespace Game.Shared.Effects
         {
             var grid = _world.Grid;
             if (grid == null || cells <= 0 || caster.Id == target.Id) return;
-            var to = ForcedMove.Pull(grid, origin, target.Cell, cells);
+            // T-1043: drawn to a body's edge, not into it. The origin is the puller's own cell when it pulls to itself (else a cell: a zone's, an area's).
+            var bodies = target.HitRadius + (origin.X == caster.Cell.X && origin.Y == caster.Cell.Y ? caster.HitRadius : 0);
+            var to = ForcedMove.Pull(grid, origin, target.Cell, cells, bodies + 1);
             if (to.X != target.Cell.X || to.Y != target.Cell.Y) _world.Pull(caster.Id, target.Id, target.Cell, to);
         }
 
@@ -911,7 +913,7 @@ namespace Game.Shared.Effects
             }
             if (!target.IsSet) return;
             f[TargetHpPercentSlot] = target.HpPercent;
-            f[DistanceSlot] = GridDistance.Chebyshev(caster.Cell, target.Cell);
+            f[DistanceSlot] = caster.DistanceTo(target);
         }
 
         private static int Amount(double value)
@@ -950,15 +952,16 @@ namespace Game.Shared.Effects
         /// <c>pull</c> (T-1005): the cell <paramref name="target"/> is drawn to, up to <paramref name="cells"/> steps toward
         /// <paramref name="origin"/>. Each step goes along the nearest of the 8 directions from where it then stands to the origin, so a
         /// straight or diagonal line is followed as it is and any other line bends onto one. It stops on a cell next to the origin (it never
-        /// enters the origin's cell), and a target already there, or on it, stays.
+        /// enters the origin's cell), and a target already there, or on it, stays. <paramref name="stopAt"/> (T-1043) is that distance: 1 for two
+        /// bodies of one cell, more when either has a hit radius, so that a pull ends at the body's edge.
         /// </summary>
-        public static GridCell Pull(MapGrid grid, GridCell origin, GridCell target, int cells)
+        public static GridCell Pull(MapGrid grid, GridCell origin, GridCell target, int cells, int stopAt = 1)
         {
             if (grid == null) throw new ArgumentNullException(nameof(grid));
             var at = target;
             for (var i = 0; i < cells; i++)
             {
-                if (GridDistance.Chebyshev(at, origin) <= 1) break;
+                if (GridDistance.Chebyshev(at, origin) <= Math.Max(1, stopAt)) break;
                 if (!GridDirection.TryGetStep(GridDirection.Facing(at, origin)!, out var dx, out var dy) || !TryStep(grid, ref at, dx, dy)) break;
             }
             return at;

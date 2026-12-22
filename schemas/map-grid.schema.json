@@ -223,6 +223,13 @@
             ],
             "pattern": "^npc\\.[a-z0-9_]+$",
             "description": "A checkpoint zone's NPC (npc.*, T-1017): who speaks. The dialogue is held with the nearest NPC of this id standing on the map, and does not open while none does. Required for a checkpoint, not allowed on another kind; left out of the file when null."
+          },
+          "camera_distance_scale": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "A camera zone's distance (T-1043): what the client multiplies its camera distance by while the player's own character stands in the zone, MinScale to MaxScale (1 is the usual distance, 1.8 is 1.8 times as far). The pitch never changes (ADR-001). Required for a camera zone, not allowed on another kind; left out of the file when null."
           }
         },
         "additionalProperties": false,

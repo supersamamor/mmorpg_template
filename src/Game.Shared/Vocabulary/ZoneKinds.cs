@@ -15,12 +15,19 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>stall</c> (T-1024): players may open a vending stall on its cells; it lies inside a <c>safe</c> zone.</summary>
         public const string Stall = "stall";
 
+        /// <summary>
+        /// <c>camera</c> (T-1043): while the player's own character stands in it, the client's camera is farther away, by the zone's
+        /// <c>camera_distance_scale</c>. Display only: the server does nothing with it.
+        /// </summary>
+        public const string Camera = "camera";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Safe,
             Pvp,
             Checkpoint,
-            Stall);
+            Stall,
+            Camera);
     }
 
     /// <summary>What a map does with a monster that enters one of its <c>safe</c> zones (<c>MapDef.safe_zone_monsters</c>, T-1017). VOCABULARY.md: "Safe zone monster rules".</summary>

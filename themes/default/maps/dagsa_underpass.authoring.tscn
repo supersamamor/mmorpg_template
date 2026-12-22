@@ -5,7 +5,7 @@
 [node name="DagsaUnderpassAuthoring" type="Node3D"]
 metadata/map_id = "map.dagsa_underpass"
 metadata/map_width = 32
-metadata/map_height = 20
+metadata/map_height = 37
 metadata/map_slope_limit_degrees = 40.0
 
 [node name="Visual" parent="." instance=ExtResource("1_visual")]
@@ -13,16 +13,16 @@ metadata/map_slope_limit_degrees = 40.0
 [node name="Markers" type="Node3D" parent="."]
 
 [node name="Spawn_trash_exhaust" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 5.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.exhaust_cloud"
-metadata/map_w = 3
-metadata/map_h = 5
+metadata/map_w = 4
+metadata/map_h = 4
 metadata/map_count = 3
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_boss_revision" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 2.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.urgent_revision"
 metadata/map_w = 2
@@ -31,16 +31,16 @@ metadata/map_count = 1
 metadata/map_respawn_seconds = 7200.0
 
 [node name="Spawn_trash_turnstiles" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 5.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.broken_turnstile"
 metadata/map_w = 5
-metadata/map_h = 6
+metadata/map_h = 4
 metadata/map_count = 3
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_boss_leviathan" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 2.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.gridlock_leviathan"
 metadata/map_w = 2
@@ -49,16 +49,16 @@ metadata/map_count = 1
 metadata/map_respawn_seconds = 7200.0
 
 [node name="Spawn_trash_cables" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 8.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 20.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.cable_tangle"
-metadata/map_w = 6
+metadata/map_w = 5
 metadata/map_h = 2
 metadata/map_count = 2
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_boss_scope" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 10.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 15.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.sudden_scope_creep"
 metadata/map_w = 2
@@ -67,7 +67,7 @@ metadata/map_count = 1
 metadata/map_respawn_seconds = 7200.0
 
 [node name="Spawn_trash_escalator" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 9.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 17.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.stuck_escalator"
 metadata/map_w = 6
@@ -76,7 +76,7 @@ metadata/map_count = 1
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_trash_cables_west" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 8.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 14.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.cable_tangle"
 metadata/map_w = 6
@@ -85,7 +85,7 @@ metadata/map_count = 2
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_trash_escalators_hall" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0, 14.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 29.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.stuck_escalator"
 metadata/map_w = 6
@@ -94,7 +94,7 @@ metadata/map_count = 2
 metadata/map_respawn_seconds = 900.0
 
 [node name="Spawn_boss_dragon" type="Marker3D" parent="Markers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 15.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 29.5)
 metadata/map_marker = "spawn"
 metadata/map_monster_id = "monster.tax_season_dragon"
 metadata/map_w = 2
@@ -115,3 +115,35 @@ metadata/map_marker = "zone"
 metadata/map_zone_kind = "safe"
 metadata/map_w = 5
 metadata/map_h = 5
+
+[node name="Zone_camera_1" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0, 1.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "camera"
+metadata/map_w = 11
+metadata/map_h = 9
+metadata/map_camera_distance_scale = 1.80
+
+[node name="Zone_camera_2" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "camera"
+metadata/map_w = 12
+metadata/map_h = 9
+metadata/map_camera_distance_scale = 1.80
+
+[node name="Zone_camera_3" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 14.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "camera"
+metadata/map_w = 11
+metadata/map_h = 9
+metadata/map_camera_distance_scale = 2.00
+
+[node name="Zone_camera_4" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 27.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "camera"
+metadata/map_w = 13
+metadata/map_h = 9
+metadata/map_camera_distance_scale = 2.00

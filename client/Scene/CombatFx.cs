@@ -20,7 +20,7 @@ public sealed partial class CombatFx
     private static readonly double[] FontDp = { 26, 38, 22, 26, 38, 22, 18, 26, 16 };
     private const double RiseDp = 56;
     private const double LaneDp = 34;
-    private const float AnchorHeight = 1.7f;
+    private const float AnchorHeight = (float)EntitySizing.DefaultNumberHeight;
     private const float EffectHeight = 0.9f;
 
     private readonly ClientConfig _config;
@@ -150,7 +150,9 @@ public sealed partial class CombatFx
         {
             ref readonly var slot = ref slots[i];
             if (!slot.Active) continue;
-            var world = new Vector3((float)slot.X, AnchorHeight, (float)slot.Z);
+            // T-1043: over a tall model the number starts higher (EntitySizing); a target that left view keeps the usual height.
+            var anchor = _session.World.Find(slot.Target) is { } over ? (float)EntitySizing.NumberHeight(over.DisplayHeight) : AnchorHeight;
+            var world = new Vector3((float)slot.X, anchor, (float)slot.Z);
             if (camera.IsPositionBehind(world)) continue;
             var t = (float)((now - slot.Start) / lifetime);
             var screen = camera.UnprojectPosition(world);

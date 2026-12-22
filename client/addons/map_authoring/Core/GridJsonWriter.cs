@@ -54,6 +54,8 @@ public static class GridJsonWriter
             // T-1017: a checkpoint's two ids, each only when set (as GridFileJson leaves a null out).
             if (z.DialogueId is not null) b.Append(",\n      \"dialogue_id\": ").Append(Text(z.DialogueId));
             if (z.NpcId is not null) b.Append(",\n      \"npc_id\": ").Append(Text(z.NpcId));
+            // T-1043: a camera zone's scale, written as System.Text.Json writes a double (the shortest text that reads back the same).
+            if (z.CameraDistanceScale is { } scale) b.Append(",\n      \"camera_distance_scale\": ").Append(scale.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             b.Append('\n');
         });
         o.Append("\n}\n");

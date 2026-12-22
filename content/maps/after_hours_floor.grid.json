@@ -2,15 +2,15 @@
   "format_version": 1,
   "map_id": "map.after_hours_floor",
   "width": 32,
-  "height": 20,
-  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQECAQEBAQEBAQEBAgEBAQAAAAAAAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQECAQEBAQEBAQEBAgEBAQEBAQEBAQEBAQEBAgIBAQEBAQIBAQEBAQEBAQECAQEBAQEBAQEBAQEBAQECAgICAgICAgICAgICAgICAgIBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQECAgIBAQEBAQECAQEBAAAAAAEBAQIBAQEBAQEBAQEBAQECAgEBAQEBAQIBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAABAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAEBAQECAgEBAQEBAQIBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAQICAgEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAICAQEBAQEBAQAAAAEBAQEBAQEAAAABAQEBAQEBAQAAAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg==",
-  "source_scene_hash": "4597c7703615a0c19bfa1380d727d61edd7107e93f9e1f5c637ab0df9a554278",
+  "height": 37,
+  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQECAQEBAQEBAQEBAQECAQAAAAEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAQICAQEBAQECAQEBAQEBAQEBAQECAQEBAQEBAQEBAQEBAgIBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQECAgICAgICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQECAgICAgICAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAgIBAQEBAQECAQEBAQEBAQAAAAACAQEBAQEBAQEBAQECAgEBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQICAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgIBAQEBAQECAQEBAQEBAQEBAQECAQEBAQEBAQEBAQECAgEBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAAAAAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAABAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQICAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgICAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQAAAQEBAQEBAQEAAAABAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+  "source_scene_hash": "75075975181187a121768080a81367ba738e8ddb927d029c2c6100f5104fc15a",
   "spawns": [
     {
       "monster_id": "monster.broken_turnstile",
       "area": {
-        "x": 13,
-        "y": 9,
+        "x": 14,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -21,8 +21,8 @@
       "monster_id": "monster.cable_tangle",
       "area": {
         "x": 25,
-        "y": 8,
-        "w": 6,
+        "y": 20,
+        "w": 5,
         "h": 2
       },
       "count": 2,
@@ -31,8 +31,8 @@
     {
       "monster_id": "monster.cable_tangle",
       "area": {
-        "x": 11,
-        "y": 14,
+        "x": 8,
+        "y": 29,
         "w": 5,
         "h": 5
       },
@@ -42,8 +42,8 @@
     {
       "monster_id": "monster.ghosting_trainee",
       "area": {
-        "x": 12,
-        "y": 2,
+        "x": 13,
+        "y": 1,
         "w": 2,
         "h": 2
       },
@@ -53,8 +53,8 @@
     {
       "monster_id": "monster.karen",
       "area": {
-        "x": 9,
-        "y": 10,
+        "x": 11,
+        "y": 14,
         "w": 2,
         "h": 2
       },
@@ -64,8 +64,8 @@
     {
       "monster_id": "monster.marites",
       "area": {
-        "x": 26,
-        "y": 2,
+        "x": 25,
+        "y": 1,
         "w": 2,
         "h": 2
       },
@@ -75,8 +75,8 @@
     {
       "monster_id": "monster.per_my_last_email",
       "area": {
-        "x": 26,
-        "y": 15,
+        "x": 24,
+        "y": 27,
         "w": 2,
         "h": 2
       },
@@ -86,10 +86,10 @@
     {
       "monster_id": "monster.runaway_trolley",
       "area": {
-        "x": 17,
-        "y": 1,
+        "x": 20,
+        "y": 5,
         "w": 5,
-        "h": 6
+        "h": 4
       },
       "count": 3,
       "respawn_seconds": 900
@@ -98,7 +98,7 @@
       "monster_id": "monster.runaway_trolley",
       "area": {
         "x": 1,
-        "y": 8,
+        "y": 14,
         "w": 6,
         "h": 5
       },
@@ -108,8 +108,8 @@
     {
       "monster_id": "monster.unmuted_micromanager",
       "area": {
-        "x": 21,
-        "y": 10,
+        "x": 23,
+        "y": 14,
         "w": 2,
         "h": 2
       },
@@ -120,9 +120,9 @@
       "monster_id": "monster.wet_floor_sign",
       "area": {
         "x": 8,
-        "y": 1,
-        "w": 3,
-        "h": 5
+        "y": 5,
+        "w": 4,
+        "h": 4
       },
       "count": 3,
       "respawn_seconds": 900
@@ -143,6 +143,56 @@
   ],
   "npcs": [],
   "zones": [
+    {
+      "kind": "camera",
+      "area": {
+        "x": 7,
+        "y": 1,
+        "w": 11,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 19,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 8,
+        "y": 14,
+        "w": 11,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 20,
+        "y": 14,
+        "w": 11,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 18,
+        "y": 27,
+        "w": 13,
+        "h": 9
+      },
+      "camera_distance_scale": 2
+    },
     {
       "kind": "safe",
       "area": {

@@ -49,6 +49,23 @@ must be checked at that point.
 - The client needs a display-only content bundle (ARCHITECTURE §5.4), because it cannot run
   the YAML loader and must not hold server-only data.
 
+## Amendment 1 (T-1043, 2026-12-20): the camera's distance may come from the map
+Point 2 says "fixed-pitch 3/4 camera". The owner approved bosses two and a half to three players tall (design D-1042: "the 'boss' design is not scary
+enough", "i think because they are small") together with "a camera that pulls back in boss rooms". At the usual distance nothing taller than about 2.6 cells
+fits on screen three cells north of the player, so those bosses cannot be shown without this.
+
+- **What changes.** A map may mark **camera zones** (zone kind `camera`, VOCABULARY "Map object types"). While the player's own character stands in one, the
+  client multiplies its camera distance by the zone's `camera_distance_scale` (1 to 2.5), easing there and back. ARCHITECTURE §7.2 "Camera zones".
+- **What does not.** The pitch is fixed, as before: 50 degrees, looking north, on every map and in every zone. The camera follows the player. There is still
+  no free camera and no rotation. The player's own zoom keeps its clamp; the zone's scale multiplies on top of it. Outside a camera zone nothing changed.
+- **Why it is content, not client config.** How far the camera must stand depends on what stands in the room, which is the map author's to know. The value is
+  display data and travels in the client bundle; it tells a modified client nothing it could use (hard rule 11).
+- **The costs accepted.** In a camera zone a player is about 70 pixels tall on a 720-line screen instead of 128, and the camera shows more ground than the 12
+  cells the server always sends: a camera zone is therefore at most 13 cells a side (checked at load), so the whole room is sent to whoever stands in it; what
+  lies past the room's walls may still appear late. Both are to be looked at on a phone (T-1036 brings the real models).
+- The reasons for a fixed pitch (it reads on a small screen, a tap finds its cell, the drawn world is bounded) all still hold: the bound is now the largest scale
+  a map uses, at most 2.5.
+
 ## Spike results
 T-005, 2026-11-01 (updated 2026-11-02 after rebasing onto T-002 and the later Phase 1–2 work). Project: `spikes/mobile-export/`. How to reproduce: [MOBILE_BUILD.md](../MOBILE_BUILD.md).
 

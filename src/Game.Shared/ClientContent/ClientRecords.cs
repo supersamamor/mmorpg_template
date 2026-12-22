@@ -171,7 +171,8 @@ namespace Game.Shared.ClientContent
     /// <summary>A rule zone.</summary>
     /// <param name="Kind">A <c>ZoneKinds</c> term.</param>
     /// <param name="Area">The zone's cells.</param>
-    public sealed record ClientZone(string Kind, GridRect Area);
+    /// <param name="CameraDistanceScale">A <c>camera</c> zone's distance scale (T-1043); null for every other kind, and then not written.</param>
+    public sealed record ClientZone(string Kind, GridRect Area, double? CameraDistanceScale = null);
 
     /// <summary>A map's display data and layout. No spawns and no scene hash.</summary>
     /// <param name="Id">Map id.</param>

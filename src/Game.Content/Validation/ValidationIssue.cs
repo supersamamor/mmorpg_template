@@ -99,6 +99,8 @@ public static class ValidationCodes
     public const string GridWarpDuplicate = "grid.warp_duplicate";
     /// <summary>T-1017: a zone's own fields are wrong for its kind (a checkpoint without its dialogue or NPC, or with an NPC that is not on the map; another kind with either).</summary>
     public const string GridZoneInvalid = "grid.zone_invalid";
+    /// <summary>T-1043: a monster's <c>hit_radius</c> is below 0 or above <c>MonsterDef.MaxHitRadius</c>.</summary>
+    public const string MonsterHitRadius = "monster.hit_radius_invalid";
     /// <summary>T-1017: a map's <c>safe_zone_monsters</c> rule cannot work on its grid (no safe zone, a spawn area in one, a guard that is not on the map).</summary>
     public const string MapRuleInvalid = "map.rule_invalid";
     /// <summary>A grid's <c>source_scene_hash</c> differs from its authoring scene: the scene changed after the last export.</summary>

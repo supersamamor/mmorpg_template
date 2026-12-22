@@ -53,6 +53,14 @@ public class MapAuthoringTests
         return Marker(path, x, y, meta.ToArray());
     }
 
+    /// <summary>T-1043: a camera zone marker, with the one field only it takes (null leaves it out).</summary>
+    private static MarkerNode Camera(int x, int y, long w, long h, object? scale = null, string kind = ZoneKinds.Camera, string path = "Markers/K")
+    {
+        var meta = new List<(string, object?)> { (MapMeta.Marker, MapObjectTypes.Zone), (MapMeta.ZoneKind, kind), (MapMeta.AreaWidth, w), (MapMeta.AreaHeight, h) };
+        if (scale is not null) meta.Add((MapMeta.CameraDistanceScale, scale));
+        return Marker(path, x, y, meta.ToArray());
+    }
+
     private static MapExportResult Build(MapSettings settings, byte[] baked, params MarkerNode[] markers) =>
         MapExporter.Build(settings, baked, markers, "hash", new FakeIds());
 
@@ -229,6 +237,11 @@ public class MapAuthoringTests
         { "checkpoint with an unknown npc", Checkpoint(1, 1, 2, 1, npc: "npc.none"), "npc.none" },
         { "a safe zone with a dialogue", Checkpoint(1, 1, 2, 1, npc: null, kind: ZoneKinds.Safe), "only a checkpoint zone" },
         { "a safe zone with an npc", Checkpoint(1, 1, 2, 1, dialogue: null, kind: ZoneKinds.Safe), "only a checkpoint zone" },
+        { "camera zone without a scale", Camera(1, 1, 2, 1), MapMeta.CameraDistanceScale },
+        { "camera zone closer than usual", Camera(1, 1, 2, 1, scale: 0.5), "must be from 1 to 2.5" },
+        { "camera zone too far", Camera(1, 1, 2, 1, scale: 3.0), "must be from 1 to 2.5" },
+        { "camera scale as a text", Camera(1, 1, 2, 1, scale: "far"), MapMeta.CameraDistanceScale },
+        { "a safe zone with a camera scale", Camera(1, 1, 2, 1, scale: 1.8, kind: ZoneKinds.Safe), "only a camera zone" },
         { "unknown marker kind", Marker("Markers/Q", 1, 1, (MapMeta.Marker, "treasure")), "treasure" },
         { "missing field", Marker("Markers/Q", 1, 1, (MapMeta.Marker, MapObjectTypes.Npc), (MapMeta.Facing, Directions.S)), MapMeta.NpcId },
         { "mistyped field", Marker("Markers/Q", 1, 1, (MapMeta.Marker, MapObjectTypes.Warp), (MapMeta.TargetMapId, "map.other"), (MapMeta.TargetX, "two"), (MapMeta.TargetY, 2L)), MapMeta.TargetX },
@@ -346,6 +359,28 @@ public class MapAuthoringTests
         text.ShouldBe(GridFileJson.Write(GridFileJson.Read(text)), "the client's writer and the content loader's write the same bytes");
         text.Split("dialogue_id").Length.ShouldBe(2, "a zone that is no checkpoint has neither key: older grids stay byte for byte");
         text.Split("npc_id").Length.ShouldBe(3, "the NPC placement's, and the checkpoint's");
+    }
+
+    [Fact]
+    public void A_camera_zone_marker_reaches_the_grid_with_its_scale_and_both_writers_agree_on_it()
+    {
+        // T-1043: the scale as a decimal, and as a whole number the way Godot hands an integer over.
+        var result = Build(Settings(), AllOpen(), Zone(0, 0, 4, 3), Camera(0, 0, 2, 2, scale: 1.8), Camera(2, 0, 2, 2, scale: 2L, path: "Markers/K2"));
+
+        result.Problems.ShouldBeEmpty();
+        var file = result.File!;
+        file.Zones.ShouldBe(
+        [
+            new GridZone { Kind = ZoneKinds.Camera, Area = new GridRect(0, 0, 2, 2), CameraDistanceScale = 1.8 },
+            new GridZone { Kind = ZoneKinds.Camera, Area = new GridRect(2, 0, 2, 2), CameraDistanceScale = 2 },
+            new GridZone { Kind = ZoneKinds.Safe, Area = new GridRect(0, 0, 4, 3) },
+        ]);
+        var text = GridJsonWriter.Write(file);
+        text.ShouldContain("\"camera_distance_scale\": 1.8\n");
+        text.ShouldContain("\"camera_distance_scale\": 2\n");
+        text.ShouldBe(GridFileJson.Write(GridFileJson.Read(text)), "the client's writer and the content loader's write the same bytes");
+        text.Split("camera_distance_scale").Length.ShouldBe(3, "a zone that is no camera zone has no such key: older grids stay byte for byte");
+        GridFileJson.Read(text).Zones.Select(z => z.CameraDistanceScale).ShouldBe([1.8, 2, null]);
     }
 
     [Fact]

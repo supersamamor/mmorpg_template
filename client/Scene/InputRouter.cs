@@ -145,11 +145,12 @@ public sealed class InputRouter
             var entity = entities[i];
             if (kind is not null && ((entity.Kind != kind && entity.Kind != other && entity.Kind != third) || entity.Dead)) continue;
             var lift = entity.Kind == EntityKinds.Item ? 0.15f : entity.Kind == EntityKinds.Npc ? 0.8f : 0.45f;   // a loot bag lies low; a monster's middle is about half a cell up
+            lift = (float)EntitySizing.PickLift(lift, entity.DisplayHeight);   // T-1043: a tall model is tapped anywhere on its body, measured from its middle
             var world = new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + lift, (float)entity.Z);
             if (camera.IsPositionBehind(world)) continue;
             var center = camera.UnprojectPosition(world);
             // The shape's size on screen counts too, so a close-up monster is as easy to hit as it looks.
-            var top = camera.UnprojectPosition(world + Vector3.Up * 0.6f);
+            var top = camera.UnprojectPosition(world + Vector3.Up * (float)EntitySizing.PickReach(0.6, entity.DisplayHeight));
             var reach = Mathf.Max((float)radius, center.DistanceTo(top));
             var distance = center.DistanceTo(position);
             // Strictly nearer wins; at the same distance a monster (the list's first kind) keeps the tap.

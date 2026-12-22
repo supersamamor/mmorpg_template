@@ -119,11 +119,21 @@ public sealed class EntityView
     /// <summary>The presenter's visual for this entity. Owned by the presenter.</summary>
     public object? Visual { get; set; }
 
+    /// <summary>How tall its model stands, in cells, as the theme scales it (T-1043); 0 until the model is there. Written by the presenter; see <see cref="EntitySizing"/>.</summary>
+    public double DisplayHeight { get; set; }
+
+    /// <summary>How wide its model is to each side, in cells (T-1043); 0 until the model is there. Written by the presenter.</summary>
+    public double DisplayRadius { get; set; }
+
+    /// <summary>How see-through the presenter draws it right now, 0 to 1 (T-1043: a tall model in front of a character). Written by the presenter.</summary>
+    public double SeeThrough { get; set; }
+
     /// <summary>True while a step is queued or being walked.</summary>
     public bool IsWalking => _stepCount > 0;
 
     internal void Reset(EntityRecord record, double now, double delay)
     {
+        DisplayHeight = DisplayRadius = SeeThrough = 0;
         Id = record.Id;
         _stepCount = 0;
         AttackCount = HitCount = 0;

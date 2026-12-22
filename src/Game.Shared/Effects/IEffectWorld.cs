@@ -17,8 +17,9 @@ namespace Game.Shared.Effects
         /// <summary>Creates an actor.</summary>
         public EffectActor(long id, StatSheet stats, GridCell cell, string facing, bool dead, bool player, string? attackElement = null,
             string? defenseElement = null, string? race = null, string? size = null, int weaponAtk = 0, int refine = 0,
-            double hpPercent = AttackContext.FullHpPercent, int carriedWeight = 0)
+            double hpPercent = AttackContext.FullHpPercent, int carriedWeight = 0, int hitRadius = 0)
         {
+            HitRadius = hitRadius < 0 ? 0 : hitRadius;
             HpPercent = hpPercent;
             CarriedWeight = carriedWeight;
             Id = id;
@@ -43,6 +44,15 @@ namespace Game.Shared.Effects
 
         /// <summary>Where it stands.</summary>
         public GridCell Cell { get; }
+
+        /// <summary>
+        /// Its body's radius in cells (T-1043: <c>MonsterDef.hit_radius</c>; 0 for a player): the distance between two actors is counted between
+        /// their bodies' edges (<see cref="DistanceTo"/>).
+        /// </summary>
+        public int HitRadius { get; }
+
+        /// <summary>The distance to <paramref name="other"/> in cells, edge to edge (<c>GridDistance.Reach</c>): the formula variable <c>distance</c> and what a status's range is compared with.</summary>
+        public int DistanceTo(in EffectActor other) => GridDistance.Reach(Cell, HitRadius, other.Cell, other.HitRadius);
 
         /// <summary>
         /// Its facing (a <c>Directions</c> term): the push direction of a knockback from its own cell, and what "behind" and "away" mean for a

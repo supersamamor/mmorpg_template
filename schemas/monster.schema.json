@@ -116,6 +116,10 @@
       "type": "integer",
       "description": "Auto-attack range in cells. Default 1."
     },
+    "hit_radius": {
+      "type": "integer",
+      "description": "The body's radius in cells (T-1043, VOCABULARY \"Hit radius\"): the monster's body is the square of cells within this many of its own cell (0: its one cell, 1: 3 x 3, 2: 5 x 5). Every range to or from the monster is counted to that square's edge: attack and skill ranges both ways, areas, ground zones and auras. It still stands on one cell for movement and nothing is blocked by it. 0 to MaxHitRadius; default 0. Server only."
+    },
     "base_exp": {
       "type": "integer",
       "description": "Base EXP given on kill."

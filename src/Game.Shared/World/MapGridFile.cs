@@ -112,5 +112,48 @@ namespace Game.Shared.World
         /// while none does. Required for a checkpoint, not allowed on another kind; left out of the file when null.
         /// </summary>
         public string? NpcId { get; init; }
+
+        /// <summary>
+        /// A <c>camera</c> zone's distance (T-1043): what the client multiplies its camera distance by while the player's own character stands in the
+        /// zone, <see cref="CameraZoneRules.MinScale"/> to <see cref="CameraZoneRules.MaxScale"/> (1 is the usual distance, 1.8 is 1.8 times as
+        /// far). The pitch never changes (ADR-001). Required for a camera zone, not allowed on another kind; left out of the file when null.
+        /// </summary>
+        public double? CameraDistanceScale { get; init; }
+    }
+
+    /// <summary>The limits of a <c>camera</c> zone (T-1043, ARCHITECTURE §7.2 "Camera zones"). Contract numbers of the format, not game content.</summary>
+    public static class CameraZoneRules
+    {
+        /// <summary>The smallest <see cref="GridZone.CameraDistanceScale"/>: the usual distance. A camera zone never moves the camera closer.</summary>
+        public const double MinScale = 1.0;
+
+        /// <summary>The largest <see cref="GridZone.CameraDistanceScale"/>: past this a character is too small to read on a phone.</summary>
+        public const double MaxScale = 2.5;
+
+        /// <summary>True for a scale a camera zone may carry.</summary>
+        public static bool IsValidScale(double scale) => scale >= MinScale && scale <= MaxScale;
+
+        /// <summary>
+        /// The widest and deepest a camera zone may be for an AOI that always sends <paramref name="alwaysSeenCells"/> cells around an observer: wherever a
+        /// player stands in the zone, every cell of it is within that many cells, so nothing in the room pops in when the camera shows more ground.
+        /// </summary>
+        public static int MaxSide(int alwaysSeenCells) => alwaysSeenCells + 1;
+
+        /// <summary>
+        /// The scale of the first <c>camera</c> zone of <paramref name="zones"/> holding the cell, or 1 outside every one. Camera zones of a valid
+        /// map never overlap, so "the first" is "the" one.
+        /// </summary>
+        public static double ScaleAt(IReadOnlyList<GridZone> zones, int x, int y)
+        {
+            if (zones == null) return MinScale;
+            for (var i = 0; i < zones.Count; i++)
+            {
+                var z = zones[i];
+                if (z.CameraDistanceScale is { } scale && string.Equals(z.Kind, Vocabulary.ZoneKinds.Camera, StringComparison.Ordinal)
+                    && x >= z.Area.X && y >= z.Area.Y && x < z.Area.X + z.Area.W && y < z.Area.Y + z.Area.H)
+                    return scale;
+            }
+            return MinScale;
+        }
     }
 }

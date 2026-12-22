@@ -196,6 +196,7 @@ public sealed class CombatRig
         {
             e.DefinitionId = def.Id;
             e.Stats = Catalog.CreateStats(def);
+            e.HitRadius = def.HitRadius;   // T-1043: as the spawner does
         });
 
     public EntityId AddPlayer(GridCell cell, StatSheet? sheet = null)

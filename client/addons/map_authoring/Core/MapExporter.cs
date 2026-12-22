@@ -69,6 +69,9 @@ public static class MapMeta
 
     /// <summary>A <c>checkpoint</c> zone (T-1017): the dialogue that opens for a player who walks in. Its NPC is <see cref="NpcId"/>.</summary>
     public const string DialogueId = "map_dialogue_id";
+
+    /// <summary>A <c>camera</c> zone (T-1043): what the camera's distance is multiplied by inside it (<see cref="CameraZoneRules"/>).</summary>
+    public const string CameraDistanceScale = "map_camera_distance_scale";
 }
 
 /// <summary>What the export knows about the rest of the content: from the display bundle in the client, a fake in tests.</summary>
@@ -273,7 +276,20 @@ public static class MapExporter
             {
                 errors.Add($"only a {ZoneKinds.Checkpoint} zone takes {MapMeta.DialogueId} and {MapMeta.NpcId}");
             }
-            into.Add(new GridZone { Kind = kind, Area = area, DialogueId = dialogue, NpcId = npc });
+            // T-1043: a camera zone names its distance scale; no other kind does. Its size against the AOI and overlaps are `validate`'s to check.
+            double? camera = null;
+            if (kind == ZoneKinds.Camera)
+            {
+                var before = errors.Count;
+                camera = meta.Number(MapMeta.CameraDistanceScale);
+                if (errors.Count == before && !CameraZoneRules.IsValidScale(camera.Value))
+                    errors.Add(FormattableString.Invariant($"{MapMeta.CameraDistanceScale} must be from {CameraZoneRules.MinScale} to {CameraZoneRules.MaxScale}, not {camera.Value}"));
+            }
+            else if (meta.Has(MapMeta.CameraDistanceScale))
+            {
+                errors.Add($"only a {ZoneKinds.Camera} zone takes {MapMeta.CameraDistanceScale}");
+            }
+            into.Add(new GridZone { Kind = kind, Area = area, DialogueId = dialogue, NpcId = npc, CameraDistanceScale = camera });
         }
 
         private bool Inside(int x, int y) => x >= 0 && y >= 0 && x < _settings.Width && y < _settings.Height;

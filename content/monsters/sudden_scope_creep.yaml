@@ -10,6 +10,8 @@ element: earth
 boss: true
 stats: { str: 38, agi: 10, vit: 40, int: 10, dex: 30, luk: 8, max_hp: 3000, atk: 31, def: 16, mdef: 12, move_speed: 2, cast_time_mod: 1 }
 attack_range: 1
+# T-1043: a body of 3 x 3 cells (the size ladder of D-1042; its growth to 5 x 5 at three stacks is not in the rules): ranges are counted to its edge.
+hit_radius: 1
 base_exp: 26000
 job_exp: 16900
 drop_table_ids: [drop.sudden_scope_creep, drop.tier3_supplies]

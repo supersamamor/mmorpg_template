@@ -345,7 +345,7 @@ public sealed class AuraSystem : ITickSystem, Reload.IContentReloadable
             {
                 var other = entities[e];
                 if (other.Kind is not (EntityKind.Player or EntityKind.Monster) || other.OnPlayerSide == bearer.OnPlayerSide || !Here(instance, other)) continue;
-                var distance = GridDistance.Chebyshev(bearer.Cell, other.Cell);
+                var distance = bearer.ReachTo(other);   // T-1043: body edge to body edge
                 if (distance > aura.Radius) continue;
                 if (other.Kind == EntityKind.Player && InSafeZone(instance, other.Cell)) continue;
                 if (aura.OnlyDebuffed && !Debuffed(other)) continue;

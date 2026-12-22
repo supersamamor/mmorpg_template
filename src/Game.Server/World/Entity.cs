@@ -78,6 +78,19 @@ public sealed class Entity
     public StatSheet? Stats { get; set; }
 
     /// <summary>
+    /// The body's radius in cells (T-1043, ARCHITECTURE §4 "Hit radius"): <c>MonsterDef.hit_radius</c> for a monster, 0 for everything else. Set by
+    /// whoever creates the entity, on the instance's tick. Ranges to and from the entity are counted to the edge of the square this far around
+    /// <see cref="Cell"/> (<see cref="ReachTo(Entity)"/>); movement, pathing and what the entity stands on know only <see cref="Cell"/>.
+    /// </summary>
+    public int HitRadius { get; set; }
+
+    /// <summary>Cells between this entity's body and <paramref name="other"/>'s, edge to edge (<c>GridDistance.Reach</c>): what an attack, skill, area or aura range is compared with.</summary>
+    public int ReachTo(Entity other) => Game.Shared.World.GridDistance.Reach(Cell, HitRadius, other.Cell, other.HitRadius);
+
+    /// <summary>Cells between <paramref name="cell"/> and this entity's body (<c>GridDistance.Reach</c>): what a range around a cell is compared with.</summary>
+    public int ReachFrom(Game.Shared.World.GridCell cell) => Game.Shared.World.GridDistance.Reach(cell, Cell, HitRadius);
+
+    /// <summary>
     /// The content id the client shows this entity as (a <c>monster.*</c> or <c>npc.*</c> id it looks up in its display bundle), or null
     /// when there is none (players, for now). Sent to observers in the entity's view record; set by whoever creates the entity, on the
     /// instance's tick.

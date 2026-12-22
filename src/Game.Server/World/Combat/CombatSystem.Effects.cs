@@ -105,6 +105,7 @@ public sealed partial class CombatSystem
         if (caster.Entity.CannotUseSkills && !request.Phase) return SkillReasons.CannotUseSkills;   // T-1018: a phase is not a cast, a silence does not hold it back
         var target = compiled.Def.Target;
         var from = caster.Entity.Cell;
+        var bodies = 0;   // T-1043: the hit radii between the two, for a skill aimed at an entity (a cell has none of its own)
         GridCell to;
         if (target.Ground)
         {
@@ -123,9 +124,11 @@ public sealed partial class CombatSystem
             if (sameSide != target.Friendly) return SkillReasons.InvalidTarget;
             if (!target.Friendly && t.Entity.Kind == EntityKind.Player && InSafeZone(t.Entity.Cell)) return SkillReasons.SafeZone;
             to = t.Entity.Cell;
+            bodies = caster.Entity.HitRadius + t.Entity.HitRadius;
         }
         var range = SkillRules.Range(target, caster.Entity.Stats);   // the caster's skill_range included
-        if (GridDistance.Chebyshev(from, to) > range) return SkillReasons.OutOfRange;
+        if (target.Ground) bodies = caster.Entity.HitRadius;
+        if (GridDistance.Chebyshev(from, to) - bodies > range) return SkillReasons.OutOfRange;
         if (!InSight(from, to, range)) return SkillReasons.NoLineOfSight;
         return null;
     }
@@ -237,7 +240,8 @@ public sealed partial class CombatSystem
             weaponAtk: weapon?.WeaponAtk ?? 0,
             refine: weapon?.Refine ?? 0,
             hpPercent: e.Vitals?.HpPercent ?? AttackContext.FullHpPercent,
-            carriedWeight: e.CarriedWeight);
+            carriedWeight: e.CarriedWeight,
+            hitRadius: e.HitRadius);
     }
 
     /// <summary>
@@ -282,12 +286,14 @@ public sealed partial class CombatSystem
             {
                 var e = ordered[i].Entity;
                 if (e.Dead || e.Stats is null) continue;
-                var distance = GridDistance.Chebyshev(center, e.Cell);
+                // T-1043: an area reaches a body at its edge. An area around its own caster's cell starts at the caster's edge too.
+                var own = center.X == caster.Cell.X && center.Y == caster.Cell.Y ? caster.HitRadius : 0;
+                var distance = GridDistance.Reach(center, own, e.Cell, e.HitRadius);
                 if (distance > radius) continue;
                 var sameSide = e.OnPlayerSide == caster.Player;
                 if (sameSide != friendly) continue;
                 if (!friendly && e.Kind == EntityKind.Player && combat.InSafeZone(e.Cell)) continue;
-                if (distance > 0 && !LineOfSight.HasLineOfSight(grid, center, e.Cell)) continue;
+                if ((center.X != e.Cell.X || center.Y != e.Cell.Y) && !LineOfSight.HasLineOfSight(grid, center, e.Cell)) continue;
                 area.Add((distance, e.Id.Value));
             }
             area.Sort(static (a, b) => a.Distance != b.Distance ? a.Distance.CompareTo(b.Distance) : a.Id.CompareTo(b.Id));

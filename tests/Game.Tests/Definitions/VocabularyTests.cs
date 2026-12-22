@@ -15,7 +15,7 @@ public class VocabularyTests
         { "Directions", Directions.All, ["n", "ne", "e", "se", "s", "sw", "w", "nw"] },
         { "Cell flags", CellFlags.All, ["walkable", "blocks_los"] },
         { "Map object types", MapObjectTypes.All, ["spawn", "warp", "npc", "zone"] },
-        { "Zone kinds", ZoneKinds.All, ["safe", "pvp", "checkpoint", "stall"] },   // T-1017: checkpoint; T-1024: stall
+        { "Zone kinds", ZoneKinds.All, ["safe", "pvp", "checkpoint", "stall", "camera"] },   // T-1017: checkpoint; T-1024: stall; T-1043: camera
         { "Safe zone monster rules", SafeZoneMonsterRules.All, ["ignore", "slay"] },   // T-1017
         { "Map instance modes", MapInstanceModes.All, ["shared", "party", "duo"] },   // T-1020; duo: T-1021
         { "Instance lockouts", InstanceLockouts.All, ["none", "daily"] },

@@ -502,21 +502,24 @@ event on an open map, fifteen weak monsters for whoever passes, not a fight a pa
 
 | Boss | Dungeon | Cells (north-west of its 2 x 2) | Respawn |
 |------|---------|----------------------------------|---------|
-| Ghosting Trainee, AWOL | After-Hours Floor, room 1 (the dark cubicles) | 12,2 | none within an instance (7200 s; an instance lives 1800) |
-| Marites, Pantry Queen | After-Hours Floor, room 2 (the pantry) | 26,2 | as above |
-| Un-Muted Micromanager | After-Hours Floor, room 3 (the meeting room) | 21,10 | as above |
-| Karen, Destroyer of CSAT | After-Hours Floor, room 4 (the help desk) | 9,10 | as above |
-| Mamser Per My Last Email | After-Hours Floor, the executive hall: **its death clears the floor** | 26,15 | as above |
-| 4:59 PM Urgent Revision | Dagsa Underpass, room 1 | 18,2 | as above |
-| Dagsa Gridlock Leviathan | Dagsa Underpass, room 2 (the long tunnel) | 4,2 | as above |
-| The Sudden Scope Creep | Dagsa Underpass, room 3 (the works) | 9,10 | as above |
-| Tax-Season Dragon | Dagsa Underpass, the Bureau of Resibo's hall: **its death clears the underpass** | 4,15 | as above |
+| Ghosting Trainee, AWOL | After-Hours Floor, room 1 (the dark cubicles) | 13,1 | none within an instance (7200 s; an instance lives 1800) |
+| Marites, Pantry Queen | After-Hours Floor, room 2 (the pantry) | 25,1 | as above |
+| Un-Muted Micromanager | After-Hours Floor, room 3 (the meeting room) | 23,14 | as above |
+| Karen, Destroyer of CSAT | After-Hours Floor, room 4 (the help desk) | 11,14 | as above |
+| Mamser Per My Last Email | After-Hours Floor, the executive hall: **its death clears the floor** | 24,27 | as above |
+| 4:59 PM Urgent Revision | Dagsa Underpass, room 1 | 17,2 | as above |
+| Dagsa Gridlock Leviathan | Dagsa Underpass, room 2 (the long tunnel) | 6,2 | as above |
+| The Sudden Scope Creep | Dagsa Underpass, room 3 (the works) | 7,15 | as above |
+| Tax-Season Dragon | Dagsa Underpass, the Bureau of Resibo's hall: **its death clears the underpass** | 6,29 | as above |
 | Christmas Inaanak x 15 | `map.skywalk`, the annex, 1,1 to 12,5 | 3 min each, in December |
 
 To move a boss: change its row of `spawns` in `tools/mapgen/dungeons.py`, run the script, `.\client\export-maps.ps1 -Map <map>`, and change `Dungeons` in
 `DungeonContentTests`. Marites is in a pantry now and the Micromanager in a meeting room. They are drawn by the placeholder
-models (`variant_of`): the people are the NPC model in a tint, a third to a half taller than a player, the things the blob, the sprout, the boar and the moth at
-2.4 to 2.6 times their size; twenty-two icons are the generator's coloured squares. The client has no boss HP bar: a boss reads as one by its size, its outline
+models (`variant_of`): the people are the NPC model in a tint, the things the blob, the sprout, the boar and the moth; twenty-two icons are the generator's
+coloured squares. **Sizes (T-1043, the size ladder of D-1042):** every boss but the Inaanak is big. The people stand 4.4 to 5.3 cells tall (2.5 to 3.0
+player-heights; the placeholder at a scale of 2.1 to 2.45), the Manager on Duty 3.5; the four things have a body in the rules (`hit_radius`: 3 x 3 cells, the
+Dragon 5 x 5) and their placeholders fill it (scale 3.37 to 4), standing lower than the ladder says until the real models of T-1036. Each stands against the
+north wall of a room of at least 11 x 9 cells that is a camera zone (the cells above moved with that). ARCHITECTURE §4 "Hit radius" and §7.2 "Camera zones". The client has no boss HP bar: a boss reads as one by its size, its outline
 and its name plate.
 
 ### The dungeons (T-1020)

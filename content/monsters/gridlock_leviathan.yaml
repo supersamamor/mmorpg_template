@@ -11,6 +11,8 @@ boss: true
 immovable: true
 stats: { str: 46, agi: 4, vit: 60, int: 6, dex: 30, luk: 6, max_hp: 3600, atk: 30, def: 24, mdef: 14, move_speed: 1, cast_time_mod: 1 }
 attack_range: 2
+# T-1043: the ladder's 7 x 3 body is 3 deep; the radius is a square, so it is the 3 (hit_radius 1) and the length is seen, not counted.
+hit_radius: 1
 base_exp: 30000
 job_exp: 19500
 drop_table_ids: [drop.gridlock_leviathan, drop.tier3_supplies]

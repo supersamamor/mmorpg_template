@@ -24,11 +24,15 @@ public enum BundleStatus
 public readonly struct MapZone
 {
     /// <summary>Creates a zone.</summary>
-    public MapZone(string kind, GridRect area)
+    public MapZone(string kind, GridRect area, double cameraDistanceScale = 1)
     {
         Kind = kind;
         Area = area;
+        CameraDistanceScale = cameraDistanceScale;
     }
+
+    /// <summary>A <c>camera</c> zone's distance scale (T-1043); 1 for every other kind.</summary>
+    public double CameraDistanceScale { get; }
 
     /// <summary>A <c>ZoneKinds</c> term.</summary>
     public string Kind { get; }
@@ -90,6 +94,23 @@ public sealed class MapData
 
     /// <summary>Zones.</summary>
     public IReadOnlyList<MapZone> Zones { get; }
+
+    /// <summary>
+    /// What the camera's distance is multiplied by for a character on this cell (T-1043): the scale of the <c>camera</c> zone holding it, 1 outside every one.
+    /// Allocates nothing.
+    /// </summary>
+    public double CameraScaleAt(int x, int y)
+    {
+        var zones = Zones;
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var zone = zones[i];
+            if (zone.Kind != Game.Shared.Vocabulary.ZoneKinds.Camera) continue;
+            var area = zone.Area;
+            if (x >= area.X && y >= area.Y && x < area.X + area.W && y < area.Y + area.H) return zone.CameraDistanceScale;
+        }
+        return 1;
+    }
 
     /// <summary>Where the map's NPCs stand (T-812: the minimap marks them; the bundle always had them).</summary>
     public IReadOnlyList<MapNpc> Npcs { get; }
@@ -453,7 +474,8 @@ public sealed class DisplayBundle
         foreach (var zone in map.GetProperty("zones").EnumerateArray())
         {
             var area = zone.GetProperty("area");
-            zones.Add(new MapZone(Text(zone, "kind"), new GridRect(area[0].GetInt32(), area[1].GetInt32(), area[2].GetInt32(), area[3].GetInt32())));
+            var camera = zone.TryGetProperty("camera", out var scale) && scale.ValueKind == JsonValueKind.Number ? scale.GetDouble() : 1;
+            zones.Add(new MapZone(Text(zone, "kind"), new GridRect(area[0].GetInt32(), area[1].GetInt32(), area[2].GetInt32(), area[3].GetInt32()), camera));
         }
         var npcs = new List<MapNpc>();
         if (map.TryGetProperty("npcs", out var placed))

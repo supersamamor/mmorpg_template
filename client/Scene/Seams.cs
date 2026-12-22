@@ -58,6 +58,18 @@ public interface IEntityVisual
     /// <summary>Fades a corpse out: 0 is whole, 1 is gone (it also sinks a little). Anything else puts it back to 0.</summary>
     void SetFade(float amount);
 
+    /// <summary>
+    /// Draws it see-through (T-1043: a tall model standing between the camera and a character): 0 is whole. It stays where it is and loses its outline
+    /// while see-through. The pool puts it back to 0.
+    /// </summary>
+    void SetSeeThrough(float amount);
+
+    /// <summary>How tall the model stands above its origin, in cells, with a variant's scale (T-1043); 0 while it is still loading.</summary>
+    float Height { get; }
+
+    /// <summary>How wide the model is to each side of its origin, in cells (the mean of its two ground axes, so a long model is not all length); 0 while loading.</summary>
+    float Radius { get; }
+
     /// <summary>Moves the animation forward. At the reduced rate the time collects and is applied every <paramref name="reducedEvery"/> frames.</summary>
     void Animate(double dt, bool fullRate, long frame, int reducedEvery);
 }

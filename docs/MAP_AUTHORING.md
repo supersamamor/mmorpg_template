@@ -26,7 +26,8 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
    | `spawn` | `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds` |
    | `warp` | `map_target_map_id`, `map_target_x`, `map_target_y` |
    | `npc` | `map_npc_id`, `map_facing` (`n`, `ne`, `e`, ...) |
-   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`, `stall`), `map_w`, `map_h` |
+   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`, `stall`, `camera`), `map_w`, `map_h` |
+   | `zone` with `map_zone_kind = "camera"` (T-1043) | also `map_camera_distance_scale` (1 to 2.5: how many times farther the camera stands inside the zone; "Boss rooms" below) |
    | `zone` with `map_zone_kind = "checkpoint"` (T-1017) | also `map_dialogue_id` (the `dialogue.*` that opens for a player who walks in) and `map_npc_id` (the `npc.*` of this map who speaks) |
 
    A **stall** zone (T-1024, ARCHITECTURE §6.18) is where players may open a vending stall. **One stall stands on a cell**, so the zone's walkable cells are
@@ -156,9 +157,31 @@ particular to writing one:
 - **A boss's `respawn_seconds` longer than the map's `lifetime_seconds`** makes it once per instance. Trash that should come back for a long run gets a shorter one.
 - **Spawn draws are the instance's own**: each instance has its own random stream, so the rule above about spawn entries moving every draw holds per dungeon and
   touches no other map.
-- **The theme pack's size decides the map's.** A map's minimap picture is 4 bytes a cell (T-1021: two bits a pixel; it was 16 bytes when the two dungeons were sized) and its scene about 27 bytes a vertex of the look mesh: the two
-  dungeons are 32 x 20 cells and 60 to 80 pieces each (21 and 23 KB of scene, 10 KB of picture) because the placeholder pack had about 80 KB left once the
-  skywalk's bay was gone. They share one plan of rooms, the second mirrored, and differ in palette, furniture, spawns and the door they are reached by.
+- **The theme pack's size decides the map's.** A map's minimap picture is 4 bytes a cell before it is packed (T-1021: two bits a pixel; it was 16 bytes when the two dungeons were sized) and its scene about 27 bytes a vertex of the look mesh: the two
+  dungeons were 32 x 20 cells and 60 to 80 pieces each because the placeholder pack had about 80 KB left once the skywalk's bay was gone. T-1043 made them
+  32 x 37 for the boss rooms below (20 and 22 KB of scene, 5 KB of picture each): 5 KB more in all, with 21 KB of the pack's 3 MB test budget left.
+  They share one plan of rooms, the second mirrored, and differ in palette, furniture, spawns, camera zones and the door they are reached by.
+- **Boss rooms (T-1043).** A boss two and a half to three players tall (the size ladder of design D-1042) needs four things of its room, and `dungeons.py`
+  refuses a plan that lacks one:
+  - **At least 11 x 9 cells.** A body of 3 x 3 to 5 x 5 cells in a room 5 deep leaves nowhere to stand apart. The shared plan's rooms are 11 x 9 and 12 x 9,
+    the hall 30 x 9.
+  - **The boss against the north wall.** The camera looks north from 50 degrees up, so a piece `h` high hides `0.84 h` cells north of it: a boss 5 cells tall
+    hides 4 cells. Its 2 x 2 spawn area is the room's north rows, moved south by the monster's `hit_radius` (so the north edge of its body is at the wall and
+    no walkable cell lies behind it); pass `bodies={spawn name: radius}` with the same radii as the monsters' YAML (`BossSizeTests` compares). The hazard mark
+    on the floor is the body. Doors open into the south half of a room and the trash stands there, so a party meets the boss face on.
+  - **A camera zone over the room** (`cameras=[(x, y, w, h, scale)]` in the script; a `zone` marker with `map_zone_kind = "camera"` and
+    `map_camera_distance_scale` in a scene made by hand). 1.8 shows a boss up to 5.0 cells tall whole from five cells south, 2.0 one up to 6.0 (the table in
+    ARCHITECTURE §7.2 "Camera zones"). No more than needed: at 2.0 a player is 64 pixels tall on a 720-line screen. A zone is at most 13 cells a side
+    (`validate`: the server always sends 12 cells around a player, so the whole zone is there for whoever stands in it), which is why the hall's zone is its
+    east end only, and two camera zones never overlap. A room with no boss gets no zone.
+  - **Walls four cells thick between a boss room and the room behind its north wall.** An idle monster strolls to any walkable cell within
+    `ai.wander_radius` (4) of where it spawned, and through a thin wall that cell is in the next room: the boss walks there the long way round, out of its
+    room and its camera zone. The shared plan's three rows of rooms are 4 cells apart for this, and the script refuses a boss whose stroll would be longer
+    than 8 steps (`BossSizeTests` checks the exported grids the same way). A boss strolls like any monster, so it is not always on the wall: it starts
+    there, and stays in the north half of its room until it is fought.
+  - **Nothing tall south of where players stand**, as on every map; the client fades a tall boss that walks between the camera and a character
+    (ARCHITECTURE §7.2 "Tall models"), so a chase needs no map work.
+  A boss on an open hunting map needs none of this unless it is tall: the December horde on the skywalk's annex is fifteen small monsters and has no room.
 - Order of work as for any new map: run the script, export the two dungeons, write their YAML and the manifest's two keys each (`scene.map.<name>`,
   `minimap.map.<name>`), then add the doors on the other maps (`office_floor.py`, `skywalk.py`) and export everything. An export of a map whose warp names a
   dungeon's cell reads the dungeon's committed grid, so after changing a dungeon's size export twice.

@@ -49,6 +49,17 @@ namespace Game.Shared.Definitions
         /// <summary>Auto-attack range in cells. Default 1.</summary>
         public int AttackRange { get; init; } = 1;
 
+        /// <summary>
+        /// The body's radius in cells (T-1043, VOCABULARY "Hit radius"): the monster's body is the square of cells within this many of its own cell
+        /// (0: its one cell, 1: 3 x 3, 2: 5 x 5). Every range to or from the monster is counted to that square's edge: attack and skill ranges both
+        /// ways, areas, ground zones and auras. It still stands on one cell for movement and nothing is blocked by it. 0 to
+        /// <see cref="MaxHitRadius"/>; default 0. Server only.
+        /// </summary>
+        public int HitRadius { get; init; }
+
+        /// <summary>The largest <see cref="HitRadius"/> (a 9 x 9 body).</summary>
+        public const int MaxHitRadius = 4;
+
         /// <summary>Base EXP given on kill.</summary>
         public long BaseExp { get; init; }
 

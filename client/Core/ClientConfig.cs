@@ -165,6 +165,18 @@ public sealed class ClientConfig
     /// <summary>Distance factor of one scroll wheel notch.</summary>
     public double CameraWheelStep { get; set; } = 1.1;
 
+    /// <summary>
+    /// Seconds the camera takes to cover most (about 95%) of the way to a camera zone's distance and back (T-1043, §7.2 "Camera zones"); 0 jumps.
+    /// How far it goes is content (the zone's <c>camera_distance_scale</c>); how fast is the client's.
+    /// </summary>
+    public double CameraZoneSeconds { get; set; } = 0.6;
+
+    /// <summary>
+    /// How see-through a tall model becomes while it stands between the camera and a player's character (T-1043, §7.2 "Tall models"): 0 never fades, 1
+    /// hides it. The fade itself takes <see cref="CameraZoneSeconds"/>.
+    /// </summary>
+    public double OccluderFade { get; set; } = 0.65;
+
     // ---- input ----
 
     /// <summary>A press that moves farther than this many dp is not a tap (and is a drag).</summary>
@@ -388,6 +400,8 @@ public sealed class ClientConfig
             case "camera_distance_min": CameraDistanceMin = Number(value); break;
             case "camera_distance_max": CameraDistanceMax = Number(value); break;
             case "camera_wheel_step": CameraWheelStep = Number(value); break;
+            case "camera_zone_seconds": CameraZoneSeconds = Number(value); break;
+            case "occluder_fade": OccluderFade = Number(value); break;
             case "tap_max_travel": TapMaxTravel = Number(value); break;
             case "touch_target_dp": TouchTargetDp = Number(value); break;
             case "tap_marker_seconds": TapMarkerSeconds = Number(value); break;

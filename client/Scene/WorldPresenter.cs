@@ -16,7 +16,7 @@ namespace Game.Client.Scene;
 public sealed class WorldPresenter
 {
     private const int MaxBars = 256;
-    private const float BarHeight = 2.05f;
+    private const float BarHeight = (float)EntitySizing.DefaultBarHeight;   // an NPC's quest mark and a stall's sign: over a character-sized model
     private const float StatusMarkAbove = 0.22f;   // the status dot sits just above the HP bar
     private const float CastBarAbove = 0.14f;      // the cast bar (T-502) sits just above the HP bar, filling left to right as the cast runs
     private const float QuestMarkAbove = 0.45f;    // the quest "!" (T-602) floats above an NPC, where an HP bar would be
@@ -43,6 +43,8 @@ public sealed class WorldPresenter
     private bool[] _fullRate = new bool[64];
     private bool _barsDirty;
     private bool _replan = true;
+    private bool _sizesDirty = true;   // T-1043: a visual was taken or finished loading, so the models' sizes are read again
+    private int _tall;                 // T-1043: entities whose model is tall enough to hide a character (nothing is checked per frame while 0)
     private int _uiVersion = -1;
     private int _visualVersion;
     private int _groundVersion;
@@ -363,6 +365,7 @@ public sealed class WorldPresenter
             }
             _barsDirty = true;
             _replan = true;
+            _sizesDirty = true;
             _questMarksDirty = true;
             if (entity.Stall is not null) _stallsDirty = true;
         }
@@ -391,6 +394,7 @@ public sealed class WorldPresenter
                 entity.Visual = _visuals.Acquire(entity.Kind, entity.DisplayKey, LooksOf(entity));
                 entity.PoseDirty = entity.LookDirty = true;
                 _replan = true;
+                _sizesDirty = true;
                 if (entity.Kind == EntityKinds.Npc) _questMarksDirty = true;
             }
             var visual = (IEntityVisual)entity.Visual;
@@ -433,7 +437,10 @@ public sealed class WorldPresenter
         {
             _visualVersion = _visuals.Version;
             _replan = true;
+            _sizesDirty = true;
         }
+        if (_sizesDirty) ReadSizes();
+        if (_tall > 0) FadeTall(dt);
         if (_replan) Replan();
         for (var i = 0; i < entities.Count; i++)
             ((IEntityVisual)entities[i].Visual!).Animate(dt, _fullRate[i], _frame, _config.ReducedAnimationDivisor);
@@ -628,6 +635,71 @@ public sealed class WorldPresenter
         OutlinedCount = _outlines.OutlinedCount;
     }
 
+    /// <summary>
+    /// T-1043: every entity's model size, from its visual (0 while the model loads): the bars, marks, ring, numbers and taps follow it (<see cref="EntitySizing"/>).
+    /// Only when a visual was taken, finished loading or left.
+    /// </summary>
+    private void ReadSizes()
+    {
+        _sizesDirty = false;
+        var entities = _world.Entities;
+        _tall = 0;
+        for (var i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
+            var visual = (IEntityVisual)entity.Visual!;
+            if (entity.DisplayHeight != visual.Height || entity.DisplayRadius != visual.Radius)
+            {
+                entity.DisplayHeight = visual.Height;
+                entity.DisplayRadius = visual.Radius;
+                _barsDirty = true;
+                _uiVersion = -1;
+            }
+            if (entity.Kind == EntityKinds.Monster && entity.DisplayHeight > EntitySizing.TallHeight) _tall++;
+        }
+    }
+
+    /// <summary>
+    /// T-1043 (§7.2 "Tall models"): a living monster whose model is tall becomes see-through while it stands between the fixed camera and a player's
+    /// character, the client's own or another's, and whole again after. Entities times players, and only while a tall model is in view.
+    /// </summary>
+    private void FadeTall(double dt)
+    {
+        var entities = _world.Entities;
+        for (var i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
+            if (entity.Kind != EntityKinds.Monster || !(entity.DisplayHeight > EntitySizing.TallHeight)) continue;
+            var hides = false;
+            if (!entity.DeadShown)
+                for (var p = 0; p < entities.Count && !hides; p++)
+                {
+                    var player = entities[p];
+                    hides = player.Kind == EntityKinds.Player
+                            && CameraMath.Hides(_config.CameraPitchDegrees, entity.X, entity.Z, entity.DisplayHeight, entity.DisplayRadius, player.X, player.Z, EntitySizing.TallHeight);
+                }
+            var next = CameraMath.Ease(entity.SeeThrough, hides ? _config.OccluderFade : 0, dt, _config.CameraZoneSeconds);
+            if (next == entity.SeeThrough) continue;
+            entity.SeeThrough = next;
+            ((IEntityVisual)entity.Visual!).SetSeeThrough((float)next);
+        }
+    }
+
+    /// <summary>Tall models drawn see-through this frame (for the scripted run and measuring).</summary>
+    public int SeeThroughCount
+    {
+        get
+        {
+            var count = 0;
+            var entities = _world.Entities;
+            for (var i = 0; i < entities.Count; i++)
+                if (entities[i].SeeThrough > 0) count++;
+            return count;
+        }
+    }
+
+    private static float BarTop(EntityView entity) => (float)EntitySizing.BarHeight(entity.DisplayHeight);
+
     private void RewriteBars()
     {
         _barsDirty = false;
@@ -638,7 +710,7 @@ public sealed class WorldPresenter
         {
             var entity = entities[i];
             if (entity.Hp is not { } hp || entity.Dead || (hp >= 1 && entity.Id != ownId)) continue;
-            _bars.SetInstanceTransform(count, new Transform3D(Basis.Identity, new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarHeight, (float)entity.Z)));
+            _bars.SetInstanceTransform(count, new Transform3D(Basis.Identity, new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarTop(entity), (float)entity.Z)));
             _bars.SetInstanceCustomData(count, new Color((float)hp, 0, 0, 0));
             count++;
         }
@@ -662,7 +734,7 @@ public sealed class WorldPresenter
             var entity = entities[i];
             if (entity.Statuses.Count == 0 || entity.Dead || entity.Id == ownId) continue;
             _statusMarks.SetInstanceTransform(marks, new Transform3D(Basis.Identity,
-                new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarHeight + StatusMarkAbove, (float)entity.Z)));
+                new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarTop(entity) + StatusMarkAbove, (float)entity.Z)));
             _statusMarks.SetInstanceColor(marks, entity.HasDebuff ? PlaceholderColors.StatusDebuff : PlaceholderColors.StatusBuff);
             marks++;
         }
@@ -681,7 +753,7 @@ public sealed class WorldPresenter
             var cast = casts[i];
             if (_world.Find(cast.Caster) is not { Dead: false } entity) continue;
             _castBars.SetInstanceTransform(count, new Transform3D(Basis.Identity,
-                new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarHeight + CastBarAbove, (float)entity.Z)));
+                new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarTop(entity) + CastBarAbove, (float)entity.Z)));
             _castBars.SetInstanceCustomData(count, new Color((float)cast.Fraction(now), 0, 0, 0));
             count++;
         }
@@ -705,7 +777,11 @@ public sealed class WorldPresenter
             _ring.Visible = _ui.Target.HasValue;
         }
         if (_ui.Target is { } target && _world.Find(target) is { } entity)
+        {
             _ring.Position = new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + 0.04f, (float)entity.Z);
+            var scale = (float)EntitySizing.RingScale(entity.DisplayRadius);   // T-1043: the ring is as wide as the body it is under
+            if (_ring.Scale.X != scale) _ring.Scale = new Vector3(scale, 1, scale);
+        }
     }
 
     private static MeshInstance3D Disc(Node3D parent, float size, Color color)

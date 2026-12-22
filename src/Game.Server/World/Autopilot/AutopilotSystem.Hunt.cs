@@ -320,7 +320,7 @@ public sealed partial class AutopilotSystem
                 case AutopilotSkillUse.OnTarget: use = new UseSkill(player.Id, slot.SkillId, level, target!.Id, null); break;
                 case AutopilotSkillUse.OnTargetCell: use = new UseSkill(player.Id, slot.SkillId, level, null, target!.Cell); break;
                 case AutopilotSkillUse.AroundSelf:
-                    if (GridDistance.Chebyshev(player.Cell, target!.Cell) > skill.Radius) continue;
+                    if (player.ReachTo(target!) > skill.Radius) continue;   // T-1043: the area reaches a body at its edge
                     use = new UseSkill(player.Id, slot.SkillId, level, null, null);
                     break;
                 default:

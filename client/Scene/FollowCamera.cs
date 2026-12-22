@@ -13,6 +13,7 @@ public sealed class FollowCamera
     private float _x;
     private float _z;
     private float _distance;
+    private float _zoneScale = 1f;
 
     /// <summary>Creates the camera under <paramref name="parent"/>, looking north.</summary>
     public FollowCamera(Node3D parent, ClientConfig config)
@@ -37,8 +38,26 @@ public sealed class FollowCamera
     /// <summary>The Godot camera.</summary>
     public Camera3D Camera { get; }
 
-    /// <summary>The distance to the followed point.</summary>
+    /// <summary>The distance the player chose (pinch or wheel, within the clamp), before a camera zone's scale.</summary>
     public float Distance => _distance;
+
+    /// <summary>What a camera zone multiplies the distance by right now (T-1043): 1 outside every zone, on its way to the zone's scale inside one.</summary>
+    public float ZoneScale => _zoneScale;
+
+    /// <summary>Where the camera really is: <see cref="Distance"/> times <see cref="ZoneScale"/>.</summary>
+    public float EffectiveDistance => _distance * _zoneScale;
+
+    /// <summary>
+    /// Eases toward a camera zone's distance scale (T-1043, §7.2 "Camera zones"): call it every frame with the scale of the cell the player stands on (1
+    /// outside every zone). The pitch never changes; the player's own zoom still applies on top. Does nothing once it is there.
+    /// </summary>
+    public void SetZoneScale(double target, double dt)
+    {
+        var next = (float)CameraMath.Ease(_zoneScale, target, dt, _config.CameraZoneSeconds);
+        if (next == _zoneScale) return;
+        _zoneScale = next;
+        Place();
+    }
 
     /// <summary>Follows a ground point. Does nothing when it has not moved.</summary>
     public void Follow(float x, float z)
@@ -80,5 +99,9 @@ public sealed class FollowCamera
         return true;
     }
 
-    private void Place() => Camera.Position = new Vector3(_x, _distance * _sin, _z + _distance * _cos);
+    private void Place()
+    {
+        var distance = _distance * _zoneScale;
+        Camera.Position = new Vector3(_x, distance * _sin, _z + distance * _cos);
+    }
 }

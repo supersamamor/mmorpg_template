@@ -313,6 +313,15 @@ area skills, chains and zones are what it is for. Each comes back after 3 minute
 No change to `formulas.yaml`, `balance.yaml`, jobs, player skills or any earlier monster; sections 5 to 7 and their tests are as they were (two assertions of
 section 7's test now leave the bosses out of the skywalk's ladder).
 
+**Bodies (T-1043).** The four things have a `hit_radius` (ARCHITECTURE §4 "Hit radius"): the Urgent Revision, the Scope Creep and the Leviathan 1 (a body of
+3 x 3 cells), the Dragon 2 (5 x 5). No number of theirs changed, but every range of theirs now counts from the body's edge, so measured from the monster's own
+cell each reaches farther by its radius: the Dragon's `attack_range` of 2 hits four cells from its cell and Late Penalty's three cells five; the Leviathan's
+reach of 2 is three, and Rush Hour and Gridlock take everyone within seven cells of its cell (six from its body) and leave them at the body's edge, two cells
+from its cell, not one. The other way the same: a melee player stands one cell from the body (two or three from the monster's cell), a skill's range is counted to
+the body, an area hits a body whose edge it touches, and the formula variable `distance` (the QA shots' +4% a cell) is the distance to the body, so a shot at the
+Dragon from the same spot counts two cells less than before. Time to kill and damage per hit are unchanged (`BossBalanceTests` and the golden files did not move:
+the duel stands the two beside each other either way); `BossRosterTests` holds the new reaches for the Leviathan and the Dragon, `HitRadiusTests` the rule.
+
 ## 9. Refining through a skill (T-1022, the game's branch)
 
 `content/refine.yaml` got one number, `skill_bonus_cap: 10`, and no other changed: the steps are +1 and +2 at 100%, then 90/75/60/45/30%, with the materials and failure

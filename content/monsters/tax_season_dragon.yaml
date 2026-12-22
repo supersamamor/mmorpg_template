@@ -10,6 +10,8 @@ element: fire
 boss: true
 stats: { str: 48, agi: 16, vit: 50, int: 36, dex: 38, luk: 12, max_hp: 4000, atk: 28, matk: 30, def: 20, mdef: 18, move_speed: 3, cast_time_mod: 1 }
 attack_range: 2
+# T-1043: a body of 5 x 5 cells (the size ladder of D-1042): its own reach of 2 and every range to it are counted from that square's edge.
+hit_radius: 2
 base_exp: 36000
 job_exp: 23400
 drop_table_ids: [drop.tax_season_dragon, drop.tier3_supplies]

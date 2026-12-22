@@ -510,7 +510,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         if (target.Entity.Dead) return AttackReasons.TargetDead;
         if (target.Entity == attacker.Entity) return AttackReasons.InvalidTarget;
         if (target.Entity.Kind == EntityKind.Player && InSafeZone(target.Entity.Cell)) return AttackReasons.SafeZone;
-        if (GridDistance.Chebyshev(attacker.Entity.Cell, target.Entity.Cell) > request.Range) return AttackReasons.OutOfRange;
+        if (attacker.Entity.ReachTo(target.Entity) > request.Range) return AttackReasons.OutOfRange;   // T-1043: body edge to body edge
         if (!InSight(attacker.Entity.Cell, target.Entity.Cell, request.Range)) return AttackReasons.NoLineOfSight;
         return null;
     }
@@ -544,7 +544,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         // An equipped weapon brings its own range; unarmed is combat.player_attack_range.
         var range = player.Weapon?.AttackRange ?? _content.Balance.Combat.PlayerAttackRange;
         // Out of range or, for a ranged attack, out of sight: walk closer (toward the target's cell) the same way.
-        if (GridDistance.Chebyshev(player.Cell, target.Entity.Cell) <= range && InSight(player.Cell, target.Entity.Cell, range))
+        // T-1043: the range is counted to the target's body (its hit radius), so the walk toward its cell ends at its edge.
+        if (player.ReachTo(target.Entity) <= range && InSight(player.Cell, target.Entity.Cell, range))
         {
             if (chase.Goal is not null && (chase.Walking || chase.MovePending(_tick))) Stop(context, chase);
             player.Facing = GridDirection.Facing(player.Cell, target.Entity.Cell) ?? player.Facing;
@@ -656,7 +657,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         a.AlwaysHits = false;
         a.AttackerHpPercent = attacker.Entity.Vitals?.HpPercent ?? AttackContext.FullHpPercent;
         a.DefenderHpPercent = target.Entity.Vitals?.HpPercent ?? AttackContext.FullHpPercent;
-        a.Distance = GridDistance.Chebyshev(attacker.Entity.Cell, target.Entity.Cell);
+        a.Distance = attacker.Entity.ReachTo(target.Entity);
         a.CarriedWeight = attacker.Entity.CarriedWeight;
         return _resolver!.Resolve(a);
     }

@@ -70,6 +70,11 @@ public sealed class EffectRule : IValidationRule
                 context.Error(monster.Id, "ai.taunt_resist", ValidationCodes.EffectUnsupported,
                     "taunt_resist is the chance a taunt does nothing to the monster: it must be from 0 to 1, not " +
                     monster.Ai.TauntResist.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        // T-1043: a body's radius. No upper bound would let one monster be in reach of a whole map.
+        foreach (var monster in db.Monsters.All)
+            if (monster.HitRadius < 0 || monster.HitRadius > MonsterDef.MaxHitRadius)
+                context.Error(monster.Id, "hit_radius", ValidationCodes.MonsterHitRadius,
+                    $"hit_radius is the body's radius in cells: it must be from 0 to {MonsterDef.MaxHitRadius}, not {monster.HitRadius}");
         foreach (var monster in db.Monsters.All) CheckPhases(context, db, monster);
         foreach (var dialogue in db.Dialogue.All)
             foreach (var (key, node) in dialogue.Nodes.OrderBy(n => n.Key, StringComparer.Ordinal))

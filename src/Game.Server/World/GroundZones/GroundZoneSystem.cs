@@ -280,10 +280,10 @@ public sealed class GroundZoneSystem : ITickSystem, Reload.IContentReloadable
             var e = entities[i];
             if (e.Kind is not (EntityKind.Player or EntityKind.Monster) || e.Dead || e.Stats is null) continue;
             if ((e.OnPlayerSide == zone.CasterOnPlayerSide) != def.Friendly) continue;
-            var distance = GridDistance.Chebyshev(zone.Center, e.Cell);
+            var distance = e.ReachFrom(zone.Center);   // T-1043: a body is inside when its edge is
             if (distance > def.Radius || !string.Equals(e.MapId, instance.MapId, StringComparison.Ordinal)) continue;
             if (!def.Friendly && e.Kind == EntityKind.Player && InSafeZone(grid, e.Cell)) continue;
-            if (distance > 0 && !LineOfSight.HasLineOfSight(grid, zone.Center, e.Cell)) continue;
+            if ((zone.Center.X != e.Cell.X || zone.Center.Y != e.Cell.Y) && !LineOfSight.HasLineOfSight(grid, zone.Center, e.Cell)) continue;
             inside.Add(e.Id.Value);
         }
         if (inside.Count > 1) inside.Sort();   // the instance lists entities in the order they arrived

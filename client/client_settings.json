@@ -10,6 +10,8 @@
   "camera_distance": 15,
   "camera_distance_min": 8,
   "camera_distance_max": 15.5,
+  "camera_zone_seconds": 0.6,
+  "occluder_fade": 0.65,
 
   "tap_max_travel": 12,
   "long_press_seconds": 0.5,

@@ -74,6 +74,7 @@ public sealed class ModelVisual : IEntityVisual
     private int _lod;
     private double _pending;
     private float _fade;
+    private float _seeThrough;
 
     /// <summary>One worn item on this character.</summary>
     private sealed record Piece(string ItemId, WornPiece Worn);
@@ -146,7 +147,7 @@ public sealed class ModelVisual : IEntityVisual
 
     private void ApplyOutline()
     {
-        var overlay = _outlined ? _toon?.OutlineFor(_resolution.Asset?.OutlineColor) : null;
+        var overlay = _outlined && _seeThrough <= 0 ? _toon?.OutlineFor(_resolution.Asset?.OutlineColor) : null;   // T-1043: a see-through model has no outline (it would stay solid)
         if (_lod0 is not null) _lod0.MaterialOverlay = overlay;
         if (_lod1 is not null) _lod1.MaterialOverlay = overlay;
         for (var i = 0; i < _looseNodes.Count; i++)
@@ -225,6 +226,7 @@ public sealed class ModelVisual : IEntityVisual
         _wantVisible = false;
         Root.Visible = false;
         SetFade(0);
+        SetSeeThrough(0);
         _player?.Stop();
         SetOutline(false);
         if (_using && _resolution.Path is not null) _store.Unuse(_resolution.Path);
@@ -304,6 +306,7 @@ public sealed class ModelVisual : IEntityVisual
     private void Ready_()
     {
         _ready = true;
+        Measure();
         ApplyMaterials();
         ApplyVisible();
         ApplyDetail();
@@ -538,11 +541,72 @@ public sealed class ModelVisual : IEntityVisual
         amount = Mathf.Clamp(amount, 0f, 1f);
         if (amount == _fade) return;
         _fade = amount;
-        if (_lod0 is not null) _lod0.Transparency = amount;
-        if (_lod1 is not null) _lod1.Transparency = amount;
-        for (var i = 0; i < _looseNodes.Count; i++)
-            if (_looseNodes[i] is GeometryInstance3D g) g.Transparency = amount;
+        ApplyTransparency();
         if (_content is not null) _content.Position = new Vector3(0, -0.5f * amount, 0); // it sinks as it fades, so the fade reads even where transparency is not drawn
+    }
+
+    /// <inheritdoc />
+    public void SetSeeThrough(float amount)
+    {
+        amount = Mathf.Clamp(amount, 0f, 1f);
+        if (amount == _seeThrough) return;
+        var outline = (amount > 0) != (_seeThrough > 0);
+        _seeThrough = amount;
+        ApplyTransparency();
+        if (outline && _outlined) ApplyOutline();
+    }
+
+    /// <inheritdoc />
+    public float Height { get; private set; }
+
+    /// <inheritdoc />
+    public float Radius { get; private set; }
+
+    private void ApplyTransparency()
+    {
+        // T-1043: the theme's toon material is opaque and an instance's own transparency is not drawn through it (the corpse fade below sinks for that reason). A
+        // see-through model is therefore drawn with a blending material in place of its own: its vertex colours kept, the toon steps and a variant's tint not. The
+        // materials are shared, one per step of see-through (a twentieth), never one per instance, and the model's own come back untouched when it is whole again.
+        var ghost = _seeThrough > 0 ? SeeThroughMaterial(_seeThrough) : null;
+        if (_lod0 is not null) Apply(_lod0, _fade, ghost);
+        if (_lod1 is not null) Apply(_lod1, _fade, ghost);
+        for (var i = 0; i < _looseNodes.Count; i++)
+            if (_looseNodes[i] is GeometryInstance3D g) Apply(g, _fade, ghost);
+
+        static void Apply(GeometryInstance3D node, float fade, Material? ghost)
+        {
+            node.Transparency = fade;
+            if (node.MaterialOverride != ghost) node.MaterialOverride = ghost;
+        }
+    }
+
+    private const int SeeThroughSteps = 20;
+    private static readonly StandardMaterial3D?[] s_seeThrough = new StandardMaterial3D?[SeeThroughSteps + 1];
+
+    private static StandardMaterial3D SeeThroughMaterial(float amount)
+    {
+        var step = Mathf.Clamp(Mathf.RoundToInt(amount * SeeThroughSteps), 1, SeeThroughSteps);
+        return s_seeThrough[step] ??= new StandardMaterial3D
+        {
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Always,   // its own far side does not show through its near side
+            AlbedoColor = new Color(1, 1, 1, 1f - step / (float)SeeThroughSteps),
+            VertexColorUseAsAlbedo = true,
+            MetallicSpecular = 0f,
+        };
+    }
+
+    /// <summary>The model's size in the visual's own space (T-1043): the body mesh's box through every transform between it and the root, a variant's scale included.</summary>
+    private void Measure()
+    {
+        Height = Radius = 0;
+        if (_lod0?.Mesh is null) return;
+        var transform = _lod0.Transform;
+        for (var node = _lod0.GetParent(); node is Node3D parent && node != Root; node = node.GetParent()) transform = parent.Transform * transform;
+        var box = transform * _lod0.Mesh.GetAabb();
+        var end = box.End;
+        Height = Mathf.Max(0f, end.Y);
+        Radius = (Mathf.Max(Mathf.Abs(box.Position.X), Mathf.Abs(end.X)) + Mathf.Max(Mathf.Abs(box.Position.Z), Mathf.Abs(end.Z))) / 2f;
     }
 
     /// <inheritdoc />

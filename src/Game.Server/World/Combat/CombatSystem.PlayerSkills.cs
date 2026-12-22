@@ -252,6 +252,7 @@ public sealed partial class CombatSystem
         if (!_combatants.TryGetValue(player.Id.Value, out var self)) return AbortCast(context, chase, SkillReasons.CasterDead, CastResults.Interrupted);
 
         GridCell to;
+        var bodies = 0;   // T-1043: the target's hit radius, so the walk toward it ends at its edge
         if (cast.Cell is { } ground)
         {
             to = ground;
@@ -261,6 +262,7 @@ public sealed partial class CombatSystem
             if (!_combatants.TryGetValue(targetId.Value, out var target)) return AbortCast(context, chase, SkillReasons.TargetGone, CastResults.Interrupted);
             if (target.Entity.Dead) return AbortCast(context, chase, SkillReasons.TargetDead, CastResults.Interrupted);
             to = target.Entity.Cell;
+            bodies = player.HitRadius + target.Entity.HitRadius;
         }
         else
         {
@@ -275,7 +277,7 @@ public sealed partial class CombatSystem
 
         var aim = cast.Skill.Def.Target;
         var range = cast.Self ? 0 : SkillRules.Range(aim, player.Stats);   // the caster's skill_range included
-        if (cast.Self || (GridDistance.Chebyshev(player.Cell, to) <= range && InSight(player.Cell, to, range)))
+        if (cast.Self || (GridDistance.Chebyshev(player.Cell, to) - bodies <= range && InSight(player.Cell, to, range)))
         {
             if (chase.Goal is not null && (chase.Walking || chase.MovePending(_tick))) Stop(context, chase);
             player.Facing = GridDirection.Facing(player.Cell, to) ?? player.Facing;

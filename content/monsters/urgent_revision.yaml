@@ -10,6 +10,8 @@ element: neutral
 boss: true
 stats: { str: 36, agi: 20, vit: 30, int: 8, dex: 32, luk: 10, max_hp: 2700, atk: 26, def: 14, mdef: 10, move_speed: 3, cast_time_mod: 1 }
 attack_range: 1
+# T-1043: a body of 3 x 3 cells (the size ladder of D-1042): ranges to and from it are counted to that square's edge.
+hit_radius: 1
 base_exp: 24000
 job_exp: 15600
 drop_table_ids: [drop.urgent_revision, drop.tier3_supplies]

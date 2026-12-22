@@ -91,7 +91,14 @@ Keys of `audio.events` are "Events (event bus)" names.
 `walkable`, `blocks_los`
 
 ## Map object types
-`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017), `stall` (T-1024)
+`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017), `stall` (T-1024), `camera` (T-1043)
+
+A **camera** zone (T-1043, ARCHITECTURE §7.2 "Camera zones") is where the client's camera stands farther away: a boss room. It carries `camera_distance_scale`, what
+the client multiplies its camera distance by while the player's own character stands on one of the zone's cells: 1 (the usual distance) to 2.5. Only the distance
+changes, never the pitch (ADR-001). Display only: the server does nothing with it, and it is in the client bundle (a zone's `camera`). The scale is required on a
+camera zone and refused on any other kind; a camera zone is at most `aoi.view_radius` x `aoi.bucket_size` + 1 cells wide and deep (13: the server always sends 12
+cells around a player, so the whole zone is sent to whoever stands in it); two camera zones of a map never overlap. Each of these is `grid.zone_invalid`. In the grid
+file the scale is left out when null.
 
 A **stall** zone (T-1024, ARCHITECTURE §6.18) is where players may open a vending stall: one stall on a cell, so the zone's walkable cells are how many stalls a
 map holds. It lies wholly inside one `safe` zone of its map (a stall cannot be attacked) and has a walkable cell; a zone that does not is `grid.zone_invalid`.
@@ -244,7 +251,7 @@ the cleared grace is over).
 Names on nodes of a map's authoring scene (ARCHITECTURE §5.3, `MapMeta`).
 Root: `map_id`, `map_width`, `map_height`, `map_slope_limit_degrees`, `map_overrides`.
 Collision bodies: `map_walkable`, `map_blocks_los`.
-Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`, and for a `checkpoint` zone `map_dialogue_id` and `map_npc_id` (T-1017).
+Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`, for a `checkpoint` zone `map_dialogue_id` and `map_npc_id` (T-1017), and for a `camera` zone `map_camera_distance_scale` (T-1043).
 Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 
 ## Attach points
@@ -308,6 +315,13 @@ content field of its own: content cannot list a stat from a status or an item (`
 ## Monster races / sizes
 Races: `formless`, `beast`, `plant`, `insect`, `fish`, `demon`, `undead`, `humanoid`, `dragon`, `angel`
 Sizes: `small`, `medium`, `large`
+
+## Hit radius (T-1043)
+`MonsterDef.hit_radius`: the radius of a monster's **body** in cells, 0 to 4, default 0, server only (never in the client bundle). The body is the square of cells
+within that many of the monster's own cell: 0 is its one cell, 1 is 3 x 3, 2 is 5 x 5. It is not the monster's `size` (a term of the damage modifiers) and not its
+model's size (the theme's). **Reach**: the distance between two bodies, edge to edge: the Chebyshev distance of their cells less both radii, never below 0
+(`GridDistance.Reach`); a player's radius is 0. Every range between a monster and something else is compared with the reach (ARCHITECTURE §4 "Hit radius" has the
+whole list and what stays cell to cell). Outside 0 to 4: `monster.hit_radius_invalid`.
 
 ## Effect types (v1)
 | Type             | Purpose                                    |

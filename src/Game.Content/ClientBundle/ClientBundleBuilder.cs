@@ -110,6 +110,6 @@ public static class ClientBundleBuilder
             // T-1017: an NPC that keeps a schedule is not always there, so the client is not told where it stands (its minimap would mark an empty cell); it sees the
             // NPC, like any entity, when the server shows it.
             grid.Npcs.Where(n => !scheduled.Contains(n.NpcId)).Select(n => new ClientNpcPlacement(n.NpcId, n.Cell, n.Facing)).ToList(),
-            grid.Zones.Select(z => new ClientZone(z.Kind, z.Area)).ToList());
+            grid.Zones.Select(z => new ClientZone(z.Kind, z.Area, z.CameraDistanceScale)).ToList());
     }
 }

@@ -401,7 +401,7 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
         }
 
         var range = Math.Max(0, brain.Def.AttackRange);
-        if (GridDistance.Chebyshev(entity.Cell, target.Cell) <= range)
+        if (entity.ReachTo(target) <= range)   // T-1043: from its body's edge (hit_radius), so a wide monster stops with its edge at its range
         {
             if (brain.State != AiStates.Attack)
             {
@@ -450,7 +450,7 @@ public sealed class MonsterAiSystem : ITickSystem, Reload.IContentReloadable
             if (_nowMs < brain.SkillReadyMs[i] || !_catalog.Effects.TryGetSkill(entry.SkillId, out var skill)) continue;
             var aim = skill.Def.Target;
             var self = !aim.Ground && aim.Range <= 0;
-            if (!self && GridDistance.Chebyshev(brain.Entity.Cell, target.Cell) > SkillRules.Range(aim, stats)) continue;
+            if (!self && brain.Entity.ReachTo(target) > SkillRules.Range(aim, stats)) continue;
             if (!(entry.Chance > 0) || (entry.Chance < 1 && context.Random.NextDouble() >= entry.Chance)) continue;
 
             var level = Math.Max(1, entry.Level);

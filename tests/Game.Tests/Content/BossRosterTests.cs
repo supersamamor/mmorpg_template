@@ -46,18 +46,21 @@ internal static class Bosses
 
     public sealed record Row(string Id, string Name, int Level, string Map, int X, int Y, int[] Phases, string Trophy, string Race, bool Aggressive);
 
-    /// <summary>The nine that stand alone, by level. Map, X and Y: the dungeon and the north-west cell of the boss's 2 x 2 cells (<c>tools/mapgen/dungeons.py</c>).</summary>
+    /// <summary>
+    /// The nine that stand alone, by level. Map, X and Y: the dungeon and the north-west cell of the boss's 2 x 2 cells (<c>tools/mapgen/dungeons.py</c>).
+    /// T-1043 moved every one of them: the rooms grew to at least 11 x 9 cells and a boss stands against its room's north wall (a wide one its hit radius off it).
+    /// </summary>
     public static readonly Row[] Roster =
     [
-        new(Trainee, "Ghosting Trainee, AWOL", 15, AfterHours, 12, 2, [60, 30], "item.unsent_resignation", MonsterRaces.Humanoid, false),
-        new(Marites, "Marites, Pantry Queen", 17, AfterHours, 26, 2, [66, 33], "item.chipped_royal_mug", MonsterRaces.Humanoid, false),
-        new(Micromanager, "Un-Muted Micromanager", 19, AfterHours, 21, 10, [60, 30], "item.broken_mute_button", MonsterRaces.Humanoid, false),
-        new(Karen, "Karen, Destroyer of CSAT", 20, AfterHours, 9, 10, [70, 35], "item.one_star_survey", MonsterRaces.Humanoid, true),
-        new(Email, "Mamser Per My Last Email", 22, AfterHours, 26, 15, [65, 30], "item.printed_email_thread", MonsterRaces.Humanoid, false),
-        new(Revision, "4:59 PM Urgent Revision", 24, Underpass, 18, 2, [80, 60, 40, 20], "item.final_v9_printout", MonsterRaces.Formless, true),
-        new(ScopeCreep, "The Sudden Scope Creep", 25, Underpass, 9, 10, [75, 50, 25], "item.signed_change_order", MonsterRaces.Plant, false),
-        new(Leviathan, "Dagsa Gridlock Leviathan", 27, Underpass, 4, 2, [50, 25], "item.bent_license_plate", MonsterRaces.Beast, false),
-        new(Dragon, "Tax-Season Dragon", 30, Underpass, 4, 15, [70, 40, 15], "item.official_receipt_scale", MonsterRaces.Dragon, true),
+        new(Trainee, "Ghosting Trainee, AWOL", 15, AfterHours, 13, 1, [60, 30], "item.unsent_resignation", MonsterRaces.Humanoid, false),
+        new(Marites, "Marites, Pantry Queen", 17, AfterHours, 25, 1, [66, 33], "item.chipped_royal_mug", MonsterRaces.Humanoid, false),
+        new(Micromanager, "Un-Muted Micromanager", 19, AfterHours, 23, 14, [60, 30], "item.broken_mute_button", MonsterRaces.Humanoid, false),
+        new(Karen, "Karen, Destroyer of CSAT", 20, AfterHours, 11, 14, [70, 35], "item.one_star_survey", MonsterRaces.Humanoid, true),
+        new(Email, "Mamser Per My Last Email", 22, AfterHours, 24, 27, [65, 30], "item.printed_email_thread", MonsterRaces.Humanoid, false),
+        new(Revision, "4:59 PM Urgent Revision", 24, Underpass, 17, 2, [80, 60, 40, 20], "item.final_v9_printout", MonsterRaces.Formless, true),
+        new(ScopeCreep, "The Sudden Scope Creep", 25, Underpass, 7, 15, [75, 50, 25], "item.signed_change_order", MonsterRaces.Plant, false),
+        new(Leviathan, "Dagsa Gridlock Leviathan", 27, Underpass, 6, 2, [50, 25], "item.bent_license_plate", MonsterRaces.Beast, false),
+        new(Dragon, "Tax-Season Dragon", 30, Underpass, 6, 29, [70, 40, 15], "item.official_receipt_scale", MonsterRaces.Dragon, true),
     ];
 
     public static IEnumerable<object[]> Ids => Roster.Select(r => new object[] { r.Id });
@@ -694,7 +697,9 @@ public class BossRosterTests
         var rig = Rig();
         const string whip = "skill.cat6_whip_lash";
         var engineer = Player(rig, 10, 3, "job.network_engineer", (whip, 5));   // five cells north
-        var manager = Player(rig, 17, 12, "job.project_manager", ("skill.clear_the_bottleneck", 1));   // seven cells: out of reach
+        // T-1043: the leviathan's body is 3 x 3 (hit_radius 1) and Rush Hour's six cells count from its edge, so seven cells from its cell is in reach now
+        // (it was out); eight is not.
+        var manager = Player(rig, 17, 12, "job.project_manager", ("skill.clear_the_bottleneck", 1));   // seven cells from its cell: six from its body
         var east = Player(rig, 16, 8);       // six cells east
         var far = Player(rig, 18, 8);        // eight cells: out of reach
         var leviathan = rig.AddMonster(Db.Monsters.Get(Bosses.Leviathan), new GridCell(10, 8));
@@ -711,10 +716,10 @@ public class BossRosterTests
         Cast(rig, leviathan, "skill.rush_hour");
         rig.Of<SkillRefused>().ShouldBeEmpty();
         rig.Get(east).Cell.ShouldBe(new GridCell(12, 8), "four cells toward it");
-        rig.Get(engineer).Cell.ShouldBe(new GridCell(10, 7), "it stops on the cell next to it");
-        rig.Get(far).Cell.ShouldBe(new GridCell(18, 8));
-        rig.Get(manager).Cell.ShouldBe(new GridCell(17, 12));
-        rig.Of<Pulled>().Select(p => p.Target).ShouldBe([engineer, east], ignoreOrder: true);
+        rig.Get(engineer).Cell.ShouldBe(new GridCell(10, 6), "it stops at the edge of the body, not inside it (T-1043: it was 10,7, the cell next to the leviathan's own)");
+        rig.Get(far).Cell.ShouldBe(new GridCell(18, 8), "eight cells from its cell, seven from its body: out of reach");
+        GridDistance.Chebyshev(rig.Get(manager).Cell, new GridCell(10, 8)).ShouldBe(3, "four cells toward it, from seven");
+        rig.Of<Pulled>().Select(p => p.Target).ShouldBe([engineer, east, manager], ignoreOrder: true);
 
         // Bumper Jam: a slow field of two cells round the spot for eight seconds, a little damage every second in it.
         var speed = Stat(rig, far, DerivedStats.MoveSpeed);
@@ -745,8 +750,9 @@ public class BossRosterTests
 
         Hp(rig, leviathan, 49, 6);
 
-        GridDistance.Chebyshev(rig.Get(ranged).Cell, new GridCell(20, 8)).ShouldBe(1, "five cells pulled in");
-        GridDistance.Chebyshev(rig.Get(manager).Cell, new GridCell(20, 8)).ShouldBe(1);
+        // T-1043: dragged to the edge of its 3 x 3 body (two cells from its own cell), not onto the cell next to it.
+        GridDistance.Chebyshev(rig.Get(ranged).Cell, new GridCell(20, 8)).ShouldBe(2, "five cells pulled in, as far as the body's edge");
+        GridDistance.Chebyshev(rig.Get(manager).Cell, new GridCell(20, 8)).ShouldBe(2);
         Has(rig, ranged, "status.packet_loss").ShouldBeTrue("and rooted");
         Use(rig, manager, "skill.clear_the_bottleneck");
         Has(rig, ranged, "status.packet_loss").ShouldBeFalse("Clear Blocker frees the party");
@@ -758,7 +764,9 @@ public class BossRosterTests
         var def = Db.Monsters.Get(Bosses.Dragon);
         def.Ai.Skills.Select(s => (s.SkillId, s.Chance)).ToList().ShouldBe([("skill.red_tape", 1.0), ("skill.late_penalty", 0.6)]);
         var rig = Rig();
-        var analyst = Player(rig, 6, 12, "job.business_analyst", ("skill.requirement_gathering", 1));
+        // T-1043: the dragon's body is 5 x 5 (hit_radius 2) and Late Penalty's three cells count from its edge: five cells from its own cell. The analyst stood
+        // four cells away (out of the breath then) and stands six away now, still inside Req Gathering's range of 7, which also counts to the body.
+        var analyst = Player(rig, 4, 12, "job.business_analyst", ("skill.requirement_gathering", 1));
         var nurse = Player(rig, 13, 9, "job.company_nurse", ("skill.gamot_bless", 1));
         var tank = Player(rig, 11, 8);
         var dragon = rig.AddMonster(def, new GridCell(10, 8));
@@ -779,8 +787,8 @@ public class BossRosterTests
         // Late Penalty: fire on everyone within three cells, and a stack of Surcharge each time, five at most; a tick runs once per stack.
         Cast(rig, dragon, "skill.late_penalty");
         Stacks(rig, tank, "status.surcharge").ShouldBe(1);
-        Stacks(rig, nurse, "status.surcharge").ShouldBe(1, "three cells away");
-        Has(rig, analyst, "status.surcharge").ShouldBeFalse("out of the breath");
+        Stacks(rig, nurse, "status.surcharge").ShouldBe(1, "three cells from its cell, one from its body");
+        Has(rig, analyst, "status.surcharge").ShouldBeFalse("out of the breath: four cells from its body");
         for (var i = 0; i < 6; i++) Cast(rig, dragon, "skill.late_penalty", 2);
         Stacks(rig, tank, "status.surcharge").ShouldBe(5);
         Db.Statuses.Get("status.surcharge").Tags.ShouldContain("burn");

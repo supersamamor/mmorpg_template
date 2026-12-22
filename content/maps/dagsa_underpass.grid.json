@@ -2,17 +2,17 @@
   "format_version": 1,
   "map_id": "map.dagsa_underpass",
   "width": 32,
-  "height": 20,
-  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQEBAQAAAAEBAQECAQEBAQEBAQEBAgEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQECAQEBAQEBAQEBAgEBAQEBAgIBAQEBAQEBAQEBAQEBAQIBAQEBAQEBAQECAQEBAQECAgEBAQEBAQEBAQEBAQEBAgICAgICAgICAgICAgICAgICAgEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAQEBAQEBAQECAQEBAAABAQEBAQIBAQEBAQECAgEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAgEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAQECAgEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAgEBAAABAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQECAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAQEBAQEBAQECAgAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAAABAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg==",
-  "source_scene_hash": "d0c245bdd11569c71951893d24d340434e44ab6fbd4b22fd9f1c43eee0f51eb2",
+  "height": 37,
+  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQEBAQEBAAABAgEBAQEBAQEBAQEBAgEBAQEBAgIBAQEBAQEBAQEBAQECAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEBAgIBAQEBAQEBAQEBAQECAQEBAQEBAQEBAQECAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgIBAQEBAQEBAQEBAQECAQEBAQEBAQEBAQECAgICAgICAgEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQICAgICAgICAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAQECAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEBAQICAQEBAQEBAQEBAQECAQEBAQEBAQEBAQECAQEBAQEBAgIBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQIBAQEBAQECAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAgEBAQEBAQEBAQEBAgEBAAABAQICAQEBAQEBAQEBAQECAQEBAQEBAQAAAQECAQEAAAEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAAABAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgIAAAEBAQEBAQEBAQEBAQAAAQEBAQEBAQEBAQEBAQECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+  "source_scene_hash": "f2248a590f856d5ceba8c343e3bad9cda3979a48c93eda0bb4141832ac73495d",
   "spawns": [
     {
       "monster_id": "monster.broken_turnstile",
       "area": {
-        "x": 10,
-        "y": 1,
+        "x": 7,
+        "y": 5,
         "w": 5,
-        "h": 6
+        "h": 4
       },
       "count": 3,
       "respawn_seconds": 900
@@ -20,19 +20,8 @@
     {
       "monster_id": "monster.cable_tangle",
       "area": {
-        "x": 1,
-        "y": 8,
-        "w": 6,
-        "h": 2
-      },
-      "count": 2,
-      "respawn_seconds": 900
-    },
-    {
-      "monster_id": "monster.cable_tangle",
-      "area": {
         "x": 25,
-        "y": 8,
+        "y": 14,
         "w": 6,
         "h": 3
       },
@@ -40,12 +29,23 @@
       "respawn_seconds": 900
     },
     {
+      "monster_id": "monster.cable_tangle",
+      "area": {
+        "x": 2,
+        "y": 20,
+        "w": 5,
+        "h": 2
+      },
+      "count": 2,
+      "respawn_seconds": 900
+    },
+    {
       "monster_id": "monster.exhaust_cloud",
       "area": {
-        "x": 21,
-        "y": 1,
-        "w": 3,
-        "h": 5
+        "x": 20,
+        "y": 5,
+        "w": 4,
+        "h": 4
       },
       "count": 3,
       "respawn_seconds": 900
@@ -53,7 +53,7 @@
     {
       "monster_id": "monster.gridlock_leviathan",
       "area": {
-        "x": 4,
+        "x": 6,
         "y": 2,
         "w": 2,
         "h": 2
@@ -65,7 +65,7 @@
       "monster_id": "monster.stuck_escalator",
       "area": {
         "x": 16,
-        "y": 9,
+        "y": 17,
         "w": 6,
         "h": 4
       },
@@ -75,8 +75,8 @@
     {
       "monster_id": "monster.stuck_escalator",
       "area": {
-        "x": 15,
-        "y": 14,
+        "x": 18,
+        "y": 29,
         "w": 6,
         "h": 4
       },
@@ -86,8 +86,8 @@
     {
       "monster_id": "monster.sudden_scope_creep",
       "area": {
-        "x": 9,
-        "y": 10,
+        "x": 7,
+        "y": 15,
         "w": 2,
         "h": 2
       },
@@ -97,8 +97,8 @@
     {
       "monster_id": "monster.tax_season_dragon",
       "area": {
-        "x": 4,
-        "y": 15,
+        "x": 6,
+        "y": 29,
         "w": 2,
         "h": 2
       },
@@ -108,7 +108,7 @@
     {
       "monster_id": "monster.urgent_revision",
       "area": {
-        "x": 18,
+        "x": 17,
         "y": 2,
         "w": 2,
         "h": 2
@@ -132,6 +132,46 @@
   ],
   "npcs": [],
   "zones": [
+    {
+      "kind": "camera",
+      "area": {
+        "x": 1,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 14,
+        "y": 1,
+        "w": 11,
+        "h": 9
+      },
+      "camera_distance_scale": 1.8
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 1,
+        "y": 14,
+        "w": 11,
+        "h": 9
+      },
+      "camera_distance_scale": 2
+    },
+    {
+      "kind": "camera",
+      "area": {
+        "x": 1,
+        "y": 27,
+        "w": 13,
+        "h": 9
+      },
+      "camera_distance_scale": 2
+    },
     {
       "kind": "safe",
       "area": {

@@ -176,6 +176,7 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
             {
                 e.DefinitionId = def.Id;
                 e.Stats = _catalog.CreateStats(def);
+                e.HitRadius = def.HitRadius;
                 e.Owner = ownerId;
                 e.SummonedByPlayer = owner.Kind == EntityKind.Player;
             });
@@ -259,6 +260,7 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
         {
             e.DefinitionId = def.Id;
             e.Stats = _catalog.CreateStats(def);
+            e.HitRadius = def.HitRadius;
         });
         slot.Entity = id;
         _byEntity.Add(id.Value, slot);

@@ -1035,70 +1035,70 @@
   "model.monster.ghosting_trainee": {
     "variant_of": "model.npc.guide",
     "tint": "#c8d8e8",
-    "scale": 1.3,
+    "scale": 2.1,
     "outline": "#7fb4ff"
   },
   "model.monster.marites": {
     "variant_of": "model.npc.guide",
     "tint": "#ff9ec8",
-    "scale": 1.4,
+    "scale": 2.2,
     "outline": "#b03070"
   },
   "model.monster.loose_rumor": {
     "variant_of": "model.monster.sting_wasp",
     "tint": "#ffb0d8",
-    "scale": 0.9
+    "scale": 1.25
   },
   "model.monster.unmuted_micromanager": {
     "variant_of": "model.npc.trainer",
     "tint": "#9aa0b4",
-    "scale": 1.5,
+    "scale": 2.27,
     "outline": "#d03030"
   },
   "model.monster.karen": {
     "variant_of": "model.npc.guide",
     "tint": "#ffc070",
-    "scale": 1.5,
+    "scale": 2.33,
     "outline": "#c02020"
   },
   "model.monster.manager_on_duty": {
     "variant_of": "model.npc.trainer",
     "tint": "#a0c8a0",
-    "scale": 1.1
+    "scale": 1.62
   },
   "model.monster.per_my_last_email": {
     "variant_of": "model.npc.trainer",
     "tint": "#b0a0e0",
-    "scale": 1.55,
+    "scale": 2.45,
     "outline": "#4030a0"
   },
   "model.monster.urgent_revision": {
     "variant_of": "model.monster.gel_slime",
     "tint": "#ff8a8a",
-    "scale": 2.4,
+    "scale": 4,
     "outline": "#a01010"
   },
   "model.monster.sudden_scope_creep": {
     "variant_of": "model.monster.mossling",
     "tint": "#90e0a0",
-    "scale": 2.6,
+    "scale": 3.37,
     "outline": "#205030"
   },
   "model.monster.change_request": {
     "variant_of": "model.monster.mossling",
     "tint": "#c0f0c0",
-    "scale": 0.9
+    "scale": 1.12
   },
   "model.monster.gridlock_leviathan": {
     "variant_of": "model.monster.thornback_boar",
     "tint": "#8090a8",
-    "scale": 2.6,
+    "scale": 4,
     "outline": "#f2c94c"
   },
   "model.monster.tax_season_dragon": {
     "variant_of": "model.monster.duskwing_moth",
     "tint": "#ff7040",
-    "scale": 2.6,
+    "scale": 4,
     "outline": "#ffd040"
   },
   "model.monster.christmas_inaanak": {

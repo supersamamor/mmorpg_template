@@ -207,6 +207,7 @@ public sealed class MapGridRule : IValidationRule
             if (!RectInBounds(grid, z.Area))
                 Error(p + ".area", ValidationCodes.GridRect, $"zone area {z.Area} is empty or outside the {grid.Width}x{grid.Height} grid");
             CheckCheckpoint(db, grid, z, p, Error);
+            CheckCamera(db, grid, i, p, Error);
             // T-1024: a stall zone lies inside one safe zone, so a stall cannot be attacked, and has a cell to stand on.
             if (z.Kind == ZoneKinds.Stall && RectInBounds(grid, z.Area))
             {
@@ -240,6 +241,34 @@ public sealed class MapGridRule : IValidationRule
             error(p + ".npc_id", ValidationCodes.RefMissing, $"{grid.MapId} has a checkpoint with unknown npc '{z.NpcId}'");
         else if (!grid.Npcs.Any(n => string.Equals(n.NpcId, z.NpcId, StringComparison.Ordinal)))
             error(p + ".npc_id", ValidationCodes.GridZoneInvalid, $"'{z.NpcId}' is not placed on {grid.MapId}: a checkpoint's NPC stands on its map");
+    }
+
+    /// <summary>
+    /// T-1043: a <c>camera</c> zone carries a distance scale within <see cref="CameraZoneRules"/>, is no wider or deeper than the AOI always covers from any
+    /// of its cells, and overlaps no other camera zone (the client applies one); no other kind of zone carries a scale.
+    /// </summary>
+    private static void CheckCamera(Registry.ContentDatabase db, MapGrid grid, int index, string p, Action<string, string, string> error)
+    {
+        var z = grid.Zones[index];
+        if (z.Kind != ZoneKinds.Camera)
+        {
+            if (z.CameraDistanceScale is not null)
+                error(p + ".camera_distance_scale", ValidationCodes.GridZoneInvalid, $"only a {ZoneKinds.Camera} zone takes a camera_distance_scale (this one is '{z.Kind}')");
+            return;
+        }
+        if (z.CameraDistanceScale is not { } scale)
+            error(p + ".camera_distance_scale", ValidationCodes.GridZoneInvalid, "a camera zone needs a camera_distance_scale: what the camera's distance is multiplied by inside it");
+        else if (!CameraZoneRules.IsValidScale(scale))
+            error(p + ".camera_distance_scale", ValidationCodes.GridZoneInvalid,
+                FormattableString.Invariant($"camera_distance_scale must be from {CameraZoneRules.MinScale} to {CameraZoneRules.MaxScale}, not {scale}"));
+        var aoi = db.Balance.Aoi;
+        var side = CameraZoneRules.MaxSide(aoi.ViewRadius * aoi.BucketSize);
+        if (z.Area.W > side || z.Area.H > side)
+            error(p + ".area", ValidationCodes.GridZoneInvalid,
+                $"the {ZoneKinds.Camera} zone {z.Area} on {grid.MapId} is larger than {side} x {side} cells: the server always sends {side - 1} cells around a player (aoi.view_radius x aoi.bucket_size), so part of a larger zone would pop in on a pulled-back camera");
+        for (var j = 0; j < index; j++)
+            if (grid.Zones[j].Kind == ZoneKinds.Camera && Overlap(grid.Zones[j].Area, z.Area))
+                error(p + ".area", ValidationCodes.GridZoneInvalid, $"the {ZoneKinds.Camera} zones {grid.Zones[j].Area} and {z.Area} on {grid.MapId} overlap: a cell has one camera distance");
     }
 
     private static void RequireWalkable(MapGrid grid, GridCell cell, string path, string what, Action<string, string, string> error)
