@@ -22,6 +22,7 @@ public static class ContentValidator
         new LiveEventRule(),
         new TrackRule(),
         new RiskModeRule(),
+        new WarRule(),
         new QuestRule(),
         new FormulaRule(),
         new BalanceRule(),

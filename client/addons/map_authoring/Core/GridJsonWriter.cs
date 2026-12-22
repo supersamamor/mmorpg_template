@@ -56,6 +56,8 @@ public static class GridJsonWriter
             if (z.NpcId is not null) b.Append(",\n      \"npc_id\": ").Append(Text(z.NpcId));
             // T-1043: a camera zone's scale, written as System.Text.Json writes a double (the shortest text that reads back the same).
             if (z.CameraDistanceScale is { } scale) b.Append(",\n      \"camera_distance_scale\": ").Append(scale.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            // T-1026: a team base's team, only when set.
+            if (z.Team is { } team) b.Append(",\n      \"team\": ").Append(team.ToString(System.Globalization.CultureInfo.InvariantCulture));
             b.Append('\n');
         });
         o.Append("\n}\n");

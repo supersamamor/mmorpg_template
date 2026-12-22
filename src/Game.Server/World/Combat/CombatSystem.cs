@@ -106,6 +106,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private bool[] _safe = [];
     private bool _slay;              // T-1017: this map's safe_zone_monsters is slay
     private string? _slayGuard;      // and the NPC shown dealing with the monster (safe_zone_guard_npc_id), or null
+    private bool _teams;             // T-1026: this map's hostility is teams: damage between players is scaled, a death costs no EXP
+    private int _pvpPercent = 100;   // war.pvp_damage_percent
     private long _tick;
     private long _nowMs;
 
@@ -141,6 +143,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         _zoneRuns.Clear();   // T-1008: the zones of the old content are gone with it (the ground zone system dropped them)
         if (_instance is null) return;   // not set up yet: the first tick builds them from the new content
         _slay = _content.SlayMaps.TryGetValue(_instance.MapId, out _slayGuard);
+        _teams = _content.TeamMaps.Contains(_instance.MapId);
+        _pvpPercent = _content.Balance.War.PvpDamagePercent;
         _resolver = new CombatResolver(_content.Rules, _instance.Random);
         _host = new EffectHost(this);
         _runner = new EffectRunner(_content.Rules, _content.Effects, _host, _instance.Random);
@@ -288,6 +292,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
                 _safe[y * grid.Width + x] = true;
         }
         _slay = _content.SlayMaps.TryGetValue(instance.MapId, out _slayGuard);
+        _teams = _content.TeamMaps.Contains(instance.MapId);
+        _pvpPercent = _content.Balance.War.PvpDamagePercent;
 
         var events = instance.Events;
         events.Subscribe<EntityEnteredMap>(OnEntered);
@@ -420,7 +426,9 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         if (player.Kind != EntityKind.Player || !_combatants.ContainsKey(player.Id.Value)) return AttackReasons.InvalidTarget;
         if (targetId == player.Id) return AttackReasons.InvalidTarget;
         if (!_instance!.TryGetEntity(targetId, out var target)) return AttackReasons.TargetGone;
-        if (target.Kind != EntityKind.Monster || target.OnPlayerSide || !_combatants.ContainsKey(targetId.Value)) return AttackReasons.InvalidTarget;   // no PvP in v1, and a player's summon is an ally
+        // An enemy is a combatant of another side (T-1026, ADR-007): a monster of the wild, and on a map where teams fight a player of the other team or
+        // its summon. A player's own side is never a target: no friendly fire, and outside such a map every player is of one side.
+        if (target.Kind is not (EntityKind.Monster or EntityKind.Player) || target.Side == player.Side || !_combatants.ContainsKey(targetId.Value)) return AttackReasons.InvalidTarget;
         if (target.Dead) return AttackReasons.TargetDead;
         if (InSafeZone(player.Cell)) return AttackReasons.SafeZone;
         if (player.Load == WeightStates.Overweight) return AttackReasons.Overweight;
@@ -439,8 +447,12 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private void Revive(TickContext context, Entity player)
     {
         if (player.Kind != EntityKind.Player || !player.Dead) return;
+        if (player.RespawnNotBeforeMs > _nowMs) return;   // T-1026: a war's respawn delay is not over; the war system asks again when it is
         // T-1020: a player who dies inside a private instance comes back inside it, at the map's respawn cell, whatever its save point: a wipe does not end the run.
-        var (mapId, cell) = _instance!.Private is null ? SavePointOf(player) : _content.RespawnPointFor(_instance.MapId);
+        // T-1026: a fighter with a base of its own (its team's) comes back there.
+        var (mapId, cell) = _instance!.Private is null ? SavePointOf(player)
+            : player.RespawnOverride is { } own && _instance.Grid.IsWalkable(own.X, own.Y) ? (_instance.MapId, own)
+            : _content.RespawnPointFor(_instance.MapId);
         Revive(context, player, _content.Balance.Death.RespawnHpPercent, mapId, cell);
     }
 
@@ -536,6 +548,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         if (chase.EndReason is { } ended) return End(context, chase, ended);
         if (!_combatants.TryGetValue(chase.Target.Value, out var target)) return End(context, chase, AttackReasons.TargetGone);
         if (target.Entity.Dead) return End(context, chase, AttackReasons.TargetDead);
+        if (target.Entity.Side == player.Side) return End(context, chase, AttackReasons.InvalidTarget);   // T-1026: the match ended, or one of the two changed team
         if (!_combatants.TryGetValue(player.Id.Value, out var self)) return End(context, chase, AttackReasons.AttackerDead);
         if (player.Load == WeightStates.Overweight) return End(context, chase, AttackReasons.Overweight);
         // A stun pauses the auto-attack (it keeps its target): no swing while prevents_attack holds, no walking while prevents_move does.
@@ -550,7 +563,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             if (chase.Goal is not null && (chase.Walking || chase.MovePending(_tick))) Stop(context, chase);
             player.Facing = GridDirection.Facing(player.Cell, target.Entity.Cell) ?? player.Facing;
             // In a safe zone it neither hits nor can be hit; it keeps the target and swings once it steps out.
-            if (!InSafeZone(player.Cell) && Ready(self)) Strike(context, self, target);
+            // T-1026: nor does it hit a player who stands in one (a monster's request is refused the same way).
+            if (!InSafeZone(player.Cell) && !(target.Entity.Kind == EntityKind.Player && InSafeZone(target.Entity.Cell)) && Ready(self)) Strike(context, self, target);
             return true;
         }
 
@@ -687,9 +701,15 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         target.RegenResumeMs = resume;
         target.Entity.InCombatUntilMs = resume;
         var targetId = target.Entity.Id;
+        // T-1026 (ADR-007): on a map where teams fight, what a player-side attacker deals to a player-side target is scaled by war.pvp_damage_percent: the one
+        // PvP scale, on top of the formulas monsters are fought with. A redirected share was scaled when it was dealt; a source that has left such a map
+        // was a player (no monster leaves).
+        var dealt = result.Damage;
+        if (_teams && !redirected && dealt > 0 && target.Entity.OnPlayerSide && (attacker is null || (attacker.Entity.OnPlayerSide && !ReferenceEquals(attacker.Entity, target.Entity))))
+            dealt = Game.Shared.War.WarRules.PvpDamage(dealt, _pvpPercent);
         var intake = target.Entity.Statuses is { Intakes: true }
-            ? _runner!.TakeDamage(attackerId.Value, targetId.Value, result.Damage, fromStatus, redirected)
-            : new DamageIntake(result.Damage);
+            ? _runner!.TakeDamage(attackerId.Value, targetId.Value, dealt, fromStatus, redirected)
+            : new DamageIntake(dealt);
         var vitals = target.Entity.Vitals!;
         var before = vitals.Hp;   // read after the intake: a redirect landed on someone else meanwhile
         vitals.Hp = (int)Math.Clamp((long)before - intake.Damage, 0, Math.Max(before, vitals.MaxHp));
@@ -699,7 +719,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             else if (attacker?.Entity.Kind == EntityKind.Player && before > vitals.Hp) Credit(target, attackerId, before - vitals.Hp);
         }
         var outcome = intake.Immune ? HitResults.Immune
-            : intake.Damage == 0 && result.Damage > 0 ? HitResults.Absorbed
+            : intake.Damage == 0 && dealt > 0 ? HitResults.Absorbed
             : redirected ? HitResults.Redirected
             : fromStatus ? HitResults.Status : !result.Hit ? HitResults.Miss : result.Crit ? HitResults.Crit : HitResults.Hit;
         var lost = Math.Max(0, before - vitals.Hp);
@@ -745,7 +765,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         context.Publish(new EntityDied(entity.Id, killer, entity.Kind, entity.Kind == EntityKind.Player ? null : entity.DefinitionId, entity.Cell));
         if (entity.Kind == EntityKind.Player)
         {
-            Penalize(context, entity);
+            if (!_teams) Penalize(context, entity);   // T-1026: a death on a map where teams fight costs no EXP
             return;
         }
         if (dead.Def is { } def) Reward(context, dead, def);

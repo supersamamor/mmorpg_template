@@ -757,6 +757,9 @@
   "minimap.map.after_hours_floor": {
     "file": "maps/after_hours_floor.minimap.png"
   },
+  "minimap.map.boardroom_floor": {
+    "file": "maps/boardroom_floor.minimap.png"
+  },
   "minimap.map.coffee_break": {
     "file": "maps/coffee_break.minimap.png"
   },
@@ -1190,6 +1193,9 @@
   },
   "scene.map.after_hours_floor": {
     "file": "maps/after_hours_floor.tscn"
+  },
+  "scene.map.boardroom_floor": {
+    "file": "maps/boardroom_floor.tscn"
   },
   "scene.map.coffee_break": {
     "file": "maps/coffee_break.tscn"

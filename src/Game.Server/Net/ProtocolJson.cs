@@ -69,6 +69,7 @@ public static class ProtocolJson
             Utf8JsonReader stallAt = default;   // stall_open, stall_buy (T-1024)
             bool hasStall = false;
             int? channelNumber = null;   // channel_switch (T-1025)
+            string? warId = null;   // war_signup, war_withdraw, war_join (T-1026)
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var key = reader.GetString();
@@ -150,6 +151,7 @@ public static class ProtocolJson
                         break;
                     case "on": riskOn = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     case "number": channelNumber = reader.GetInt32(); break;
+                    case "war": warId = String(ref reader); break;
                     default: reader.Skip(); break;
                 }
             }
@@ -256,6 +258,11 @@ public static class ProtocolJson
                 MessageTypes.StallBuy => hasStall ? ReadStallBuy(ref stallAt) : null,
                 MessageTypes.ChannelList => new ChannelListMessage(),   // T-1025
                 MessageTypes.ChannelSwitch => channelNumber is { } toChannel ? new ChannelSwitchMessage(toChannel) : null,
+                MessageTypes.WarLook => new WarLookMessage(),   // T-1026
+                MessageTypes.WarSignUp => warId is null ? null : new WarSignUpMessage(warId),
+                MessageTypes.WarWithdraw => warId is null ? null : new WarWithdrawMessage(warId),
+                MessageTypes.WarJoin => warId is null ? null : new WarJoinMessage(warId),
+                MessageTypes.WarLeave => new WarLeaveMessage(),
                 null => null,
                 _ => throw new UnknownTypeException(),
             };
@@ -373,6 +380,15 @@ public static class ProtocolJson
                 break;
             case ChannelSwitchMessage channelSwitch:   // T-1025
                 w.WriteNumber("number", channelSwitch.Channel);
+                break;
+            case WarSignUpMessage warSignUp:   // T-1026
+                w.WriteString("war", warSignUp.War);
+                break;
+            case WarWithdrawMessage warWithdraw:
+                w.WriteString("war", warWithdraw.War);
+                break;
+            case WarJoinMessage warJoin:
+                w.WriteString("war", warJoin.War);
                 break;
             case StallBuyMessage stallBuy:
                 w.WriteStartObject("stall");
@@ -1040,6 +1056,108 @@ public static class ProtocolJson
                 if (duoRefused.RetryAfterSeconds is { } duoWait) w.WriteNumber("retry_after", duoWait);
                 if (duoRefused.Name is not null) w.WriteString("name", duoRefused.Name);
                 break;
+            case WarMessage war:   // T-1026: under "war", like the queue's
+                w.WriteStartObject("war");
+                if (war.Guild is not null) w.WriteString("guild", war.Guild);
+                if (war.Leader) w.WriteBoolean("leader", true);
+                w.WriteStartArray("wars");
+                foreach (var one in war.Wars)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("id", one.Id);
+                    w.WriteString("name", one.Name);
+                    w.WriteString("description", one.Description);
+                    w.WriteString("map", one.MapName);
+                    w.WriteString("phase", one.Phase);
+                    if (one.Seconds > 0) w.WriteNumber("seconds", one.Seconds);
+                    w.WriteNumber("team_size", one.TeamSize);
+                    w.WriteNumber("guilds", one.Guilds);
+                    if (one.SignedUp) w.WriteBoolean("signed_up", true);
+                    if (one.Match is { } ourMatch)
+                    {
+                        w.WriteStartObject("match");
+                        w.WriteString("opponent", ourMatch.Opponent);
+                        w.WriteNumber("team", ourMatch.Team);
+                        w.WriteNumber("own", ourMatch.Own);
+                        w.WriteNumber("other", ourMatch.Other);
+                        if (ourMatch.Inside) w.WriteBoolean("inside", true);
+                        if (ourMatch.Over) w.WriteBoolean("over", true);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                break;
+            case WarMatchMessage warMatch:
+                w.WriteStartObject("war");
+                w.WriteString("id", warMatch.War);
+                w.WriteNumber("team", warMatch.Team);
+                w.WriteStartArray("score");
+                w.WriteNumberValue(warMatch.First);
+                w.WriteNumberValue(warMatch.Second);
+                w.WriteEndArray();
+                w.WriteNumber("target", warMatch.Target);
+                w.WriteNumber("seconds", warMatch.Seconds);
+                w.WriteStartArray("points");
+                foreach (var point in warMatch.Points)
+                {
+                    w.WriteStartObject();
+                    w.WriteNumber("n", point.Number);
+                    w.WriteNumber("holder", point.Holder);
+                    if (point.Contested) w.WriteBoolean("contested", true);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                if (warMatch.Fighters is { } fighters)
+                {
+                    w.WriteStartArray("fighters");
+                    foreach (var fighter in fighters)
+                    {
+                        w.WriteStartObject();
+                        w.WriteNumber("e", fighter.Entity);
+                        w.WriteNumber("t", fighter.Team);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                }
+                w.WriteEndObject();
+                break;
+            case WarResultMessage warResult:
+                w.WriteStartObject("war");
+                w.WriteString("id", warResult.War);
+                w.WriteString("outcome", warResult.Outcome);
+                w.WriteNumber("team", warResult.Team);
+                w.WriteStartArray("score");
+                w.WriteNumberValue(warResult.First);
+                w.WriteNumberValue(warResult.Second);
+                w.WriteEndArray();
+                w.WriteString("reward", warResult.Reward);
+                if (warResult.Currency > 0) w.WriteNumber("currency", warResult.Currency);
+                if (warResult.Items.Count > 0)
+                {
+                    w.WriteStartArray("items");
+                    foreach (var item in warResult.Items)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("item", item.ItemId);
+                        w.WriteNumber("count", item.Count);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                }
+                w.WriteEndObject();
+                break;
+            case WarNoticeMessage warNotice:
+                w.WriteString("notice", warNotice.Notice);
+                if (warNotice.War is not null) w.WriteString("war", warNotice.War);
+                if (warNotice.Name is not null) w.WriteString("name", warNotice.Name);
+                break;
+            case WarRefusedMessage warRefused:
+                w.WriteString("intent", warRefused.Intent);
+                w.WriteString("reason", warRefused.Reason);
+                if (warRefused.RetryAfterSeconds is { } warWait) w.WriteNumber("retry_after", warWait);
+                break;
             case ChannelsMessage channels:   // T-1025: under "channels", like the queue's
                 w.WriteStartObject("channels");
                 w.WriteString("map", channels.MapId);
@@ -1404,6 +1522,8 @@ public static class ProtocolJson
             bool hasRisk = false;
             Utf8JsonReader channelsAt = default;   // channels (T-1025): the same
             bool hasChannels = false;
+            Utf8JsonReader warAt = default;   // war, war_match, war_result: an object; war_notice: the war's id (T-1026)
+            bool hasWar = false;
             Utf8JsonReader stallAt = default;   // stall, stall_shown (T-1024)
             bool hasStall = false;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
@@ -1431,6 +1551,11 @@ public static class ProtocolJson
                     case "channels":
                         channelsAt = reader;
                         hasChannels = true;
+                        reader.Skip();
+                        break;
+                    case "war":
+                        warAt = reader;
+                        hasWar = true;
                         reader.Skip();
                         break;
                     case "stall":
@@ -1628,6 +1753,11 @@ public static class ProtocolJson
                 MessageTypes.Queue => hasQueue ? ReadQueue(ref queueAt) : null,
                 MessageTypes.Risk => hasRisk ? ReadRisk(ref riskAt) : null,
                 MessageTypes.Channels => hasChannels ? ReadChannels(ref channelsAt) : null,
+                MessageTypes.War => hasWar ? ReadWar(ref warAt) : null,   // T-1026
+                MessageTypes.WarMatch => hasWar ? ReadWarMatch(ref warAt) : null,
+                MessageTypes.WarResult => hasWar ? ReadWarResult(ref warAt) : null,
+                MessageTypes.WarNotice => notice is null ? null : new WarNoticeMessage(notice, hasWar ? String(ref warAt) : null, name),
+                MessageTypes.WarRefused => intent is null || reason is null ? null : new WarRefusedMessage(intent, reason, retryAfter),
                 MessageTypes.Stall => hasStall ? ReadStall(ref stallAt, own: true) : null,
                 MessageTypes.StallShown => hasStall ? ReadStall(ref stallAt, own: false) : null,
                 MessageTypes.QueueMatch => hasQueue ? ReadQueueMatch(ref queueAt) : null,
@@ -2741,6 +2871,212 @@ public static class ProtocolJson
             }
         }
         return new QueueBonusRecord(name ?? throw Bad(), text);
+    }
+
+    // ---- T-1026: the war messages ----
+
+    private static (long First, long Second) ReadScore(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        if (!reader.Read() || reader.TokenType != JsonTokenType.Number) throw Bad();
+        var first = reader.GetInt64();
+        if (!reader.Read() || reader.TokenType != JsonTokenType.Number) throw Bad();
+        var second = reader.GetInt64();
+        if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
+        return (first, second);
+    }
+
+    private static WarMessage ReadWar(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? guild = null;
+        var leader = false;
+        List<WarRecord>? wars = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "guild": guild = String(ref reader); break;
+                case "leader": leader = reader.TokenType == JsonTokenType.True; break;
+                case "wars":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    wars = new List<WarRecord>();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject) wars.Add(ReadWarRecord(ref reader));
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new WarMessage(guild, leader, wars ?? throw Bad());
+    }
+
+    private static WarRecord ReadWarRecord(ref Utf8JsonReader reader)
+    {
+        string? id = null, name = null, description = null, map = null, phase = null;
+        long seconds = 0;
+        int teamSize = 0, guilds = 0;
+        var signedUp = false;
+        WarMatchRecord? match = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = String(ref reader); break;
+                case "name": name = String(ref reader); break;
+                case "description": description = String(ref reader); break;
+                case "map": map = String(ref reader); break;
+                case "phase": phase = String(ref reader); break;
+                case "seconds": seconds = reader.GetInt64(); break;
+                case "team_size": teamSize = reader.GetInt32(); break;
+                case "guilds": guilds = reader.GetInt32(); break;
+                case "signed_up": signedUp = reader.TokenType == JsonTokenType.True; break;
+                case "match":
+                    if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+                    string? opponent = null;
+                    int team = 0, own = 0, other = 0;
+                    bool inside = false, over = false;
+                    while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                    {
+                        var matchKey = reader.GetString();
+                        reader.Read();
+                        switch (matchKey)
+                        {
+                            case "opponent": opponent = String(ref reader); break;
+                            case "team": team = reader.GetInt32(); break;
+                            case "own": own = reader.GetInt32(); break;
+                            case "other": other = reader.GetInt32(); break;
+                            case "inside": inside = reader.TokenType == JsonTokenType.True; break;
+                            case "over": over = reader.TokenType == JsonTokenType.True; break;
+                            default: reader.Skip(); break;
+                        }
+                    }
+                    match = new WarMatchRecord(opponent ?? throw Bad(), team, own, other, inside, over);
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new WarRecord(id ?? throw Bad(), name ?? throw Bad(), description ?? string.Empty, map ?? string.Empty, phase ?? throw Bad(), seconds, teamSize, guilds, signedUp, match);
+    }
+
+    private static WarMatchMessage ReadWarMatch(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? id = null;
+        int team = 0, target = 0;
+        long first = 0, second = 0, seconds = 0;
+        var scored = false;
+        List<WarPointRecord>? points = null;
+        List<WarFighterRecord>? fighters = null;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = String(ref reader); break;
+                case "team": team = reader.GetInt32(); break;
+                case "score":
+                    (first, second) = ReadScore(ref reader);
+                    scored = true;
+                    break;
+                case "target": target = reader.GetInt32(); break;
+                case "seconds": seconds = reader.GetInt64(); break;
+                case "points":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    points = new List<WarPointRecord>();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        int number = 0, holder = 0;
+                        var contested = false;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var pointKey = reader.GetString();
+                            reader.Read();
+                            switch (pointKey)
+                            {
+                                case "n": number = reader.GetInt32(); break;
+                                case "holder": holder = reader.GetInt32(); break;
+                                case "contested": contested = reader.TokenType == JsonTokenType.True; break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        points.Add(new WarPointRecord(number, holder, contested));
+                    }
+                    break;
+                case "fighters":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    fighters = new List<WarFighterRecord>();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        long entity = 0;
+                        var of = 0;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var fighterKey = reader.GetString();
+                            reader.Read();
+                            switch (fighterKey)
+                            {
+                                case "e": entity = reader.GetInt64(); break;
+                                case "t": of = reader.GetInt32(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        fighters.Add(new WarFighterRecord(entity, of));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        if (!scored) throw Bad();
+        return new WarMatchMessage(id ?? throw Bad(), team, first, second, target, seconds, points ?? throw Bad(), fighters);
+    }
+
+    private static WarResultMessage ReadWarResult(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject) throw Bad();
+        string? id = null, outcome = null, reward = null;
+        var team = 0;
+        long first = 0, second = 0, currency = 0;
+        var items = new List<WarRewardItemRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var key = reader.GetString();
+            reader.Read();
+            switch (key)
+            {
+                case "id": id = String(ref reader); break;
+                case "outcome": outcome = String(ref reader); break;
+                case "team": team = reader.GetInt32(); break;
+                case "score": (first, second) = ReadScore(ref reader); break;
+                case "reward": reward = String(ref reader); break;
+                case "currency": currency = reader.GetInt64(); break;
+                case "items":
+                    if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                    while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+                    {
+                        string? item = null;
+                        var count = 0;
+                        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var itemKey = reader.GetString();
+                            reader.Read();
+                            switch (itemKey)
+                            {
+                                case "item": item = String(ref reader); break;
+                                case "count": count = reader.GetInt32(); break;
+                                default: reader.Skip(); break;
+                            }
+                        }
+                        items.Add(new WarRewardItemRecord(item ?? throw Bad(), count));
+                    }
+                    break;
+                default: reader.Skip(); break;
+            }
+        }
+        return new WarResultMessage(id ?? throw Bad(), outcome ?? throw Bad(), team, first, second, reward ?? throw Bad(), currency, items);
     }
 
     private static ChannelsMessage ReadChannels(ref Utf8JsonReader reader)

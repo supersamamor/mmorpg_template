@@ -114,7 +114,7 @@ public class ClientBundleTests
             "ClientSkillRequirement: SkillId,Level",
             "ClientStatus: Id,Name,Description,Debuff,IconAssetKey,VfxAssetKey",
             "ClientWarp: Cell,TargetMapId,TargetCell",
-            "ClientZone: Kind,Area,CameraDistanceScale",   // T-1043: a camera zone's distance scale: display data (how far the camera stands), nothing of the rules
+            "ClientZone: Kind,Area,CameraDistanceScale,Team",   // T-1026: whose base a team_base zone is (1 or 2): what the client draws the base in, nothing of the rules;   // T-1043: a camera zone's distance scale: display data (how far the camera stands), nothing of the rules
         ]);
     }
 

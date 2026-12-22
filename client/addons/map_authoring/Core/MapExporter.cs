@@ -72,6 +72,9 @@ public static class MapMeta
 
     /// <summary>A <c>camera</c> zone (T-1043): what the camera's distance is multiplied by inside it (<see cref="CameraZoneRules"/>).</summary>
     public const string CameraDistanceScale = "map_camera_distance_scale";
+
+    /// <summary>A <c>team_base</c> zone (T-1026): whose base it is, 1 or 2.</summary>
+    public const string Team = "map_team";
 }
 
 /// <summary>What the export knows about the rest of the content: from the display bundle in the client, a fake in tests.</summary>
@@ -289,7 +292,19 @@ public static class MapExporter
             {
                 errors.Add($"only a {ZoneKinds.Camera} zone takes {MapMeta.CameraDistanceScale}");
             }
-            into.Add(new GridZone { Kind = kind, Area = area, DialogueId = dialogue, NpcId = npc, CameraDistanceScale = camera });
+            // T-1026: a team base says whose it is; no other kind does.
+            int? team = null;
+            if (kind == ZoneKinds.TeamBase)
+            {
+                var before = errors.Count;
+                team = meta.Int(MapMeta.Team);
+                if (errors.Count == before && !WarTeams.IsTeam(team.Value)) errors.Add($"{MapMeta.Team} must be {WarTeams.First} or {WarTeams.Second}, not {team.Value}");
+            }
+            else if (meta.Has(MapMeta.Team))
+            {
+                errors.Add($"only a {ZoneKinds.TeamBase} zone takes {MapMeta.Team}");
+            }
+            into.Add(new GridZone { Kind = kind, Area = area, DialogueId = dialogue, NpcId = npc, CameraDistanceScale = camera, Team = team });
         }
 
         private bool Inside(int x, int y) => x >= 0 && y >= 0 && x < _settings.Width && y < _settings.Height;

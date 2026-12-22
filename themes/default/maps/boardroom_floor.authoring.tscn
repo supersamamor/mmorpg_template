@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://themes/default/maps/boardroom_floor.tscn" id="1_visual"]
+
+[node name="BoardroomFloorAuthoring" type="Node3D"]
+metadata/map_id = "map.boardroom_floor"
+metadata/map_width = 36
+metadata/map_height = 22
+metadata/map_slope_limit_degrees = 40.0
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Zone_base_1" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 8.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "team_base"
+metadata/map_w = 4
+metadata/map_h = 6
+metadata/map_team = 1
+
+[node name="Zone_base_2" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 8.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "team_base"
+metadata/map_w = 4
+metadata/map_h = 6
+metadata/map_team = 2
+
+[node name="Zone_capture_1" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 2.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "capture"
+metadata/map_w = 4
+metadata/map_h = 4
+
+[node name="Zone_capture_2" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 9.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "capture"
+metadata/map_w = 4
+metadata/map_h = 4
+
+[node name="Zone_capture_3" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 16.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "capture"
+metadata/map_w = 4
+metadata/map_h = 4

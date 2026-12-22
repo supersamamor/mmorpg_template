@@ -624,7 +624,7 @@ namespace Game.Shared.Effects
         private void RunChain(CompiledChain chain, in EffectActor caster, long targetId, GridCell origin, int level, bool tick, int depth)
         {
             if (!TryTarget(targetId, out var link)) return;
-            var friendly = link.Player == caster.Player;
+            var friendly = link.Side == caster.Side;   // T-1026: by side, so a chain never jumps to the other team's as to its own
             var reached = _areaPool.Count > 0 ? _areaPool.Pop() : new List<long>();
             var near = _areaPool.Count > 0 ? _areaPool.Pop() : new List<long>();
             var outer = _scale;

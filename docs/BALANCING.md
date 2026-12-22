@@ -449,3 +449,40 @@ peak times; it was not simulated (the field is for levels 1 to 5, and `players` 
 
 **Not measured.** Any of it with real players: the numbers are first values, chosen from the crowd cap and the thread cost, to be set again from the load test
 (T-803) and from how full the hubs get.
+
+## 14. Guild war (T-1026, the game's branch)
+
+Numbers in `content/wars/hostile_takeover.yaml`, `content/maps/boardroom_floor.yaml` and `content/balance.yaml` `war`. Nothing in `formulas.yaml` changed
+and no golden value moved: outside a match no player has a team, and the scale applies only on a map with `hostility: teams`.
+
+| Number | Value | Why |
+|--------|-------|-----|
+| `war.pvp_damage_percent` | 40 | The one PvP scale. Measured below: at 100 an equal's auto-attacks take a fighter down in 5 to 17 swings; at 40 in 12 to 43. With 20 a side, focus fire is the normal case: five attackers on one target need about five seconds at 40 and two at 100 |
+| `war.rematch_reward_percent` | 0 | Two guilds that met already today are paired again only when nobody else signed up, and then the match pays nothing: a win cannot be traded in a loop |
+| `team_size` | 20 | Both teams are 40 characters: inside the crowd cap (`aoi.max_visible` 50) and the 40 characters a phone animates at full rate (ARCHITECTURE §9). 30 a side does not load |
+| `min_fighters`, `low_turnout_reward_percent` | 5, 0 | A side with fewer than five fighters: no reward for anybody. Two friends in two guilds cannot farm an empty floor |
+| `signup_seconds`, `match_seconds` | 600, 900 | Ten minutes to gather, fifteen to fight: 25 minutes of the schedule's hour |
+| `score_to_win`, `capture_score_per_second` | 1200, 1 | Three points. Holding two of three against one for ten minutes wins (1,200 to 600); all three, in under seven. An even fight goes to time |
+| `respawn_seconds`, `respawn_protection_seconds` | 8, 4 | A death takes a fighter out for 8 s plus the walk (the middle point is 12 to 15 cells from a base: 3 to 4 s at `move_speed`'s 3.5 to 6 cells a second): about 12 s of a point undefended. Four seconds of immunity cover the walk out of the base and most of the way, so a fighter arrives at a point with little or none left |
+| `rewards.winner` | 400 pesos, 3 Healing Draughts | About four dungeon clears (80 to 100 each), once a day at most in practice |
+| `rewards.loser` (and a tie, both) | 120 pesos | Showing up is worth more than a dungeon clear; losing on purpose is worth less than a third of winning |
+
+**Measured** (`WarBalanceTests`: 4,000 seeded swings through the resolver, a character against its own copy, the job's best weapon, points spread evenly;
+auto-attacks only):
+
+| Fighter | Max HP | At 100%: a swing, swings, seconds | At 40%: a swing, swings, seconds |
+|---------|--------|-----------------------------------|----------------------------------|
+| Employee (`job.wanderer`), level 1 | 48 | 10.4, 4.6, 4.3 s | 4.0, 12.0, 11.1 s |
+| `job.warden`, level 20 | 242 | 33.5, 7.2, 6.6 s | 12.8, 19.0, 17.3 s |
+| `job.spellbinder`, level 20 | 216 | 19.1, 11.3, 10.3 s | 7.2, 30.1, 27.5 s |
+| `job.warden`, level 40 | 513 | 36.3, 14.1, 12.0 s | 14.5, 35.3, 30.0 s |
+| `job.company_nurse`, level 40 | 414 | 24.2, 17.1, 14.5 s | 9.7, 42.7, 36.2 s |
+| `job.sales_marketing`, level 40 | 414 | 32.5, 12.7, 9.6 s | 12.7, 32.6, 24.5 s |
+
+**What was not simulated, and is a risk.** Skills: every multiplier, stun, sleep, silence, knockback, shield and immunity was tuned against monsters, and all
+of them reach the other team (ADR-007 point 6). A stun that holds a boss for two seconds holds a player for two seconds; a status that makes its bearer
+immune makes a point uncapturable against it for its duration. Heals are not scaled, so a healer outlasts 2.5 times more damage than against a monster of the
+same attack. Level gaps: nothing brackets a match by level, so a guild of level 40s meets a guild of level 10s. The `stats` tool's `--duel` fights monsters
+only. None of it was played by people. The scale is a first value: lower it if fights end before a healer can act, raise it if nobody dies on a point.
+
+**Not measured.** 20 against 20 with real players, on a phone or anywhere: the scripted run is 2 against 2 (ARCHITECTURE §9 "Guild war").

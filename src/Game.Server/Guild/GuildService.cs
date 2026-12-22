@@ -62,7 +62,7 @@ public sealed class GatewayGuildDirectory(Gateway gateway, ChatService? chat) : 
 /// </list>
 /// Messages are handled off the tick and off the receive loop; state is under one lock, never held across a database call. Thread-safe.
 /// </summary>
-public sealed class GuildService : IChannelMembers, IAsyncDisposable
+public sealed class GuildService : IChannelMembers, Game.Server.War.IWarGuilds, IAsyncDisposable
 {
     private readonly GuildBalanceDef _balance;
     private readonly GuildOptions _options;
@@ -230,6 +230,36 @@ public sealed class GuildService : IChannelMembers, IAsyncDisposable
             var members = new List<EntityId>();
             foreach (var (character, of) in _guildOf)
                 if (of == guild && _peers.TryGetValue(character, out var entity)) members.Add(entity);
+            return members;
+        }
+    }
+
+    // ---- T-1026: what the war service asks (IWarGuilds), from the copy of the guilds held here; no database call ---------------------------------
+
+    /// <inheritdoc />
+    Game.Server.War.WarGuildView? Game.Server.War.IWarGuilds.Of(EntityId character)
+    {
+        lock (_lock)
+        {
+            foreach (var (id, entity) in _peers)
+            {
+                if (entity != character) continue;
+                if (!_guildOf.TryGetValue(id, out var guild) || !_guilds.TryGetValue(guild, out var cached)) return null;
+                var member = cached.Snapshot.Members.FirstOrDefault(m => m.Character == id);
+                return member is null ? null : new Game.Server.War.WarGuildView(guild, cached.Snapshot.Name, member.Rank == GuildRules.LeaderRank);
+            }
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    IReadOnlyList<EntityId> Game.Server.War.IWarGuilds.Members(long guild)
+    {
+        lock (_lock)
+        {
+            var members = new List<EntityId>();
+            foreach (var (character, of) in _guildOf)
+                if (of == guild && _peers.TryGetValue(character, out var entity) && _directory.Playing(entity) is not null) members.Add(entity);
             return members;
         }
     }

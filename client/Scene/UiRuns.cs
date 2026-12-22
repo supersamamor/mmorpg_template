@@ -137,6 +137,15 @@ public sealed class UiRuns
         Check(Hud.Blocks(queue.CloseButton.GetGlobalRect().GetCenter()), "a touch on the queue panel never reaches the world");
         Check(Hud.Blocks(queue.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the match prompt never reaches the world");
         queue.ClearSamples();
+        // T-1026: the guild war's panel with three wars of the longest names (a sign-up, a match against the longest guild name, an idle one, each with the
+        // longest time) and, over it, the result with the largest numbers in the score line's place.
+        var war = Hud.War!;
+        war.ShowSamples();
+        await FramesAsync(3);
+        await LayoutMatrixAsync("guild war panel and the result");
+        Check(Hud.Blocks(war.CloseButton.GetGlobalRect().GetCenter()), "a touch on the war panel never reaches the world");
+        Check(Hud.Blocks(war.OkButton.GetGlobalRect().GetCenter()), "a touch on the result's OK never reaches the world");
+        war.ClearSamples();
         // T-1023: the risk panel at its fullest: two modes of the longest names, the confirmation and a pouch of long item names.
         var risk = Hud.Risk!;
         risk.ShowSamples();

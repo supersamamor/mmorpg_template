@@ -24,8 +24,11 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>on_cooldown</c>: the last switch was too recent.</summary>
         public const string OnCooldown = "on_cooldown";
 
+        /// <summary><c>not_here</c> (T-1026): a mode cannot be switched on on a map where teams fight (<c>hostility: teams</c>): a death there costs nothing.</summary>
+        public const string NotHere = "not_here";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(UnknownMode, AlreadyOn, NotOn, SafeZone, InCombat, OnCooldown);
+        public static readonly VocabularySet All = new VocabularySet(UnknownMode, AlreadyOn, NotOn, SafeZone, InCombat, OnCooldown, NotHere);
     }
 
     /// <summary>What a <c>risk</c> message is about (T-1023): its <c>notice</c>, or none for a plain statement of the state. VOCABULARY.md: "Risk notices".</summary>

@@ -179,6 +179,7 @@ public sealed class MonsterSpawnerSystem : ITickSystem, Reload.IContentReloadabl
                 e.HitRadius = def.HitRadius;
                 e.Owner = ownerId;
                 e.SummonedByPlayer = owner.Kind == EntityKind.Player;
+                e.Team = owner.Team;   // T-1026: a fighter's summon is of its team
             });
             _summons.Add(id.Value, new Summoned(ownerId, def.Id, expires));
             Spawned++;

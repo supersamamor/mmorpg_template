@@ -546,6 +546,7 @@ public static class UiText
         RiskReasons.OnCooldown => "Too soon. Wait a moment.",
         RiskReasons.AlreadyOn => "It is already on.",
         RiskReasons.NotOn => "It is not on.",
+        RiskReasons.NotHere => "Not during a guild war's match.",
         _ => "That cannot be switched now.",
     };
 
@@ -737,6 +738,151 @@ public static class UiText
         ChannelReasons.OnCooldown => "Too soon. Wait a moment.",
         ChannelReasons.RateLimited => "Too fast. Wait a moment.",
         _ => "You cannot switch channels now.",
+    };
+
+    // ---- guild wars (T-1026) ----
+
+    /// <summary>The guild panel's button that opens the war panel.</summary>
+    public const string War = "Guild war";
+
+    /// <summary>The war panel's heading.</summary>
+    public const string WarTitle = "Guild war";
+
+    /// <summary>The war panel before the server's answer.</summary>
+    public const string WarLoading = "Asking how the wars stand...";
+
+    /// <summary>The war panel when the game has no war.</summary>
+    public const string WarNone = "No guild war is planned.";
+
+    /// <summary>The leader's button during the sign-up.</summary>
+    public const string WarSignUp = "Sign up";
+
+    /// <summary>The leader's button once signed up.</summary>
+    public const string WarWithdraw = "Withdraw";
+
+    /// <summary>A member's button while its guild's match runs.</summary>
+    public const string WarJoin = "Join";
+
+    /// <summary>A fighter's button inside the match.</summary>
+    public const string WarLeave = "Leave";
+
+    /// <summary>The result prompt's button.</summary>
+    public const string WarResultOk = "OK";
+
+    /// <summary>A team by name and shape: never by colour alone. Team 1 is blue and round, team 2 orange and square, in the panel and in the world.</summary>
+    public static string WarTeam(int team) => team == WarTeams.First ? "Blue ●" : team == WarTeams.Second ? "Orange ■" : "Nobody ○";
+
+    /// <summary>A team's mark alone: the shape that stands for it in a row of capture points.</summary>
+    public static string WarTeamMark(int team) => team == WarTeams.First ? "●" : team == WarTeams.Second ? "■" : "○";
+
+    /// <summary>The letter of a capture point: A for the first.</summary>
+    public static string WarPointName(int number) => ((char)('A' + Math.Max(0, Math.Min(25, number - 1)))).ToString();
+
+    /// <summary>A time as m:ss, or h:mm:ss from an hour.</summary>
+    public static string WarClock(long seconds)
+    {
+        seconds = Math.Max(0, seconds);
+        var tail = (seconds / 60 % 60).ToString(seconds >= 3600 ? "00" : "0", CultureInfo.InvariantCulture) + ":" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture);
+        return seconds >= 3600 ? (seconds / 3600).ToString(CultureInfo.InvariantCulture) + ":" + tail : tail;
+    }
+
+    /// <summary>The panel's first line: whose guild, and what this character may do.</summary>
+    public static string WarGuildLine(string? guild, bool leader) =>
+        guild is null ? "You are in no guild. Wars are fought by guilds." : leader ? "You lead " + guild + ": you sign it up." : "You fight for " + guild + ". Its leader signs it up.";
+
+    /// <summary>A war's line under its name: where it stands and for how long.</summary>
+    public static string WarPhaseLine(string phase, long seconds, int guilds, int teamSize, string mapName) => phase switch
+    {
+        WarPhases.SignUp => "Sign-up open, " + WarClock(seconds) + " left · " + (guilds == 1 ? "1 guild" : guilds.ToString(CultureInfo.InvariantCulture) + " guilds") + " signed up",
+        WarPhases.Match => "Fighting on " + mapName + ", " + WarClock(seconds) + " left",
+        WarPhases.Over => "Over. The next one comes with the next sign-up.",
+        _ => (seconds > 0 ? "Sign-up opens in " + WarClock(seconds) : "Not planned yet") + " · " + teamSize.ToString(CultureInfo.InvariantCulture) + " a side on " + mapName,
+    };
+
+    /// <summary>The guild's part in a war, under the phase line; empty when there is nothing to say.</summary>
+    public static string WarOwnLine(WarRecord war, bool inGuild)
+    {
+        if (!inGuild) return string.Empty;
+        if (war.Match is { } match)
+            return "Against " + match.Opponent + ". You are " + WarTeam(match.Team) + ". Inside: " + match.Own.ToString(CultureInfo.InvariantCulture) + " of yours, "
+                + match.Other.ToString(CultureInfo.InvariantCulture) + " of theirs." + (match.Over ? " The match is over." : string.Empty);
+        if (war.Phase == WarPhases.SignUp) return war.SignedUp ? "Your guild is signed up." : "Your guild is not signed up.";
+        if (war.Phase == WarPhases.Match) return "Your guild has no match this time.";
+        return string.Empty;
+    }
+
+    /// <summary>The score line of the match a fighter is inside, e.g. <c>Blue ● 310 : 295 Orange ■ · 8:32 · A● B○ C■</c>, the own team named first as "You".</summary>
+    public static string WarScore(int team, long first, long second, int target, long seconds, IReadOnlyList<WarPointRecord> points)
+    {
+        var line = (team == WarTeams.First ? "You " : string.Empty) + WarTeam(WarTeams.First) + " " + first.ToString(CultureInfo.InvariantCulture) + " : "
+            + second.ToString(CultureInfo.InvariantCulture) + " " + WarTeam(WarTeams.Second) + (team == WarTeams.Second ? " you" : string.Empty)
+            + " · first to " + target.ToString(CultureInfo.InvariantCulture) + " · " + WarClock(seconds);
+        for (var i = 0; i < points.Count; i++)
+            line += (i == 0 ? " · " : " ") + WarPointName(points[i].Number) + WarTeamMark(points[i].Holder) + (points[i].Contested ? "!" : string.Empty);
+        return line;
+    }
+
+    /// <summary>The result of a match, for the fighter: the outcome, the score and what it was paid; <paramref name="items"/> are item names with their counts.</summary>
+    public static string WarResult(string outcome, int team, long first, long second, string reward, long currency, string currencyName, IReadOnlyList<string> items)
+    {
+        var head = outcome switch
+        {
+            WarOutcomes.Win => "Takeover complete: your guild won.",
+            WarOutcomes.Loss => "The bid failed: your guild lost.",
+            _ => "A tie: nobody took the floor.",
+        };
+        var score = " " + WarTeam(WarTeams.First) + " " + first.ToString(CultureInfo.InvariantCulture) + " : " + second.ToString(CultureInfo.InvariantCulture) + " " + WarTeam(WarTeams.Second)
+            + ". You were " + WarTeam(team) + ".";
+        var paid = new List<string>();
+        if (currency > 0) paid.Add(currency.ToString(CultureInfo.InvariantCulture) + " " + (currencyName.Length > 0 ? currencyName : "money"));
+        paid.AddRange(items);
+        var pay = reward switch
+        {
+            WarRewardStates.Withheld => " No reward: too few fighters on a side, or the two guilds had met today already.",
+            WarRewardStates.BagFull => " Your bag had no room for the items." + (paid.Count > 0 ? " You got " + string.Join(", ", paid) + "." : string.Empty),
+            WarRewardStates.Reduced => paid.Count > 0 ? " A reduced reward: " + string.Join(", ", paid) + "." : " No reward.",
+            _ => paid.Count > 0 ? " You got " + string.Join(", ", paid) + "." : string.Empty,
+        };
+        return head + score + pay;
+    }
+
+    /// <summary>A war notice (a "War notices" term), for the flash line; <paramref name="name"/> is the war's or the other guild's name.</summary>
+    public static string WarNotice(string notice, string? name) => notice switch
+    {
+        WarNotices.SignUpOpen => "Sign-up is open for " + (name ?? "the guild war") + ".",
+        WarNotices.SignedUp => "Your guild is signed up for " + (name ?? "the guild war") + ".",
+        WarNotices.Withdrawn => "Your guild is no longer signed up.",
+        WarNotices.Paired => "The war begins: your guild fights " + (name ?? "another guild") + ". Open Guild war to join.",
+        WarNotices.Bye => "An odd number of guilds signed up: yours has no match this time.",
+        WarNotices.Entering => "Entering " + (name ?? "the match") + ".",
+        WarNotices.Left => "You left the match.",
+        WarNotices.Removed => "You are no longer in the guild: you were taken out of the match.",
+        WarNotices.Ended => "Your guild's match is over.",
+        _ => "Guild war news.",
+    };
+
+    /// <summary>Why a war intent was refused (a "War reasons" term).</summary>
+    public static string WarRefused(string reason, long? retryAfterSeconds) => reason switch
+    {
+        WarReasons.UnknownWar => "That war is not planned any more.",
+        WarReasons.NoGuild => "You are in no guild.",
+        WarReasons.NotLeader => "Only your guild's leader does that.",
+        WarReasons.NotOpen => "The sign-up is not open.",
+        WarReasons.AlreadySignedUp => "Your guild is signed up already.",
+        WarReasons.NotSignedUp => "Your guild is not signed up.",
+        WarReasons.NotRunning => "No match is running now.",
+        WarReasons.NoMatch => "Your guild has no match this time.",
+        WarReasons.MatchOver => "The match is over.",
+        WarReasons.TeamFull => "Your team is full. Try again when someone leaves.",
+        WarReasons.AlreadyInside => "You have a place in the match already.",
+        WarReasons.NotInside => "You are not in a match.",
+        WarReasons.Dead => "Not while you are down.",
+        WarReasons.InCombat => "Not in the middle of a fight.",
+        WarReasons.StallOpen => "Close your stall first.",
+        WarReasons.RiskOn => "Clock out and bank your pouch first: nothing may be at risk in a war.",
+        WarReasons.InInstance => "Leave the dungeon first.",
+        WarReasons.RateLimited => retryAfterSeconds is { } wait && wait > 0 ? "Too fast. Wait " + wait.ToString(CultureInfo.InvariantCulture) + " s." : "Too fast. Wait a moment.",
+        _ => "The match cannot take you in now. Try again.",
     };
 
     // ---- the dungeon queue (T-1021) ----
@@ -2213,6 +2359,7 @@ public static class UiText
         InstanceReasons.InstancesBusy => "The dungeons are busy. Try again soon.",
         InstanceReasons.NoBond => "A duo's trial. Team up with a duo first.",
         InstanceReasons.PartnerAway => "Your duo must be online to enter.",
+        InstanceReasons.NoMatch => "Fighters only. Join from Guild war.",
         _ => string.Empty,
     };
 

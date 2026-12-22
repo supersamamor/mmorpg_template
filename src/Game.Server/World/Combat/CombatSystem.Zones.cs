@@ -38,7 +38,7 @@ public sealed partial class CombatSystem
                     continue;
                 }
                 if (run.Target is not { } id || !_combatants.TryGetValue(id.Value, out var target) || target.Entity.Dead) continue;
-                if ((target.Entity.OnPlayerSide == caster.Entity.OnPlayerSide) != zone.Friendly) continue;
+                if ((target.Entity.Side == caster.Entity.Side) != zone.Friendly) continue;
                 if (!zone.Friendly && target.Entity.Kind == EntityKind.Player && InSafeZone(target.Entity.Cell)) continue;
                 var effects = string.Equals(run.Phase, GroundZonePhases.Enter, StringComparison.Ordinal) ? zone.OnEnter : zone.OnTick;
                 _runner!.RunZone(effects, ActorOf(caster), id.Value, run.Center, run.Level);

@@ -106,6 +106,14 @@
 #                                                         line follows) and is held by the cooldown; the third switches to channel 1; called back on the party
 #                                                         channel, the mate lands on its leader's channel 2 (content copy: the weak monsters, and the start map's
 #                                                         channels hold 2 of at most 3; pictures -map, -list and -party with -Windowed -Screenshot x.png)
+#   .\client\run-e2e.ps1 -Run war                         T-1026: a guild war end to end, four dev-login clients on one server, no database: two guilds given to the
+#                                                         server for the run (--war-dev-guilds), a calendar that starts seconds before the war's schedule. Both
+#                                                         leaders sign up through the war panel (Guild, Guild war); the guilds are paired; all four join and stand
+#                                                         at their team's base; the leader and the foe meet on the middle capture point (contested: nobody's); the
+#                                                         leader fights the foe down (who loses nothing and is put back at its base); the point is the leader's
+#                                                         team's, the mate takes another, the score reaches the war's; everybody is paid once and put at the exit
+#                                                         (content copy: two a side, a short sign-up, a low score to win, full PvP damage; pictures -panel, -fight
+#                                                         and -result with -Windowed -Screenshot x.png)
 #   .\client\run-e2e.ps1 -Run minimap                     T-812: a walker's mark moves on the corner map, and a second client in its party shows on it; the full map from the chat panel
 #   .\client\run-e2e.ps1 -Run trade                       two new accounts' characters trade a draught and currency for a tonic through the trade window; the server stops itself, the next
 #                                                         one has the swap; a second trade ends when one walks away, and nothing moved (T-903; needs PostgreSQL like account)
@@ -122,7 +130,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "vending", "channels", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "vending", "channels", "war", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $VendingNpc = "npc.merchant",   # vending: the NPC whose shop the two characters sell their start items at (a content id, so it is an argument)
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
@@ -423,6 +431,44 @@ function Get-OvertimeContent {
     return (Join-Path $script:overtimeTemp "content")
 }
 
+# The war run's copy (T-1026): the game's one war made small and short, so four clients play it through in two minutes: two a side, a sign-up of 75 s, a
+# match of five minutes at most that 30 points win, a respawn after 3 s, the result shown for 8 s, and damage between players at the formulas' full value
+# (a new character fights another down in well under a minute). Which war, which map and when its schedule begins are read from the copy. Wars, a map's
+# instance rules and balance.yaml's war section are server-only data: the bundle hash does not change.
+$script:warTemp = $null
+function Get-WarContent {
+    if ($script:warTemp) { return (Join-Path $script:warTemp "content") }
+    $script:warTemp = Join-Path ([IO.Path]::GetTempPath()) ("t1026-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $script:warTemp | Out-Null
+    Copy-Item (Join-Path $root "content") (Join-Path $script:warTemp "content") -Recurse
+    Copy-Item (Join-Path $root "themes") (Join-Path $script:warTemp "themes") -Recurse
+    $war = @(Get-ChildItem (Join-Path $script:warTemp "content/wars") -Filter *.yaml)[0]
+    if (-not $war) { throw "the content has no war: the war run has nothing to run." }
+    $text = [IO.File]::ReadAllText($war.FullName)
+    $changed = $text
+    foreach ($pair in @(@('team_size', 2), @('min_fighters', 1), @('signup_seconds', 75), @('match_seconds', 300), @('score_to_win', 30), @('respawn_seconds', 3), @('respawn_protection_seconds', 2))) {
+        $next = $changed -replace ("(?m)^" + $pair[0] + ":\s*\d+"), ($pair[0] + ": " + $pair[1])
+        if ($next -eq $changed -and $changed -notmatch ("(?m)^" + $pair[0] + ": " + $pair[1] + "\s*$")) { throw "$($war.Name) has no $($pair[0]) any more: teach the war run's content copy its new shape." }
+        $changed = $next
+    }
+    [IO.File]::WriteAllText($war.FullName, $changed)
+    $script:warId = [regex]::Match($changed, '(?m)^id:\s*(\S+)').Groups[1].Value
+    $mapId = [regex]::Match($changed, '(?m)^map_id:\s*(\S+)').Groups[1].Value
+    $map = @(Get-ChildItem (Join-Path $script:warTemp "content/maps") -Filter *.yaml | Where-Object { [IO.File]::ReadAllText($_.FullName) -match ('(?m)^id:\s*' + [regex]::Escape($mapId) + '\s*$') })[0]
+    if (-not $map) { throw "no map file for the war's map '$mapId'." }
+    $mapText = [IO.File]::ReadAllText($map.FullName)
+    $mapChanged = $mapText -replace '(?m)^cleared_grace_seconds:\s*\d+', 'cleared_grace_seconds: 8'
+    if ($mapChanged -eq $mapText) { throw "$($map.Name) has no cleared_grace_seconds any more: teach the war run's content copy its new shape." }
+    [IO.File]::WriteAllText($map.FullName, $mapChanged)
+    $balance = Join-Path $script:warTemp "content/balance.yaml"
+    $balanceText = [IO.File]::ReadAllText($balance)
+    $balanceChanged = $balanceText -replace '(?m)^(\s+)pvp_damage_percent:\s*\d+', '${1}pvp_damage_percent: 100'
+    if ($balanceChanged -eq $balanceText) { throw "balance.yaml has no war.pvp_damage_percent any more: teach the war run's content copy its new shape." }
+    [IO.File]::WriteAllText($balance, $balanceChanged)
+    $script:warMap = $mapId
+    return (Join-Path $script:warTemp "content")
+}
+
 # The channels run's copy (T-1025): the weak monsters (the mate walks to the lift past the field), and the start map's channels hold two characters of at most
 # three channels, so three clients show the arrival rule. Which map that is comes from balance.yaml's new_character. A map's channels are server-only data: the
 # bundle hash does not change.
@@ -559,7 +605,7 @@ function Get-E2EConnection {
 # schedule.december. The clock runs on from there, so a run would have to last twelve hours to reach the night shift. A new schedule must be checked against this instant.
 $QuietCalendarNow = "2026-11-10T02:00:00Z"
 
-function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Channels, [switch] $Tour, [switch] $Gear, [string[]] $Extra = @(), [int] $NetPort = 0) {
+function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [switch] $Statuses, [switch] $Skills, [switch] $Jobs, [switch] $Quests, [switch] $Wardrobe, [switch] $Battle, [switch] $Duo, [switch] $Dungeon, [switch] $Queue, [switch] $Trial, [switch] $Overtime, [switch] $Vending, [switch] $Channels, [switch] $War, [switch] $Tour, [switch] $Gear, [string[]] $Extra = @(), [int] $NetPort = 0) {
     $log = [IO.Path]::GetTempFileName()
     $arguments = @("run", "--no-build", "--project", "src/Game.Server", "--")
     if ($Reload) { $arguments += @((Get-ReloadContent), "--hot-reload") }
@@ -572,6 +618,7 @@ function Start-GameServer([switch] $Reload, [switch] $Easy, [switch] $Items, [sw
     elseif ($Overtime) { $arguments += (Get-OvertimeContent) }
     elseif ($Vending) { $arguments += (Get-VendingContent) }
     elseif ($Channels) { $arguments += (Get-ChannelsContent) }
+    elseif ($War) { $arguments += (Get-WarContent) }
     elseif ($Tour) { $arguments += (Get-TourContent) }
     elseif ($Gear) { $arguments += (Get-GearContent) }
     elseif ($Quests) { $arguments += (Get-QuestsContent) }
@@ -1255,6 +1302,38 @@ function Invoke-Scenario([string] $Name) {
                 if (Select-String -Path $server.Log -Pattern "e2esaid" -Quiet) { Write-Host "[run-e2e] A PLAYER'S LINE IS IN THE SERVER LOG"; return 1 }
                 return $result.Code
             }
+            "war" {
+                # T-1026: four dev-login clients, no database, the war content copy, one server. The two guilds are the server's for this run (--war-dev-guilds:
+                # the first name of each leads it), and its calendar starts fifteen seconds before the war's schedule (the sample's: Saturday 8 PM in Manila),
+                # so the sign-up opens while the clients log in. The leader asks for the three others by a marker.
+                $null = Get-WarContent
+                Write-Host "[run-e2e] war: $script:warId on $script:warMap, two a side"
+                $server = Start-GameServer -War -Extra @("--war-dev-guilds", "Owls=e2e,e2e-mate;Shift=e2e-foe,e2e-foe2", "--calendar-now", "2026-12-26T11:59:45Z")
+                $others = New-Object System.Collections.ArrayList
+                $run = Start-GodotClient (Get-RunClientArgs @("--e2e-war", "e2e-foe") @()) -EngineArgs $engineArgs
+                $result = Wait-GodotClient $run 600 -OnMarker {
+                    param($marker)
+                    if ($marker -like "war-others:*") {
+                        Write-Host "[run-e2e] starting the mate, the foe and the foe's mate"
+                        foreach ($other in @(@("mate", "e2e-mate"), @("foe", "e2e-foe"), @("foe-mate", "e2e-foe2"))) {
+                            $null = $others.Add(@{ Role = $other[0]; Run = (Start-GodotClient @("--e2e-war-join", $other[0], "--server", "ws://127.0.0.1:$Port/ws", "--name", $other[1]) -EngineArgs $engineArgs -Headless) })
+                        }
+                    }
+                }
+                if ($others.Count -ne 3) { Write-Host "[run-e2e] the leader never asked for the others"; return 1 }
+                foreach ($other in $others) {
+                    $ended = Wait-GodotClient $other.Run 180
+                    if ($ended.Code -ne 0) { Write-Host "[run-e2e] the $($other.Role) failed (exit code $($ended.Code))"; return 1 }
+                }
+                $lines = @(Select-String -Path $server.Log -Pattern "\[war\]")
+                Write-Host "[run-e2e] war log lines:"
+                $lines | ForEach-Object { Write-Host "    $($_.Line.Trim())" }
+                if ($result.Code -ne 0) { return $result.Code }
+                if (@($lines | Where-Object { $_.Line -match 'match \d+ ended, guild \d+ won' }).Count -ne 1) { Write-Host "[run-e2e] the server did not log one match with a winner"; return 1 }
+                if (@($lines | Where-Object { $_.Line -match 'reward: match \d+ character' }).Count -ne 4) { Write-Host "[run-e2e] the server did not log one reward for each of the four fighters"; return 1 }
+                if ($lines | Where-Object { $_.Line -match 'e2e|Owls|Shift' }) { Write-Host "[run-e2e] A NAME IS IN A WAR LOG LINE"; return 1 }
+                return 0
+            }
             "trial" {
                 # T-1021: two dev-login clients, no database (the server keeps bonds in memory), the trial content copy. The door, the trial and where its monster
                 # stands are read from the content.
@@ -1534,7 +1613,7 @@ function Invoke-Release {
 
 $runs = switch ($Run) {
     "bye" { @("resume_failed", "replaced", "shutdown", "grace_expiry") }
-    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
+    "all" { @("play", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "war", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "release") }
     default { @($Run) }
 }
 # The account, saving and appearance runs need a database. Named alone they fail without one; in `all` they are skipped, and the last line says so: skipped is not passed.
@@ -1578,6 +1657,7 @@ finally {
     if ($script:overtimeTemp) { Remove-Item $script:overtimeTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:vendingTemp) { Remove-Item $script:vendingTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:channelsTemp) { Remove-Item $script:channelsTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($script:warTemp) { Remove-Item $script:warTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:tourTemp) { Remove-Item $script:tourTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:gearTemp) { Remove-Item $script:gearTemp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:jobsTemp) { Remove-Item $script:jobsTemp -Recurse -Force -ErrorAction SilentlyContinue }

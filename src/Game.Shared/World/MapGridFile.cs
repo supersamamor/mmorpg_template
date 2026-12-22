@@ -119,6 +119,11 @@ namespace Game.Shared.World
         /// far). The pitch never changes (ADR-001). Required for a camera zone, not allowed on another kind; left out of the file when null.
         /// </summary>
         public double? CameraDistanceScale { get; init; }
+
+        /// <summary>
+        /// A <c>team_base</c> zone's team (T-1026): 1 or 2. Required for a team base, not allowed on another kind; left out of the file when null.
+        /// </summary>
+        public int? Team { get; init; }
     }
 
     /// <summary>The limits of a <c>camera</c> zone (T-1043, ARCHITECTURE §7.2 "Camera zones"). Contract numbers of the format, not game content.</summary>

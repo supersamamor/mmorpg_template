@@ -38,6 +38,7 @@ public sealed class GuildPanel
     private readonly Button _leave = new() { Text = UiText.GuildLeave };
     private readonly Button _storage = new() { Text = UiText.GuildStorage };   // T-905
     private readonly Button _close = new() { Text = UiText.Close };
+    private readonly Button _war = new() { Text = UiText.War, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };   // T-1026: opens the war panel; in the list, so the heading keeps its width
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
     private readonly VBoxContainer _list = new() { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Label _empty = new() { Text = UiText.GuildNone, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -94,6 +95,7 @@ public sealed class GuildPanel
         _box.AddChild(_head);
         _scroll.AddChild(_list);
         _box.AddChild(_scroll);
+        _list.AddChild(_war);
         _list.AddChild(_empty);
         _picker.AddChild(_pickerLabel);
         foreach (var key in emblems)
@@ -128,6 +130,7 @@ public sealed class GuildPanel
         _close.Pressed += () => { _tap(); SetOpen(false); };
         _leave.Pressed += () => { _tap(); _session.LeaveGuild(); };
         _storage.Pressed += () => { _tap(); OpenStorage?.Invoke(); };
+        _war.Pressed += () => { _tap(); OpenWar?.Invoke(); };
         _ranks.Pressed += () => { _tap(); OpenRanks?.Invoke(); };
         _found.Pressed += () => { _tap(); FoundTyped(); };
         _invite.Pressed += () => { _tap(); InviteTyped(); };
@@ -141,8 +144,14 @@ public sealed class GuildPanel
         _noticeSave.Pressed += () => { _tap(); _session.WriteGuildNotice(_noticeField.Text); _noticeField.ReleaseFocus(); };
         _accept.Pressed += () => { _tap(); _session.AnswerGuild(true); };
         _decline.Pressed += () => { _tap(); _session.AnswerGuild(false); };
-        foreach (var control in new Control[] { _panel, _close, _leave, _storage, _ranks, _name, _found, _invite, _inviteTapped, _noticeField, _noticeSave, _prompt, _accept, _decline }) _interactive.Add(control);
+        foreach (var control in new Control[] { _panel, _close, _leave, _storage, _war, _ranks, _name, _found, _invite, _inviteTapped, _noticeField, _noticeSave, _prompt, _accept, _decline }) _interactive.Add(control);
     }
+
+    /// <summary>Opens the guild war panel (T-1026; the HUD's).</summary>
+    public Action? OpenWar { get; set; }
+
+    /// <summary>The Guild war button (T-1026).</summary>
+    public Button WarButton => _war;
 
     /// <summary>Opens the guild storage window (T-905; the HUD's).</summary>
     public Action? OpenStorage { get; set; }
@@ -230,7 +239,7 @@ public sealed class GuildPanel
             style.SetCornerRadiusAll(Mathf.RoundToInt(dp(6)));
         }
         foreach (var box in new BoxContainer[] { _box, _head, _list, _picker, _noticeRow, _bottom, _promptRow }) box.AddThemeConstantOverride("separation", gap);
-        foreach (var button in new[] { _close, _leave, _storage, _ranks, _found, _invite, _noticeSave, _accept, _decline }) button.CustomMinimumSize = new Vector2(dp(72), target);
+        foreach (var button in new[] { _close, _leave, _storage, _war, _ranks, _found, _invite, _noticeSave, _accept, _decline }) button.CustomMinimumSize = new Vector2(dp(72), target);
         foreach (var button in _emblemButtons) button.CustomMinimumSize = new Vector2(target, target);
         _inviteTapped.CustomMinimumSize = new Vector2(dp(96), target);
         _name.CustomMinimumSize = new Vector2(dp(96), target);

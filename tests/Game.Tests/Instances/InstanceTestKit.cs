@@ -108,6 +108,7 @@ internal sealed class InstanceRig
     public readonly Game.Server.World.Party.PartyRoster Parties = new();
     public readonly Game.Server.World.Duo.DuoRoster Duos = new();
     public readonly Game.Server.World.DungeonQueue.QueueRoster Queue = new();   // T-1021: what every instance's queue system reads and answers
+    public readonly Game.Server.World.War.WarRoster Wars = new();   // T-1026: what every instance's war system reads and answers
     public readonly Game.Server.World.Calendar.WorldTime Time = new();
     public readonly List<(MapInstance Instance, long Tick, IGameEvent Event)> Events = new();
     public readonly List<MapInstance> Dropped = new();
@@ -117,7 +118,7 @@ internal sealed class InstanceRig
     {
         Content = content ?? InstanceKit.Build();
         _start = new NewCharacters(Content);
-        var pipeline = ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints, parties: Parties, partyStatusTicks: 1, worldTime: Time, duos: Duos, queue: Queue);
+        var pipeline = ServerPipeline.Create(Content, Progressions, Inventories, Clock, SavePoints, parties: Parties, partyStatusTicks: 1, worldTime: Time, duos: Duos, queue: Queue, wars: Wars);
         if (maxOpen is { } most) pipeline.Instancing = new Instancing(pipeline.Instancing!.Rules, pipeline.Instancing.Policy) { MaxOpen = most };
         World = new GameWorld(Content.Grids.Values, pipeline, seed, Clock, Log);
         World.OnInstance(instance => instance.Events.SubscribeAll(e => Events.Add((instance, instance.TickNumber, e))));

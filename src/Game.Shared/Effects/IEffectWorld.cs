@@ -17,8 +17,9 @@ namespace Game.Shared.Effects
         /// <summary>Creates an actor.</summary>
         public EffectActor(long id, StatSheet stats, GridCell cell, string facing, bool dead, bool player, string? attackElement = null,
             string? defenseElement = null, string? race = null, string? size = null, int weaponAtk = 0, int refine = 0,
-            double hpPercent = AttackContext.FullHpPercent, int carriedWeight = 0, int hitRadius = 0)
+            double hpPercent = AttackContext.FullHpPercent, int carriedWeight = 0, int hitRadius = 0, int team = 0)
         {
+            Team = team < 0 ? 0 : team;
             HitRadius = hitRadius < 0 ? 0 : hitRadius;
             HpPercent = hpPercent;
             CarriedWeight = carriedWeight;
@@ -65,6 +66,15 @@ namespace Game.Shared.Effects
 
         /// <summary>A player (the side of the friendly / hostile filter: players and monsters are enemies in v1).</summary>
         public bool Player { get; }
+
+        /// <summary>Its team on a map where teams fight (T-1026): 1 or 2; 0 everywhere else, and for the monsters' side.</summary>
+        public int Team { get; }
+
+        /// <summary>
+        /// The side the friendly / hostile filter compares (T-1026): 0 for the monsters' side; for the players' side 1 plus <see cref="Team"/>, so players
+        /// with no team are one side and two teams are two.
+        /// </summary>
+        public int Side => Player ? 1 + Team : 0;
 
         /// <summary>Its own attack element (weapon or monster element), null for neutral.</summary>
         public string? AttackElement { get; }

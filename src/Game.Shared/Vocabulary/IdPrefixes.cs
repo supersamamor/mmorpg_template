@@ -45,6 +45,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>risk_mode.</c>: Risk mode (<c>risk_mode.overtime</c>): a toggle a player switches on for bonuses, a growing status and a pouch that is lost on death, T-1023.</summary>
         public const string RiskMode = "risk_mode.";
 
+        /// <summary><c>war.</c>: Guild war (<c>war.hostile_takeover</c>): a scheduled match between two guilds on a map whose rule makes the teams hostile, T-1026.</summary>
+        public const string War = "war.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -70,6 +73,7 @@ namespace Game.Shared.Vocabulary
             Event,
             Track,
             RiskMode,
+            War,
             Map,
             Drop,
             Exp);

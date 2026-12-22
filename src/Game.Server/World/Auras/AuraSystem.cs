@@ -332,7 +332,7 @@ public sealed class AuraSystem : ITickSystem, Reload.IContentReloadable
             for (var m = 0; m < members.Count; m++)
             {
                 if (members[m] == bearer.Id || !instance.TryGetEntity(members[m], out var member)) continue;
-                if (member.Kind != EntityKind.Player || !Here(instance, member)) continue;
+                if (member.Kind != EntityKind.Player || member.Side != bearer.Side || !Here(instance, member)) continue;   // T-1026: a party's aura does not cross teams
                 var distance = GridDistance.Chebyshev(bearer.Cell, member.Cell);
                 if (distance <= aura.Radius) near.Add((distance, member.Id.Value));
             }
@@ -344,7 +344,7 @@ public sealed class AuraSystem : ITickSystem, Reload.IContentReloadable
             for (var e = 0; e < entities.Count; e++)
             {
                 var other = entities[e];
-                if (other.Kind is not (EntityKind.Player or EntityKind.Monster) || other.OnPlayerSide == bearer.OnPlayerSide || !Here(instance, other)) continue;
+                if (other.Kind is not (EntityKind.Player or EntityKind.Monster) || other.Side == bearer.Side || !Here(instance, other)) continue;   // T-1026: by side
                 var distance = bearer.ReachTo(other);   // T-1043: body edge to body edge
                 if (distance > aura.Radius) continue;
                 if (other.Kind == EntityKind.Player && InSafeZone(instance, other.Cell)) continue;

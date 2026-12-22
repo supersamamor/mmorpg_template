@@ -178,6 +178,7 @@ public sealed class GroundZoneSystem : ITickSystem, Reload.IContentReloadable
             zone.Id = _nextId++;
             zone.Caster = request.Caster;
             zone.CasterOnPlayerSide = caster.OnPlayerSide;
+            zone.CasterSide = caster.Side;
             zone.Def = def;
             zone.Center = request.Center;
             zone.Level = request.Level;
@@ -279,7 +280,7 @@ public sealed class GroundZoneSystem : ITickSystem, Reload.IContentReloadable
         {
             var e = entities[i];
             if (e.Kind is not (EntityKind.Player or EntityKind.Monster) || e.Dead || e.Stats is null) continue;
-            if ((e.OnPlayerSide == zone.CasterOnPlayerSide) != def.Friendly) continue;
+            if ((e.Side == zone.CasterSide) != def.Friendly) continue;   // T-1026: by side, as the caster's was when it placed the zone
             var distance = e.ReachFrom(zone.Center);   // T-1043: a body is inside when its edge is
             if (distance > def.Radius || !string.Equals(e.MapId, instance.MapId, StringComparison.Ordinal)) continue;
             if (!def.Friendly && e.Kind == EntityKind.Player && InSafeZone(grid, e.Cell)) continue;
@@ -338,6 +339,7 @@ public sealed class GroundZoneSystem : ITickSystem, Reload.IContentReloadable
         public long Id;
         public EntityId Caster;
         public bool CasterOnPlayerSide;
+        public int CasterSide;
         public CompiledZone Def = null!;
         public GridCell Center;
         public int Level;

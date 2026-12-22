@@ -21,7 +21,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
 {
     /// <summary>Usage text.</summary>
     public const string Usage =
-        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--calendar-now <UTC instant>] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...] [--duo-<name> <value> ...] [--world-<name> <value> ...] [--public-address <address>]; the database connection string is the environment variable GAME_DB_CONNECTION";
+        "usage: Game.Server [content-dir] [--theme <name>] [--seed <n>] [--duration <seconds>] [--environment <Development|Production>] [--legacy-timer] [--hot-reload] [--calendar-now <UTC instant>] [--war-dev-guilds <Guild=Name,Name;Guild=Name>] [--migrate] [--save-interval <seconds>] [--save-shutdown-wait <seconds>] [--account-erase-days <days>] [--net-<name> <value> ...] [--admin-<name> <value> ...] [--chat-<name> <value> ...] [--party-<name> <value> ...] [--duo-<name> <value> ...] [--world-<name> <value> ...] [--public-address <address>]; the database connection string is the environment variable GAME_DB_CONNECTION";
 
     /// <summary>The environment name that enables development mode (plain ws:// on loopback, the dev login).</summary>
     public const string DevelopmentName = "Development";
@@ -49,6 +49,19 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
     /// <summary>Why <c>--calendar-now</c> is refused here, or nothing: outside development the calendar runs on the real clock, so the server does not start.</summary>
     public IReadOnlyList<string> CalendarClockProblems(bool development) =>
         CalendarNow is null || development ? NoArgs : [$"--calendar-now is for development servers only (--environment {DevelopmentName})"];
+
+    /// <summary>
+    /// <c>--war-dev-guilds</c> (T-1026): guilds for a development server without a database, so development logins can fight a guild war
+    /// (<c>"Night Owls=Ada,Bo;Day Shift=Cy,Di"</c>: a guild's first name leads it). Kept in memory; development only (<see cref="WarDevGuildProblems"/>).
+    /// </summary>
+    public string? WarDevGuilds { get; init; }
+
+    /// <summary>Why <c>--war-dev-guilds</c> is refused here, or nothing: outside development, and beside a database (whose guilds are the real ones), the server does not start.</summary>
+    public IReadOnlyList<string> WarDevGuildProblems(bool development, bool database) =>
+        WarDevGuilds is null ? NoArgs
+        : !development ? [$"--war-dev-guilds is for development servers only (--environment {DevelopmentName})"]
+        : database ? ["--war-dev-guilds is for a server without a database: with one, guilds are the database's"]
+        : NoArgs;
 
     /// <summary><c>--migrate</c>: apply the database migrations and exit. Development applies them at start; everywhere else this is how it is done (T-701).</summary>
     public bool Migrate { get; init; }
@@ -102,6 +115,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
         var migrate = false;
         var hotReload = false;
         DateTimeOffset? calendarNow = null;
+        string? warDevGuilds = null;
         var saveInterval = 60;
         var saveWait = 20;
         var eraseDays = 14;
@@ -135,6 +149,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
                         calendarNow = DateTimeOffset.TryParse(Value(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var instant)
                             ? instant : throw new FormatException($"{arg} takes an instant such as 2026-12-15T13:59:00Z");
                         break;
+                    case "--war-dev-guilds": warDevGuilds = Value(); break;
                     case "--save-interval": saveInterval = Seconds(1, 3_600); break;
                     case "--account-erase-days":
                         eraseDays = int.TryParse(Value(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days) && days <= 90
@@ -192,6 +207,7 @@ public sealed record ServerOptions(string ContentDir, string Theme, ulong? Seed,
             Migrate = migrate,
             HotReload = hotReload,
             CalendarNow = calendarNow,
+            WarDevGuilds = warDevGuilds,
             SaveIntervalSeconds = saveInterval,
             SaveShutdownWaitSeconds = saveWait,
             AccountEraseDays = eraseDays,
@@ -244,14 +260,14 @@ public static class ServerPipeline
     public static SystemPipeline Create(ContentDatabase content, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
         int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null,
-        Game.Server.World.DungeonQueue.QueueRoster? queue = null) =>
-        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks, worldTime, duos, queue);
+        Game.Server.World.DungeonQueue.QueueRoster? queue = null, Game.Server.World.War.WarRoster? wars = null) =>
+        Create(ServerContent.Build(content), progressions, inventories, clock, savePoints, keeper, parties, partyStatusTicks, worldTime, duos, queue, wars);
 
     /// <summary>As above, from content already built (T-801: the server keeps it to compare and swap on a hot reload).</summary>
     public static SystemPipeline Create(ServerContent built, IPlayerProgressionStore? progressions = null, IInventoryStore? inventories = null,
         Game.Shared.Time.IClock? clock = null, ISavePointStore? savePoints = null, CharacterKeeper? keeper = null, Game.Server.World.Party.PartyRoster? parties = null,
         int partyStatusTicks = 10, Game.Server.World.Calendar.WorldTime? worldTime = null, Game.Server.World.Duo.DuoRoster? duos = null,
-        Game.Server.World.DungeonQueue.QueueRoster? queue = null)
+        Game.Server.World.DungeonQueue.QueueRoster? queue = null, Game.Server.World.War.WarRoster? wars = null)
     {
         // ServerContent.Build has run the boot checks (movement limits, AI timings, AOI, combat, inventory numbers).
         var balance = built.Balance;
@@ -276,7 +292,9 @@ public static class ServerPipeline
         var duo = built.Duo;             // T-1019
         queue ??= new Game.Server.World.DungeonQueue.QueueRoster();   // T-1021: the queue service writes it; without one nobody is ever asked about or sent
         // T-1020: who shares a private instance and who is locked out; T-1021: a duo's map is its bond's.
-        var policy = new Game.Server.World.Instances.PartyInstancePolicy(parties, progressions, duos);
+        wars ??= new Game.Server.World.War.WarRoster();   // T-1026: the war service writes it; without one nobody ever has a place in a match
+        // T-1026: a guild war's map is its match's; every other private map is the party's or the duo's.
+        var policy = new Game.Server.World.War.WarInstancePolicy(new Game.Server.World.Instances.PartyInstancePolicy(parties, progressions, duos), wars);
         var pipeline = new SystemPipeline()
             .Add(() => new Game.Server.World.Calendar.CalendarSystem(calendar, worldTime))   // T-1014: first, so every system of a tick reads one calendar view
             .Add(() => new Game.Server.World.LiveEvents.LiveEventSystem(liveEvents))        // T-1015: second, so every system of a tick reads one set of bonuses
@@ -297,6 +315,7 @@ public static class ServerPipeline
             .Add(() => new Game.Server.World.Duo.DuoSystem(duos, duo, progressions, clock, partyStatusTicks))   // T-1019: hears kills, asks combat and the quests over the bus
             .Add(() => new Game.Server.World.Instances.InstanceSystem(progressions))   // T-1020: a private instance's clear, its end and its players' way out; nothing on a shared map
             .Add(() => new Game.Server.World.DungeonQueue.QueueSystem(queue, built.Queue, progressions, clock, built.Instances, policy))   // T-1021: after the instances, whose clears and doors it has nothing to do with: it answers the queue service and sends matched players in
+            .Add(() => new Game.Server.World.War.WarSystem(wars, built.Wars, progressions, clock))   // T-1026: after the instances, whose end it asks for over the bus: a match's teams, capture points, score, respawns and rewards; three comparisons on every other map
             .Add(() => new Game.Server.World.Channels.ChannelSystem(built.Channels, parties, duos, clock))   // T-1025: a channeled map's list, a player's switch and the end of an empty extra channel; one comparison on every other map
             .Add(() => new OutfitSystem(outfits, progressions))
             .Add(() => new AutopilotSystem(autopilot, progressions, clock, parties))

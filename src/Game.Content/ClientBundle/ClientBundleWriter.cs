@@ -312,6 +312,7 @@ public static class ClientBundleWriter
             zw.WriteNumberValue(z.Area.H);
             zw.WriteEndArray();
             if (z.CameraDistanceScale is { } scale) zw.WriteNumber("camera", scale);   // T-1043: display data, only on a camera zone
+            if (z.Team is { } team) zw.WriteNumber("team", team);   // T-1026: whose base it is, only on a team base
         });
     }
 }

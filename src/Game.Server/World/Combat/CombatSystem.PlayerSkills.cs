@@ -208,7 +208,7 @@ public sealed partial class CombatSystem
             if (target is not { } id) return SkillReasons.InvalidTarget;
             if (!_combatants.TryGetValue(id.Value, out var t)) return SkillReasons.TargetGone;
             if (t.Entity.Dead) return SkillReasons.TargetDead;
-            if (t.Entity.OnPlayerSide != aim.Friendly) return SkillReasons.InvalidTarget;
+            if ((t.Entity.Side == player.Side) != aim.Friendly) return SkillReasons.InvalidTarget;   // T-1026: by side
         }
         return null;
     }

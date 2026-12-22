@@ -120,7 +120,7 @@ public sealed partial class CombatSystem
         {
             if (request.Target is not { } id || !_combatants.TryGetValue(id.Value, out var t)) return SkillReasons.TargetGone;
             if (t.Entity.Dead) return SkillReasons.TargetDead;
-            var sameSide = t.Entity.OnPlayerSide == caster.Entity.OnPlayerSide;
+            var sameSide = t.Entity.Side == caster.Entity.Side;   // T-1026: by side, so the other team is an enemy and the own team an ally
             if (sameSide != target.Friendly) return SkillReasons.InvalidTarget;
             if (!target.Friendly && t.Entity.Kind == EntityKind.Player && InSafeZone(t.Entity.Cell)) return SkillReasons.SafeZone;
             to = t.Entity.Cell;
@@ -241,7 +241,8 @@ public sealed partial class CombatSystem
             refine: weapon?.Refine ?? 0,
             hpPercent: e.Vitals?.HpPercent ?? AttackContext.FullHpPercent,
             carriedWeight: e.CarriedWeight,
-            hitRadius: e.HitRadius);
+            hitRadius: e.HitRadius,
+            team: e.Team);
     }
 
     /// <summary>
@@ -290,7 +291,7 @@ public sealed partial class CombatSystem
                 var own = center.X == caster.Cell.X && center.Y == caster.Cell.Y ? caster.HitRadius : 0;
                 var distance = GridDistance.Reach(center, own, e.Cell, e.HitRadius);
                 if (distance > radius) continue;
-                var sameSide = e.OnPlayerSide == caster.Player;
+                var sameSide = e.Side == caster.Side;   // T-1026
                 if (sameSide != friendly) continue;
                 if (!friendly && e.Kind == EntityKind.Player && combat.InSafeZone(e.Cell)) continue;
                 if ((center.X != e.Cell.X || center.Y != e.Cell.Y) && !LineOfSight.HasLineOfSight(grid, center, e.Cell)) continue;
@@ -458,7 +459,7 @@ public sealed partial class CombatSystem
             if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead) return false;
             if (t.Def is { Immovable: true }) return false;
             if (t.Entity.Kind != EntityKind.Player || !combat.InSafeZone(t.Entity.Cell)) return true;
-            return combat._combatants.TryGetValue(caster, out var c) && c.Entity.OnPlayerSide == t.Entity.OnPlayerSide;
+            return combat._combatants.TryGetValue(caster, out var c) && c.Entity.Side == t.Entity.Side;
         }
 
         /// <summary>

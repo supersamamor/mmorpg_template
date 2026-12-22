@@ -133,6 +133,12 @@ public class ProtocolJsonTests
         // T-1025: the two channel intents; neither says anything the server does not decide.
         { "channel_list", new ChannelListMessage(), """{"type":"channel_list"}""" },
         { "channel_switch", new ChannelSwitchMessage(2), """{"type":"channel_switch","number":2}""" },
+        // T-1026: the five war intents; none says anything the server does not decide (no team, no cell, no guild).
+        { "war_look", new WarLookMessage(), """{"type":"war_look"}""" },
+        { "war_signup", new WarSignUpMessage("war.hostile_takeover"), """{"type":"war_signup","war":"war.hostile_takeover"}""" },
+        { "war_withdraw", new WarWithdrawMessage("war.hostile_takeover"), """{"type":"war_withdraw","war":"war.hostile_takeover"}""" },
+        { "war_join", new WarJoinMessage("war.hostile_takeover"), """{"type":"war_join","war":"war.hostile_takeover"}""" },
+        { "war_leave", new WarLeaveMessage(), """{"type":"war_leave"}""" },
     };
 
     public static TheoryData<string, ServerMessage, string> ServerGolden => new()
@@ -493,7 +499,58 @@ public class ProtocolJsonTests
             "channels alone", new ChannelsMessage("map.office_floor", 1, 60, 0, [new ChannelRecord(1, 3)]),
             """{"type":"channels","channels":{"map":"map.office_floor","current":1,"capacity":60,"list":[{"n":1,"players":3}]}}"""
         },
+        // T-1026: the wars as they stand for the reader, under "war": names, phases and counts; a match's other guild by name.
+        {
+            "war", new WarMessage("Night Owls", true,
+            [
+                new WarRecord("war.hostile_takeover", "Hostile Takeover", "Hold the rooms.", "The Boardroom Floor", "match", 840, 20, 4, false, new WarMatchRecord("Day Shift", 2, 12, 9, true)),
+                new WarRecord("war.other", "Other", "", "Somewhere", "signup", 30, 5, 1, true),
+            ]),
+            """{"type":"war","war":{"guild":"Night Owls","leader":true,"wars":[{"id":"war.hostile_takeover","name":"Hostile Takeover","description":"Hold the rooms.","map":"The Boardroom Floor","phase":"match","seconds":840,"team_size":20,"guilds":4,"match":{"opponent":"Day Shift","team":2,"own":12,"other":9,"inside":true}},{"id":"war.other","name":"Other","description":"","map":"Somewhere","phase":"signup","seconds":30,"team_size":5,"guilds":1,"signed_up":true}]}}"""
+        },
+        {
+            "war with no guild", new WarMessage(null, false, [new WarRecord("war.hostile_takeover", "Hostile Takeover", "Hold the rooms.", "The Boardroom Floor", "idle", 0, 20, 0)]),
+            """{"type":"war","war":{"wars":[{"id":"war.hostile_takeover","name":"Hostile Takeover","description":"Hold the rooms.","map":"The Boardroom Floor","phase":"idle","team_size":20,"guilds":0}]}}"""
+        },
+        // The match a fighter is inside: what it may see. The roster only when it changed.
+        {
+            "war_match", new WarMatchMessage("war.hostile_takeover", 1, 310, 295, 1200, 512,
+                [new WarPointRecord(1, 1), new WarPointRecord(2, 0, true), new WarPointRecord(3, 2, true)], [new WarFighterRecord(12, 1), new WarFighterRecord(31, 2)]),
+            """{"type":"war_match","war":{"id":"war.hostile_takeover","team":1,"score":[310,295],"target":1200,"seconds":512,"points":[{"n":1,"holder":1},{"n":2,"holder":0,"contested":true},{"n":3,"holder":2,"contested":true}],"fighters":[{"e":12,"t":1},{"e":31,"t":2}]}}"""
+        },
+        {
+            "war_match without the roster", new WarMatchMessage("war.hostile_takeover", 2, 0, 3, 1200, 0, [new WarPointRecord(1, 2)]),
+            """{"type":"war_match","war":{"id":"war.hostile_takeover","team":2,"score":[0,3],"target":1200,"seconds":0,"points":[{"n":1,"holder":2}]}}"""
+        },
+        {
+            "war_result", new WarResultMessage("war.hostile_takeover", "win", 1, 1200, 870, "full", 400, [new WarRewardItemRecord("item.healing_draught", 3)]),
+            """{"type":"war_result","war":{"id":"war.hostile_takeover","outcome":"win","team":1,"score":[1200,870],"reward":"full","currency":400,"items":[{"item":"item.healing_draught","count":3}]}}"""
+        },
+        {
+            "war_result with nothing", new WarResultMessage("war.hostile_takeover", "tie", 2, 0, 0, "withheld", 0, []),
+            """{"type":"war_result","war":{"id":"war.hostile_takeover","outcome":"tie","team":2,"score":[0,0],"reward":"withheld"}}"""
+        },
+        { "war_notice", new WarNoticeMessage("paired", "war.hostile_takeover", "Day Shift"), """{"type":"war_notice","notice":"paired","war":"war.hostile_takeover","name":"Day Shift"}""" },
+        { "war_notice bare", new WarNoticeMessage("left"), """{"type":"war_notice","notice":"left"}""" },
+        { "war_refused", new WarRefusedMessage("war_join", "team_full"), """{"type":"war_refused","intent":"war_join","reason":"team_full"}""" },
+        { "war_refused with a wait", new WarRefusedMessage("war_look", "rate_limited", 4), """{"type":"war_refused","intent":"war_look","reason":"rate_limited","retry_after":4}""" },
     };
+
+    [Theory]   // T-1026: a war message without its data, and an intent that does not say which war, are malformed
+    [InlineData("""{"type":"war"}""", true)]
+    [InlineData("""{"type":"war","war":7}""", true)]
+    [InlineData("""{"type":"war","war":{"guild":"A"}}""", true)]
+    [InlineData("""{"type":"war_match","war":{"id":"war.a","team":1,"target":5,"seconds":1,"points":[]}}""", true)]
+    [InlineData("""{"type":"war_match","war":{"team":1,"score":[1,2],"points":[]}}""", true)]
+    [InlineData("""{"type":"war_match","war":{"id":"war.a","team":1,"score":[1],"points":[]}}""", true)]
+    [InlineData("""{"type":"war_result","war":{"id":"war.a","team":1,"score":[1,2]}}""", true)]
+    [InlineData("""{"type":"war_notice"}""", true)]
+    [InlineData("""{"type":"war_refused","intent":"war_join"}""", true)]
+    [InlineData("""{"type":"war_signup"}""", false)]
+    [InlineData("""{"type":"war_join","war":7}""", false)]
+    [InlineData("""{"type":"war_withdraw","id":"war.a"}""", false)]
+    public void A_war_message_of_the_wrong_shape_is_malformed(string json, bool server) =>
+        (server ? ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error : ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error).ShouldBe(ByeReasons.Malformed);
 
     [Theory]   // T-1025: a channels message without its data, and a switch that does not say where to, are malformed
     [InlineData("""{"type":"channels"}""", true)]

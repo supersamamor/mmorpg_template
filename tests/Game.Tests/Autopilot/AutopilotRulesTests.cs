@@ -257,7 +257,9 @@ public class TravelTests
     {
         foreach (var grid in TestGrids.SampleContent.Grids.Values)
         {
-            var goal = grid.Warps[0].Cell;
+            // T-1026: a map need not have a warp (a guild war's map is entered and left through the war panel): its respawn cell is the goal there.
+            var goal = grid.Warps.Count > 0 ? grid.Warps[0].Cell
+                : TestGrids.SampleContent.Maps.Get(grid.MapId).Respawn is { } home ? new GridCell(home.X, home.Y) : throw new InvalidOperationException(grid.MapId + " has neither a warp nor a respawn cell");
             var field = DistanceField.Build(grid, [goal]);
             var pathfinder = new Pathfinder();
             var path = new List<GridCell>();

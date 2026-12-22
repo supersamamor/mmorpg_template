@@ -111,7 +111,7 @@ public static class TestCombat
 
     public static CombatContent Content(MonsterCatalog catalog, BalanceDef balance, IEnumerable<DropTableDef>? drops = null,
         IReadOnlyDictionary<string, (string MapId, GridCell Cell)>? respawns = null, Game.Content.Registry.ContentDatabase? content = null,
-        IReadOnlyDictionary<string, string?>? slayMaps = null)
+        IReadOnlyDictionary<string, string?>? slayMaps = null, IReadOnlySet<string>? teamMaps = null)
     {
         var sample = content ?? TestGrids.SampleContent;   // T-1006: a test's own content set (its jobs, skills and formulas) in place of the sample's
         var tables = sample.Drops.All.ToDictionary(d => d.Id, StringComparer.Ordinal);
@@ -121,6 +121,7 @@ public static class TestCombat
         {
             PartyExp = Game.Shared.Party.PartyExpRule.Of(sample.Formulas, balance),   // T-902: the sample's party_exp
             SlayMaps = slayMaps ?? new Dictionary<string, string?>(),                 // T-1017: the maps whose safe zones slay monsters (none unless a test says so)
+            TeamMaps = teamMaps ?? new HashSet<string>(StringComparer.Ordinal),       // T-1026: the maps where teams fight (none unless a test says so)
         };
     }
 }
@@ -145,11 +146,11 @@ public sealed class CombatRig
         int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default, Game.Shared.Effects.EffectLibrary? effects = null,
         MapGrid[]? moreMaps = null, Game.Server.World.Party.PartyRoster? parties = null, bool triggers = false,
         Game.Content.Registry.ContentDatabase? content = null, bool auras = false, bool zones = false, IReadOnlyDictionary<string, string?>? slayMaps = null,
-        Game.Server.World.Duo.DuoRoster? duos = null, Game.Server.World.Duo.DuoContent? duo = null)
+        Game.Server.World.Duo.DuoRoster? duos = null, Game.Server.World.Duo.DuoContent? duo = null, bool teams = false)
     {
         _mapId = grid.MapId;
         Catalog = effects is null ? TestMonsters.Catalog(monsters.ToArray()) : new MonsterCatalog(monsters.ToArray(), TestMonsters.Catalog().CreateStats, effects);
-        Content = TestCombat.Content(Catalog, balance ?? TestCombat.Balance(), drops, respawns, content, slayMaps);
+        Content = TestCombat.Content(Catalog, balance ?? TestCombat.Balance(), drops, respawns, content, slayMaps, teams ? new HashSet<string>(StringComparer.Ordinal) { grid.MapId } : null);   // T-1026: teams: the rig's own map is one where teams fight
         wrap ??= s => s;
         var timings = aiBalance ?? TestMonsters.Ai;
         var pipeline = new SystemPipeline()

@@ -21,13 +21,24 @@ namespace Game.Shared.Vocabulary
         /// </summary>
         public const string Camera = "camera";
 
+        /// <summary>
+        /// <c>capture</c> (T-1026): a capture point of a guild war: held by the team with more living fighters standing in it; a held point scores for its
+        /// holder every second. Read only on a map a war is fought on.
+        /// </summary>
+        public const string Capture = "capture";
+
+        /// <summary><c>team_base</c> (T-1026): where the fighters of one team (the zone's <c>team</c>, 1 or 2) arrive and respawn in a guild war.</summary>
+        public const string TeamBase = "team_base";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             Safe,
             Pvp,
             Checkpoint,
             Stall,
-            Camera);
+            Camera,
+            Capture,
+            TeamBase);
     }
 
     /// <summary>What a map does with a monster that enters one of its <c>safe</c> zones (<c>MapDef.safe_zone_monsters</c>, T-1017). VOCABULARY.md: "Safe zone monster rules".</summary>

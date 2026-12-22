@@ -55,6 +55,7 @@ namespace Game.Shared.Definitions
         /// Who shares an instance of this map (T-1020; a "Map instance modes" term). <c>shared</c> (default): one instance for the whole world. <c>party</c>: a
         /// private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone.
         /// <c>duo</c> (T-1021): a private instance per duo bond: only two bonded characters who both play now may enter (<c>max_players</c> must be 2).
+        /// <c>war</c> (T-1026): a private instance per match of a guild war: only fighters the war gave a place enter, and the match's end starts the cleared grace.
         /// The fields below are read only on a private map and are refused on a shared map (validated at load).
         /// </summary>
         public string Instance { get; init; } = MapInstanceModes.Shared;
@@ -106,6 +107,14 @@ namespace Game.Shared.Definitions
         /// (monsters, NPCs, stalls, map chat). Only with <c>instance: shared</c> (validated at load).
         /// </summary>
         public MapChannelsDef? Channels { get; init; }
+
+        /// <summary>
+        /// Who is hostile to whom on this map (T-1026, ADR-007; a "Map hostility" term). <c>none</c> (default): players never fight players. <c>teams</c>:
+        /// players of different teams are enemies (a team is given by what runs on the map: a guild war), damage between players is scaled by
+        /// <c>war.pvp_damage_percent</c>, and a death costs no EXP. Only on a private map, which then may have no <c>safe</c> and no <c>stall</c> zone
+        /// (validated at load).
+        /// </summary>
+        public string Hostility { get; init; } = MapHostility.None;
     }
 
     /// <summary>A shared map's channels (T-1025, <c>MapDef.channels</c>). When an empty extra channel closes and how soon a player may switch again are

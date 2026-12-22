@@ -24,12 +24,16 @@ public enum BundleStatus
 public readonly struct MapZone
 {
     /// <summary>Creates a zone.</summary>
-    public MapZone(string kind, GridRect area, double cameraDistanceScale = 1)
+    public MapZone(string kind, GridRect area, double cameraDistanceScale = 1, int team = 0)
     {
         Kind = kind;
         Area = area;
         CameraDistanceScale = cameraDistanceScale;
+        Team = team;
     }
+
+    /// <summary>A <c>team_base</c> zone's team (T-1026): 1 or 2; 0 for every other kind.</summary>
+    public int Team { get; }
 
     /// <summary>A <c>camera</c> zone's distance scale (T-1043); 1 for every other kind.</summary>
     public double CameraDistanceScale { get; }
@@ -475,7 +479,8 @@ public sealed class DisplayBundle
         {
             var area = zone.GetProperty("area");
             var camera = zone.TryGetProperty("camera", out var scale) && scale.ValueKind == JsonValueKind.Number ? scale.GetDouble() : 1;
-            zones.Add(new MapZone(Text(zone, "kind"), new GridRect(area[0].GetInt32(), area[1].GetInt32(), area[2].GetInt32(), area[3].GetInt32()), camera));
+            var team = zone.TryGetProperty("team", out var whose) && whose.ValueKind == JsonValueKind.Number ? whose.GetInt32() : 0;   // T-1026
+            zones.Add(new MapZone(Text(zone, "kind"), new GridRect(area[0].GetInt32(), area[1].GetInt32(), area[2].GetInt32(), area[3].GetInt32()), camera, team));
         }
         var npcs = new List<MapNpc>();
         if (map.TryGetProperty("npcs", out var placed))

@@ -125,6 +125,9 @@ public sealed class ClientSession
     /// <summary>The channels of the map the character stands on, as the server last told them (T-1025); empty on a map without channels.</summary>
     public Game.Client.Core.Channels.ChannelBook Channels { get; } = new Game.Client.Core.Channels.ChannelBook();
 
+    /// <summary>Guild wars as the server last told them (T-1026).</summary>
+    public Game.Client.Core.War.WarBook War { get; } = new Game.Client.Core.War.WarBook();
+
     /// <summary>The risk mode and its pouch as the server last told them (T-1023).</summary>
     public Game.Client.Core.Risk.RiskBook Risk { get; } = new Game.Client.Core.Risk.RiskBook();
 
@@ -255,6 +258,7 @@ public sealed class ClientSession
         Chat.Clear();
         Party.Clear();
         DungeonQueue.Clear();
+        War.Clear();
         Risk.Clear();
         Stalls.Clear();
         Channels.Clear();
@@ -279,6 +283,7 @@ public sealed class ClientSession
             Chat.Clear();        // T-901: no chat outlives its session on the device
             Party.Clear();       // T-902: nor a party
             DungeonQueue.Clear(); // T-1021: nor a place in the dungeon queue
+            War.Clear();          // T-1026: nor the copy of a war and a match (the server has them)
             Risk.Clear();         // T-1023: nor the copy of a risk mode and its pouch (the server has them)
             Stalls.Clear();       // T-1024: nor the copy of a stall (the server has it, and it stands on)
             Channels.Clear();     // T-1025: nor the list of a map's channels
@@ -743,6 +748,28 @@ public sealed class ClientSession
                 Risk.Apply(risk, wallNow);
                 if (risk.Notice is { } riskNotice && UiText.RiskNotice(riskNotice, risk.Reason, Risk.Shown) is { Length: > 0 } riskWords) Ui.OnParty(riskWords, viewNow);
                 RiskReceived?.Invoke(risk);
+                break;
+            case WarMessage war:   // T-1026
+                War.Apply(war, wallNow);
+                WarReceived?.Invoke(war);
+                break;
+            case WarMatchMessage warMatch:
+                War.Apply(warMatch, wallNow);
+                WarMatchReceived?.Invoke(warMatch);
+                break;
+            case WarResultMessage warResult:
+                War.Apply(warResult);
+                WarResultReceived?.Invoke(warResult);
+                break;
+            case WarNoticeMessage warNotice:
+                War.Apply(warNotice);
+                Ui.OnParty(War.Notice!, viewNow);
+                WarNoticeReceived?.Invoke(warNotice);
+                break;
+            case WarRefusedMessage warRefused:
+                War.Apply(warRefused);
+                Ui.OnParty(War.Notice!, viewNow);
+                WarRefusedReceived?.Invoke(warRefused);
                 break;
             case QueueMessage queue:   // T-1021
                 DungeonQueue.Apply(queue, wallNow);
@@ -1240,6 +1267,51 @@ public sealed class ClientSession
         if (Connection.Phase == ConnectionPhase.Online) Send(new RiskToggleMessage(modeId, on));
     }
 
+    /// <summary>Raised for every <c>war</c> message (T-1026; for the scripted run).</summary>
+    public event Action<WarMessage>? WarReceived;
+
+    /// <summary>Raised for every <c>war_match</c> message (T-1026; for the scripted run).</summary>
+    public event Action<WarMatchMessage>? WarMatchReceived;
+
+    /// <summary>Raised for every <c>war_result</c> message (T-1026; for the scripted run).</summary>
+    public event Action<WarResultMessage>? WarResultReceived;
+
+    /// <summary>Raised for every war notice (T-1026; for the scripted run).</summary>
+    public event Action<WarNoticeMessage>? WarNoticeReceived;
+
+    /// <summary>Raised for every war refusal (T-1026; for the scripted run).</summary>
+    public event Action<WarRefusedMessage>? WarRefusedReceived;
+
+    /// <summary>Asks how the wars stand (T-1026): the war panel was opened, or is open and a few seconds have passed.</summary>
+    public void LookAtWars()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new WarLookMessage());
+    }
+
+    /// <summary>The leader signs the guild up for a war (T-1026); the server decides.</summary>
+    public void SignUpForWar(string war)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new WarSignUpMessage(war));
+    }
+
+    /// <summary>The leader takes the sign-up back (T-1026).</summary>
+    public void WithdrawFromWar(string war)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new WarWithdrawMessage(war));
+    }
+
+    /// <summary>Asks for a place in the guild's match (T-1026); the server gives the places and sends the character in.</summary>
+    public void JoinWar(string war)
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new WarJoinMessage(war));
+    }
+
+    /// <summary>Leaves the match the character is inside (T-1026).</summary>
+    public void LeaveWar()
+    {
+        if (Connection.Phase == ConnectionPhase.Online) Send(new WarLeaveMessage());
+    }
+
     /// <summary>Raised for every <c>queue</c> message (T-1021; for the scripted run).</summary>
     public event Action<QueueMessage>? QueueReceived;
 
@@ -1347,6 +1419,12 @@ public sealed class ClientSession
     public void TapPlayer(long entity)
     {
         // T-1024: a tap on a player with a stall looks at the stall; on the own character while its stall is open, it brings the stall window back.
+        // T-1026: a tap on a fighter of the other team asks to attack it (or casts the skill that waits for its target), as a tap on a monster does.
+        if (War.IsEnemy(entity))
+        {
+            TapEntity(entity);
+            return;
+        }
         if (entity == Party.OwnId)
         {
             if (Stalls.IsOpen) Stalls.Ask();

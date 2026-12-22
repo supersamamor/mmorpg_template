@@ -273,6 +273,17 @@ internal static class ContentWalker
         foreach (var r in db.RiskModes.All)   // T-1023: a risk mode names the status it stacks
             if (!string.IsNullOrEmpty(r.StatusId)) yield return new(r.Id, "status_id", r.StatusId!, RefKind.Status);
 
+        foreach (var w in db.Wars.All)   // T-1026: a war names its schedule, its map, the status that protects a respawn, and the items it pays
+        {
+            if (!string.IsNullOrEmpty(w.ScheduleId)) yield return new(w.Id, "schedule_id", w.ScheduleId, RefKind.Schedule);
+            if (!string.IsNullOrEmpty(w.MapId)) yield return new(w.Id, "map_id", w.MapId, RefKind.Map);
+            if (!string.IsNullOrEmpty(w.ProtectionStatusId)) yield return new(w.Id, "protection_status_id", w.ProtectionStatusId!, RefKind.Status);
+            for (var i = 0; i < w.Rewards.Winner.Count; i++)
+                if (w.Rewards.Winner[i] is ItemReward won) yield return new(w.Id, $"rewards.winner[{i}].item_id", won.ItemId, RefKind.Item);
+            for (var i = 0; i < w.Rewards.Loser.Count; i++)
+                if (w.Rewards.Loser[i] is ItemReward lost) yield return new(w.Id, $"rewards.loser[{i}].item_id", lost.ItemId, RefKind.Item);
+        }
+
         foreach (var e in db.LiveEvents.All)   // T-1015: an event names the schedule it is on with
             yield return new(e.Id, "schedule_id", e.ScheduleId, RefKind.Schedule);
 

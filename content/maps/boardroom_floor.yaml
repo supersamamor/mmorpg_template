@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.boardroom_floor
+name: The Boardroom Floor
+scene_asset_key: scene.map.boardroom_floor
+# The plaza's music and ambience, as on the other floors of the tower (the theme's sound budget has no room for another loop).
+music_asset_key: music.map.starter_meadow
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/boardroom_floor.authoring.tscn, written by tools/mapgen/takeover.py (docs/MAP_AUTHORING.md).
+grid_file: boardroom_floor.grid.json
+# The guild war's map (T-1026, ADR-007, ARCHITECTURE §6.19): the top floor of Sinag Tower on the night of a takeover bid. A war's map: only fighters the
+# war gave a place get in (war_join), each at its team's base, and every pair of guilds gets the floor to itself.
+instance: war
+# The two teams are enemies here and nowhere else. Such a map has no safe zone and no stall zone.
+hostility: teams
+# Two teams of 20 (content/wars/hostile_takeover.yaml): what a phone is sent at most is 50 (balance.yaml aoi.max_visible).
+max_players: 40
+# From the first fighter's arrival: longer than a match (15 minutes) with room for a late start. Empty for a minute: closed (a late joiner gets a
+# new instance; the score is the match's, not the instance's).
+lifetime_seconds: 1200
+empty_grace_seconds: 60
+# Open for 20 seconds after the match ends, to read the result; then everybody is put at the exit.
+cleared_grace_seconds: 20
+# Nothing to clear, so nothing locks.
+lockout: none
+# Where a closed match puts its fighters, and where a character inside is saved: by the back door of meeting room A on 12F, as for the After-Hours Floor.
+exit:
+  map_id: map.office_floor
+  x: 30
+  y: 5
+# A fighter comes back at its team's base (the war system's); this cell, beside the middle meeting room, is the map's own for anything else.
+respawn:
+  x: 15
+  y: 10

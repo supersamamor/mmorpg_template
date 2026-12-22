@@ -23,6 +23,7 @@ public sealed class InstanceSystem : ITickSystem
     private readonly HashSet<string> _dead = new(StringComparer.Ordinal);
     private MapInstance? _instance;
     private long _emptySince = -1;
+    private bool _completed;   // T-1026: InstanceCompleted was heard
 
     /// <summary>Creates the system; <paramref name="progressions"/> is where a clear's game day is written.</summary>
     public InstanceSystem(IPlayerProgressionStore progressions) => _progressions = progressions ?? throw new ArgumentNullException(nameof(progressions));
@@ -45,6 +46,7 @@ public sealed class InstanceSystem : ITickSystem
             {
                 if (e.Kind == EntityKind.Monster && e.DefinitionId is { } id) _died.Add(id);
             });
+            instance.Events.Subscribe<InstanceCompleted>(_ => _completed = true);
         }
         if (lease.Closing)
         {
@@ -56,6 +58,8 @@ public sealed class InstanceSystem : ITickSystem
         }
 
         var rules = lease.Rules;
+        // T-1026: something other than a clear finished the instance (a war's match ended): the cleared grace runs from here.
+        if (_completed && lease.ClearedAtTick < 0) lease.ClearedAtTick = context.TickNumber;
         if (_died.Count > 0)
         {
             if (lease.ClearedAtTick < 0 && rules.ClearMonsterIds.Count > 0)

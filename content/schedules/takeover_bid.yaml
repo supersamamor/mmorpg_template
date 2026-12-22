@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/schedule.schema.json
+id: schedule.takeover_bid
+name: Takeover Bid
+# Saturday and Sunday evening, 8 PM to 9 PM Philippine time (the calendar's time zone, balance.yaml `calendar`): after dinner on the two days most
+# people are off. Its start opens the sign-up of war.hostile_takeover; the war runs 25 minutes (10 to sign up, 15 to fight), well inside the hour.
+windows:
+  - weekdays: [sat, sun]
+    time: { from: "20:00", to: "21:00" }

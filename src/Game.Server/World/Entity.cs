@@ -173,6 +173,30 @@ public sealed class Entity
     public bool OnPlayerSide => Kind == EntityKind.Player || SummonedByPlayer;
 
     /// <summary>
+    /// T-1026 (ADR-007): the team of a fighter on a map where teams fight (<c>hostility: teams</c>): 1 or 2; 0 everywhere else. Set by the war system when the
+    /// player arrives in its match's instance and cleared when it arrives anywhere else; a player's summon gets its owner's. Not saved.
+    /// </summary>
+    public int Team { get; set; }
+
+    /// <summary>
+    /// The side every friendly / hostile question compares (T-1026): 0 for the monsters' side; for the players' side 1 plus <see cref="Team"/>. Outside a
+    /// match every player's team is 0, so all players are one side, as before teams existed; inside one the two teams are two sides.
+    /// </summary>
+    public int Side => OnPlayerSide ? 1 + Team : 0;
+
+    /// <summary>
+    /// T-1026: where a player who dies inside a private instance comes back, in place of the map's respawn cell (its team's base), or null. Set and cleared
+    /// with <see cref="Team"/>.
+    /// </summary>
+    public GridCell? RespawnOverride { get; set; }
+
+    /// <summary>
+    /// T-1026: the simulated time (of its map instance) before which a dead player is not put back (a war's respawn delay); 0: at once. Set by the war system
+    /// when the player dies and cleared with <see cref="Team"/>.
+    /// </summary>
+    public long RespawnNotBeforeMs { get; set; }
+
+    /// <summary>
     /// The simulated time (of its map instance) until which a player counts as in combat: it dealt or took damage within <c>regen.out_of_combat_delay_ms</c>
     /// (T-503). Set by combat; the inventory reads it for the reset rule <c>progression.reset.refuse_in_combat</c>. 0 before any fight.
     /// </summary>

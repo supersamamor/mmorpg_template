@@ -270,6 +270,15 @@ channels:
   # The channel a character logged out on is where it logs in again for half an hour (while it is open and has room): a dropped connection, a phone call,
   # a restart of the app. After that it arrives like anyone else.
   remember_seconds: 1800
+# Guild wars (T-1026, ADR-007). The wars themselves are content/wars/; these hold for every one of them.
+war:
+  # What a player's damage to a player is multiplied by on a map where teams fight (hostility: teams). The formulas are the ones monsters are fought with,
+  # and a player has far less HP than what it was balanced to fight. Auto-attacks of an equal, measured (WarBalanceTests): at 100 a level 20 fighter is down
+  # in 7 to 11 swings (7 to 10 s) and five attackers kill in two; at 40 in 19 to 30 swings (17 to 28 s), so five on one target need about five seconds and
+  # a healer or a retreat still matters (BALANCING.md "Guild war").
+  pvp_damage_percent: 40
+  # Two guilds that met already today are paired again only when no other pairing is left, and then the match pays nothing: nobody trades wins in a loop.
+  rematch_reward_percent: 0
 guild:
   # Guild names use the letters of character names (characters.name_letters) and their separators, plus a space: "Iron Oaks". Up to 20 fits the guild panel's title on the smallest phone.
   name_min_length: 3

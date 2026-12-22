@@ -41,6 +41,7 @@ public sealed class ServerContent
         Instances = Game.Server.World.Instances.InstanceContent.From(database);   // the private maps' rules (T-1020)
         Queue = Game.Server.World.DungeonQueue.QueueContent.From(database);       // and if a dungeon queue or its bonus is (T-1021)
         Risk = Game.Server.World.RiskModes.RiskContent.From(database);            // and if a risk mode is (T-1023)
+        Wars = Game.Server.World.War.WarContent.From(database);                   // and if a guild war is (T-1026)
         Channels = Game.Server.World.Channels.ChannelContent.From(database);       // and if a map's channels or their times are (T-1025)
     }
 
@@ -98,6 +99,9 @@ public sealed class ServerContent
 
     /// <summary>The risk modes (T-1023).</summary>
     public Game.Server.World.RiskModes.RiskContent Risk { get; }
+
+    /// <summary>The guild wars (T-1026).</summary>
+    public Game.Server.World.War.WarContent Wars { get; }
 
     /// <summary>The channeled maps and their times (T-1025).</summary>
     public Game.Server.World.Channels.ChannelContent Channels { get; }

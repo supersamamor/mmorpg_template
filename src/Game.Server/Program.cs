@@ -131,6 +131,7 @@ var netProblems = netOptions.Problems().Concat(chatOptions.Problems(netOptions.M
     .Concat(partyOptions.Problems().Select(p => "party: " + p)).Concat(tradeOptions.Problems().Select(p => "trade: " + p))
     .Concat(guildOptions.Problems(netOptions.MaxMessageBytes).Select(p => "guild: " + p)).Concat(duoOptions.Problems().Select(p => "duo: " + p)).ToList();
 netProblems.AddRange(options.CalendarClockProblems(development));   // T-1014
+netProblems.AddRange(options.WarDevGuildProblems(development, database is not null));   // T-1026
 if (options.HotReload) netProblems.AddRange(HotReloadGate.Problems(HotReloadGate.DebugBuild, development, netOptions.ListenAddress).Select(p => "--hot-reload: " + p));   // T-801
 if (netProblems.Count > 0)
 {
@@ -226,7 +227,8 @@ var wallClock = options.CalendarNow is { } calendarNow ? Game.Server.Calendar.Sy
 await using var calendar = new Game.Server.Calendar.CalendarService(wallClock, worldTime, content.Balance.Calendar.CheckIntervalMs, log);
 var duos = new Game.Server.World.Duo.DuoRoster();   // T-1019: the duo service writes who is bonded with whom; every instance's duo system reads it and writes what the bonds earn
 var queueRoster = new Game.Server.World.DungeonQueue.QueueRoster();   // T-1021: the queue service writes whom it asks about and whom to send in; every instance's queue system answers
-var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos, queueRoster); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
+var warRoster = new Game.Server.World.War.WarRoster();   // T-1026: the war service writes who has a place in which match; every instance's war system reads it and writes the scores
+var pipeline = ServerPipeline.Create(built, progressions, inventories, clock, savePoints, keeper, parties, partyOptions.StatusIntervalTicks, worldTime, duos, queueRoster, warRoster); // more systems plug in in ServerPipeline: spawns (T-301), combat, ...
 var world = new GameWorld(content.Grids.Values, pipeline, seed, clock, log) { Keeper = keeper };
 var contentHash = ClientBundleExporter.Hash(content); // the display bundle's hash: a client packed with another one must update (ARCHITECTURE §5.4)
 log.Info($"Content hash: {contentHash}");
@@ -275,6 +277,27 @@ if (guilds is not null)
     chat.Register(Game.Shared.Vocabulary.ChatChannels.Guild, guilds);
     gateway.Guild = guilds;
     guilds.Start();
+}
+// T-1026: guild wars, in this process's memory only. Who is in which guild is the guild service's; a development server without a database may be given
+// guilds for a run (--war-dev-guilds), as the duo bond is kept in memory there. With neither, nobody has a guild and every sign-up is refused.
+Game.Server.War.IWarGuilds? warGuilds = guilds;
+if (warGuilds is null && options.WarDevGuilds is { } devGuilds)
+{
+    warGuilds = Game.Server.War.MemoryWarGuilds.Parse(devGuilds, new GatewayPartyDirectory(gateway, chat), out var devGuildsError);
+    if (warGuilds is null)
+    {
+        log.Error("--war-dev-guilds: " + devGuildsError);
+        return 1;
+    }
+    log.Info("Guild wars use the development guilds of --war-dev-guilds (no database).");
+}
+await using var wars = warGuilds is null || built.Wars.Wars.Count == 0 ? null
+    : new Game.Server.War.WarService(built.Wars, new Game.Server.War.WarOptions(), warRoster, warGuilds, new GatewayPartyDirectory(gateway, chat), built.Calendar, worldTime,
+        TimeProvider.System, clock, log);
+if (wars is not null)
+{
+    gateway.War = wars;
+    wars.Start();
 }
 // T-818: personal storage, the account's, opened at an NPC; its moves take the guild storage's road (a hold, the tick, the save). The rate limit and the tick's wait are the guild's.
 if (database is not null)

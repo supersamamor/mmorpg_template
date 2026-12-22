@@ -26,7 +26,8 @@ A map is built as a 3D scene in the Godot editor and exported to a logic grid th
    | `spawn` | `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds` |
    | `warp` | `map_target_map_id`, `map_target_x`, `map_target_y` |
    | `npc` | `map_npc_id`, `map_facing` (`n`, `ne`, `e`, ...) |
-   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`, `stall`, `camera`), `map_w`, `map_h` |
+   | `zone` | `map_zone_kind` (`safe`, `pvp`, `checkpoint`, `stall`, `camera`, `capture`, `team_base`), `map_w`, `map_h` |
+   | `zone` with `map_zone_kind = "team_base"` (T-1026) | also `map_team` (1 or 2: whose base it is; "A guild war's map" below). A `capture` zone takes no other field |
    | `zone` with `map_zone_kind = "camera"` (T-1043) | also `map_camera_distance_scale` (1 to 2.5: how many times farther the camera stands inside the zone; "Boss rooms" below) |
    | `zone` with `map_zone_kind = "checkpoint"` (T-1017) | also `map_dialogue_id` (the `dialogue.*` that opens for a player who walks in) and `map_npc_id` (the `npc.*` of this map who speaks) |
 
@@ -163,6 +164,31 @@ channels:
   it needs a server restart (a hot reload does not reach it).
 - The times (how soon a player may switch again, when an empty channel closes, how long a logout's channel is remembered) are `balance.yaml` `channels`, for
   every map.
+
+## A guild war's map (T-1026)
+
+`python tools/mapgen/takeover.py <repo root> <godot console exe>` writes the sample war's map (`boardroom_floor`: scene and authoring scene); then
+`.\client\export-maps.ps1 -Map boardroom_floor`. A war's map is a private map whose YAML says `instance: war` and `hostility: teams` (ARCHITECTURE §6.19,
+ADR-007, VOCABULARY "Map instance modes", "Map hostility"). What is particular to writing one:
+- **The YAML carries the rules** a private map has (`max_players`, `lifetime_seconds`, `empty_grace_seconds`, `cleared_grace_seconds`, `exit`, `respawn`),
+  read this way: `max_players` is at least twice the war's `team_size`; `lifetime_seconds` is at least the war's `match_seconds`; `cleared_grace_seconds`
+  is how long the result is read before everybody is put at the `exit`; `respawn` is only the map's own fallback (a fighter comes back at its base). No
+  `clear_monster_ids`, `clear_reward` or `queue`. `validate` refuses the rest.
+- **Two `team_base` zones**, one with `map_team = 1` and one with `2`: where a team arrives and respawns. A base has at least as many walkable cells as a
+  team has fighters, so a full team arrives on cells of its own (the script asserts it; a smaller base still works, fighters share cells).
+- **`capture` zones**: at least one; the sample has three. A point is held by the team with more living fighters on its cells, so its size decides how a
+  fight over it reads: 4 x 4 holds eight a side shoulder to shoulder and still fits a phone's view. The points are numbered in the order of their markers in
+  the grid file (sorted by cell), which is the order the client's score line letters them (A, B, C).
+- **Fair by construction.** The sample's plan is the same east to west and north to south, and every point is as far from one base as from the other; the
+  script refuses a plan that is not. Partitions (walls, they block the line of sight) keep a base from being shot at from the middle.
+- **No `safe` zone, no `stall` zone, no NPC, no monster needed, no door.** Nobody is out of reach on a map made for fighting (`validate` refuses a safe or a
+  stall zone beside `hostility: teams`); fighters enter and leave through the war panel, and walking in by a warp is refused, so no other map needs a door.
+- **The client paints the zones**: a base in its team's colour and shape, a capture point in its holder's (from the grid's zones, in the display bundle). The
+  scene needs no paint for them; the sample's has only a tint under each base.
+- **The theme pack's size decides the map's**, as for a dungeon: 36 x 22 cells cost 8.3 KB of scene (16 pieces, 168 vertices), 1.6 KB of authoring scene and
+  3.4 KB of picture, 13.3 KB in all, with 7.8 KB of the pack's 3 MB test budget left afterwards.
+- Order of work: run the script, export the map, write its YAML and the manifest's two keys, then the war (`content/wars/<name>.yaml`). The exporter needs
+  content that validates: export before the map's YAML exists, or with it moved aside (a map YAML without its grid is a load error).
 
 ## A party dungeon (T-1020)
 

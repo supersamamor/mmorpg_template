@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/war.schema.json
+id: war.hostile_takeover
+name: Hostile Takeover
+description: Two guilds, one boardroom floor. Hold the meeting rooms to win the bid.
+# The owner's "20v20/30v30 Guild Wars (Hostile Takeover turf battles)" (ADR-007). Every Saturday and Sunday evening: schedule.takeover_bid.
+schedule_id: schedule.takeover_bid
+map_id: map.boardroom_floor
+# 20 a side: both teams together are 40, inside what a phone is sent (aoi.max_visible 50) and animates at full rate (ARCHITECTURE §9: 40). 30 a side does
+# not load: 60 fighters in one view was measured above the network budget, and no phone has drawn them (ADR-007 "Not decided").
+team_size: 20
+# Fewer than five fighters on either side: the match pays nothing. Two friends in two guilds cannot farm the reward on an empty floor.
+min_fighters: 5
+low_turnout_reward_percent: 0
+# Ten minutes to sign up from 8 PM, then fifteen minutes of fighting.
+signup_seconds: 600
+match_seconds: 900
+# Three meeting rooms, one point a second each. Holding two of the three for ten minutes wins; all three for under seven. An even fight goes to time.
+score_to_win: 1200
+capture_score_per_second: 1
+# Eight seconds out of the fight for a death, then four seconds of Gardening Leave at the base (BALANCING.md "Guild war").
+respawn_seconds: 8
+respawn_protection_seconds: 4
+protection_status_id: status.gardening_leave
+rewards:
+  # The signing bonus: about four dungeon clears, and something to drink on the way home.
+  winner:
+    - { type: currency, amount: 400 }
+    - { type: item, item_id: item.healing_draught, count: 3 }
+  # Severance pay: showing up is worth more than a dungeon clear, losing on purpose is worth less than a third of winning.
+  loser:
+    - { type: currency, amount: 120 }

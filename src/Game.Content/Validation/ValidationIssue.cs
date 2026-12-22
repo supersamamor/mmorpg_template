@@ -73,6 +73,11 @@ public static class ValidationCodes
     /// <summary>A risk mode (T-1023) is unusable: no name or texts, a bonus of a kind a mode cannot give, a kind twice, a percent out of range, a status without an interval, or numbers out of range.</summary>
     public const string RiskModeInvalid = "risk_mode.invalid";
     /// <summary>
+    /// A guild war (T-1026) is unusable: no name, a number out of range, a reward a war cannot pay, a map that is not a war's or does not hold both teams, or
+    /// teams too large for what a client is sent (<c>aoi.max_visible</c>).
+    /// </summary>
+    public const string WarInvalid = "war.invalid";
+    /// <summary>
     /// A daily track (T-1016) is unusable: no name, no entries, an entry with no points or listed twice or whose quest is not <c>reset: daily</c>, a milestone out of
     /// the entries' reach or twice at the same points or with a bad reward, or catch-up numbers out of range.
     /// </summary>

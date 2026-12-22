@@ -462,6 +462,15 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>ChannelSwitched</c> (T-1025): a player left this channel of a map for another, by its own choice or by following its duo partner; raised on the channel it left.</summary>
         public const string ChannelSwitched = "ChannelSwitched";
 
+        /// <summary><c>InstanceCompleted</c> (T-1026): what a private instance was made for is done (a war's match ended); its cleared grace starts.</summary>
+        public const string InstanceCompleted = "InstanceCompleted";
+
+        /// <summary><c>WarPointChanged</c> (T-1026): a capture point of a match has another holder (or none).</summary>
+        public const string WarPointChanged = "WarPointChanged";
+
+        /// <summary><c>WarMatchEnded</c> (T-1026): a guild war's match ended on this instance: the winner (or a tie), the scores and who was inside.</summary>
+        public const string WarMatchEnded = "WarMatchEnded";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -608,6 +617,9 @@ namespace Game.Shared.Vocabulary
             StallSold,
             ChannelsShown,
             ChannelRefused,
-            ChannelSwitched);
+            ChannelSwitched,
+            InstanceCompleted,
+            WarPointChanged,
+            WarMatchEnded);
     }
 }

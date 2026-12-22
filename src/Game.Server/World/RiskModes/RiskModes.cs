@@ -283,6 +283,7 @@ public sealed class RiskModeSystem : ITickSystem, Reload.IContentReloadable
             var reason = mode is null ? RiskReasons.UnknownMode
                 : risk?.ModeId is not null ? RiskReasons.AlreadyOn
                 : SafeZones.Contains(_instance!.Grid, player.Cell) ? RiskReasons.SafeZone
+                : player.Team != Game.Shared.Vocabulary.WarTeams.None ? RiskReasons.NotHere   // T-1026: not inside a guild war's match
                 : risk is not null && now < risk.ReadyAtMs ? RiskReasons.OnCooldown
                 : null;
             if (reason is not null)

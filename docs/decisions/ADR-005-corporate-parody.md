@@ -599,6 +599,23 @@ the office floor, a dungeon's entry room. Burnout has a tag of its own, so no cl
 The lost loot is destroyed, not dropped. The texts follow point 6: the names within 24 characters, the description within a quest description's 66, Burnout's
 within a status description's 68; the confirmation's `risk_text` is a new field, 85 characters, drawn wrapped in the panel (the layout run draws 102).
 
+### The guild war (T-1026)
+
+The owner's brief: "20v20/30v30 Guild Wars (Hostile Takeover turf battles)". Built as a generic war (ADR-007, ARCHITECTURE §6.19); the names are content.
+
+| Id | Name on this branch | What it is |
+|----|---------------------|------------|
+| `war.hostile_takeover` | Hostile Takeover | The war: two guilds, 20 a side, three meeting rooms to hold |
+| `map.boardroom_floor` | The Boardroom Floor | The top floor of Sinag Tower on the night of a bid: a lobby at each end (the bases), three meeting rooms down the middle (the capture points) |
+| `schedule.takeover_bid` | Takeover Bid | Saturday and Sunday, 8 PM to 9 PM |
+| `status.gardening_leave` | Gardening Leave | The respawn protection: four seconds of taking no damage, fresh from the lobby. It shows Sick Leave's icon (the theme pack has no room for another) |
+
+"Hostile takeover", "boardroom", "bid" and "gardening leave" are ordinary business words, no company's. The teams are **Blue ●** and **Orange ■** in the
+client's words: a colour and a shape, never a guild's or a company's name. The rewards are pesos and Healing Draughts ("signing bonus" and "severance pay"
+only in the YAML's comments). "30v30" is not built: 30 a side is a load error until a phone has been measured with that crowd (ADR-007 point 4). "Turf":
+nothing stays owned between wars. The texts follow point 6: the names within 24 characters, the war's description (71) within a job description's 82, the
+status's (55) within a status description's 68.
+
 ### The plaza stall (T-1024)
 
 The owner's brief: "AFK Plaza Vending Stall capability" (in Accounts Payable's kit) and a "player-driven economy". Built as generic vending (ARCHITECTURE §6.18):

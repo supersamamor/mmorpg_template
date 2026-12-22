@@ -79,7 +79,7 @@ public sealed partial class CombatSystem
                 break;
             case TriggerTarget.Other:
                 if (fired.Other is not { } id || !_combatants.TryGetValue(id.Value, out var other)) break;
-                if (other.Entity.Kind == EntityKind.Player && other.Entity.OnPlayerSide != self.OnPlayerSide && InSafeZone(other.Entity.Cell)) break;
+                if (other.Entity.Kind == EntityKind.Player && other.Entity.Side != self.Side && InSafeZone(other.Entity.Cell)) break;
                 runner.RunTrigger(trigger, ActorOf(owner), id.Value, fired.Level, fired.EventAmount, fired.EventSpCost);
                 break;
             case TriggerTarget.Party:
@@ -90,7 +90,7 @@ public sealed partial class CombatSystem
                 for (var m = 0; m < members.Count && !self.Dead; m++)
                 {
                     if (members[m] == self.Id || !_combatants.TryGetValue(members[m].Value, out var member)) continue;
-                    if (member.Entity.Dead || member.Entity.Kind != EntityKind.Player) continue;
+                    if (member.Entity.Dead || member.Entity.Kind != EntityKind.Player || member.Entity.Side != self.Side) continue;   // T-1026: a party's trigger does not cross teams
                     if (GridDistance.Chebyshev(self.Cell, member.Entity.Cell) > range) continue;
                     runner.RunTrigger(trigger, ActorOf(owner), members[m].Value, fired.Level, fired.EventAmount, fired.EventSpCost);
                 }

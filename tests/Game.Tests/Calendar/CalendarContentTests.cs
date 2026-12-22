@@ -138,7 +138,12 @@ public sealed class CalendarContentTests : IDisposable
         var calendar = CalendarCompiler.Compile(content);
 
         content.Schedules.All.Select(s => s.Id).Order(StringComparer.Ordinal)
-            .ShouldBe(["schedule.danger_days", "schedule.december", "schedule.night_shift", "schedule.payday"]);
+            .ShouldBe(["schedule.danger_days", "schedule.december", "schedule.night_shift", "schedule.payday", "schedule.takeover_bid"]);
+        // T-1026: the guild war's hour: Saturday and Sunday, 8 PM to 9 PM (12 December 2026 is a Saturday).
+        Enumerable.Range(7, 7).Where(d => calendar.IsActive("schedule.takeover_bid", Cal.Mnl(2026, 12, d, 20, 30))).ShouldBe([12, 13]);
+        calendar.IsActive("schedule.takeover_bid", Cal.Mnl(2026, 12, 12, 19, 59, 59, 999)).ShouldBeFalse();
+        calendar.IsActive("schedule.takeover_bid", Cal.Mnl(2026, 12, 12, 20)).ShouldBeTrue();
+        calendar.IsActive("schedule.takeover_bid", Cal.Mnl(2026, 12, 12, 21)).ShouldBeFalse();
         content.Schedules.All.ShouldAllBe(s => !string.IsNullOrWhiteSpace(s.Name));
         // "10:00 PM-6:00 AM server time"
         calendar.IsActive("schedule.night_shift", Cal.Mnl(2026, 12, 7, 21, 59, 59, 999)).ShouldBeFalse();

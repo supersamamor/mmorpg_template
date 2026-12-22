@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WarDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^war\\.[a-z0-9_]+$",
+      "description": "War id, e.g. war.hostile_takeover."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Display description: one or two lines for the war panel."
+    },
+    "schedule_id": {
+      "type": "string",
+      "pattern": "^schedule\\.[a-z0-9_]+$",
+      "description": "The schedule (schedule.*) whose start opens the sign-up."
+    },
+    "map_id": {
+      "type": "string",
+      "pattern": "^map\\.[a-z0-9_]+$",
+      "description": "The map (map.*) each pair fights on: instance: war, hostility: teams, a team_base zone for each team, at least one capture zone, and room for both teams (max_players at least twice TeamSize). Validated at load."
+    },
+    "team_size": {
+      "type": "integer",
+      "description": "The most fighters of one guild inside a match at once. Both full teams must fit what a client is sent: twice this is at most aoi.max_visible (validated at load: 20 a side fits the cap of 50, 30 a side does not)."
+    },
+    "min_fighters": {
+      "type": "integer",
+      "description": "The fewest fighters each side must have had inside for the match to pay in full: with fewer on either side every reward is LowTurnoutRewardPercent of itself. 1 to TeamSize."
+    },
+    "low_turnout_reward_percent": {
+      "type": "integer",
+      "description": "What a match with too few fighters pays, in percent of the rewards (0 to 100). 0: nothing."
+    },
+    "signup_seconds": {
+      "type": "integer",
+      "description": "How long the sign-up is open, in seconds, from the schedule's start."
+    },
+    "match_seconds": {
+      "type": "integer",
+      "description": "How long a match lasts at most, in seconds, from the end of the sign-up."
+    },
+    "score_to_win": {
+      "type": "integer",
+      "description": "The score that wins the match at once."
+    },
+    "capture_score_per_second": {
+      "type": "integer",
+      "description": "What a team gets each second for each capture zone it holds."
+    },
+    "respawn_seconds": {
+      "type": "integer",
+      "description": "How long a dead fighter waits before it is put back at its team's base, in seconds."
+    },
+    "respawn_protection_seconds": {
+      "type": "integer",
+      "description": "How long ProtectionStatusId is held on a fighter that arrived or respawned at its base, in seconds. 0: no protection."
+    },
+    "protection_status_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^status\\.[a-z0-9_]+$",
+      "description": "The status (status.*) held during the protection, or null when RespawnProtectionSeconds is 0."
+    },
+    "rewards": {
+      "type": "object",
+      "properties": {
+        "winner": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "anyOf": [
+              {
+                "properties": {
+                  "type": {
+                    "const": "exp"
+                  },
+                  "base": {
+                    "type": "integer",
+                    "description": "Base EXP."
+                  },
+                  "job": {
+                    "type": "integer",
+                    "description": "Job EXP."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "exp: base and/or job EXP."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "item"
+                  },
+                  "item_id": {
+                    "type": "string",
+                    "pattern": "^item\\.[a-z0-9_]+$",
+                    "description": "Item id (item.*)."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "How many. Default 1."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "item: give items.",
+                "required": [
+                  "item_id"
+                ]
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "currency"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount of currency."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "currency: give currency (engine id Currency)."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "skill_point"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "description": "Points given."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "skill_point: give unspent skill points."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "stat_point"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "description": "Points given."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "stat_point: give unspent stat points."
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "unlock_job"
+                  },
+                  "job_id": {
+                    "type": "string",
+                    "pattern": "^job\\.[a-z0-9_]+$",
+                    "description": "Job id (job.*)."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "unlock_job: allow a job change to JobId (see Requirements).",
+                "required": [
+                  "job_id"
+                ]
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "status"
+                  },
+                  "status_id": {
+                    "type": "string",
+                    "pattern": "^status\\.[a-z0-9_]+$",
+                    "description": "Status id (status.*)."
+                  },
+                  "duration_ms": {
+                    "type": "integer",
+                    "description": "Duration in milliseconds."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "status: apply a status to the character.",
+                "required": [
+                  "status_id"
+                ]
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "outfit"
+                  },
+                  "outfit_id": {
+                    "type": "string",
+                    "pattern": "^outfit\\.[a-z0-9_]+$",
+                    "description": "Outfit id (outfit.*)."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "outfit (T-708): an outfit for the character's wardrobe; owning it already changes nothing. Cosmetic only.",
+                "required": [
+                  "outfit_id"
+                ]
+              }
+            ],
+            "description": "A quest reward. Selected by the type key; the table is Rewards."
+          },
+          "description": "To each fighter of the winning team."
+        },
+        "loser": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/rewards/properties/winner/items"
+          },
+          "description": "To each fighter of the losing team, and to both teams of a tie."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What a fighter inside at the end is paid, once per match."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A guild war (T-1026, ADR-007, ARCHITECTURE §6.19): a scheduled match between two guilds on a private map whose rule makes the two teams hostile. When ScheduleId becomes active, guild leaders sign up for SignupSeconds; the guilds are paired in sign-up order and each pair fights for MatchSeconds or until a team has ScoreToWin. Server only: a client is told names, times, scores and its own reward, never a rule's number it cannot see.",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "schedule_id",
+    "map_id"
+  ]
+}

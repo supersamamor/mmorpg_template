@@ -361,6 +361,44 @@ public class MapAuthoringTests
         text.Split("npc_id").Length.ShouldBe(3, "the NPC placement's, and the checkpoint's");
     }
 
+    /// <summary>T-1026: a zone marker of a guild war's map; a team base says whose it is (null leaves the field out).</summary>
+    private static MarkerNode WarZone(string kind, int x, int y, object? team = null, string path = "Markers/W")
+    {
+        var meta = new List<(string, object?)> { (MapMeta.Marker, MapObjectTypes.Zone), (MapMeta.ZoneKind, kind), (MapMeta.AreaWidth, 2L), (MapMeta.AreaHeight, 2L) };
+        if (team is not null) meta.Add((MapMeta.Team, team));
+        return Marker(path, x, y, meta.ToArray());
+    }
+
+    [Fact]
+    public void Team_base_and_capture_zone_markers_reach_the_grid_and_both_writers_agree_on_the_team()
+    {
+        var result = Build(Settings(), AllOpen(), WarZone(ZoneKinds.TeamBase, 0, 0, team: 1L), WarZone(ZoneKinds.TeamBase, 2, 0, team: 2L, path: "Markers/W2"),
+            WarZone(ZoneKinds.Capture, 0, 1, path: "Markers/W3"));
+
+        result.Problems.ShouldBeEmpty();
+        var file = result.File!;
+        file.Zones.Select(z => (z.Kind, z.Team)).ShouldBe([(ZoneKinds.TeamBase, 1), (ZoneKinds.TeamBase, 2), (ZoneKinds.Capture, (int?)null)], ignoreOrder: true);
+        var text = GridJsonWriter.Write(file);
+        text.ShouldContain("\"team\": 1\n");
+        text.ShouldContain("\"team\": 2\n");
+        text.Split("\"team\"").Length.ShouldBe(3, "a zone that is no team base has no such key: older grids stay byte for byte");
+        text.ShouldBe(GridFileJson.Write(GridFileJson.Read(text)), "the client's writer and the content loader's write the same bytes");
+    }
+
+    [Theory]
+    [InlineData(ZoneKinds.TeamBase, null, MapMeta.Team)]
+    [InlineData(ZoneKinds.TeamBase, 3L, "must be 1 or 2")]
+    [InlineData(ZoneKinds.TeamBase, 0L, "must be 1 or 2")]
+    [InlineData(ZoneKinds.Capture, 1L, "only a team_base zone")]
+    [InlineData(ZoneKinds.Safe, 2L, "only a team_base zone")]
+    public void A_team_on_the_wrong_zone_or_a_base_without_one_is_an_export_problem(string kind, object? team, string says)
+    {
+        var result = Build(Settings(), AllOpen(), WarZone(kind, 0, 0, team));
+
+        result.File.ShouldBeNull();
+        result.Problems.ShouldContain(p => p.Message.Contains(says, StringComparison.Ordinal), string.Join(" | ", result.Problems.Select(p => p.Message)));
+    }
+
     [Fact]
     public void A_camera_zone_marker_reaches_the_grid_with_its_scale_and_both_writers_agree_on_it()
     {

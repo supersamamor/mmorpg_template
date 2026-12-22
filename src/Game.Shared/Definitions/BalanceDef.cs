@@ -108,6 +108,9 @@ namespace Game.Shared.Definitions
 
         /// <summary>Channels of hub maps (T-1025, ARCHITECTURE §5.3.3): how soon a player may switch again, when an empty extra channel closes, how long a channel is remembered.</summary>
         public ChannelsBalanceDef Channels { get; init; } = new ChannelsBalanceDef();
+
+        /// <summary>Guild wars (T-1026, ARCHITECTURE §6.19): the one PvP damage scale and what a rematch pays. The wars themselves are <c>content/wars/</c>.</summary>
+        public WarBalanceDef War { get; init; } = new WarBalanceDef();
     }
 
     /// <summary>

@@ -69,7 +69,7 @@
     },
     "instance": {
       "type": "string",
-      "description": "Who shares an instance of this map (T-1020; a \"Map instance modes\" term). shared (default): one instance for the whole world. party: a private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone. duo (T-1021): a private instance per duo bond: only two bonded characters who both play now may enter (max_players must be 2). The fields below are read only on a private map and are refused on a shared map (validated at load)."
+      "description": "Who shares an instance of this map (T-1020; a \"Map instance modes\" term). shared (default): one instance for the whole world. party: a private instance per party, made when its first member walks in through a warp and closed by the rules below; a player in no party gets one alone. duo (T-1021): a private instance per duo bond: only two bonded characters who both play now may enter (max_players must be 2). war (T-1026): a private instance per match of a guild war: only fighters the war gave a place enter, and the match's end starts the cleared grace. The fields below are read only on a private map and are refused on a shared map (validated at load)."
     },
     "max_players": {
       "type": "integer",
@@ -193,6 +193,10 @@
       },
       "additionalProperties": false,
       "description": "Channels (T-1025, ARCHITECTURE §5.3.3), or null (default): the whole world shares one instance of this map. With it, a shared map runs as several full copies (\"channels\") so that a busy hub stays lively and not packed: channel 1 always, more as players arrive, each a world of its own (monsters, NPCs, stalls, map chat). Only with instance: shared (validated at load)."
+    },
+    "hostility": {
+      "type": "string",
+      "description": "Who is hostile to whom on this map (T-1026, ADR-007; a \"Map hostility\" term). none (default): players never fight players. teams: players of different teams are enemies (a team is given by what runs on the map: a guild war), damage between players is scaled by war.pvp_damage_percent, and a death costs no EXP. Only on a private map, which then may have no safe and no stall zone (validated at load)."
     }
   },
   "additionalProperties": false,

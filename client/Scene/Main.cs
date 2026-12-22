@@ -22,6 +22,7 @@ public partial class Main : Node3D
     private ClientSession? _session;
     private GodotSocket? _socket;
     private WorldPresenter? _presenter;
+    private WarMarks? _warMarks;   // T-1026: a guild war's zones on the ground and its team marks
     private ThemedEntities? _entities;
     private ToonLook? _look;
     private FollowCamera? _camera;
@@ -47,6 +48,9 @@ public partial class Main : Node3D
 
     /// <summary>The presenter of the world's entities.</summary>
     public WorldPresenter? Presenter => _presenter;
+
+    /// <summary>The guild war's drawings (T-1026; for the scripted run and measuring).</summary>
+    public WarMarks? WarMarks => _warMarks;
 
     /// <summary>The theme's entity visuals (for measuring).</summary>
     public ThemedEntities? Entities => _entities;
@@ -129,6 +133,7 @@ public partial class Main : Node3D
         _camera = new FollowCamera(this, _config);
         _entities = new ThemedEntities(this, _config, _bundle!, catalog, _look);
         _presenter = new WorldPresenter(this, _config, _session.World, _session.Ui, _entities, _map.Ground) { Quests = _session.Quests };
+        _warMarks = new WarMarks(this, _session.World, _session.War, _map.Ground);   // T-1026
         var sounds = SoundLoader.Load(_config);
         _audio = new AudioDriver(this, _config, sounds, _bundle!, _session.World, new Pcg32Random((ulong)System.Random.Shared.NextInt64()), UserPrefsStore.Load());
         _session.LevelUpReceived += _audio.OnLevelUp;
@@ -159,6 +164,7 @@ public partial class Main : Node3D
         var world = _session.World;
         if (_loadedMap != world.MapId) LoadMap(world.MapId);
         _presenter!.Sync(delta);
+        _warMarks?.Sync();   // T-1026: after the presenter, whose sizes it reads
         _entities!.WatchGear(world, _session.Inventory);
         _fx!.Update(Clocks.View(), _map!.Ground);
         if (world.Own is { } own)
@@ -223,6 +229,7 @@ public partial class Main : Node3D
         _session!.Numbers.Clear();
         _map!.Load(map!);
         _presenter?.ShowStallCells(map!);   // T-1024: where a stall may stand is painted on the ground
+        _warMarks?.ShowZones(map!);         // T-1026: a guild war's capture points and bases
         _audio?.OnMapLoaded(map!);
     }
 

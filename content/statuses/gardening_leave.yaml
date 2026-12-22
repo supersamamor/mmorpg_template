@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.gardening_leave
+name: Gardening Leave
+description: Just back from the lobby. Takes no damage for a moment.
+# The guild war's respawn protection (T-1026, content/wars/hostile_takeover.yaml): held by the war system for respawn_protection_seconds after a fighter
+# arrives or respawns at its base, so nobody is killed on the cell it appears on. It shows the Sick Leave's icon and effect: the theme pack has no room
+# for another picture (ThemePackTests: 3 MB).
+debuff: false
+tags: [buff]
+max_stacks: 1
+immune: true
+icon_asset_key: icon.status.sick_leave
+vfx_asset_key: vfx.status.iron_skin

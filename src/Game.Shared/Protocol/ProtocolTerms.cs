@@ -441,11 +441,41 @@ namespace Game.Shared.Protocol
         /// <summary><c>channels</c> (server → client, owner only, T-1025): the channels of the map the character stands on, and which one it is on.</summary>
         public const string Channels = "channels";
 
+        /// <summary><c>war_look</c> (client → server, T-1026): ask for the guild wars as they stand.</summary>
+        public const string WarLook = "war_look";
+
+        /// <summary><c>war_signup</c> (client → server, T-1026): the guild's leader signs the guild up for a war.</summary>
+        public const string WarSignUp = "war_signup";
+
+        /// <summary><c>war_withdraw</c> (client → server, T-1026): the guild's leader takes the sign-up back.</summary>
+        public const string WarWithdraw = "war_withdraw";
+
+        /// <summary><c>war_join</c> (client → server, T-1026): enter the guild's match.</summary>
+        public const string WarJoin = "war_join";
+
+        /// <summary><c>war_leave</c> (client → server, T-1026): leave the match the character is in.</summary>
+        public const string WarLeave = "war_leave";
+
+        /// <summary><c>war</c> (server → client, owner only, T-1026): the wars as they stand for this character.</summary>
+        public const string War = "war";
+
+        /// <summary><c>war_match</c> (server → client, owner only, T-1026): the match the character is inside: scores, capture points, time left, teams.</summary>
+        public const string WarMatch = "war_match";
+
+        /// <summary><c>war_result</c> (server → client, owner only, T-1026): the match ended, with the outcome and what the character was paid.</summary>
+        public const string WarResult = "war_result";
+
+        /// <summary><c>war_notice</c> (server → client, T-1026): news of a war.</summary>
+        public const string WarNotice = "war_notice";
+
+        /// <summary><c>war_refused</c> (server → client, owner only, T-1026): a war intent was refused, with a "War reasons" term.</summary>
+        public const string WarRefused = "war_refused";
+
         /// <summary>Types a client may send.</summary>
-        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive, QueueJoin, QueueLeave, QueueAnswer, QueueLook, RiskToggle, StallOpen, StallClose, StallView, StallBuy, ChannelList, ChannelSwitch);
+        public static readonly VocabularySet ClientToServer = new VocabularySet(Hello, Move, Stop, Attack, StopAttack, Respawn, Ping, Logout, PickUp, UseItem, Equip, Unequip, DropItem, InsertCard, Refine, UseSkill, LearnSkill, ChangeJob, RaiseStat, Talk, DialogueChoice, DialogueClose, AbandonQuest, TrackClaim, ShopBuy, ShopSell, StartAutopilot, StopAutopilot, SetOutfit, Chat, Block, Unblock, Report, PartyInvite, PartyAnswer, PartyLeave, PartyKick, PartyLead, TradeAsk, TradeAnswer, TradeOffer, TradeCurrency, TradeLock, TradeUnlock, TradeConfirm, TradeCancel, GuildFound, GuildInvite, GuildAnswer, GuildLeave, GuildKick, GuildRank, GuildRanks, GuildLead, GuildNotice, GuildStorageOpen, GuildDeposit, GuildWithdraw, StorageDeposit, StorageWithdraw, DuoCard, DuoDiscover, DuoAsk, DuoAnswer, DuoBreak, DuoCheckIn, DuoTeleport, DuoRevive, QueueJoin, QueueLeave, QueueAnswer, QueueLook, RiskToggle, StallOpen, StallClose, StallView, StallBuy, ChannelList, ChannelSwitch, WarLook, WarSignUp, WarWithdraw, WarJoin, WarLeave);
 
         /// <summary>Types the server sends.</summary>
-        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, Queue, QueueMatch, QueueNotice, QueueRefused, Risk, Stall, StallShown, Channels, ContentChanged, Pong, Bye);
+        public static readonly VocabularySet ServerToClient = new VocabularySet(Welcome, Snapshot, Delta, Rejected, AttackStopped, Exp, LevelUp, YouDied, Respawned, Inventory, InventoryChanged, RefineResult, Skills, Stats, Cooldown, Dialogue, DialogueEnded, ServiceOpened, Shop, QuestLog, Quest, Autopilot, Wardrobe, Announcement, Events, Track, ChatLine, ChatRefused, ChatState, ChatReported, Party, PartyMembers, PartyInvited, PartyNotice, PartyRefused, TradeAsked, Trade, TradeNotice, TradeClosed, TradeRefused, Guild, GuildInvited, GuildNews, GuildRefused, GuildTags, GuildStorage, Storage, DuoProfile, Duo, DuoList, DuoAsked, DuoNotice, DuoRefused, Queue, QueueMatch, QueueNotice, QueueRefused, Risk, Stall, StallShown, Channels, War, WarMatch, WarResult, WarNotice, WarRefused, ContentChanged, Pong, Bye);
 
         /// <summary>Every message type, client → server first.</summary>
         public static readonly VocabularySet All = VocabularySet.Union(ClientToServer, ServerToClient);

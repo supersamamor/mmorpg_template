@@ -1176,6 +1176,21 @@
       },
       "additionalProperties": false,
       "description": "Channels of hub maps (T-1025, ARCHITECTURE §5.3.3): how soon a player may switch again, when an empty extra channel closes, how long a channel is remembered."
+    },
+    "war": {
+      "type": "object",
+      "properties": {
+        "pvp_damage_percent": {
+          "type": "integer",
+          "description": "What a player-side attacker's damage to a player-side target is multiplied by on a map with hostility: teams, in percent (1 to 100). A hit that dealt damage deals at least 1. The one PvP scale: the formulas are the ones monsters are fought with. Default 100."
+        },
+        "rematch_reward_percent": {
+          "type": "integer",
+          "description": "What a match pays when its two guilds had already met that game day, in percent of the rewards (0 to 100). The pairing avoids such a match while another pairing exists. Default 0: a rematch pays nothing."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Guild wars (T-1026, ARCHITECTURE §6.19): the one PvP damage scale and what a rematch pays. The wars themselves are content/wars/."
     }
   },
   "additionalProperties": false,

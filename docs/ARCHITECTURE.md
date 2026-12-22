@@ -145,7 +145,8 @@ Rule 8 is enforced by the compiler: `Game.Shared` uses `Microsoft.CodeAnalysis.B
 - **Map instances:** each shared map runs in its own instance, made when the world starts; warps move a character between instances. A **private map** (T-1020,
   §5.3.1: `instance: party`) has no instance until a party's first member walks in, then one per party, each with a tick thread of its own, dropped when it closes.
   A shared map with **channels** (T-1025, §5.3.3: `channels`) runs as several instances of itself: channel 1 from the start, more as players arrive, each
-  closed again when it has been empty for a while.
+  closed again when it has been empty for a while. A **guild war's map** (T-1026, §6.19: `instance: war`) is a private map with one instance per match of two
+  guilds; on it, and nowhere else, players of different teams fight (`hostility: teams`).
 - **Persistence:** player state is saved on an interval, on map change and when a character leaves ("Saving characters" below, T-702). Content is never in the DB.
   **Base** (T-701, `Game.Server/Persistence`): EF Core with Npgsql. The connection string is the environment variable `GAME_DB_CONNECTION` (not an option: those
   show up in process listings); it is never committed or logged, and database error details (which quote row values) are off. Without it a development server runs with
@@ -367,6 +368,10 @@ is data on the `MapDef`; no map, monster or number is named in C#.
   when it has been cleared for `cleared_grace_seconds`, or when nobody has been inside or on the way in for `empty_grace_seconds`. Closing: the world takes nobody
   in any more (the party's next warp makes a fresh instance), `InstanceClosing` is raised and every player inside, dead or alive, is warped to the map's `exit`; when
   the last has gone the instance leaves the world (`GameWorld.InstanceDropped`). What lay on its ground is gone with it.
+- **Completed without a clear** (T-1026). A system whose instance has done what it was made for raises `InstanceCompleted` (a guild war's match ended, §6.19):
+  the instance system starts the cleared grace from there and closes with `cleared`, with no `DungeonCleared`, no lockout and no clear reward. A map with
+  `instance: war` is such a private map: its group is a match's fighters (`WarInstancePolicy`: the key is the match, a character without a place is refused
+  `no_match`), and it has no `clear_monster_ids`.
 - **Cleared.** When every monster of `clear_monster_ids` has died in the instance at least once, `DungeonCleared` is raised for the players inside at that tick
   (the quest system counts their `clear_dungeon` objectives: systems talk over the bus). Monsters are what the content says: nothing scales with the party.
 - **The lockout** (`lockout: daily`, the simpler of the two rules the task allowed, and enough to stop one boss being farmed in a loop): the clear writes the game
@@ -612,6 +617,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Risk modes (T-1023) | — (each mode's name, description, risk text and pouch name, the mode that is on and the pouch arrive in the owner's `risk` message, §6.17; the status is a status like any other) | all of it: a mode's bonuses and percents, the status's interval, the pouch's rules, the cooldown |
 | Vending stalls (T-1024) | — (the rules of opening one and the own stall arrive in the owner's `stall` message, another player's listings in `stall_shown`, §6.18; the sign on a player is a "Stall signs" term in its view record) | all of it: the `vending` section; where a stall may stand is in the map's zones, which the bundle has |
 | Channels (T-1025) | — (the channels of the map the character stands on, the one it is on, what a channel holds and the wait arrive in the owner's `channels` message, §5.3.3) | all of it: which maps have channels, a map's `channels` block, the `channels` section |
+| Guild wars (T-1026) | a `team_base` zone's `team` with the map's zones (what the client paints a base in); everything else arrives in the owner's `war`, `war_match` and `war_result` messages (§6.19): names, phases, times, scores, who holds a point, the teams of the fighters inside | all of it: the `war.*` definitions (schedule, team size, score, rewards, respawn numbers), a map's `instance` and `hostility`, the `war` section (the PvP damage scale, the rematch cut) |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
@@ -2070,6 +2076,100 @@ level, cards and crafter as a trade shows them, the price of one, − and +, Buy
 **Costs.** A tick with no stall open costs one null check per player in the inventory's holder loop; an open stall costs a few comparisons a tick. Nothing is
 allocated except on a change.
 
+### 6.19 Guild war (T-1026, ADR-007)
+`Game.Server/War` (`WarService`, `IWarGuilds`, `MemoryWarGuilds`, off the tick, beside the dungeon queue) and `Game.Server/World/War` (`WarContent`, `WarRoster`,
+`WarMatch`, `WarSystem`, `WarInstancePolicy`); the pure rules are `Game.Shared/War/WarRules`; the client's `WarBook`, `WarPanel` and `WarMarks`. Vocabulary:
+VOCABULARY "Map hostility", "War phases", "War outcomes", "War reward states", "War reasons", "War notices", "War terms". A guild war is a scheduled match
+between two guilds on a private map whose rule makes the two teams enemies. Everything is data: a `war.*` definition, its map's `instance: war` and
+`hostility: teams`, the map's `capture` and `team_base` zones, `balance.yaml` `war`. No war, map, guild, reward or number is named in C#.
+
+**Before this task no player could damage a player.** Combat knew two sides (`Entity.OnPlayerSide`); an attack on anything but a monster was refused by the
+gateway and by combat. What changed: an entity has a **team** (`Entity.Team`: 0, 1 or 2) and combat asks one question, **`Entity.Side`**: 0 for the monsters'
+side, for the players' side 1 plus the team. Every place that compared `OnPlayerSide` compares `Side` now: an auto-attack's target, a skill's target, an area, a
+chain, a ground zone, an enemy aura, a party aura, a trigger's party, a knockback or pull into a safe zone, a held status, a duo skill. Outside a match every
+player's team is 0, so every comparison gives what it gave before (a test holds it). The resolver and `formulas.yaml` are untouched.
+
+- **Where the war lives.** In the memory of one server process, like a party and the queue: **nothing is stored**, a restart ends a running war, and no war
+  record is kept (ADR-007 point 9). The service decides who is signed up, paired and has a place; each instance's war system does what needs the world; the
+  two share `WarRoster` and, per match, a `WarMatch` (plain data, hard rule 7). The **scores live on the match**, not on an instance, so a match whose instance
+  closed for being empty goes on in the next one.
+- **The schedule** (the service's pulse, 250 ms, by the calendar's wall time, §6.12). When the war's `schedule_id` becomes active the **sign-up** opens for
+  `signup_seconds`; then the guilds are paired and the **matches** run for `match_seconds` at most; when every match has ended the war is **over**, and
+  **idle** again once the schedule is no longer active. A war that began runs to its end whatever the schedule does. A server that starts inside a window opens
+  the sign-up then.
+- **Sign-up** (`war_signup`, `war_withdraw`): the guild's leader (rank 0), while the sign-up is open. Nothing is paid or held. Refusals: VOCABULARY "War
+  reasons".
+- **Pairing** (`WarRules.Pair`, pure): over the sign-ups in order, the first unpaired guild takes the next guild it has **not met this game day**, and a
+  guild it has met only when no other is left (a **rematch**). An odd guild out is told (`bye`): it has no match and nothing was taken. Who met whom today is
+  in the service's memory.
+- **Entry** (`war_join`). The service gives the member a **place** on its guild's team, first come first in, up to `team_size` (`WarMatch.TryReserve`, under
+  the match's lock, so two members never both get the last place), and hands it to the tick (`WarTravel`). The war system of the instance the character
+  stands on refuses a character that is dead, in combat, has a stall open, has a risk mode on or a pouch to lose, or stands in a private instance (the place is
+  free again); otherwise it warps it to a cell of its team's base **through T-1020's admission**: `WarInstancePolicy` says the group is the match (owner key
+  `war:<match>`) and refuses anybody without a place (`no_match`), so walking in by a warp never works. The first arrival makes the instance; a late joiner
+  enters while its team has room. A full team of 20 arrives on 20 different cells.
+- **Inside.** The war system gives an arriving fighter its team, its base as its respawn cell (`Entity.RespawnOverride`) and the respawn protection; a
+  character that arrives anywhere else has all three taken away. Once a second, each `capture` zone is **held** by the team with more living fighters standing
+  in it (`WarRules.Holder`; equal numbers hold nothing) and gives its holder `capture_score_per_second` (`WarPointChanged` on a change).
+- **Fighting** (combat, by `Side`): hostile skills, auto-attacks, hostile areas, chains, ground zones, enemy auras, knockbacks, pulls, interrupts and debuffs
+  reach the other team; friendly skills, heals, revives, friendly areas, party auras, party triggers and a duo's skill reach the own team only. **Friendly fire
+  is off.** Two characters of one party or one bond who stand on different teams are enemies: a held status that is not a debuff is not held across sides.
+  Taunts stay monster-only; a fighter's summon has its owner's team, attacks monsters only and may be attacked. **The one PvP scale:** on a map with
+  `hostility: teams`, damage a player-side attacker deals to a player-side target is multiplied by `war.pvp_damage_percent` (`CombatSystem.Land`; at least 1
+  for a hit that dealt damage; not a redirected share, which was scaled when dealt). A `teams` map has no `safe` and no `stall` zone (a load error), a risk
+  mode cannot be switched on inside (`not_here`), and chat's blocks never stopped combat.
+- **Death and respawn.** A death on a `teams` map costs **no EXP** (`CombatSystem.Die`); nothing else is lost by a death anywhere, and a risk mode's pouch
+  cannot be carried in. The fighter's own respawn is refused until `respawn_seconds` are over (`Entity.RespawnNotBeforeMs`); then the war system asks for it
+  with combat's own `Respawn` intent, and combat puts the fighter on its base cell. The war's `protection_status_id` is held on it for
+  `respawn_protection_seconds` (`StatusHoldRequested`, let go with `AuraUncovered`, as a risk mode's status is): the sample's status is immune to damage.
+- **The end.** By score (`score_to_win`) or by time (the instance's calendar against the match's end); the higher score wins, equal scores are a tie; a match
+  nobody is inside when its time is over is ended by the service a moment later. `WarMatch.TryFinish` counts once. Then: `WarMatchEnded`; every fighter's team
+  is taken away (nobody is an enemy any more); `InstanceCompleted` starts the instance's `cleared_grace_seconds` (§5.3.1), after which everybody is put at the
+  map's exit and the instance is dropped.
+- **Rewards.** To each fighter inside at the end, once: the war's `rewards.winner` or `rewards.loser` (a tie pays both the loser's), currency and items only,
+  as **one transaction in the bag** under a number of the character's own (`QuestItemsRequested`, the quests' turn-in path: paid once however often it is
+  asked, saved with the character). A bag that cannot take the items is paid the currency alone (`bag_full`). Cut to `low_turnout_reward_percent` when either
+  side had fewer than `min_fighters` different fighters inside, and to `war.rematch_reward_percent` for a rematch (0: `withheld`).
+- **Leaving.** `war_leave`, and a fighter that is no longer in its match's guild (read again every two seconds), are sent to the map's exit by the tick;
+  whoever leaves the instance, however, gives its place up. A dropped connection keeps its character in the world for the gateway's grace period (§10), so it
+  keeps its place; when the grace period ends the place is free.
+- **Logs.** One line per sign-up, pairing and match (`[war] <war>: match <n> ended, guild <id> won; guild <id> <score>, guild <id> <score>; fighters <n> and
+  <n>`) and one per reward (`[war] reward: match <n> character <permanent id> team <n> <outcome>: currency <n>, items <n> (<percent>%)`): ids only, never a name.
+- **Abuse.** War messages are rate-limited per account (30 a minute after a burst of 10). Win trading is bounded by the pairing rule, the rematch cut and the
+  turnout cut, and a reward needs presence at the end. It is not prevented: two guilds that are the only ones signed up meet once a day for full pay.
+- **Guilds.** The service asks `IWarGuilds` who is in which guild and who leads: `GuildService` answers from the copy of the guilds it holds (no database
+  call). A development server without a database has no guilds (§6.11); `--war-dev-guilds "Guild=Name,Name;Guild=Name"` gives it some for the run
+  (`MemoryWarGuilds`; refused outside development and beside a database), so a war can be played with development logins, as the duo bond is kept in memory there.
+- **Messages** (the `Net/**` change, §10): `war_look`, `war_signup`, `war_withdraw`, `war_join`, `war_leave` from the client; `war`, `war_match`,
+  `war_result`, `war_notice`, `war_refused` to it, all own only. What a fighter may see and no more: both scores, each point's holder, the time left, and
+  which entity is on which team (the fighters inside, as `guild_tags` tells emblems). Never the damage scale, the cut of a reward before the result, or
+  anything of a match the reader's guild is not in.
+- **The client** (§7.4): **Guild war** in the guild panel opens the war panel (the guild's part, a row per war with its phase and time, and one button: Sign
+  up, Withdraw, Join or Leave). Inside a match a **score line** is at the top of the screen (both scores, the score that wins, the time, each point's
+  holder), and the **result** takes its place at the end with what was paid. In the world the map's capture points and bases are painted on the ground from
+  the bundle's zones and each fighter carries its team's mark. **A team is a colour and a shape**, in words and in the world: Blue ● (round) and Orange ■
+  (square); a point nobody holds is a grey ring. A tap on a fighter of the other team asks to attack it.
+- **Content at load.** `war.invalid`: what `WarRules.Problems` reports; a map that is not `instance: war` with `hostility: teams`; `2 x team_size` above the
+  map's `max_players`; **`2 x team_size` above `aoi.max_visible`** (with the cap at 50: 20 a side loads, 30 a side is refused with the reason); a match longer
+  than the map's lifetime. `map.rule_invalid`: `hostility: teams` on a shared map or beside a `safe` or `stall` zone; a war map without exactly one base for
+  each team or without a capture point; such zones on any other map. `grid.zone_invalid`: a team base without a team, a team on another kind.
+- **Measured** (§9; this machine, debug builds). Server: on an instance with no war and nobody to send, the war system costs three comparisons a tick; in a
+  match, once a second, one pass over the players per capture point (40 x 3 cell tests) and no allocation but a small array; the service works on its pulse
+  only, off the tick. One tick thread per running match (T-1020's cost), inside the world's instance cap. Network (counted from the JSON shapes, not
+  captured): a `war_match` without the roster, with three points of which two are contested and four-digit scores, is 215 bytes and is sent to each fighter at
+  most once a second while a score moves (about 0.2 KB/s of the 10 KB/s budget); with the roster of 40 fighters 948 bytes, only when somebody came or
+  went; a `war` message with the sample's one war and the reader's match is 369 bytes, on a look (the open panel asks every 4 s) and when the guild's part
+  changes. Client, `run-e2e.ps1 -Run war`, four clients on one server (headless, and the leader windowed at 1280x720): see
+  §9 "Guild war". What 40 fighting characters cost a phone was **not measured**: no device, and this machine cannot run 40 clients.
+- **Known limits.** One process: a war is one server's. No saved record, ladder or territory. A summon does not attack players. Protection does not end when
+  the protected fighter attacks. A hidden ground zone is not shown to anybody yet (§6.3), so traps are invisible to both teams. A hot reload reaches the tick's
+  war content; the service keeps the wars it started with until a restart, as the queue service does. The war's rates are fixed server settings
+  (`WarOptions`). The map chat channel is by map id, so two matches on the same map read each other's map chat (§5.3.1).
+- **The sample** (ADR-005 naming): `war.hostile_takeover` ("Hostile Takeover") on `map.boardroom_floor` ("The Boardroom Floor", 36 x 22 cells, written by
+  `tools/mapgen/takeover.py`: a base of 24 cells at each end, three capture points down the middle, room for 40), `schedule.takeover_bid` (Saturday and Sunday,
+  8 PM to 9 PM Manila time), 20 a side, 10 minutes to sign up, 15 to fight, 1,200 points to win, respawn after 8 s with 4 s of `status.gardening_leave`;
+  400 pesos and three Healing Draughts to each winner, 120 pesos to each loser; `war.pvp_damage_percent` 40.
+
 ## 7. Client
 
 **Shape** (T-206). `client/Core` is the pure part, with no Godot namespace, and is compiled into `Game.Tests` too: settings, bundle reader, protocol parsing, the
@@ -2366,6 +2466,21 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   diamond, arrow). **Option:** "Minimap on/off" in the options panel (the Sound button became **Options**), kept in `user://preferences.json` (`minimap`). **Cost (§9):** no camera or viewport: one
   texture rectangle and one triangle array for all the marks (3 draw calls), redrawn only when a mark or the window moved by a pixel; every frame the marks are collected (no allocation) and compared
   (7.9 µs measured); see the §9 entry. The layout check holds the corner map to every other part of the HUD (nothing under it), runs the full map at every screen, notch and scale, and prints where the corner shows.
+- **Guild war** (T-1026, §6.19; `client/Core/War/WarBook.cs`, `client/Scene/WarPanel.cs`, `client/Scene/WarMarks.cs`). The guild panel's list begins with
+  a **Guild war** button (in the list, not the heading: the heading has no width to spare on the smallest screen); it closes the guild panel and opens the
+  **war panel**, in the queue panel's style: a line that says whose guild the character fights for and whether it may sign it up, then a row per war: its
+  name, where it stands with the time counted by the second, the guild's own part in the event marks' gold, and **one button** whose words say what it does
+  now (Sign up or Withdraw for the leader during the sign-up, Join while the guild's match runs, Leave inside it; none when there is nothing to do). The
+  panel asks the server again every 4 s while open. Inside a match the **score line** is at the top of the safe area, under a party invite's and a duo
+  ask's prompt: both scores with each team's name and shape, the score that wins, the time left, and a letter and the holder's shape for each capture point
+  ("!" when both teams stand in it); it takes no touch, so taps under it reach the world. When the match ends the **result** takes the line's place, with
+  what was paid and OK. **Colour-blind players**: a team is never a colour alone. In words it is "Blue ●" and "Orange ■" (nobody: "○"); in the world
+  `WarMarks` draws, from one shader, a round blue mark and a square orange mark over the fighters of the match (one multimesh, at most 64 instances), and
+  paints the map's `capture` and `team_base` zones on the ground from the bundle's zones (one multimesh, at most 256 tiles): a base in its team's colour and
+  shape, a capture point in its holder's, a grey ring while nobody holds it. A tap on a fighter of the other team asks to attack it, as a tap on a monster
+  does; inside a match a skill that waits for its target takes a fighter too. Empty and loading states: "Asking how the wars stand..." until the server
+  answers, "No guild war is planned." when the content has none, "You are in no guild. Wars are fought by guilds." without a guild (the rows still show, with
+  no button). Off line the panel closes and the score line hides.
 - **Channels** (T-1025, §5.3.3; `client/Core/Channels/ChannelBook.cs`, `client/Scene/MapChannelPanel.cs`): on a map with channels only. The HUD's
   connection line reads "Channel 2" where it reads "Online" on other maps. The full map's heading has a **channel button** beside the map's name (its text
   is the channel; clipped to the button, so it never widens the heading); it closes the map and opens the **channel list**, in the queue panel's style: a
@@ -3037,6 +3152,22 @@ full map without channels does, so the draw calls and the network of one client 
 from its view instead of hundreds. Not measured: a phone (T-803), a hub with all six channels full (360 characters on six threads; the tick's cost per instance is T-214's), and
 the theme pack is untouched (no file added: 21.2 KB of the 3 MB test budget left, as before).
 
+**Guild war (T-1026).** Measured with `run-e2e.ps1 -Run war -Windowed` (1280x720, an integrated desktop GPU, the 30 fps cap; four clients on one server,
+three of them headless), inside the match on the Boardroom Floor (36 x 22 cells, 96 zone tiles painted). **A full match in view**: the leader's client is
+told of 36 more players around it and handed a roster of 40 fighters, 20 a team (players and a roster of the client's own for the measurement, as the
+vending run's stalls are: the server sends nothing): with 38 fighters in view, each under its team's mark, **95.0 draw calls** on average against 94.9 for
+the same characters with no marks (the marks are one multimesh, the zone tiles another: two draw calls for the whole war, whatever the crowd; of the budget's
+100, with the placeholder pack's characters), **49,976 triangles** at the peak (of 150k), 33.3 ms a frame either way (the cap). The frame path allocated
+2,680 bytes in 102 frames with no message (26 a frame): the score line's text, written once a second while its seconds move; nothing per frame for the
+marks or the tiles. With the war panel closed and no match, the HUD's refresh allocates nothing (the `ui` run's server-select check holds it: 0 bytes in
+240 frames). That is the placeholder pack's characters on a
+desktop GPU: what 40 **fighting** characters cost a reference phone (skill effects, damage numbers, 40 moving characters at full animation rate) was **not
+measured**, and the scripted match itself is 2 against 2. Server: `WarMatchTests` run whole matches on the pipeline by hand; no tick time was measured with
+40 real fighters (the tick's cost per player is T-214's; a match adds 120 cell tests a second). Network: §6.19 "Measured" (a score message is 215 bytes a
+second per fighter). The run: about 125 s for each of the four clients, of which 75 s is the content copy's sign-up. **The theme pack** (`ThemePackTests`:
+3 MB): 21.2 KB were left before; the war's map added 13.3 KB (scene 8,280 bytes, authoring scene 1,611, minimap 3,360) and no other file (the protection
+status shows Sick Leave's icon; the panel and the marks are code): **7.8 KB are left**. The budget test is unchanged.
+
 **The duo trial and the room for it (T-1021).** The budget was not raised. The minimap pictures are now written with two bits a pixel instead of eight (three
 colours need no more; still stored, so still canonical without a compressor): 4 bytes a cell, and the seven pictures went from 101 KB to 27 KB. With that the trial
 is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one mesh), its picture 0.9 KB, its authoring scene 2 KB; the office floor's scene
@@ -3129,7 +3260,7 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `hello` | C→S (first) | `version`, `content` (the hash of the client bundle, §5.4; optional in development), and exactly one of: `session` and `character` (an account's session token and its character's id, T-701), `resume` (a resume token), `name` (the dev login, development only) |
   | `move` | C→S | `cell` (a request; it may come back `rejected`) |
   | `stop` | C→S | — (stops walking **and** auto-attacking: a stop while standing still has no movement event, so combat could not see it) |
-  | `attack` | C→S | `target` (an entity id the client sees; a request, it may come back `rejected`) |
+  | `attack` | C→S | `target` (an entity id the client sees; a request, it may come back `rejected`). T-1026: a monster or a player; combat refuses a player (`invalid_target`) unless the two are on different sides of a map where teams fight (§6.19) |
   | `stop_attack` | C→S | — |
   | `respawn` | C→S | — (ignored while alive) |
   | `ping` | C→S | `seq` |
@@ -3225,6 +3356,15 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `stall_shown` | S→C (the asker) | `stall`: `{target, name, id, sign, open, items: [...]}`: after a `stall_view`, after each of the asker's own purchases, and with a `stale` refusal. Never the proceeds |
   | `channel_list` | C→S | nothing: the channels of the map the character stands on. Refused as `rejected` with `intent` `channel_list` and a "Channel reasons" term (`rate_limited`, `not_channeled`) (T-1025, §5.3.3) |
   | `channel_switch` | C→S | `number`: the channel to stand on. **No map and no cell**: the server moves the character to the cell it stands on. Refused as `rejected` with `intent` `channel_switch` and a "Channel reasons" term, followed by `channels` |
+  | `war_look` | C→S | nothing: how the wars stand; answered with `war` (T-1026, §6.19). Every war intent is refused as `war_refused` with a "War reasons" term |
+  | `war_signup`, `war_withdraw` | C→S | `war` (a `war.*`): the guild's leader signs the guild up, or takes that back, while the sign-up is open |
+  | `war_join` | C→S | `war`: a place in the guild's match. **No team and no cell**: the server gives the place and puts the character at its team's base |
+  | `war_leave` | C→S | nothing: leave the match the character is inside |
+  | `war` | S→C (owner) | `war`: `{guild?, leader?, wars: [{id, name, description, map, phase, seconds?, team_size, guilds, signed_up?, match?: {opponent, team, own, other, inside?, over?}}]}`: after a `war_look` and whenever the guild's part changes. `map` is the map's name; `seconds` until the phase ends; `own` and `other` count the fighters inside |
+  | `war_match` | S→C (owner) | `war`: `{id, team, score: [first, second], target, seconds, points: [{n, holder, contested?}], fighters?: [{e, t}]}`: to a fighter inside its match, on arrival and at most once a pulse while something changes. `fighters` (entity id and team of everybody inside) only when somebody came or went: the client keeps the list it has |
+  | `war_result` | S→C (owner) | `war`: `{id, outcome, team, score, reward, currency?, items?: [{item, count}]}`: the match ended; `outcome` is a "War outcomes" term for the reader's team, `reward` a "War reward states" term |
+  | `war_notice` | S→C (owner) | `notice` (a "War notices" term), `war?`, `name?` (the war's name, or the other guild's for `paired`) |
+  | `war_refused` | S→C (owner) | `intent`, `reason` (a "War reasons" term), `retry_after?` (seconds, for `rate_limited`) |
   | `channels` | S→C (owner) | `channels`: `{map, current, capacity, cooldown?, list: [{n, players, party?, duo?}]}`: with every fresh view of a map with channels (none on any other map: a client forgets its list when a view of another map arrives), after a `channel_list` and with a refused switch. `cooldown` is seconds; `party` counts the other members of the reader's party on that channel; no name and no cell |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
@@ -3619,13 +3759,15 @@ Decided in ADR-004 points 9 and 10; details in ADR-002 rows 640-654. Endpoints: 
   confirmation goes to the world it was made for.
 
 ## 13. Non-goals for v1
-Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation, PvP balance,
-guild wars, cash shop / in-app purchases, multi-floor maps / jumping / flying,
+Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation,
+open-world PvP (by zone, on shared maps), cash shop / in-app purchases, multi-floor maps / jumping / flying,
 downloading content or themes after install, web client, tablets-first layout, controller support.
 
-**Planned for v2: guild war.** Not built in v1, but v1 must not block it:
-- The combat resolver stays target-agnostic: a player can be a target exactly like a monster (no monster-only shortcuts).
-- The `pvp` zone kind stays in the grid format; PvP rules switch on by zone, never by hardcoded map ids.
-- Guild membership (T-904) is a server-side relation other systems can query through events, so a war system can add teams later.
-- A load test (T-803 or later) measures crowds above the §9 budget of 50 visible characters, to size the v2 work (LOD, cheaper
-  animation for distant characters, MessagePack).
+**Guild war is built** (T-1026, ADR-007, §6.19): it was listed here as planned for v2, and the owner ordered it for the game's branch. What v1 kept open for
+it was used as planned: the combat resolver was target-agnostic already; guild membership is asked through one seam (`IWarGuilds`). One point was decided
+differently: PvP is switched on by a **map's rule** (`hostility: teams` on a private map), not by the `pvp` zone kind, which stays in the grid format,
+reserved and unread, for open-world PvP if that is ever wanted. Still not built, and waiting for what this list said they wait for:
+- **30 a side.** Both teams must fit the crowd cap (`aoi.max_visible`, 50), so 20 a side loads and 30 a side is a load error. Raising the cap needs a load
+  test of crowds above the §9 budget of 50 visible characters on a reference phone (LOD, cheaper animation for distant characters, MessagePack).
+- **PvP balance** beyond one damage scale (`war.pvp_damage_percent`): stuns, immunities and burst were tuned against monsters (BALANCING §14).
+- A saved war record, a ladder, territory that stays owned, wars across server processes.

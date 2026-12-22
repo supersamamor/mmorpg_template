@@ -32,6 +32,7 @@ public sealed class MapGridRule : IValidationRule
             CheckSafeZoneRule(context, map, grid);
             CheckInstanceRule(context, db, map, grid);
             CheckChannels(context, map);
+            CheckHostility(context, map, grid);
             Check(context, db, file, grid);
         }
 
@@ -155,6 +156,48 @@ public sealed class MapGridRule : IValidationRule
         if (grid.Npcs.Count > 0) Error("instance", $"{map.Id} places NPCs: a map with instance: {MapInstanceModes.Party} has none (a save point or a shop inside an instance is not supported)");
     }
 
+    /// <summary>
+    /// T-1026, <c>hostility</c>: a known term. <c>teams</c> only on a private map, which then has no <c>safe</c> and no <c>stall</c> zone (nobody is out of
+    /// reach on a map made for fighting, and no stall stands in a fight). A map with <c>instance: war</c> has <c>hostility: teams</c>, one <c>team_base</c>
+    /// zone for each of the two teams and at least one <c>capture</c> zone, each with a cell to stand on, and nothing to clear or queue for. A
+    /// <c>capture</c> or <c>team_base</c> zone on any other map is refused: nothing would read it.
+    /// </summary>
+    private static void CheckHostility(ValidationContext context, MapDef map, MapGrid grid)
+    {
+        void Error(string path, string message) => context.Error(map.Id, path, ValidationCodes.MapRuleInvalid, message);
+        if (!MapHostility.All.Contains(map.Hostility))
+        {
+            context.Error(map.Id, "hostility", ValidationCodes.VocabUnknown, $"'{map.Hostility}' is not a map hostility ({string.Join(", ", MapHostility.All)})");
+            return;
+        }
+        var war = map.Instance == MapInstanceModes.War;
+        if (map.Hostility == MapHostility.Teams)
+        {
+            if (map.Instance == MapInstanceModes.Shared)
+                Error("hostility", $"hostility: {MapHostility.Teams} needs a private map: on a map with instance: {MapInstanceModes.Shared} bystanders would stand in the fight");
+            foreach (var kind in new[] { ZoneKinds.Safe, ZoneKinds.Stall })
+                if (grid.Zones.Any(z => z.Kind == kind))
+                    Error("hostility", $"{map.Id} has a {kind} zone: a map with hostility: {MapHostility.Teams} has none");
+        }
+        if (!war)
+        {
+            foreach (var kind in new[] { ZoneKinds.Capture, ZoneKinds.TeamBase })
+                if (grid.Zones.Any(z => z.Kind == kind))
+                    Error("instance", $"{map.Id} has a {kind} zone: only a map with instance: {MapInstanceModes.War} has them");
+            return;
+        }
+        if (map.Hostility != MapHostility.Teams) Error("hostility", $"a map with instance: {MapInstanceModes.War} needs hostility: {MapHostility.Teams}");
+        if (map.ClearMonsterIds.Count > 0) Error("clear_monster_ids", $"a map with instance: {MapInstanceModes.War} has nothing to clear: its match ends it");
+        if (map.ClearReward is not null) Error("clear_reward", $"a map with instance: {MapInstanceModes.War} pays what its war says, not a clear_reward");
+        if (map.Queue is not null) Error("queue", $"queue needs instance: {MapInstanceModes.Party}");
+        foreach (var team in new[] { WarTeams.First, WarTeams.Second })
+        {
+            var bases = grid.Zones.Count(z => z.Kind == ZoneKinds.TeamBase && z.Team == team);
+            if (bases != 1) Error("instance", $"{map.Id} has {bases} {ZoneKinds.TeamBase} zones of team {team}: a map with instance: {MapInstanceModes.War} has exactly one for each team");
+        }
+        if (!grid.Zones.Any(z => z.Kind == ZoneKinds.Capture)) Error("instance", $"{map.Id} has no {ZoneKinds.Capture} zone: a war is won by holding them");
+    }
+
     private static bool Overlap(GridRect a, GridRect b) => a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H;
 
     private static void Check(ValidationContext context, Registry.ContentDatabase db, string file, MapGrid grid)
@@ -223,6 +266,18 @@ public sealed class MapGridRule : IValidationRule
                 Error(p + ".area", ValidationCodes.GridRect, $"zone area {z.Area} is empty or outside the {grid.Width}x{grid.Height} grid");
             CheckCheckpoint(db, grid, z, p, Error);
             CheckCamera(db, grid, i, p, Error);
+            // T-1026: a team base says whose it is, and no other kind of zone carries a team; a base and a capture point have a cell to stand on.
+            if (z.Kind == ZoneKinds.TeamBase)
+            {
+                if (z.Team is not { } team || !WarTeams.IsTeam(team))
+                    Error(p + ".team", ValidationCodes.GridZoneInvalid, $"a {ZoneKinds.TeamBase} zone needs a team: {WarTeams.First} or {WarTeams.Second}");
+            }
+            else if (z.Team is not null)
+            {
+                Error(p + ".team", ValidationCodes.GridZoneInvalid, $"only a {ZoneKinds.TeamBase} zone takes a team (this one is '{z.Kind}')");
+            }
+            if ((z.Kind == ZoneKinds.TeamBase || z.Kind == ZoneKinds.Capture) && RectInBounds(grid, z.Area) && !AnyWalkable(grid, z.Area))
+                Error(p + ".area", ValidationCodes.GridZoneInvalid, $"the {z.Kind} zone {z.Area} on {grid.MapId} has no walkable cell");
             // T-1024: a stall zone lies inside one safe zone, so a stall cannot be attacked, and has a cell to stand on.
             if (z.Kind == ZoneKinds.Stall && RectInBounds(grid, z.Area))
             {

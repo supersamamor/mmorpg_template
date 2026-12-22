@@ -20,6 +20,9 @@ public sealed record InstanceRules(string MapId, int MaxPlayers, long LifetimeTi
     /// <summary>True for a duo's map (T-1021): its group is the two of a bond.</summary>
     public bool ForDuo => Mode == MapInstanceModes.Duo;
 
+    /// <summary>True for a guild war's map (T-1026): its group is a match's fighters.</summary>
+    public bool ForWar => Mode == MapInstanceModes.War;
+
     /// <summary>T-1021: the currency each player inside is paid at the clear (<c>clear_reward.currency</c>), before any bonus; 0 for none.</summary>
     public long ClearCurrency { get; init; }
 
@@ -27,8 +30,8 @@ public sealed record InstanceRules(string MapId, int MaxPlayers, long LifetimeTi
     public static InstanceRules From(MapDef map)
     {
         ArgumentNullException.ThrowIfNull(map);
-        if (map.Instance != MapInstanceModes.Party && map.Instance != MapInstanceModes.Duo)
-            throw new ArgumentException($"{map.Id} is not a map with instance: {MapInstanceModes.Party} or {MapInstanceModes.Duo}.", nameof(map));
+        if (map.Instance != MapInstanceModes.Party && map.Instance != MapInstanceModes.Duo && map.Instance != MapInstanceModes.War)
+            throw new ArgumentException($"{map.Id} is not a map with instance: {MapInstanceModes.Party}, {MapInstanceModes.Duo} or {MapInstanceModes.War}.", nameof(map));
         var exit = map.Exit ?? throw new ArgumentException($"{map.Id} has no exit.", nameof(map));
         return new InstanceRules(map.Id, Math.Max(1, map.MaxPlayers), Ticks(map.LifetimeSeconds), Ticks(map.EmptyGraceSeconds), Ticks(map.ClearedGraceSeconds),
             map.ClearMonsterIds.ToArray(), map.Lockout == InstanceLockouts.Daily, exit.MapId, new GridCell(exit.X, exit.Y))
@@ -220,6 +223,16 @@ public sealed record DungeonCleared(string MapId, IReadOnlyList<EntityId> Player
 
     /// <inheritdoc />
     public string Name => EventNames.DungeonCleared;
+}
+
+/// <summary>
+/// <c>InstanceCompleted</c> (T-1026): what this private instance was made for is done without a monster having to die (a guild war's match ended). The
+/// instance system starts the cleared grace on hearing it, as for a clear; no <c>DungeonCleared</c> is raised, no lockout is written and nothing is paid.
+/// </summary>
+public sealed record InstanceCompleted(string MapId) : Game.Server.Events.IGameEvent
+{
+    /// <inheritdoc />
+    public string Name => EventNames.InstanceCompleted;
 }
 
 /// <summary><c>InstanceClosing</c> (T-1020): this private instance closes for <c>Reason</c> (an "Instance close reasons" term); <c>Players</c> are sent to its exit.</summary>

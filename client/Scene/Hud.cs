@@ -111,6 +111,7 @@ public sealed partial class Hud
     private PartyPanel? _partyPanel;   // T-902: opened from the chat panel; the invite prompt and the marks of members off the screen
     private DuoPanel? _duoPanel;       // T-1019: opened from the party panel's Duo button; the ask prompt
     private QueuePanel? _queuePanel;   // T-1021: opened from the party panel's Queue button; the match prompt
+    private WarPanel? _warPanel;       // T-1026: opened from the guild panel's Guild war button; the score line and the result
     private RiskPanel? _riskPanel;     // T-1023: opened from the bag's heading: the risk modes and the pouch
     private MapChannelPanel? _channelPanel;   // T-1025: opened from the full map's heading on a map with channels
     private int _channelShown = -1;           // the channel the connection line last named (0: none)
@@ -371,6 +372,8 @@ public sealed partial class Hud
         if (_guildPanel is not null) _guildPanel.OpenStorage = () => { _guildPanel.SetOpen(false); _guildStoragePanel?.SetOpen(true); };
         if (session is not null) _guildRanksPanel = new GuildRanksPanel(_safe, session, _interactive, Tap);   // T-810
         if (_guildPanel is not null) _guildPanel.OpenRanks = () => { _guildPanel.SetOpen(false); _guildRanksPanel?.SetOpen(true); };
+        if (session is not null) _warPanel = new WarPanel(_safe, session, bundle, _interactive, Tap);   // T-1026
+        if (_guildPanel is not null) _guildPanel.OpenWar = () => { _guildPanel.SetOpen(false); _warPanel?.SetOpen(true); };
         if (session is not null) _chatPanel = new ChatPanel(_safe, _trackerRow, _bottom, _flash, session, _interactive, Tap)
         {
             OpenParty = () => { _chatPanel?.SetOpen(false); _partyPanel?.SetOpen(true); },   // T-902
@@ -517,6 +520,9 @@ public sealed partial class Hud
 
     /// <summary>The dungeon queue's panel and match prompt (T-1021), or null without a session.</summary>
     public QueuePanel? Queue => _queuePanel;
+
+    /// <summary>The guild war's panel, score line and result (T-1026), or null without a session.</summary>
+    public WarPanel? War => _warPanel;
 
     /// <summary>The channel list of a hub map (T-1025), or null without a session.</summary>
     public MapChannelPanel? Channels => _channelPanel;
@@ -876,6 +882,7 @@ public sealed partial class Hud
         _partyPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _duoPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _queuePanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
+        _warPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _riskPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _channelPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
         _stallPanel?.ApplyMetrics(Dp, buttonHeight, new Vector2((float)safe.Width, (float)safe.Height));
@@ -993,6 +1000,7 @@ public sealed partial class Hud
                 _partyPanel?.SetOpen(false);
                 _duoPanel?.SetOpen(false);
                 _queuePanel?.SetOpen(false);
+                _warPanel?.SetOpen(false);
                 _riskPanel?.SetOpen(false);
                 _channelPanel?.SetOpen(false);
                 _stallPanel?.SetOpen(false);
@@ -1072,6 +1080,12 @@ public sealed partial class Hud
             _queuePanel.SetPromptTop((_partyPanel is { PromptShown: true } invited ? invited.PromptHeight : 0) + (_duoPanel is { PromptShown: true } asked ? asked.PromptHeight : 0));
             _queuePanel.Refresh(connection.Phase);
         }
+        if (_warPanel is not null)
+        {
+            // T-1026: the score line goes under the prompts that ask for an answer (a party invite, a duo ask, a found group).
+            _warPanel.SetStripTop((_partyPanel is { PromptShown: true } inviting ? inviting.PromptHeight : 0) + (_duoPanel is { PromptShown: true } asking ? asking.PromptHeight : 0));
+            _warPanel.Refresh(connection.Phase);
+        }
         _riskPanel?.Refresh(connection.Phase);
         _channelPanel?.Refresh(connection.Phase);
         // T-1025: on a map with channels the connection line names the channel while online ("Channel 2" in place of "Online"); one comparison a frame.
@@ -1102,6 +1116,7 @@ public sealed partial class Hud
         if (_tradePanel is { Open: true } && !trading) _partyPanel?.SetOpen(false);   // T-903: the trade window takes the party panel's place when a trade opens
         if (_tradePanel is { Open: true } && !trading) _duoPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _queuePanel?.SetOpen(false);
+        if (_tradePanel is { Open: true } && !trading) _warPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _riskPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _channelPanel?.SetOpen(false);
         if (_tradePanel is { Open: true } && !trading) _stallPanel?.SetOpen(false);

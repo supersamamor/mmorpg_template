@@ -45,6 +45,7 @@ public sealed class CombatContent
         Check(balance.Loot.SpreadRadius >= 0, "loot.spread_radius must not be negative.");
         Check(balance.Death.CorpseMs >= 0, "death.corpse_ms must not be negative.");
         Check(balance.Regen.OutOfCombatDelayMs >= 0, "regen.out_of_combat_delay_ms must not be negative.");
+        Check(balance.War.PvpDamagePercent is >= 1 and <= 100, "war.pvp_damage_percent must be between 1 and 100.");
     }
 
     /// <summary>How a party shares a kill's EXP (T-902): <c>formulas.yaml</c> <c>party_exp</c> and <c>balance.yaml</c> <c>party</c>. No bonus when not given (tests).</summary>
@@ -54,6 +55,9 @@ public sealed class CombatContent
     /// T-1017: the maps whose <c>safe_zone_monsters</c> is <c>slay</c>, each with its <c>safe_zone_guard_npc_id</c> (or null). None when not given (tests with their own parts).
     /// </summary>
     public IReadOnlyDictionary<string, string?> SlayMaps { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>T-1026: the maps with <c>hostility: teams</c>: there damage between players is scaled by <c>war.pvp_damage_percent</c> and a death costs no EXP. None when not given.</summary>
+    public IReadOnlySet<string> TeamMaps { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>T-1023: the risk modes, whose bonuses a kill reads for the player that has one on. None when not given (tests with their own parts).</summary>
     public RiskModes.RiskContent Risk { get; init; } = RiskModes.RiskContent.None;
@@ -68,6 +72,7 @@ public sealed class CombatContent
         {
             PartyExp = Game.Shared.Party.PartyExpRule.Of(content.Formulas, content.Balance),
             Risk = RiskModes.RiskContent.From(content),
+            TeamMaps = content.Maps.All.Where(m => m.Hostility == Game.Shared.Vocabulary.MapHostility.Teams).Select(m => m.Id).ToHashSet(StringComparer.Ordinal),
             SlayMaps = content.Maps.All.Where(m => m.SafeZoneMonsters == Game.Shared.Vocabulary.SafeZoneMonsterRules.Slay)
                 .ToDictionary(m => m.Id, m => string.IsNullOrEmpty(m.SafeZoneGuardNpcId) ? null : m.SafeZoneGuardNpcId, StringComparer.Ordinal),
         };

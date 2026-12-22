@@ -112,9 +112,12 @@ public sealed class InputRouter
             return;
         }
         // T-902: another player tapped directly: the party panel offers to invite it (nothing is sent until Invite).
-        if (_session.Ui.PendingSkill is null && PickEntity(position, EntityKinds.Player, null) is { } player && player != _session.World.OwnId)
+        // T-1026: inside a guild war's match a skill that waits for its target takes a fighter too (the other team for a hostile skill, the own for a
+        // friendly one: the server decides which it may be).
+        if ((_session.Ui.PendingSkill is null || _session.War.InMatch) && PickEntity(position, EntityKinds.Player, null) is { } player && player != _session.World.OwnId)
         {
-            _session.TapPlayer(player);
+            if (_session.Ui.PendingSkill is null) _session.TapPlayer(player);
+            else _session.TapEntity(player);
             return;
         }
         if (!_camera.TryTerrain(position, _ground, out var ground)) return;

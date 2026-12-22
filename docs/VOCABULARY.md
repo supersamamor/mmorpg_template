@@ -20,6 +20,7 @@ Add new terms here in the same change that introduces them.
 | `event.`     | Live event: bonuses and announcements while a schedule is active (T-1015) | `event.night_differential` |
 | `track.`     | Daily track: daily quests worth points, milestones with rewards, catch-up vouchers (T-1016) | `track.dtr` |
 | `risk_mode.` | Risk mode: a toggle with bonuses, a growing status and a pouch that is lost on death (T-1023) | `risk_mode.overtime` |
+| `war.`       | Guild war: a scheduled match between two guilds on a map whose rule makes the teams hostile (T-1026) | `war.hostile_takeover` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -91,7 +92,14 @@ Keys of `audio.events` are "Events (event bus)" names.
 `walkable`, `blocks_los`
 
 ## Map object types
-`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017), `stall` (T-1024), `camera` (T-1043)
+`spawn`, `warp`, `npc`, `zone` — zone kinds: `safe`, `pvp`, `checkpoint` (T-1017), `stall` (T-1024), `camera` (T-1043), `capture` and `team_base` (T-1026)
+
+A **capture** zone and a **team_base** zone (T-1026, ADR-007, ARCHITECTURE §6.19) belong to a guild war's map (`instance: war`) and are refused on any other
+(`map.rule_invalid`). A capture point is **held** by the team with more living fighters standing on its cells (equal numbers hold nothing) and gives its holder the
+war's `capture_score_per_second` every second; the points are numbered from 1 in the grid file's order, which is the client bundle's. A team base carries `team`
+(1 or 2): where that team's fighters arrive and respawn; the field is required on a team base and refused on any other kind (`grid.zone_invalid`), left out of the
+grid file when null, and in the client bundle (a zone's `team`). Each has a walkable cell. A war's map has exactly one base for each team and at least one capture
+point. The `pvp` kind stays reserved and unread: players fight players by a map's `hostility`, not by a zone.
 
 A **camera** zone (T-1043, ARCHITECTURE §7.2 "Camera zones") is where the client's camera stands farther away: a boss room. It carries `camera_distance_scale`, what
 the client multiplies its camera distance by while the player's own character stands on one of the zone's cells: 1 (the usual distance) to 2.5. Only the distance
@@ -133,6 +141,16 @@ whatever party they are in; `max_players` must be 2. Everything else is as for `
 A private map may also have `clear_reward` (T-1021: `currency`, 1 or more: paid to each player inside when the instance is cleared, raised by the `currency`
 bonuses that hold for that player then; needs `clear_monster_ids`) and, with `party` only, `queue` (the dungeon queue: `composition`, a list of `role` (a "Queue
 slot roles" term, none twice) and `count` (1 or more), adding up to no more than `max_players`; `min_level` (1) and `max_level` (0: none), base levels).
+`war` (T-1026, ADR-007, ARCHITECTURE §6.19): a private map of a **guild war's match**: one instance per pair of guilds, entered only by a fighter the war service
+gave a place (`war_join`), at its team's base; a warp by anybody else is refused (`no_match`). It needs `hostility: teams`, one `team_base` zone for each team and
+a `capture` zone, and has no `clear_monster_ids`, `clear_reward` or `queue`. The match's end, not a clear, starts its `cleared_grace_seconds` (`InstanceCompleted`).
+
+## Map hostility
+`MapDef.hostility` (T-1026, ADR-007): `none` (the default: players never fight players), `teams` (players of different **teams** are enemies; players of one
+team are allies as everywhere). A team is a number on the entity (1 or 2; 0: none), given by what runs on the map (a guild war). Only on a private map, which then
+has no `safe` and no `stall` zone (`map.rule_invalid`). On such a map damage between players is multiplied by `war.pvp_damage_percent` (`balance.yaml` `war`: 1 to
+100; a hit that dealt damage deals at least 1) and a death costs no EXP. **Side**: what every friendly / hostile question compares: 0 for the monsters' side, and
+for the players' side 1 plus the team, so players without a team are one side and two teams are two.
 
 ## Map channels
 `MapDef.channels` (T-1025, ARCHITECTURE §5.3.3), only on a map with `instance: shared`: the map runs as several full copies of itself, its **channels**.
@@ -150,6 +168,45 @@ trade is open; an ask that has not been answered is none), `stall_open` (the cha
 (within `channels.switch_cooldown_seconds` of its last switch); then the channel's, decided under the world's lock in the same tick: `unknown_channel` (no open
 channel has that number), `same_channel`, `channel_full` (it holds `players` characters, counting those on their way in). A refused switch on a channeled map
 is followed by a `channels` message.
+
+## War phases
+Where a war stands (T-1026, ARCHITECTURE §6.19): the `phase` of a war in `war`. `idle` (nothing is on: the war begins the next time its schedule becomes
+active), `signup` (guild leaders may sign their guild up, for the war's `signup_seconds`), `match` (the guilds are paired and their matches run, for
+`match_seconds` at most), `over` (every match has ended; the war is idle again once its schedule is no longer active).
+
+## War outcomes
+How a match ended for one team (T-1026): `win` (the team reached `score_to_win` first, or had the higher score when the time was over), `loss`, `tie` (equal
+scores). In `war_result`; the winner as a team number (0: a tie) is in `WarMatchEnded`.
+
+## War reward states
+What a fighter's reward was (T-1026): the `reward` of `war_result`. `full` (what the content says for the outcome), `reduced` (cut: a side had fewer than
+`min_fighters` fighters inside and `low_turnout_reward_percent` is above 0, or the two guilds had met that game day and `war.rematch_reward_percent` is above 0),
+`withheld` (the same at 0 percent: nothing), `bag_full` (the bag could not take the items: the currency alone was paid).
+
+## War reasons
+Why a war intent was refused (T-1026); the `reason` of `war_refused`, with the `intent`; nothing changed. Any intent: `rate_limited` (per account).
+`war_signup` and `war_withdraw`, in this order: `unknown_war`, `no_guild`, `not_leader` (only the guild's leader, rank 0), `not_open` (the sign-up is not
+open), then `already_signed_up` or `not_signed_up`. `war_join`, in this order: `unknown_war`, `no_guild`, `not_running` (no match of the war runs), `no_match`
+(the guild has none: it did not sign up, or it was the odd one out), `match_over`, `already_inside` (the character has a place in a match), `team_full` (the
+team has `team_size` places taken: first come, first in); then, on the tick of the instance the character stands on, with the place given back: `dead`,
+`in_combat`, `stall_open` (its vending stall is open), `risk_on` (a risk mode is on, or its pouch holds something: a death inside would lose it),
+`in_instance` (it stands in a private instance), `unavailable` (the world could not take it in: no instance free, or it was between maps too long).
+`war_leave`: `not_inside`.
+
+## War notices
+What a `war_notice` says (T-1026): `signup_open`, `signed_up` and `withdrawn` (to every member of the guild who plays), `paired` (the guild's match begins;
+`name` is the other guild), `bye` (the guild was the odd one out: no match, and nothing was taken), `entering` (the character is being sent in), `left` (it
+left by its own choice), `removed` (it was taken out: it is no longer in the guild), `ended` (the guild's match ended).
+
+## War terms
+(T-1026, ADR-007, ARCHITECTURE §6.19.) **War**: a `war.*` definition: a schedule, a map, a team size, a sign-up, a match, a score, rewards. **Match**: two
+guilds of one war in one private instance of the war's map; its number is unique for the run of the server. **Team**: 1 (the guild of the pair that signed up
+first) or 2; a number, never content. **Place**: a member's right to stand in its guild's match, given by `war_join` while the team has fewer than `team_size`
+and given back when the character leaves the instance. **Turnout**: how many different fighters of a team have stood inside. **Rematch**: a match between two
+guilds that had met already that game day; made only when no other pairing is left. **Capture point**, **team base**: "Map object types". **Respawn
+protection**: the war's `protection_status_id`, held for `respawn_protection_seconds` on a fighter that arrived or respawned at its base. **Development
+guilds**: guilds given to a development server without a database for one run (`--war-dev-guilds "Guild=Name,Name;Guild=Name"`, a guild's first name leads
+it), so a war can be played with development logins; refused outside development and beside a database.
 
 ## Channel terms
 (T-1025, ARCHITECTURE §5.3.3.) **Channel**: one of several full instances of a shared map, numbered from 1; its own monsters, NPCs, guards, live events, ground
@@ -190,6 +247,8 @@ Why a risk mode toggle was refused (T-1023, ARCHITECTURE §6.17); in `RiskModeRe
 `item`); nothing changed. Switching on, checked in this order: `unknown_mode` (no `risk_mode.*` with this id), `already_on` (one mode at a time), `safe_zone`
 (a mode is not switched on inside a safe zone), `on_cooldown` (within the mode's `toggle_cooldown_seconds` of the last switch or of the death that ended it).
 Switching off: `not_on` (that mode is not on), `in_combat` (the character dealt or took damage within `regen.out_of_combat_delay_ms`), `on_cooldown`.
+`not_here` (T-1026): switching on while the character has a team (inside a guild war's match): a death there costs nothing, so nothing is put at risk either;
+checked after `safe_zone`.
 
 ## Risk notices
 The `notice` of a `risk` message (T-1023); none for the plain state sent with a fresh view: `on`, `off` (the pouch stays at risk until banked), `ended` (the
@@ -266,7 +325,8 @@ The `Reason` of a `WarpRejected` when a warp into a private map is refused (T-10
 and still on their way), `locked_out` (the lockout, for a character that is not part of the instance it would enter), `in_combat` (within
 `regen.out_of_combat_delay_ms` of dealing or taking damage), `instances_busy` (the world runs as many private instances as it may, 64 unless the server is built
 otherwise; only a new instance is refused), `no_bond` (T-1021: the map is a duo's and the character has no duo bond), `partner_away` (T-1021: the map is a duo's
-and the character's partner does not play now; both are checked after `in_combat`). Checked in this order: `in_combat`, `party_too_large`, `locked_out`, `instance_full`, `instances_busy`. A warp to an unknown map or an unwalkable cell keeps its older plain-text reason and is not sent.
+and the character's partner does not play now; both are checked after `in_combat`), `no_match` (T-1026: the map is a guild war's and the character has no place in a
+running match on it; checked where `no_bond` is). Checked in this order: `in_combat`, `party_too_large`, `locked_out`, `instance_full`, `instances_busy`. A warp to an unknown map or an unwalkable cell keeps its older plain-text reason and is not sent.
 
 ## Instance close reasons
 The `Reason` of an `InstanceClosing` (T-1020): `expired` (the lifetime is over), `empty` (nobody inside or on the way in for the empty grace), `cleared` (cleared, and
@@ -276,7 +336,7 @@ the cleared grace is over).
 Names on nodes of a map's authoring scene (ARCHITECTURE §5.3, `MapMeta`).
 Root: `map_id`, `map_width`, `map_height`, `map_slope_limit_degrees`, `map_overrides`.
 Collision bodies: `map_walkable`, `map_blocks_los`.
-Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`, for a `checkpoint` zone `map_dialogue_id` and `map_npc_id` (T-1017), and for a `camera` zone `map_camera_distance_scale` (T-1043).
+Markers: `map_marker` (a map object type); spawn `map_monster_id`, `map_w`, `map_h`, `map_count`, `map_respawn_seconds`; warp `map_target_map_id`, `map_target_x`, `map_target_y`; NPC `map_npc_id`, `map_facing`; zone `map_zone_kind`, `map_w`, `map_h`, for a `team_base` zone `map_team` (T-1026: 1 or 2), for a `checkpoint` zone `map_dialogue_id` and `map_npc_id` (T-1017), and for a `camera` zone `map_camera_distance_scale` (T-1043).
 Paint terms in `map_overrides`: `walk`, `block`, `los`, `open`.
 
 ## Attach points
@@ -1051,6 +1111,10 @@ Channels (T-1025, ARCHITECTURE §5.3.3): `ChannelsShown` (a player is shown the 
 refused switch), `ChannelRefused` (a channel intent was refused: the player, the intent and a "Channel reasons" term), `ChannelSwitched` (a player left this
 channel for another of the same map, by its own switch or by teleporting to its duo partner: the player, the map and both numbers; raised on the channel it left,
 before that channel's `EntityLeftMap`).
+Guild wars (T-1026, ARCHITECTURE §6.19): `InstanceCompleted` (what a private instance was made for is done without a monster dying: a war's match ended; the
+instance system starts the cleared grace; no `DungeonCleared`, no lockout, nothing paid by it), `WarPointChanged` (a capture point of a match has another holder,
+or none: the match, the point's number, the team), `WarMatchEnded` (a match ended on this instance: the match, the war, the winning team or 0 for a tie, both
+scores, and who was inside).
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -1211,6 +1275,14 @@ Channels (T-1025): client → server `channel_list` (no data) and `channel_switc
 when there is one, and a `list` of the open channels, each `n`, `players`, and when not zero `party` (how many other members of the reader's party are on it)
 and `duo` (its duo partner is); with every fresh view of a channeled map, after a `channel_list` and with a refused switch). A refusal is a `rejected` with a
 "Channel reasons" term.
+Guild wars (T-1026): client → server `war_look` (no data), `war_signup`, `war_withdraw` and `war_join` (`war`: a `war.*`; never a team, a cell or a guild) and
+`war_leave` (no data); server → client, all own only: `war` (under `war`: the reader's `guild` by name and whether it is its `leader`, and `wars`, each `id`,
+`name`, `description`, `map` (the map's name), `phase` (a "War phases" term), `seconds` until the phase ends, `team_size`, `guilds`, `signed_up`, and the
+guild's `match`: `opponent`, `team`, `own` and `other` (fighters inside), `inside`, `over`), `war_match` (under `war`, to a fighter inside: `id`, `team`,
+`score` (team 1's and team 2's), `target`, `seconds` left, `points` (each `n`, `holder` (a team, 0: nobody), `contested`) and, only when somebody came or
+went, `fighters` (each `e`, an entity id, and `t`, its team)), `war_result` (under `war`: `id`, `outcome` (a "War outcomes" term), `team`, `score`, `reward` (a
+"War reward states" term), `currency`, `items`), `war_notice` (`notice`, a "War notices" term, with the `war` and a `name` when it is about one) and
+`war_refused` (`intent`, `reason`, a "War reasons" term, `retry_after`).
 Owner only (about the client's own character): `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `track` (T-1016: the own daily tracks); and (T-901) `chat_refused`, `chat_state`, `chat_reported`. To every player on a map instance (T-1015): `events`, the live events that are on there. A `chat_line` goes to everyone the line reaches, its sender included.
 
 ## Bye reasons

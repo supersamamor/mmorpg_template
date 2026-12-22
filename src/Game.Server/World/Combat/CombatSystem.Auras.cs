@@ -37,7 +37,9 @@ public sealed partial class CombatSystem
                 }
                 if (target.Entity.Dead || !_combatants.TryGetValue(change.Bearer, out var bearer) || bearer.Entity.Dead) continue;
                 if (!_content.Effects.TryGetStatus(change.StatusId, out var status)) continue;
-                if (target.Entity.Kind == EntityKind.Player && target.Entity.OnPlayerSide != bearer.Entity.OnPlayerSide && InSafeZone(target.Entity.Cell)) continue;
+                if (target.Entity.Kind == EntityKind.Player && target.Entity.Side != bearer.Entity.Side && InSafeZone(target.Entity.Cell)) continue;
+                // T-1026: between two players of different teams only a debuff is held: a party's aura and a duo bond's status do not cross teams.
+                if (!status.Def.Debuff && bearer.Entity.OnPlayerSide && target.Entity.OnPlayerSide && target.Entity.Side != bearer.Entity.Side) continue;
                 if (_runner!.Hold(status, ActorOf(bearer), change.Target, change.Level, change.Stacks)) AurasHeld++;
             }
         }

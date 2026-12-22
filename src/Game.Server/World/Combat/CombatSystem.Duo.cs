@@ -24,7 +24,8 @@ public sealed partial class CombatSystem
             {
                 var request = _duoSkillsRunning[i];
                 if (!_combatants.TryGetValue(request.Caster.Value, out var caster) || caster.Entity.Dead) continue;
-                if (!_combatants.ContainsKey(request.Target.Value) || !_content.Effects.TryGetSkill(request.SkillId, out var skill)) continue;
+                if (!_combatants.TryGetValue(request.Target.Value, out var partner) || !_content.Effects.TryGetSkill(request.SkillId, out var skill)) continue;
+                if (partner.Entity.Side != caster.Entity.Side) continue;   // T-1026: a duo's skill does not cross teams
                 _runner!.Run(skill.Effects, ActorOf(caster), request.Target.Value, null, 1);
                 SkillsUsed++;
                 context.Publish(new SkillUsed(request.Caster, request.SkillId, 1, request.Target, null));

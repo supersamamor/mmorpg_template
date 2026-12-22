@@ -557,6 +557,10 @@ public sealed class ClientSession : IViewSink, IChatSink
             case DuoCardMessage or DuoDiscoverMessage or DuoAskMessage or DuoAnswerMessage or DuoBreakMessage or DuoCheckInMessage or DuoTeleportMessage or DuoReviveMessage:   // T-1019
                 Duo(message);
                 break;
+            case WarLookMessage or WarSignUpMessage or WarWithdrawMessage or WarJoinMessage or WarLeaveMessage:
+                // T-1026: guild wars, like the dungeon queue: decided in memory, off the tick; ignored before the welcome and on a server without wars
+                if (_gateway.War is { } war && State == SessionState.Joined && _gateway.ChatPeerOf(this) is { } fighter) war.Handle(fighter, message);
+                break;
             case QueueJoinMessage or QueueLeaveMessage or QueueAnswerMessage or QueueLookMessage:
                 // T-1021: the dungeon queue, like the party: decided in memory, off the tick; ignored before the welcome and on a server without the queue
                 if (_gateway.DungeonQueue is { } dungeonQueue && State == SessionState.Joined && _gateway.ChatPeerOf(this) is { } queuer) dungeonQueue.Handle(queuer, message);
@@ -810,8 +814,8 @@ public sealed class ClientSession : IViewSink, IChatSink
     }
 
     /// <summary>
-    /// The target must be in the client's view (else <c>target_gone</c>: it does not exist for this client) and a monster other than itself
-    /// (else <c>invalid_target</c>: no PvP in v1). Combat checks the rest on the tick (dead, safe zone) and may still refuse.
+    /// The target must be in the client's view (else <c>target_gone</c>: it does not exist for this client) and a monster or a player other than itself
+    /// (else <c>invalid_target</c>). Combat checks the rest on the tick (dead, safe zone, and since T-1026 whether a player is of another side) and may still refuse.
     /// </summary>
     /// <summary>A <c>use_skill</c>: a given entity target must be in the client's view (else <c>target_gone</c>); combat checks the rest on the tick.</summary>
     private void RequestSkill(UseSkillMessage cast)
@@ -836,7 +840,8 @@ public sealed class ClientSession : IViewSink, IChatSink
         EntityKind kind;
         bool seen;
         lock (_visible) seen = _visible.TryGetValue(attack.Target, out kind);
-        string? reason = !seen ? AttackReasons.TargetGone : attack.Target == id.Value || kind != EntityKind.Monster ? AttackReasons.InvalidTarget : null;
+        // T-1026: a player may be a target too; combat refuses it on the tick (invalid_target) unless the two are on different sides of a map where teams fight.
+        string? reason = !seen ? AttackReasons.TargetGone : attack.Target == id.Value || kind is not (EntityKind.Monster or EntityKind.Player) ? AttackReasons.InvalidTarget : null;
         if (reason is not null)
         {
             Post(new RejectedMessage(MessageTypes.Attack, reason, null, attack.Target));

@@ -217,9 +217,10 @@ public class DefinitionConstructionTests
         map.SceneAssetKey.ShouldStartWith(AssetKeyPrefixes.Scene);
         typeof(MapDef).GetProperties().Select(p => p.Name)
             .ShouldBe(["Id", "Name", "SceneAssetKey", "MusicAssetKey", "AmbienceAssetKey", "GridFile", "Respawn", "SafeZoneMonsters", "SafeZoneGuardNpcId",
-                "Instance", "MaxPlayers", "LifetimeSeconds", "EmptyGraceSeconds", "ClearedGraceSeconds", "ClearMonsterIds", "Lockout", "Exit", "ClearReward", "Queue", "Channels"], ignoreOrder: true);   // T-1025: channels;   // T-1017: the safe zone rule and its guard; T-1020: the private instance's rules
+                "Instance", "MaxPlayers", "LifetimeSeconds", "EmptyGraceSeconds", "ClearedGraceSeconds", "ClearMonsterIds", "Lockout", "Exit", "ClearReward", "Queue", "Channels", "Hostility"], ignoreOrder: true);   // T-1026: hostility;   // T-1025: channels;   // T-1017: the safe zone rule and its guard; T-1020: the private instance's rules
         (map.Instance, map.MaxPlayers, map.LifetimeSeconds, map.EmptyGraceSeconds, map.ClearedGraceSeconds, map.Lockout, map.Exit).ShouldBe((MapInstanceModes.Shared, 5, 1800, 120, 60, InstanceLockouts.Daily, null), "T-1020: a map is shared unless it says otherwise, and the defaults are the brief's");
         map.Channels.ShouldBeNull("T-1025: without the block the world shares the map's one instance");
+        map.Hostility.ShouldBe(MapHostility.None, "T-1026: players fight players only on a map that says so");
         map.ClearMonsterIds.ShouldBeEmpty();
     }
 
