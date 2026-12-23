@@ -1,6 +1,7 @@
 using Game.ThemeGen;
 
 // T-207: rebuilds the generated placeholder theme pack under themes/ from themes/default/asset-manifest.json.
+// T-1046: and the UI art of the game's theme, themes/office (one atlas image and its manifest: UiPack.cs), in the same run and the same --check.
 //   dotnet run --project tools/themegen                  write the pack (and delete files it no longer produces)
 //   dotnet run --project tools/themegen -- --check       write nothing; exit 1 if the files on disk differ from what the generator produces
 //   dotnet run --project tools/themegen -- --themes dir  use another themes directory
@@ -23,6 +24,7 @@ if (texturedAt >= 0 && texturedAt + 1 < args.Length)
 var contentAt = Array.IndexOf(args, "--content");
 var content = contentAt >= 0 && contentAt + 1 < args.Length ? args[contentAt + 1] : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(themes))!, "content");
 var files = Pack.Generate(themes, content);
+foreach (var (relative, bytes) in UiPack.Generate()) files[relative] = bytes;
 var problems = 0;
 foreach (var (relative, bytes) in files)
 {
@@ -39,26 +41,25 @@ foreach (var (relative, bytes) in files)
     Console.WriteLine("wrote " + relative);
 }
 
-foreach (var theme in new[] { Pack.DefaultTheme, Pack.TestTheme })
+var owned = new[] { Pack.DefaultTheme, Pack.TestTheme }.SelectMany(t => Pack.OwnedFolders.Select(f => (Theme: t, Folder: f)))
+    .Concat(UiPack.OwnedFolders.Select(f => (Theme: UiPack.Theme, Folder: f)));
+foreach (var (theme, folder) in owned)
 {
-    foreach (var folder in Pack.OwnedFolders)
+    var directory = Path.Combine(themes, theme, folder);
+    if (!Directory.Exists(directory)) continue;
+    foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
     {
-        var directory = Path.Combine(themes, theme, folder);
-        if (!Directory.Exists(directory)) continue;
-        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        var relative = Path.GetRelativePath(themes, file).Replace('\\', '/');
+        if (files.ContainsKey(relative) || relative.EndsWith(".import", StringComparison.Ordinal)) continue; // .import: the engine's, gitignored
+        problems++;
+        if (check)
         {
-            var relative = Path.GetRelativePath(themes, file).Replace('\\', '/');
-            if (files.ContainsKey(relative) || relative.EndsWith(".import", StringComparison.Ordinal)) continue; // .import: the engine's, gitignored
-            problems++;
-            if (check)
-            {
-                Console.WriteLine("stale: " + relative);
-            }
-            else
-            {
-                File.Delete(file);
-                Console.WriteLine("deleted " + relative);
-            }
+            Console.WriteLine("stale: " + relative);
+        }
+        else
+        {
+            File.Delete(file);
+            Console.WriteLine("deleted " + relative);
         }
     }
 }

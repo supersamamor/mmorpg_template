@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Game.Client.Core;
 using Game.Client.Core.Accounts;
 using Game.Shared.ClientContent;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -313,9 +315,10 @@ public sealed class CreationPanel
             option.Chip.OffsetRight = inset + chip;
             option.Chip.OffsetTop = inset;
             option.Chip.OffsetBottom = -inset;
-            foreach (var (state, shade, border) in new[] { ("normal", 0.16f, 0f), ("hover", 0.2f, 0f), ("pressed", 0.3f, 2f), ("hover_pressed", 0.3f, 2f), ("disabled", 0.12f, 0f) })
+            // T-1046: token colours, so the theme's ink button text reads on them (the grey boxes were for white text); the chosen option keeps its outline as well as its colour.
+            foreach (var (state, fill, border) in new[] { ("normal", UiTokens.Cream, 0f), ("hover", UiTokens.Paper, 0f), ("pressed", UiTokens.Sticky, 2f), ("hover_pressed", UiTokens.Sticky, 2f), ("disabled", UiTokens.OffBack, 0f) })
             {
-                var box = new StyleBoxFlat { BgColor = new Color(shade, shade, shade * 1.1f, 0.95f), BorderColor = new Color(1f, 0.85f, 0.4f) };
+                var box = new StyleBoxFlat { BgColor = UiSkin.C(fill), BorderColor = UiSkin.C(UiTokens.Navy) };
                 box.SetBorderWidthAll(Mathf.RoundToInt(border * Mathf.Max(1, _panel._dp)));
                 box.SetCornerRadiusAll(Mathf.RoundToInt(_panel._dp * 4));
                 box.ContentMarginLeft = inset * 1.5f + (swatch ? chip : 0);

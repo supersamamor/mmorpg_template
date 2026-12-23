@@ -583,7 +583,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 - **Whitelist, not blacklist.** `Game.Shared/ClientContent` holds one plain record per definition type, and
   `Game.Content/ClientBundle/ClientBundleBuilder` copies each field by hand. A field added to a server definition reaches the client
   only when someone maps it there; a test fails if a client record gains a field without the table below changing.
-- **Format:** `format_version` (now `8`; 2 added the sound keys, 3 the appearance options, 4 item `card_slots` / `refinable` and the `refine` steps, 5 dropped the dialogue graphs and an NPC's dialogue id: the server runs dialogue, T-601; 6 added `currency_name`, T-602; 7 added the looks of jobs and the start job, T-706; 8 added the outfits, T-708) is the first field. The client refuses a bundle with a version it does not know. Bump it
+- **Format:** `format_version` (now `8`; 2 added the sound keys, 3 the appearance options, 4 item `card_slots` / `refinable` and the `refine` steps, 5 dropped the dialogue graphs and an NPC's dialogue id: the server runs dialogue, T-601; 6 added `currency_name`, T-602; 7 added the looks of jobs and the start job, T-706; 8 added the outfits, T-708; later optional fields, left out when empty, kept 8: zone `camera` and `team`, and T-1046's skill costs, item lines and `boss`) is the first field. The client refuses a bundle with a version it does not know. Bump it
   on any change to the bundle's shape.
 - **Canonical output:** compact JSON, UTF-8 without BOM, one final `\n`, fixed property order, lists ordered by id,
   integers and booleans only, non-ASCII (and `<>&'"+`) escaped as `\uXXXX`, null values left out. Two exports of the same content are byte-identical on any OS.
@@ -595,12 +595,12 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 
 | Definition | In the bundle | Never in the bundle |
 |------------|---------------|---------------------|
-| Items | id, name, description, kind, icon, ground visual, equip slots (card slots for cards), weapon type, worn visual, use and equip sound keys, card slot count and `refinable` (T-402) | prices, weight, stack size, consumable effects and cooldown, weapon attack, element, level and job limits, modifiers (card modifiers too) |
+| Items | id, name, description, kind, icon, ground visual, equip slots (card slots for cards), weapon type, worn visual, use and equip sound keys, card slot count and `refinable` (T-402); what the item sheet prints (T-1046): `weight`, `min_level` and `jobs` (equipment's limits), `weapon_attack` (a weapon's own number), `modifiers` of equipment and cards as `{stat, op, amounts}` (see below) | prices, stack size, consumable effects and cooldown, attack range, element, a modifier's formula |
 | Refine (`refine.yaml`) | `max_level`, per level: `success_percent`, material item and quantity, failure outcome (all of it: it is what a player decides on) | — |
-| Skills | id, name, description, max level, passive, target range / ground / friendly, area shape (`square`) and radius, cast time **only if a plain number**, animation id, icon, vfx, sfx | SP cost, cooldown and every other formula, effects and their numbers, passive modifiers, weapon requirement |
+| Skills | id, name, description, max level, passive, target range / ground / friendly, area shape (`square`) and radius, cast time **only if a plain number**, animation id, icon, vfx, sfx; by level, as numbers (T-1046, see below): `sp_cost`, `currency_cost`, `cooldown_ms`, and `cast_times_ms` when the cast time changes with the level | every formula as text, effects and their numbers, passive modifiers, triggers, auras, weapon requirement |
 | Jobs | id, name, description, parent job, usable weapon types, model, icon, skill tree (skill, max level, required skills), look: cloth colour and pieces (model, gender, slot; T-706) | stat bonuses, change requirements, EXP table id |
 | Statuses | id, name, description, buff or debuff, icon, vfx | effects, tick interval, stacks, tags, `prevents_*` flags |
-| Monsters | id, name, model, sound keys (aggro, hit, die) | level, race, size, element, stats, attack range, EXP, drop table links, AI |
+| Monsters | id, name, model, sound keys (aggro, hit, die), `boss` when true (T-1046: the HUD draws the boss frame) | level, race, size, element, stats, attack range, hit radius, EXP, drop table links, AI, phases and their thresholds, schedule |
 | NPCs | id, name, title, model, portrait | dialogue id |
 | Dialogue | — | the whole graph: nodes, texts, conditions, actions and quest ids (the server runs it and sends one node at a time, T-601) |
 | Quests | id, name, description, giver NPC, display text of each step | prerequisites, objectives and counts, rewards, repeatable flag |
@@ -619,6 +619,19 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Channels (T-1025) | — (the channels of the map the character stands on, the one it is on, what a channel holds and the wait arrive in the owner's `channels` message, §5.3.3) | all of it: which maps have channels, a map's `channels` block, the `channels` section |
 | Guild wars (T-1026) | a `team_base` zone's `team` with the map's zones (what the client paints a base in); everything else arrives in the owner's `war`, `war_match` and `war_result` messages (§6.19): names, phases, times, scores, who holds a point, the teams of the fighters inside | all of it: the `war.*` definitions (schedule, team size, score, rewards, respawn numbers), a map's `instance` and `hostility`, the `war` section (the PvP damage scale, the rematch cut) |
 | — | — | drop tables and chances, `formulas.yaml`, `balance.yaml`, EXP tables |
+
+**Numbers worked out at build time (T-1046).** The skill panel shows what a cast costs and the item sheet prints stat lines. Those are formulas on the server, and the
+client must not get a formula it would have to evaluate. So the builder evaluates them and writes whole numbers:
+
+- A skill's `sp_cost`, `currency_cost`, `cooldown_ms` and `cast_times_ms` are lists by level: **one entry** when every level gives the same, else **one entry per
+  level**, 1 to `max_level`. Each is the formula's own number, floored and never below 0 as `SkillRules` floors it (a test compares every skill and level with
+  `SkillRules`). Left out when 0 at every level, for a passive skill, and when the formula reads anything but `level`: a cost that depends on the character is not
+  shipped at all (no skill of the content has one today). They are **base values**: the caster's `sp_cost_mod`, `cooldown_mod` and `cast_time_mod` are not in them.
+- An item modifier's `amounts` is one entry when the value is the same at every refine level, else one per refine level, 0 to `refine.max_level`. A line whose
+  value reads anything but `refine`, or is not a whole number, is left out.
+- They are display hints. The server charges, cools down and applies modifiers by its own definitions; a client that changed these numbers changes only what it draws.
+- The hash covers them: a change to a skill's cost, a cooldown, an item's weight or a stat line now needs a new bundle. Effects, drops, monster stats and
+  `formulas.yaml` still do not.
 
 The leak tests (`tests/Game.Tests/ClientBundle`) fail if a key names server-only data (`drop`, `chance`, `spawn`, `formula`, `ai`, `exp`, `respawn`, `hp`, `atk`, ...),
 if a server-only value (formula, scene hash, `drop.*` / `exp.*` id) appears, or if server-only fields set to unique values change a byte of the output.
@@ -1151,7 +1164,7 @@ in the progression store (saved with the character, §3): skill points, learned 
   `skills.cooldown_mod_min` .. `_max` (the lowest bound is at least -100, so neither goes below 0). Beside `cast_time_mod`, which is a multiplier with a formula of its
   own; these two are bonus stats (§6.1), 0 without a modifier, and at 0 the skill's numbers are untouched. The cost is the same in the order's check, the payment and
   the autopilot's look ahead; the cooldown is fixed when the cast starts it (a running one is changed only by `reduce_cooldown`). Monsters' skills use neither.
-- **Currency cost** (T-1009). A skill may cost currency: `currency_cost`, a formula of `level` and the caster's numbers like `sp_cost` (default "0"; `SkillRules.CurrencyCost`: floored, never below 0, at most 10^12; no stat changes it). "Spend gold for a burst" is `currency_cost: 100 * level` on an ordinary damage skill. Only a **player** pays it: a monster or a summon has no bag and casts the skill for nothing, so a cost on a skill only monsters use is harmless. It is checked wherever the SP is checked and refused with `cannot_afford`; it is taken where the SP is taken, when the cast time is up, so an interrupted, cancelled or refused cast costs nothing (§6.7 for how combat and the inventory do this without calling each other). The autopilot and auto-battle **never** cast a skill whose `currency_cost` is not the constant 0 (`AutopilotSkill`, §6.4.2): the server does not spend a player's money on its behalf. The cost is server data: the display bundle does not carry it (§5.4).
+- **Currency cost** (T-1009). A skill may cost currency: `currency_cost`, a formula of `level` and the caster's numbers like `sp_cost` (default "0"; `SkillRules.CurrencyCost`: floored, never below 0, at most 10^12; no stat changes it). "Spend gold for a burst" is `currency_cost: 100 * level` on an ordinary damage skill. Only a **player** pays it: a monster or a summon has no bag and casts the skill for nothing, so a cost on a skill only monsters use is harmless. It is checked wherever the SP is checked and refused with `cannot_afford`; it is taken where the SP is taken, when the cast time is up, so an interrupted, cancelled or refused cast costs nothing (§6.7 for how combat and the inventory do this without calling each other). The autopilot and auto-battle **never** cast a skill whose `currency_cost` is not the constant 0 (`AutopilotSkill`, §6.4.2): the server does not spend a player's money on its behalf. The server decides the cost; the display bundle carries its number by level as a hint for the skill panel when the formula reads only `level` (T-1046, §5.4).
 
 ### 6.6 Monster AI
 Two systems in `Game.Server/World/Monsters`, after movement in the tick (`ServerPipeline`: movement, `monster_spawner`, `monster_ai`, `combat`, AOI).
@@ -2269,29 +2282,101 @@ One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, s
   (`SkillPanel.LiftedAlpha`, 0.22) so the bar it lies over shows on every phone, and its scroll stands still (the hold gives up if the rows scroll before the lift; after it
   the motion is the drag's, `AcceptEvent`, and the scroll is held where it was). The same ghost follows the finger. A lift over a slot puts the skill there
   (`ClientSession.PlaceSkillOnBar` → `SkillBarLayout.Place`): a skill already on the bar swaps as a bar drag does; one off the bar takes the slot and the skill that was
-  there goes off the bar. **Off the bar:** while a skill that is on the bar is dragged (from the bar or its row), the Skills button beside the bar reads "Remove" and is
-  the remove target; a drop there takes the skill off (`HotbarModel.TakeOff` / `ClientSession.TakeSkillOffBar`). A skill taken or pushed off stays learned and is kept off
+  there goes off the bar. **Off the bar:** while a skill that is on the bar is dragged (from the bar or its row), the remove target shows in the Attack button's
+  place (T-1046: a red "Remove" with a bin; it was the Skills button, which the HUD no longer has), and only then; a drop there takes the skill off (`HotbarModel.TakeOff` / `ClientSession.TakeSkillOffBar`). A skill taken or pushed off stays learned and is kept off
   (`SkillBarLayout.Off`, stored as `skill_bars_off` beside `skill_bars`): it never comes back by itself, nor does a skill that was waiting for a free slot, until the player
   drags it back from the panel; a newly learned skill still lands by itself. The bar never holds a skill twice. The autopilot uses only what is on the bar.
+  **The bar in the panel** (T-1046, design D-1045): on every screen but a short one the Skills panel draws the bar itself (`SkillBarStrip`: the six slots with their
+  skills' icons and numbers, and an **Off the bar** target), so a lifted skill is dropped inside the panel and the panel stays solid: while it is open there
+  (`SkillPanel.BarInPanel`) the HUD's drag asks the panel for the slot under the finger (`Hud.SlotUnder`) and for the remove target (`OverRemove`), and the panel's bar
+  lights the slot (`SkillPanel.SetDrag`). On a short screen (`KitMetrics.Short`, or where the detail lies over the list) the bar is a row of slots in the detail and a
+  lift still turns the panel see-through over the HUD's arc, as above. **Put on bar** is the way without a drag, which every drag must have: a tap on the button arms it
+  for the selected skill ("Tap a slot of your bar."; the slots light with a dashed ring), a tap on a slot of the panel's bar calls the same `ClientSession.PlaceSkillOnBar`,
+  and a second tap on the button gives up (`BarPlacement`, pure). A tap on **Off the bar** takes the selected skill off (`TakeSkillOffBar`).
+- **The Attack button** (T-1046, design D-1045; `Hud.OnAttack`, `client/Core/Ui/Hud/HudRules.cs` `NearestTarget`). The large button in the bottom right corner sends the
+  usual `attack` intent on the current target if it lives (`ClientSession.Attack`: what a tap on it sends while no skill waits; a waiting skill stops waiting). With no
+  target it picks the nearest living monster on the screen by the positions the client has (of two as near, the lower id; "on the screen" is the camera's answer for the
+  entity's point, `Hud.InView`) and sends the same intent; the server decides range, sight and the rest. With nothing to pick it sends nothing and says "Nothing to attack
+  here." on the message line, as a refusal. It never picks a player: in a guild war's match an enemy fighter is attacked by a tap, as before.
 - A virtual joystick is backlog.
 
 ### 7.4 UI
-The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `CanvasLayer`; its rules are pure (`client/Core/Ui/`, tested).
+The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its rules are pure (`client/Core/Ui/`, tested). Since T-1046 it has the game's own look
+(design D-1045, direction A "office stationery", arc layout) and is drawn by **parts** (`client/Scene/HudParts/`) that are not nodes: see **Parts** below.
 - **Safe area.** Everything sits inside one root that is placed and sized to the device's safe area (notch, rounded corners, home indicator), so nothing needs its own
   inset. It is recalculated when the viewport resizes and when the OS reports a different safe area (turning the phone over). On a desktop the window is wholly
   safe; `debug_notch` (debug builds only, ignored in a release build) simulates a landscape notch and home indicator, with insets in dp.
 - **Touch targets.** Minimum 48 dp (Android and desktop) / 44 pt (iOS), as rules (`TouchTargetRules`) using the screen's density: Android's dp is 1/160 inch and iOS's
   point 1/163 inch, and the stretch from window pixels to canvas units is undone. A desktop monitor never counts below the base density. Every button, slot and field is
   at least the minimum at every UI scale (a small scale never shrinks a target below it); a scripted check measures them.
-- **UI scale.** A step setting (`ui_scale_min`/`max`/`step`/`default` in client config: 0.75 to 1.5 in steps of 0.25) the player cycles with the size button. The choice is
+- **UI scale.** A step setting (`ui_scale_min`/`max`/`step`/`default` in client config: 0.75 to 1.5 in steps of 0.25) the player cycles with the size button (in Options since T-1046: Menu, Options). The choice is
   stored in the engine's per-user storage (`user://preferences.json`, `UserPreferences`; a scripted run uses a file of its own that starts empty, T-710), never in `client_settings.json` and never on the server, and is clamped to the
   range when read. It scales sizes and the font together; it is applied by the HUD itself and does not use the window's content scale, so the camera and picking see no change.
 - **Text is never baked into textures.** Every size is dp times the scale; labels wrap rather than cut. A scripted check lays the HUD out for six screen shapes (small
   16:9, 19.5:9, a large phone, an iPhone, two desktop windows) with and without the notch at every UI scale, filled with the longest words, and fails on anything outside
   the safe area, smaller than its text needs, or under the touch minimum.
-- **Layout.** Top left: level and EXP, HP and SP with bars. Top centre: connection notice and the target frame (the target's name and an HP bar: only the fraction the server sends, redrawn when the entity's `HpVersion` counter moves; never a number). A level-up pulses the top-left block for `level_up_flash_seconds`. Top right: connection state, the UI size
-  button, log out. Bottom: the one-line flash, then the hotbar (slot count, rows and size are client config; a narrow screen shrinks slots to the minimum and then adds rows).
+- **Layout** (T-1046). `HudLayout.Compute` (`client/Core/Ui/Hud/HudLayout.cs`, pure) says where every part is for a screen, a UI scale and what there is to show
+  (a party, a risk mode, a boss, a daily track, the corner map); `Hud.Relayout` places the parts, on a layout and when one of those changes, never on a frame with no
+  news. Sizes are the design's in dp (`UiSizes`, with its short-screen column for a safe area under 480 dp high) times the UI scale.
+  **Top left:** the ID card (262 x 88; 214 x 68 on a short screen, where EXP is a thin line), under it the status row, the risk chip, the party block, the quest
+  tracker (a sticky note) and the daily track's chip. **Top centre:** the target frame (280 x 44; the target's name and the share of HP the server sends as a bar
+  and a percentage, redrawn when the entity's `HpVersion` moves; never a number) or the boss frame (520 x 84; 300 x 62 short), and under it one column for the
+  reconnect banner, the autopilot indicator and staff's announcement. **Top right:** Menu and Bag (54; 48 short) beside the corner map (132; 92 short) with the
+  live event's chip under it. **Bottom centre:** the chat strip (the Chat button with the last two lines on a plum band) and one message line above it.
+  **Bottom right:** the skill arc (`SkillArcLayout`): Attack (92; 80 short) in the corner, slots 1 to 3 on a ring around it at 0, 45 and 90 degrees and 4 to 6 on a
+  second ring at 15, 45 and 75 (60; 50 short); the slot count stays client config (`hotbar_slots`; up to nine are placed, only six are designed).
+  The lower left is kept empty for walking. A level-up pulses the ID card for `level_up_flash_seconds`.
+  **Where a screen has no room** the design's fallbacks apply, in this order, and a test checks every screen of the matrix (48 x party, risk, boss, track and map on
+  or off) for parts lying over each other: the corner map is hidden (the map is in Menu); the arc grows less (on a short screen it stops at 120% and the ID card at
+  125%; under the buttons it gives way down to 80%, never under the touch minimum); the tracker and the daily track share one chip (always on a short screen in a
+  party or at 150%); the party block is a grid two wide (a short screen), then one line "Party 4/5" (a short screen at 150%), then that line beside the tracker; the
+  chat lines, the messages and the announcements share the one line beside the Chat button, from the left edge (a short screen at 150%, and any screen where the
+  centred strip would meet the left column or the arc); the risk chip goes under the corner map on a short screen where a 44 dp target clears the arc, else into
+  the left column, else it is the mark at the head of the status row it was before the chip existed (T-1023). The live events are marks in the status row
+  (T-1015) wherever the corner map has no chip under it.
   The login, death, stop and refusal screens are one full-screen panel whose content stays inside the safe area.
+- **Parts** (T-1046, `client/Scene/HudParts/`). A part (`HudPart`: `IdCardPart`, `StatusRowPart`, `TargetFramePart`, `PartyBlockPart`, `TrackerPart`,
+  `DailyTrackPart`, `LineChipPart`, `HudButtonPart`, `MinimapFramePart`, `ChatStripPart`, `SkillArcPart`) is not a node. It paints its frames, bars and glyphs from
+  the UI atlas onto one of two canvases (`HudCanvas`: one for what changes with the game's state, one for what changes many times a second: cooldown sweeps, a
+  cast bar, the phase cue), owns its lines of text (`HudText`: a shaped line drawn by the canvas, with an ellipsis when a name is too long; a number is given its
+  natural width and the bar beside it gives up the room) and one touch target (a button that draws nothing). The canvas draws in passes that keep what shares a
+  texture together: the atlas's nine-patches, then its sprites, then the pictures (icons, the portrait), then the atlas pieces that lie over them, then the text,
+  outlines first, sorted by size. So the whole HUD's chrome is a handful of draw calls (the renderer starts a new one at every change of texture and at every
+  change from a nine-patch to a sprite), and a part redraws its canvas only when what it shows changed.
+  - **ID card:** the portrait is a still of the player's own character (`LookView`, not turning: it renders once when the character, its gear or its outfit
+    changes, never every frame), with the level on it; the name and the job; HP and SP as bars with numbers ("128,450 / 128,450" fits: the bar gives way); EXP
+    with its share. A tap opens Stats.
+  - **Status row:** up to as many icons as fit the card's width, drawn through the one icon control (`UiIcon.Paint`). A buff has a rounded frame and an arrow up,
+    a debuff a frame with cut corners and an arrow down (the bundle's status record says which): shape and mark, never colour alone. Stacks ("×3") and the time
+    left under each ("42s", "4m", "on" for a status with no timer). The row is one touch target: it opens the status sheet, which lists every status and live
+    event with its name, kind in words, stacks and time left. The bundle has no description of a status, so the sheet shows none.
+  - **Boss frame:** for a monster the bundle marks `boss`. A BOSS tag, the name (cut with an ellipsis; the long-press info shows it whole), a tall bar with the
+    percentage, a stamp for each phase that has begun ("Phase 2"; the wire's `phase`, nothing for a phase to come), the boss's statuses, and its cast bar while it
+    casts (the same casts the bars over the casters draw). When `PhaseBeganCount` moves while the boss is the target, a large stamp lands under the frame for
+    1.6 s and fades (`PhaseCue`); a boss that was already in a later phase when it came into view fires none.
+  - **Party block:** a row per other member (a crown for the leader, the name, HP and SP, "Fallen" in words with the name struck through, "Away" or the other
+    map's name in words). A tap opens the Party panel.
+  - **Tracker and daily track:** the tracked quest's name and its first line with the server's counter; the track's name as the server sends it, its points out
+    of the most on a bar with a tick at each milestone, and how many are claimed. A tap opens the quest log (the daily track's: on the checklist).
+  - **Skill slot:** the icon in a ring, the SP cost at the learned level on a badge under it ("26"; "16 · 22p" when it also costs currency, the letter being the
+    first of the bundle's currency name). A cooldown is a dark sweep with the whole seconds, redrawn in 64 steps. Not enough SP (the own SP against the bundle's
+    cost) dims the icon and the badge reads "SP 26"; a target beyond the bundle's range (by the positions the client has) dims it under "Too far"; a skill that
+    waits for its target has a dashed frame and "Tap a target"; an empty slot is a dashed outline. These are hints: a press is still sent and the server decides.
+  - **Menu and Bag:** Bag opens the bag. **Menu** opens the Menu sheet (`MenuSheet`): large tiles with a glyph and a word for Bag, Skills, Quests, Party, Duo,
+    Guild, Map, Options, Stats, Outfits, Queue, Modes (the risk modes), Guild war and Chat; a count on Skills and on Stats says unspent points wait there, and
+    their sum is on the Menu button. A tile closes the sheet and opens its panel (a second press closes the panel); a panel that has nothing to show opens on its
+    own empty state; Map is off while the map has no picture. The footer says the connection ("Online · world · Channel 2") and has **Log out**, apart, in the
+    danger style: it asks once more (`ConfirmSheet`) and only "Yes, log out" sends `logout`. The UI size and the corner map's switch are in Options (the sound
+    panel). The old ways into a panel from another panel (Party, Guild and Map from Chat; Duo and Queue from Party; Stats from Skills; Outfits and the risk
+    modes from the bag; the war from Guild) all still work.
+  - **Message line:** one line in the server's words (`MessageLine`): a toast (a tick, a solid outline) for something that happened, a refusal (a warning sign, a
+    dashed outline) for an intent the server refused (`UiState.FlashKind`: every `rejected` and every `*_refused` message; `MessageRules`), an announcement on a
+    navy band. It replaces the flash line: wherever this document says "the flash line", read the message line. Where the layout shares the line, an
+    announcement has it while it shows.
+  - **Older entries.** The entries below and in §5, §6 and §9 that place a control by the layout before T-1046 (the Chat button beside the tracker, the corner
+    map under Log out, the autopilot indicator stepping aside for the flash line on a cramped screen, the Skills button as the remove target, the events' marks on
+    the HP line, a panel "opened from the chat panel" as its only way in) say where it was. What each control does is unchanged; where it is now is in **Layout**
+    and **Parts** above. The indicator has its own place under the target frame on every screen and never steps aside.
 - **Server select** (T-820, ADR-004 point 8; `client/Core/Accounts/AccountFlow.cs`, `client/Scene/AccountPanel.cs`). Players say **server**, code says **world**. The account screens run
   sign-in → **server select** (`AccountScreen.Worlds`) → character list → creation. The select always shows, even with one world, so players learn it exists.
   - **The list** comes from `GET /account/worlds` (any world answers; the account endpoints always go to the configured address). Each row is the world's name, its status in words (`UiText.WorldStatus`,
@@ -2329,39 +2414,87 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   signing out starts over from the defaults. **Switching gender** keeps the colours, and a face or hairstyle the other gender has as well; else it takes the one last chosen for that gender, else its default.
   **Random** draws gender, face, hairstyle and both colours from the injected RNG and keeps the name. The screen has a solid background (the HUD's empty hotbar would show through the panel's veil).
   **Character select** shows a picture of each character (the same `LookView`, still) beside its name and job. Both are in the `-Run ui` matrix with the longest words: 0 problems in 48 combinations each; the server select (T-820) too, with every status and with an empty list.
-- **Bag** (T-401, `client/Scene/InventoryPanel.cs`, view model `client/Core/Items/InventoryView.cs`). The Bag button (top right, while online) opens a panel
-  over the safe area: the entry count, the weight line and bar (coloured when `burdened` or `overweight`), the ten equipment slots, and the carried entries as
-  buttons with icon (theme `icon.*` key from the bundle), name and count, in a scroll container (a phone at 1.5x scrolls), then the selected entry's
-  actions: Use, Equip, Take off, Drop (from the bundle's item kind and whether it is worn). A tap on a worn slot takes it off. It only sends intents; the
-  server's `inventory_changed` redraws it. It redraws only when the view's `Version` moves and costs nothing while closed. The layout check covers it open
-  and filled with the longest words at every screen shape and scale (controls inside a scroll container may be scrolled out of sight; only their sizes count).
-- **Skills** (T-502, `client/Scene/SkillPanel.cs`, view model `client/Core/Skills/SkillBook.cs`). The Skills button (bottom left, beside the hotbar, while online) opens a panel
-  like the bag: the job and unspent points, one row for every skill of the job's tree and its parents' trees (name, `Lv x/max`, and while locked the requirements it
-  lacks; locked rows are dimmed, learnable ones tinted), the selected skill's description and a Learn button, and the **job list** (below). It only sends `learn_skill`
-  and `change_job`; the new `skills` message redraws it. A learned active skill's row ends with where it is on the skill bar ("Bar 3", or
-  "Not on bar") and its hint says how to drag it there; holding the row lifts it onto the bar (T-816, §7.3). **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
+- **Bag** (T-401, rebuilt on the kit in T-1046 after design D-1045; `client/Scene/InventoryPanel.cs`, its painted parts `BagParts.cs`, view model
+  `client/Core/Items/InventoryView.cs`, pure rules `client/Core/Items/BagViews.cs`). The Bag button (top right, while online) and Menu, Bag open a `PanelFrame` titled Bag
+  with **Outfits**, the risk mode's button (§6.17: shown once the server has named a mode, wearing its name when there is only one) and Close. **Three columns** where
+  each has 300 dp (`BagRules.Columns`: 1280x720 up to 125%):
+  - **The doll** (`EquipmentDoll`, one painted control): "WORN · n of 10 slots", a still of the own character with the name and "Lv n · job" under it, and the ten
+    "Equipment slots" in the vocabulary's order around it, each with its name under it. The still is the ID card's (§7.4 "Parts": rendered when the look changes), so
+    the bag costs no render of its own, open or closed. A worn slot shows the item's icon and its refine mark; an empty slot is a dashed cell (a shape, not a colour).
+    A tap on a worn slot **selects** it (ring and tick) and the sheet offers Take off; an empty slot does nothing.
+  - **The grid:** kind tabs **All n / Gear n / Supplies n / Materials n / Cards n** from the bundle's item kind (`BagTabs`: ammunition is with the supplies, quest items
+    and any kind without a tab are with the materials, so nothing is ever hidden; where five tabs with their counts have no room they are chips without counts, which
+    wrap); then the carried entries (never the worn ones: those are on the doll) as a painted `KitGrid` of 62 dp cells (50 on a short screen, never under the touch
+    minimum) with the count bottom right, the refine level top left ("+4"), the cannot-trade mark top right (the bundle's `tradeable`), and a ring and tick on the picked
+    one. It scrolls (100 entries). Nothing carried: "Your bag is empty" with a help sentence. **The footer** (`BagFooter`, painted) stays: "Bag 19 / 100" (with the
+    word **Full** when no entry is free), the weight bar with "1,870 / 4,046", and the money after the coin glyph; while the server's weight state is `burdened` or
+    `overweight` the bar is the striped one and the state is written under it ("Heavy: no regeneration", "Too heavy to fight").
+  - **The item sheet** (`DetailSheet`): the icon, the name with its refine level ("+4 Rubber Stamp Hammer"), "kind · weapon type · weight n" (for a stack "you
+    carry n", for a worn piece "worn"; the weight is the bundle's, §5.4) and who may wear it; **Refine +4 of 7** in words and pips (the highest level is the bundle's
+    `refine.max_level`); **Refined by <name>** as a stamp when the entry carries a crafter (T-1022); the stat lines from the bundle at the entry's refine level: for
+    a carried piece of gear compared with what is worn in its slot (`ItemCompare`, as in the shop: "ATK 36 ▲ 24 more"), for a worn piece or a card plain
+    (`BagSheet.StatLines`); **CARD SLOTS · n** with each slot's card by name or "Empty. A card for the <slot> slot goes here." (what the bundle says fits: a card
+    names the slots it goes into); the description; and for an item that cannot be traded the tag and the sentence "Not offered in a trade, a stall or the guild
+    storage." **Actions** (pinned, wrapping on a narrow sheet) by kind and whether it is worn (`InventoryView.ActionsFor`): **Use** (an item the bundle marks
+    `confirm_use` asks first: the sheet shows what it does and **Use it** / Cancel), **Equip**, **Take off**, **Set card** (the sheet lists the equipment the card
+    fits that has a free slot; a tap sends `insert_card`), **Upgrade** (the sheet shows the next refine step from the bundle and, in a service the player's own skill
+    opened, that the bonus is added, then **Refine now** / Cancel) and **Drop**. Upgrade is the lit button while a refine service is open (the service opens the
+    bag, §6.4.1); without one it stays pressable and a line under the buttons says where upgrading works, naming no place or skill: whether a service is needed is a
+    server-only setting (`refine_needs_service`), so the client cannot turn the button off, and the server's refusal goes on the message line. Drop is the danger
+    style and asks once (`ConfirmSheet`) for a stack or a refined piece (`BagRules.DropAsks`); one plain item is dropped at once. It sends the whole stack, as before.
+  **Two columns** (a short screen, or 125% and up at 1280 wide): the doll is a page of its own; a switch in the title bar ("Worn 8/10" / "Items") turns the page, each
+  beside the sheet, and Outfits and the risk mode's button are on the Worn page. On a short screen the doll is the character as a line and the slots as a grid.
+  **One column** (under 600 dp of width): the sheet lies over the page while something is picked, with Back. It only sends intents; the server's `inventory_changed`
+  redraws it. It redraws only when the view's `Version`, the open service, the character's line or the layout changed, and costs nothing while closed (the `ui` run:
+  240 refreshes with nothing changed allocate 0 bytes). The layout check runs it at every screen shape and scale in ten states: gear picked (comparison, pips, card
+  slots, the longest crafter), a supply, a worn slot, cannot be traded, empty, full and heavy, the Worn page, the longest refine offer, a card's targets, Drop asking.
+- **Skills** (T-502, rebuilt on the kit in T-1046 after design D-1045; `client/Scene/SkillPanel.cs`, its painted parts `SkillPanelParts.cs`, view models
+  `client/Core/Skills/SkillBook.cs`, `SkillTreeLayout.cs`, `SkillPanelRules.cs`). Menu, Skills opens a `PanelFrame` titled Skills with **Stats** and Close. **Head line:**
+  the job's name, "Job Lv n · Base Lv n" (from the `exp` message) and the unspent points in one badge ("Skill points: 3": yellow while there are some, outlined at 0).
+  **The tree** (`SkillTreeView`, laid out by the pure `SkillTreeLayout` from the requirements the bundle states, `SkillRow.Requires`): the own job's skills first, then
+  each parent job's under "FROM <job>", nearest parent first. In a section a skill that needs none of the section's skills starts a column; a skill sits one row under
+  the deepest skill it needs, in that skill's column when the place is free, else the next free place to the right (past the last column, the first free place below).
+  A connector with an arrow head runs from each needed skill to the skill that needs it, dashed while the requirement is not met (a connector that passes a row runs down
+  the gutter beside the column, so it crosses no node); a requirement from another job's section draws no line and is named in the detail. **A node** is the icon
+  (`UiIcon`), the name (wrapped, never cut), "Lv x/max" with pips, and the state in tags: "Can learn" (filled yellow), "Max", "Passive" (outlined), "Locked" (with a
+  dashed frame, a padlock and a grey icon), and for a learned active skill "Bar n" or "Not on bar" (`SkillNodeView`; a test checks every state has words). The selected
+  node has a navy ring. The tree scrolls inside its well; the title, the head line, the bar and the actions never do. **Detail** (`DetailSheet`): name, "Lv x / max",
+  pips, an Active or Passive tag and the bar tag; the bundle's description; a **Now · Lv x / Next · Lv x+1** table (`SkillCostTable`, drawn by `SkillCostView`) of SP
+  cost, the currency a use costs (the row shows only for a skill that has one, named with the bundle's currency) and cooldown in seconds, with the change at the next
+  level as an arrow and a signed number; a row the bundle does not state is left out, at level 0 there is no "Now" and at the highest level no "Next" (the numbers are
+  the bundle's base values, §5.4: the server charges what it computes); a **Target** line (whom in words · range in cells · cast time or "instant cast"); and one line
+  for each requirement, "Needs <skill> Lv n (you have Lv m)", with a padlock and bold red words while it is lacking and a tick when met. **Actions, pinned:** **Learn Lv
+  n · uses 1 of p points** sends `learn_skill`; when the client can tell the server would refuse it the button is off and says what to do instead
+  (`SkillLearnRules`): "Learn <skill> first" for a missing requirement, "Learn Lv n · needs 1 point" with "No skill points left." at 0 points; at the highest level
+  there is no Learn and **Put on bar** is the main button; a passive skill has Learn and the line "Works by itself…" in place of the bar's controls. **Put on bar** and
+  the bar drawn in the panel are §7.3's. **Short screen** (`KitMetrics.Short`): the tree is a list in the tree's reading order (rows with the kit's list-row look, the
+  rest scroll), the detail is beside it with its header in the scrolling middle and only the actions pinned (a 360 dp phone at scale 1.5 has 172 dp under the title
+  bar), and the bar is a row of slots at the touch minimum in the detail. **One column:** where two columns would be under 300 dp each (`KitRules.Columns`: a phone at
+  1.25 or 1.5) the detail lies over the list while something is selected, with a Back button. It only sends `learn_skill` and `change_job`, and places skills on the
+  bar through `ClientSession`; the new `skills` message redraws it. It redraws when the server's list, the bar's order, the selection, a prompt or the levels change:
+  never for a cooldown frame (`SkillBook.JobListVersion` and `BarVersion`, not `Version`). **§9:** the tree, the bar and the table are painted controls (`KitCanvas`), a
+  handful of draw calls each plus one for each different icon in view; see the §9 entry. **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
   second multimesh next to the HP bars (one draw call, none while nobody casts), filled by the cast time the server sent and closed by `cast_ends`, death or leaving view.
-- **Job list** (T-1031; view model `client/Core/Skills/JobChoices.cs`, in `SkillPanel`). Under the skill rows, in the same scroll list, the heading "Change job" and one row for
+- **Job list** (T-1031; view model `client/Core/Skills/JobChoices.cs`, in `SkillPanel`; T-1046: the rows are painted by `SkillTreeView` with the kit's list-row look, the offer is
+  in the detail sheet and the question is a `ConfirmSheet`). Under the skills, as the last section of the same scrolling tree (or list), the heading "CHANGE JOB" and one row for
   every job that follows the player's own in the bundle (`DisplayBundle.ChildJobs`), as many as the data has: it replaced a fixed row of four buttons that hid the rest. A job
-  that leads nowhere has no section. **A row** is a button like a skill row (at least the touch target, wrapping, never cut): the job's icon (`icon.*` key from the bundle), its
-  name, its state in words, "(Open to you now)" or "(Not available yet)", and under them the bundle's short description. **Order:** the jobs the `skills` message lists as open
+  that leads nowhere has no section. **A row** is one touch target (at least the minimum, wrapping, never cut): the job's icon (`icon.*` key from the bundle), its
+  name, its state as a tag in words, "Open to you now" or "Not available yet", and under them the bundle's short description. **Order:** the jobs the `skills` message lists as open
   first, then the others; each group in the bundle's order (a job the server opens that the bundle does not list under the current one is still offered, after the other open
-  ones). Open rows are tinted and closed ones dimmed as learnable and locked skills are; the words say it too, and the selected row's name is in square brackets, so nothing is
+  ones). A closed row has the dashed frame, the padlock and the grey icon of a locked skill; the tag says it in words, and the selected row has the navy ring, so nothing is
   told by colour alone. **What a closed row cannot say:** the bundle carries no job requirements and `skills` only the open jobs, so the client does not know whether a level or
   a quest is missing and computes nothing; a refused `change_job` still gets the server's "Skill reasons" words on the flash line. **Choosing** takes three taps, because a job
-  change is a big step and the client knows no way back: a tap on a row selects it (the hint line says "… is open to you now. Tap Change job to move to it.", or "… is not
+  change is a big step and the client knows no way back: a tap on a row selects it and shows it in the detail sheet (its line says "… is open to you now. Tap Change job to move to it.", or "… is not
   available yet."; a tap on a skill row or on the same row again clears it); **Change job** asks once more, naming the job and the one left ("Become Customer Service and
-  leave Trainee? There may be no way back."), with **Yes, change job** and **Cancel**, as the bag asks before a `confirm_use` item; only the confirmation sends `change_job`
-  (`JobChangePrompt`). The job line hides while the question shows (the question names the job; a 360 dp phone at scale 1.5 has no height for both). The server's next list
+  leave Trainee? There may be no way back."), with **Yes, change job** (the danger button, with a glyph) and **Cancel** on a confirmation sheet over the panel (a touch beside it is Cancel); only the confirmation
+  sends `change_job` (`JobChangePrompt`). The server's next list
   decides what shows: a selected job that left the list is forgotten, a question about a job that closed is taken back. While jobs are open and none is selected, a
-  **Jobs open: n** button beside Learn scrolls to the list, because the rows can lie below the skill rows. **Checked:** `-Run ui` lays the panel out with 13 rows of the longest
+  **Jobs open: n** button in the title bar, beside Stats, scrolls to the list, because the rows can lie below the skill rows. **Checked:** `-Run ui` lays the panel out with 13 rows of the longest
   names and descriptions, open and closed, with the offer and with the question, at every screen, notch and scale (2 x 48 combinations); `-Run jobs` plays it against a server
   on a content copy where levels alone open every job (every row listed closed, then all open in the bundle's order, each scrolled into view, Cancel sends nothing, the
-  confirmation changes to the last job); `-Run skills` changes job through the list. **§9:** rows are buttons made once and kept, as the skill rows are (the client's lists do not
-  virtualise; a row is one node); the job rows redraw only when the server's list or the selection changes (`SkillBook.JobListVersion`, which a cooldown frame does not move);
+  confirmation changes to the last job); `-Run skills` changes job through the list. **§9:** a row is one touch target that draws nothing, made once and kept; the rows are painted with the tree, only those in view; they redraw only when the server's list or the selection changes (`SkillBook.JobListVersion`, which a cooldown frame does not move);
   see the §9 entry.
-- **Stats** (T-503, `client/Scene/StatsPanel.cs`, view model `client/Core/Stats/StatBook.cs`). Opened with the Stats button in the skill panel's header (the Skills button on the bottom
-  edge is the one entry, so the full phone HUD gets no new button; the stats panel has a Skills button back). It shows the unspent stat points, the six stats as label and `+ (cost)`
+- **Stats** (T-503, `client/Scene/StatsPanel.cs`, view model `client/Core/Stats/StatBook.cs`). Opened by a tap on the ID card or with Menu, Stats (T-1046), and as before with the Stats button in the skill panel's header (the stats panel has a Skills button back). It shows the unspent stat points, the six stats as label and `+ (cost)`
   button pairs in a two-column grid (the cost is the server's `next cost`; the button is greyed when the points do not cover it, and the server decides anyway) and the derived stats
   (ATK, MATK, DEF, HIT, FLEE, ASPD, max HP and SP) as one wrapping line, in a scroll container, every button at the touch minimum. It only sends `raise_stat`.
   **Reset items** (the bundle marks them `confirm_use`): Use in the bag first shows what the item does and a "Use it" button; only that sends `use_item`. The server's refusal
@@ -2370,11 +2503,34 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   portrait (the theme's `portrait.*` texture, else the first letter of the name, §7.7), name and title (from the display bundle), the line, and the choices as buttons of at least the touch
   target (48 dp), in a scroll container; a Close button. It only sends `dialogue_choice` and `dialogue_close`; it closes when the server says `dialogue_ended`. A `service_opened` for `refine`
   opens the bag, where the refine button is (also when the character's own skill opened it, T-1022: the offer then says that the skill's bonus is added, and a selected item that is stamped shows "Refined by <name>" as a line at the top of the bag's scrolling part, since the fixed part has no room on the smallest screen; a trade's entry shows it as a second line); `rejected` `service_required` is said on the flash line.
-- **Shop** (T-603, `client/Scene/ShopPanel.cs`, view model `client/Core/Shop/ShopBook.cs`). A panel the size of the bag's, opened by the `shop` message and closed when the server ends the dialogue or the service
-  (the panel follows `Dialogue.Service`; a `rejected` `service_required` / `out_of_range` closes it too). Header with the currency balance and a Close button (which sends `dialogue_close`); a Buy tab (the stock with
-  its prices) and a Sell tab (the carried bag with what the shop pays, "not bought" and disabled where it will not take the item); a picker (minus, the count with the total, plus, Max) and the Buy / Sell button.
-  It sends `shop_buy` (item, count) and `shop_sell` (entry, count) only; the total shown is a preview from `ShopRules`, and the balance and bag come back in `inventory_changed`. Rows, tabs and picker buttons
-  are at least the touch target (48 dp); the panel is in the `-Run ui` layout matrix (the longest words, six screen shapes, every scale) and its touch targets are checked with the rest of the HUD.
+- **Shop** (T-603, rebuilt on the kit in T-1046 after design D-1045; `client/Scene/ShopPanel.cs`, view models `client/Core/Shop/ShopBook.cs`, `ShopViews.cs`,
+  `client/Core/Items/ItemCompare.cs`). Opened by the `shop` message and closed when the server ends the dialogue or the service (the panel follows `Dialogue.Service`; a
+  `rejected` `service_required` / `out_of_range` closes it too). **Title bar:** the bundle carries no shop names, so the title is "Shop" with the keeper's name and
+  title from the bundle's NPC record beside it ("Kuya Ben, Store Clerk"; left out on a short screen), the balance as a coin amount on both tabs, and Close (which sends
+  `dialogue_close`). **Tabs** Buy / Sell. **Buy:** filter chips All n / Supplies / Gear / Other (`ShopFilters`: a client display rule from the item kind the bundle
+  carries: consumables and ammunition, equipment, the rest; the chosen chip is filled and has a tick), then the stock as **cards** in a grid (228 x 72 with a 56 dp
+  icon, 196 x 56 and 40 on a short screen; as many columns as fit, the cards widening to fill the row): icon, the name wrapped (every card is as high as the longest
+  name needs: never cut), the price after the coin glyph, and a red "Short" tag in words when the balance does not cover one. The chosen card has a navy ring and a
+  tick. **Sell:** the carried bag as item cells with what the shop pays under each ("15 each"), the count, the refine mark and the cannot-trade mark; a cell the shop
+  does not take has a grey icon and "Not bought" under it and cannot be picked; worn gear is not listed. With nothing the shop buys: "Nothing to sell" and a sentence.
+  **Sheet** (`DetailSheet`): the item's name, its kind and weapon type or slot ("Weapon · Mace"), who may wear it ("<job names> · from base Lv n", left out for all
+  jobs from level 1), the bundle's description, and for equipment **Compared with what you wear: <worn piece with its refine level>** (`ItemCompare`, pure: against
+  the piece in the first slot the item takes, naming the slot for a kind with two; one line for the weapon's attack, for each modifier either piece has at its own
+  refine level (flat "+1", percent "+5%"), for card slots and for the refine level; each line is the offered value, an arrow and the difference in words: "24 more",
+  "3% less", "yours is +2", "same"). The comparison is display only: nothing is decided by it, and cards, set bonuses and job limits are not in it. **How many:** the
+  kit's stepper (minus, the number, plus, Max); Max never passes what the balance covers on Buy (`ShopPreview.MaxBuy`, with the shop's limit for one purchase) or the
+  carried count on Sell. **Total** and "You have n · m left after" (Sell: "You get n", "p each · m after") are previews from `ShopRules`; the one main button reads
+  **Buy n · total** / **Sell n · total** and sends `shop_buy` (item, count) / `shop_sell` (entry, count) only. **Said before the press** (`ShopPreview.BuyHint`),
+  where the client can tell: a total the balance does not cover turns Buy off with "You have 440: 310 short."; a full bag (the entry count against the bag's size,
+  unless the item is not equipment and the bag already carries some: the rule by which stacks join) turns Buy off with "Bag full: 100 / 100. Sell or store something
+  first."; a purchase heavier than the bag carries by the bundle's weights shows "Too heavy to carry. The store decides when you press Buy." and **leaves Buy on**,
+  because the weight limit follows stats the client hears of only in the server's next message. **After the press** the server's refusal shows in its words beside the
+  button (`ShopBook.Refusal`, from the `rejected` message) and on the HUD's message line, until the player picks something else, changes the count or a trade goes
+  through. An NPC shop has no stock counts, so there is no "Sold out" here. **Short screen and one column:** as the skill panel: the header, the comparison, the
+  stepper and the totals are in the sheet's scrolling middle and only the button is pinned; where two columns have no room the sheet lies over the list while something
+  is picked (the tabs and chips make room for it), with Back. **§9:** the cards, the cells, the chips and the comparison are painted (`KitGrid`, `KitChipBar`,
+  `KitCompareView`), and a grid paints only the rows in view. The panel is in the `-Run ui` layout matrix in six states on every screen, notch and scale; `-Run
+  dialogue` buys and sells through it against a server.
 - **Left column on a small phone** (T-408). On a 360 dp phone at UI scale 1.25 and 1.5 the bars' text lines (level and EXP, HP, SP) stop growing with the scale at 1.0: they are read-outs, not touch targets, and at
   the larger scales their wrapped longest text pushed the tracker into the Skills button. The bars, the tracker and every button still scale. The Skills button is as tall as a button, anchored to the bottom of its
   spacer (it used to fill the spacer, as tall as a wrapped hotbar). `-Run ui` fails when the tracker, long or one-line, lies over the Skills button, the hotbar slots, the bag, size, sound or log out buttons or the target
@@ -2424,8 +2580,14 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   file is missing or broken, which rules out loading them; the pure core and its tests can use them; a typo or a missing word is a compile error; and the number of
   words is small. Names of game things never come from there; they come from the bundle by `display_key`. Translation later replaces the bodies of these members with
   lookups into a per-language table (the members are the keys, and their parameters the placeholders) without touching any caller. Localisation itself is not built.
-- **Budgets (§9).** The HUD is about 40 nodes and adds about 24 draw calls (windowed measurement, T-211 report); the frame cap is 30 fps and the HUD does work only when
-  a version counter changes, plus one size comparison per frame and one comparison while no finger is down.
+- **Budgets (§9).** T-1046, windowed 1280x720 on the starter map: the HUD as a new character sees it (the ID card, Menu, Bag, the corner map, the chat strip,
+  six empty slots and Attack) adds **11** draw calls (28 with it, 17 without; the layout before the redesign added 24 plain and 42 with the theme's frames); the
+  quiet sample (a target, three statuses, the tracker, the daily track, six skills with icons, a toast) adds **28**; the busy sample (the boss frame with a stamp,
+  a status and a cast, a party of five, five statuses, the risk chip, every slot state, a refusal) adds **36** (53 in all; 38 and 57 on an 844x390 window with a
+  notch; budget 100); with the Menu sheet open 46 (63 in all), with the status sheet 48. Most of what is left are the icons, one draw call each until they share
+  an atlas. The static canvas drew 0 times and the fast one 0 times in 121 quiet frames; the portrait's view rendered in none of them; 240 refreshes of the HUD while
+  playing with nothing new allocated 0 bytes (the whole frame path, HUD included: 384 to 1,160 bytes in about 100 frames over six runs; 768 before). The frame cap is 30 fps and the HUD does work only when a version counter changes, plus
+  one size comparison per frame and one comparison while no finger is down. See the §9 entry.
 
 - **Chat** (T-901, §10 "Chat"): the Chat button sits beside the quest tracker in the left column (the two share the column's width, so it adds no row), and the last two lines take the
   flash line's place at the bottom while no flash or announcement shows (as T-806's announcements share it; they take no touches). A 640x360 dp phone at UI scale 1.25 and 1.5 has no row to
@@ -2500,16 +2662,32 @@ The HUD is code-built Godot Control nodes (`client/Scene/Hud.cs`) under one `Can
   target frame shows a guild member's emblem before its name (one texture, no extra draw call beyond the frame's). The leader also has **Ranks** at the top of the list, which opens the rank
   editor (below). The layout check runs the panel with the longest names, rank names and notice,
   every button on every row and the prompt, and the founding form with the picker, at every screen, notch and scale.
-- **Storage window** (`StoragePanel`, one window over an `IStorageSource`: the guild's or the account's personal one, T-818). **Personal storage** (§6.8.1): it opens by itself when a storage
-  NPC's service sends `storage` and closes when the service ends; **Close** ends the dialogue (so the service). Storage and Bag tabs, no Log; every move is offered (the server decides); a refused
-  move's words show under the heading until the next `storage` arrives, and on the flash line. The layout check runs it full (the largest size of the longest lines, the largest currency) with
-  the picker and the longest refusal. **§9** (T-818): the same window and redraw rule (only when the storage or bag version moves); the `ui` run prints a full redraw's main-thread time; network:
-  one `storage` per open and per landed move, never per tick (100 entries of the longest ids with four cards: under 25 KB, a test).
-- **Guild storage** (T-905, §6.11; `StoragePanel` with the guild's source): the guild panel's **Storage** button (beside Leave). A heading (entries out of the size, the currency); tabs **Storage** (what it holds;
-  a tap takes out, disabled without `storage_items`), **Bag** (carried entries that are not worn and are tradeable, by the bundle; a tap puts in) and **Log** (only with `storage_log`); Close;
-  the scroll list; the quantity picker (−, units, +, Take or Put) once a stack is tapped, in the coins row's place (one row under the list at a time); the coins row (an amount, Put, Take).
-  The layout check runs it full (fifty of the longest lines, the largest currency) with the picker, and with fifty of the longest log lines. While it is open it opens the storage again every
-  5 s and redraws when a `guild_storage` arrives (T-810, §6.11); a picker open on a stack that changed takes the new quantity, and one whose stack went closes.
+- **Storage window** (`StoragePanel`, one window over an `IStorageSource`: the guild's or the account's personal one, T-818; rebuilt on the kit in T-1046 after design
+  D-1045 as the bag's sibling; pure rules `client/Core/Storage/StorageViews.cs`). A `PanelFrame` titled Storage (a personal storage names its keeper as the shop
+  does) with Close. **Both sides at once:** one row of kind tabs (the bag's, counting both sides) filters two painted grids, "Storage · shared by your characters
+  14 / 100" on the left and "Bag 19 / 100" on the right (carried entries that are not worn and are tradeable, by the bundle: the server would refuse the rest).
+  **Between them the move controls:** a tap on a cell of either side picks it (`StorageSelection`: a second tap lets go): its icon, name and "in your bag: 14",
+  a stepper for a stack (1 to the count, Max; it starts at the whole stack) and the two buttons **Move n to storage** and **Move to bag**, of which only the one
+  that applies is lit (`StorageRules.Lit`); with nothing picked a hint says so. Nothing moves on the tap: the press of the lit button sends the same intents as
+  before (`storage_deposit` / `storage_withdraw`, or the guild's), and the server decides. **The coins row** under the grids: "In storage n pesos", "In bag n
+  pesos", an amount field and **Put in** / **Take out** (1,000,000,000 fits). **Nothing stored:** "Nothing stored yet" and a help sentence in the grid's place.
+  **Where two grids have no room** (`StorageRules.BothGrids`: each needs three cells across, and the move controls need the height between the tabs and the coins:
+  a short screen above 100%, any screen under about 600 dp of width) one grid shows at a time behind a switch in the title bar ("Bag 19/100" / "Storage 14/100"),
+  the move controls are a row under it, and that row, the kind tabs and the coins row scroll together when the screen has no height for them. On a short screen
+  with both grids the words are brief ("To storage", "To bag", "n stored", "n in bag", Put, Take), the stepper has no Max, and once an item is picked only its side's
+  button shows. **Personal storage** (§6.8.1): it opens by itself when a storage NPC's service sends `storage` and closes when the service ends; **Close** ends the
+  dialogue (so the service). No log; every move is offered. A refused move's words stay beside the move buttons until the next move (`StorageBook.Moving`) or the
+  next `storage`, and go on the HUD's message line. The layout check runs it full (100 entries a side, the largest currency) with a stack on its way in, empty and
+  refused, each with the longest refusal. **§9** (T-818): it redraws only when the storage, the bag or the selection changed (the `ui` run: 240 refreshes with
+  nothing changed allocate 0 bytes, and a full redraw's main-thread time is printed); network: one `storage` per open and per landed move, never per tick (100
+  entries of the longest ids with four cards: under 25 KB, a test).
+- **Guild storage** (T-905, §6.11; `StoragePanel` with the guild's source): the guild panel's **Storage** button (beside Leave). The same window: the caption says
+  "Guild storage · shared by your guild n / size". **Rank:** without `storage_deposit` Move to storage stays off, without `storage_items` Move to bag stays off,
+  each with the reason in words beside the buttons ("Your guild rank may not take items out."), and Put in and Take out show only with `storage_deposit` and
+  `storage_currency`; the server refuses the same. **Log** (only with `storage_log`): a button in the title bar swaps the grids for the newest moves, and "Items"
+  swaps back. The layout check runs it full with a stack on its way in, empty, refused and with a rank that may move nothing, and with fifty of the longest log
+  lines. While it is open it opens the storage again every 5 s and redraws when a `guild_storage` arrives (T-810, §6.11); a picked stack that changed keeps the
+  stepper inside the new count, and one whose stack went is let go.
 - **Guild ranks** (T-810, §6.11; `GuildRanksPanel`, draft `Core/Guild/RankDraft`): the leader's. A heading (**Add**, **Save**, Close); the server's answer to Save in words under it ("Ranks
   saved.", or the refusal); a scroll list: a text saying that members stay at their **place** (moving or removing a rank changes what the members at that place are called and may do, those past
   the end go to the last rank, where new members join), then per rank below the leader's its name field with **Up**, **Down** and **Remove** (disabled for the only one), "Place n: m members"
@@ -2697,6 +2875,12 @@ shrinks them (no animation player, no transparency), so each costs one draw call
 `themes/<theme>` is mounted into the Godot project at `res://themes/<theme>` (a directory junction in dev, made by `client/mount-themes.ps1`; copied and packed at export).
 Downloading themes after install is a non-goal. The active theme is the client setting `theme` (default `default`). A theme may be **partial**: lookups search the active
 theme, then `default`, so a theme contains only what it changes.
+
+**UI art** (T-1046, THEMES.md §6). The game's own theme `office` holds the UI atlas: one image whose pieces are the `ui.*` asset keys (`UiKeys`: frames as
+nine-patches, sprites, one-colour glyphs), each an entry of the manifest with a `region`; `validate` checks every region lies inside its image (`theme.atlas`).
+`UiSkin` (`client/Scene/Kit/`) draws a piece by key at the UI scale and builds two engine themes: `UiSkin.Theme` on the HUD's root (text drawn over the world:
+cream with a plum edge) and `UiSkin.PaperTheme` on every paper or cream surface (ink). A theme without a `ui.*` key (`default`, `test`) is drawn with flat boxes
+in the same colours, built in code: never an error. Code holds keys, never paths (hard rule 3).
 
 **Entity visuals** (T-207; a player with looks is drawn on its own body instead of its job's model, §7.5.1): `display_key` -> the bundle's model key (a job's `model`, a monster's or NPC's `model`, an item's `ground`) -> the theme's file -> a pooled scene
 instance. The pure part (`client/Core/Theme`: manifest parser, `ThemeCatalog` fallback chain) is tested; `client/Scene/Theme` loads and shows. Model contract: faces -Z (north at
@@ -2961,6 +3145,29 @@ the background, the picture (one texture rectangle) and every mark with the bord
 Headless (`-Run ui`): the per-frame refresh 7.9 µs with 19 marks, redrawn only when a mark or the window moved by a pixel (29 redraws in 61 frames with monsters walking in view); collecting the marks
 allocates nothing (a test). No camera, viewport or second render of the world: the picture is drawn once by the map export (§5.3); the meadow's is 192x128 pixels, 96 KB as RGBA8. Not run on a phone (ADR-002 row 112).
 
+**The HUD and the Menu sheet (T-1046, §7.4), measured** on an integrated desktop GPU, 1280x720 windowed, the starter map (17 draw calls without the UI).
+`run-e2e.ps1 -Run ui -Windowed -UiViews measure` (the HUD as a new character sees it): 28 draw calls with the HUD, **11** added; the static canvas and the fast
+canvas drew 0 times in 121 frames, the portrait's view rendered in none, and 240 refreshes of the HUD with nothing new allocated **0 bytes**. The whole frame
+path with no message, HUD included, allocated 384, 480, 480, 672, 1,152 and 1,160 bytes in 89 to 104 frames over six runs (3.8 to 12.9 bytes a frame; 768 bytes in
+99 frames, 7.8 a frame, before the task: the spread is the run's, not the HUD's). `run-e2e.ps1 -Run shots -Windowed` (sample states at the window's size):
+
+| State | Draw calls with the UI | The UI adds | The same on 844x390 with a notch |
+|-------|------------------------|-------------|----------------------------------|
+| quiet: a target, three statuses, tracker, daily track, six skills, a toast | 45 | 28 | 48 / 29 |
+| busy: the boss frame, a party of five, five statuses, the risk chip, every slot state, a refusal | 53 | 36 | 57 / 38 |
+| the Menu sheet open over the quiet HUD | 63 | 46 | 66 / 47 |
+| the status sheet open over the busy HUD | 65 | 48 | 70 / 52 |
+| the longest names and largest numbers | 50 | 33 | 51 / 34 |
+
+The layout before the task added about 24 draw calls plain (T-211) and 42 with the theme's frames on it; a first cut of the new HUD that mixed nine-patches and
+sprites in one pass added 44 quiet and 70 busy, and with the Menu sheet's tiles as ordinary buttons the open sheet came to 103: the passes (§7.4 "Parts") and one
+canvas for the tiles (`MenuTilesCanvas`) brought them to the table's numbers. What is left is mostly the icons (a texture each: 10 to 12 of the calls) and the
+kit controls that are nodes (the message line, the chat lines, the open sheets). UI nodes: 647 after the first layout with every panel built but not yet drawn
+(625 before), 1,446 after every panel was drawn once (1,412 before): the HUD's own parts are three layers and a touch target each; the Menu sheet, the status
+sheet, the logout question and the two message lines are kit controls and make up the difference. Headless (`-Run ui`): the four HUD states and the worst case at 48 screens x scales, 0 problems; 240 refreshes of the skill panel and 240 moves
+of a drag still allocate 0 bytes. The `ui` run's client part took 813 and 817 s (698 s before; its limit went from 720 to 1200 s), and `-UiViews` runs named parts alone
+(the four HUD states and the Menu's checks: 51 s). Not run on a phone (ADR-002 row 112).
+
 **Skill bar drag (T-815, §7.4), measured** headless (`-Run ui`): moving a drag 240 times along the bar (the hit test over every slot, the ghost's placement, the lit slot) allocated
 **0 bytes** (`GC.GetAllocatedBytesForCurrentThread`); `HotbarDrag` and `SkillBarLayout` allocate nothing (tests). No node per drag (the ghost is one hidden button made with the HUD), the slots
 redraw colours only when the lit slot changes, and a start, a drop or a cancel's glide makes one tween each, as a press always did. The layout check draws the drag over the first and last slot
@@ -3174,10 +3381,63 @@ is a map of its own: `coffee_break.tscn` 11 KB (31 pieces, 130 triangles in one 
 grew by a door. The pack holds 2.94 MB of its 3 MB: **63 KB left**.
 
 **Job list (T-1031, §7.4), measured** headless (`-Run ui`): a redraw of a list of 13 jobs with the longest names and descriptions took **0.1 ms** of main thread (once per
-change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One button per job, made once and kept
-(13 nodes for a Trainee, plus the heading, its box and four action buttons: 478 HUD nodes with the panel open on the thirteen-job list in `-Run jobs`, windowed 1280x720). The
-icons are the theme's `icon.*` textures the skill rows already use (loaded once per key). No 3D draw and no network cost: the list is drawn from the `skills` message and the
+change of the server's list or of the selection), and 240 refreshes of the open skill panel with nothing changed allocated **0 bytes**. One touch target per job, made once and kept
+(13 nodes for a Trainee; since T-1046 the rows are painted with the tree and the heading is painted too, see the next entry). The
+icons are the theme's `icon.*` textures the skills' nodes already use (loaded once per key). No 3D draw and no network cost: the list is drawn from the `skills` message and the
 bundle the client already has. Not run on a phone (ADR-002 row 112).
+
+**Skill panel and shop on the kit (T-1046, §7.4), measured** windowed with the game's theme at UI scale 1 (`run-e2e.ps1 -Run shots -Windowed`, the sample states `skills`,
+`shop-buy`, `shop-sell`: the frame with the panel open against the same frame with it closed; the playing HUD alone adds 10 draw calls):
+
+| State | Window | The panel adds | Whole frame | UI nodes |
+|---|---|---|---|---|
+| Skills: a tree of 7 nodes with connectors, a skill selected, Put on bar armed, the bar in the panel | 1280x720 | 60 | 87 | 739 |
+| the same as a list, the bar in the detail | 844x390, notch | 47 | 76 | 739 |
+| Shop, Buy: 38 cards, gear selected with its comparison | 1280x720 | 49 | 76 | 781 |
+| the same (two columns of cards) | 844x390, notch | 37 | 66 | 781 |
+| Shop, Sell: 100 cells with every mark | 1280x720 | 45 | 72 | 881 |
+| the same | 844x390, notch | 33 | 61 | 881 |
+
+All under the budget of 100 for a scene, with the world's 17 to 19. **How:** a grid made of one control per cell costs several draw calls a cell, because the renderer
+starts a new one at every change of texture and at every change from nine-patch to sprite, and a frame and its words use different textures (the kit's gallery: 256
+controls, 131 draw calls). So the tree, the bar, the cost table, the cards, the cells, the filter chips and the comparison are **painted controls** (`KitCanvas` with a
+`KitPainter`, `client/Scene/Kit/KitPaint.cs`; `KitGrid`, `KitChipBar`, `KitCompareView` in `KitGrid.cs`): each collects what it draws and flushes it kind by kind (the
+atlas's nine-patches, its sprites, plain lines, the pictures, the atlas pieces over pictures, then the words sorted by size and font), with touch targets that draw
+nothing. A painted control costs about 5 to 9 draw calls whatever its length, and inside a scroll container it paints only the rows in view (`KitCanvas.Window`), so 38
+cards or 100 cells cost what the window shows. **Icons:** the themes ship each icon as a file of its own, so every different icon in view was a draw call of its own
+(measured before the sheet, with the bundle's real icons in the samples: Skills 68, Buy 72, Sell 100 added at 1280x720, the Sell frame at 127). The skin now copies
+an icon's pixels onto one **icon sheet** the first time a painted control draws it (`UiSkin.TryIconRegion`: a 1024 x 1024 image, 4 MB on the GPU, 225 cells of 64 x 64
+with a clear pixel between them; sent to the GPU once per draw that added icons), and every icon on the sheet is drawn from that one texture: one draw call for all
+the icons of a painted control. An icon larger than 64 x 64, or one past the sheet's room, is still drawn from its own file. The table above is with the sheet and
+the bundle's real icons. What is left is the kit's node
+controls around them (the frame, the title bar's buttons, the detail sheet's labels and buttons: about two draw calls for each box with words). **Per frame:** a panel
+that is open and unchanged draws nothing and its refresh allocates **0 bytes** (240 refreshes each, measured headless by `-Run ui`, with a skill selected and with an
+item picked); the skill panel no longer follows the book's cooldown counter. A redraw happens once per change (a selection, the server's list, the bar's order, a scroll
+step) and allocates only for words it has not measured before. **Open:** the sheet is a second copy of each icon it holds (the file's own texture stays loaded for the
+HUD and the panels not yet redrawn); an icon set shipped as one atlas with `region`s in the manifest would make it unnecessary, which is the icon task's to decide.
+**Not measured:** any phone (ADR-002 row 112).
+
+**Bag and storage on the kit (T-1046, §7.4), measured** the same way (`run-e2e.ps1 -Run shots -Windowed`, the sample states `bag`, `bag-worn`, `bag-full`, `storage`,
+`storage-empty`; the playing HUD alone adds 10 draw calls):
+
+| State | Window | The panel adds | Whole frame | UI nodes |
+|---|---|---|---|---|
+| Bag: the doll, 19 cells, gear picked with its comparison, pips, the crafter's stamp and three actions | 1280x720 | 59 | 86 | 901 |
+| the same (the Items page beside the sheet) | 844x390, notch | 48 | 77 | 901 |
+| Bag: a worn slot picked | 1280x720 | 55 | 82 | 901 |
+| the same (the Worn page) | 844x390, notch | 36 | 65 | 901 |
+| Bag: full and heavy, 90 carried cells with every mark | 1280x720 | 59 | 86 | 972 |
+| the same | 844x390, notch | 49 | 77 | 972 |
+| Storage: both grids full (100 entries a side), a stack on its way in | 1280x720 | 58 | 85 | 1,172 |
+| the same | 844x390, notch | 49 | 76 | 1,172 |
+| Storage: nothing stored | 1280x720 | 44 | 71 | 1,172 |
+
+All under the budget of 100 for a scene and the task's target of 60 for a panel. The grids, the doll and the bag's footer are painted controls (`KitGrid`,
+`EquipmentDoll`, `BagFooter`): two full grids of 100 entries cost what the rows in view cost. What is left is one draw call or two for each label, tab and button of
+the sheet, the tabs and the title bar; the bag's Outfits, risk mode, Use, Equip and Upgrade buttons have words and no glyph for that reason (a glyph is a draw call
+of its own between the button's box and its words). The doll shows the ID card's still, so the bag adds no viewport render, open or closed. A quiet frame: 240
+refreshes of the open bag and of the open storage window with nothing changed allocate 0 bytes (the `ui` run checks both), and a full redraw of the storage window
+takes about 0.2 to 0.5 ms of main thread once per change. Not measured on a phone (ADR-002 row 112).
 
 **Chibi hand-painted look (ADR-006, T-1037): targets, not measured.** The game's own theme uses a hand-painted texture on every model (THEMES.md §1.12), so textures
 enter the budget for the first time: the placeholder theme has none. The figures below are the proposals of the concept sheets ADR-006 was decided from. They are
@@ -3213,6 +3473,15 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   under its bars (the bundle's `icon`, else the first letter of the name, §7.7), a dot above every other character with any (one multimesh: one draw call),
   and plays the status `vfx` key once when one starts. Status damage arrives in `hits` with the result `status`: a number, no swing. A monster's cast is an
   event on the server only (`SkillCastStarted`); cast bars are T-502.
+- **A monster's phase on the wire** (T-1046). A view record carries `phase`: how many of the monster's phases have begun in this fight (1 for the first), left out
+  while none has; a delta's `changed` carries it when it changes (`{"id":7,"phase":2}`; `"phase":0` when the fight started over because the monster went home
+  and `ai.heal_on_return` healed it). It is a view field like `statuses`, not a message of its own: whoever sees the monster is told, nobody else is, and a
+  client that comes into view mid-fight gets the number with the record. The AI does not send anything: it raises `BossPhaseChanged` (§6.6) and the AOI, which
+  already listens to the bus for what an entity does not carry, keeps the number and reports the change in the same tick. Only the number goes out: never a
+  threshold, never how many phases a monster has, never what a phase does. Whether the monster is a boss is the bundle's `boss` flag (§5.4). The client keeps
+  `Phase`, `PhaseVersion` and `PhaseBeganCount` on its entity (the last counts only the phases it saw begin, so the HUD's cue does not play for a boss met
+  mid-fight). Cost: 18 bytes in a delta that goes out anyway (the hit that crossed the threshold is in it), once per phase per observer; 10 bytes in a record
+  of a monster in a phase; nothing for every other entity.
 - **Snapshot / delta shape** (T-204, T-307, T-401): a view record is `id, kind, display_key, cell, facing, next, speed, hp, dead` (`next` and
   `speed` only while walking, `hp` only for entities that fight, `dead` only when true; a ground item adds `quantity` and `mine`; a player adds `weapon`, its
   weapon type, and `worn`, the item ids it wears that have a worn visual, left out when empty: the client finds the visuals in its bundle for T-403, and never gets stats; and, in a snapshot or an `appeared` entry only,
@@ -3321,7 +3590,7 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   | `guild_deposit` | C→S | `entry` and `quantity`, or `currency` (exactly one of the two; `storage_deposit`): answered by `guild_storage` once it landed, or `guild_refused` (T-905) |
   | `guild_withdraw` | C→S | `entry` and `quantity` (`storage_items`), or `currency` (`storage_currency`): as `guild_deposit` (T-905) |
   | `welcome` | S→C | `version`, `id` (your entity), `map`, `tick_rate`, `content` (the server's content hash, §5.4), `token` (a new resume token) |
-  | `snapshot` | S→C | `tick`, `map`, `id`, `entities` (view records), `vitals` (own `hp`, `max_hp`, `sp`, `max_sp`). Replaces the view; a new `map` means you changed maps |
+  | `snapshot` | S→C | `tick`, `map`, `id`, `entities` (view records), `vitals` (own `hp`, `max_hp`, `sp`, `max_sp`). Replaces the view; a new `map` means you changed maps. A monster's record has `phase` when one of its phases has begun (T-1046, below) |
   | `delta` | S→C | `tick`, `appeared` (records), `changed` (id + changed fields; `"next":null` = stopped), `disappeared` (ids), `hits` (`[attacker,target,amount,"hit"|"crit"|"miss"]`), `casts` (`[caster,"skill",ms]`: a cast with a cast time began in view; never costs or numbers), `cast_ends` (`[caster,"skill","done"|"cancelled"|"interrupted"]`), `vitals` (when changed); empty ones left out |
   | `rejected` | S→C | `intent` (`move`, `attack`, an item intent, or `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`), `reason` (a `MoveRejected`, "Attack reasons", "Item reasons", "Skill reasons" or "Dialogue reasons" term), `cell` (move), `target` (attack, `pick_up`, `use_skill`, `talk`), `entry` (`use_item`, `equip`, `drop_item`; the equipment entry for `insert_card`, `refine`), `slot` (`equip`, `unequip`), `skill` (the skill, or for `change_job` the job), `quest` (a refused quest start, `intent` `dialogue_choice`, or `abandon_quest`; a "Quest reasons" term, T-602), `item` (a refused `shop_buy`, T-603) |
   | `attack_stopped` | S→C (owner) | `target`, `reason` (an "Attack reasons" term) |

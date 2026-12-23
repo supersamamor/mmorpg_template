@@ -47,7 +47,7 @@ public sealed partial class AutoRun
             Press(hud.Bag.Actions.Equip);
             await UntilAsync(() => Session.Inventory.InSlot(slot)?.Item == id, 10, $"{id} in {slot}");
             await FramesAsync(2);
-            Print($"gear: {bundle.NameOf(id)} is in {slot}; slot button \"{hud.Bag.SlotButtons[slot].Text}\"");
+            Print($"gear: {bundle.NameOf(id)} is in {slot}; slot button \"{hud.Bag.SlotText(slot)}\"");
         }
         Press(hud.BagButton);
         await FramesAsync(2);

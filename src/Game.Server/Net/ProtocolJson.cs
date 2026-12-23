@@ -569,7 +569,7 @@ public static class ProtocolJson
                 if (delta.Changed.Count > 0)
                 {
                     w.WriteStartArray("changed");
-                    foreach (var c in delta.Changed) WriteChange(w, c.Id, c.Fields, c.Cell, c.Facing, c.Next, c.Speed, c.DisplayKey, c.Hp, c.Dead, c.Mine, c.Weapon, c.Worn, c.Statuses, c.Outfit, c.Stall);
+                    foreach (var c in delta.Changed) WriteChange(w, c.Id, c.Fields, c.Cell, c.Facing, c.Next, c.Speed, c.DisplayKey, c.Hp, c.Dead, c.Mine, c.Weapon, c.Worn, c.Statuses, c.Outfit, c.Stall, c.Phase);
                     w.WriteEndArray();
                 }
                 if (delta.Disappeared.Count > 0)
@@ -1782,11 +1782,11 @@ public static class ProtocolJson
     // ---- shared pieces (also used by ViewMessageWriter) ----
 
     private static void WriteRecord(Utf8JsonWriter w, EntityRecord e) =>
-        WriteRecord(w, e.Id, e.Kind, e.DisplayKey, e.Cell, e.Facing, e.Next, e.Speed, e.Hp, e.Dead, e.Quantity, e.Mine, e.Weapon, e.Worn, e.Statuses, e.Appearance, e.Outfit, e.Stall);
+        WriteRecord(w, e.Id, e.Kind, e.DisplayKey, e.Cell, e.Facing, e.Next, e.Speed, e.Hp, e.Dead, e.Quantity, e.Mine, e.Weapon, e.Worn, e.Statuses, e.Appearance, e.Outfit, e.Stall, e.Phase);
 
     internal static void WriteRecord(Utf8JsonWriter w, long id, string kind, string? displayKey, GridCell cell, string facing, GridCell? next, double speed,
         double? hp, bool dead, int quantity, bool? mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, AppearanceRecord? appearance = null,
-        IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null)
+        IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null, int phase = 0)
     {
         w.WriteStartObject();
         w.WriteNumber("id", id);
@@ -1806,6 +1806,7 @@ public static class ProtocolJson
         if (appearance is not null) WriteAppearance(w, "appearance", appearance);
         if (outfit is { Count: > 0 }) WriteOutfit(w, "outfit", outfit);
         if (stall is not null) w.WriteString("stall", stall);   // T-1024
+        if (phase > 0) w.WriteNumber("phase", phase);   // T-1046
         w.WriteEndObject();
     }
 
@@ -2465,7 +2466,7 @@ public static class ProtocolJson
     }
 
     internal static void WriteChange(Utf8JsonWriter w, long id, ChangedFields fields, GridCell cell, string? facing, GridCell? next, double speed, string? displayKey,
-        double hp, bool dead, bool mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null)
+        double hp, bool dead, bool mine, string? weapon = null, IReadOnlyList<string>? worn = null, IReadOnlyList<StatusRecord>? statuses = null, IReadOnlyList<ShownOutfit>? outfit = null, string? stall = null, int phase = 0)
     {
         w.WriteStartObject();
         w.WriteNumber("id", id);
@@ -2497,6 +2498,7 @@ public static class ProtocolJson
             if (stall is null) w.WriteNull("stall");
             else w.WriteString("stall", stall);
         }
+        if ((fields & ChangedFields.Phase) != 0) w.WriteNumber("phase", phase);   // T-1046: 0 means the fight started over
         w.WriteEndObject();
     }
 
@@ -2531,6 +2533,7 @@ public static class ProtocolJson
             AppearanceRecord? appearance = null;
             List<ShownOutfit>? outfit = null;
             string? stall = null;
+            var phase = 0;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var name = reader.GetString();
@@ -2554,10 +2557,11 @@ public static class ProtocolJson
                     case "appearance": appearance = ReadAppearance(ref reader); break;
                     case "outfit": outfit = ReadOutfit(ref reader); break;
                     case "stall": stall = String(ref reader); break;
+                    case "phase": phase = reader.GetInt32(); break;
                     default: reader.Skip(); break;
                 }
             }
-            into.Add(new EntityRecord(id, kind ?? throw Bad(), key, cell, facing ?? throw Bad(), next, speed, hp, dead, quantity, mine, weapon, worn, statuses, appearance, outfit, stall));
+            into.Add(new EntityRecord(id, kind ?? throw Bad(), key, cell, facing ?? throw Bad(), next, speed, hp, dead, quantity, mine, weapon, worn, statuses, appearance, outfit, stall, phase));
         }
     }
 
@@ -2578,6 +2582,7 @@ public static class ProtocolJson
             List<StatusRecord>? statuses = null;
             List<ShownOutfit>? outfit = null;
             string? stall = null;
+            var phase = 0;
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var name = reader.GetString();
@@ -2598,10 +2603,11 @@ public static class ProtocolJson
                     case "statuses": statuses = ReadStatuses(ref reader); fields |= ChangedFields.Statuses; break;
                     case "outfit": outfit = ReadOutfit(ref reader); fields |= ChangedFields.Outfit; break;
                     case "stall": stall = String(ref reader); fields |= ChangedFields.Stall; break;
+                    case "phase": phase = reader.GetInt32(); fields |= ChangedFields.Phase; break;
                     default: reader.Skip(); break;
                 }
             }
-            into.Add(new ChangeRecord(id, fields, cell, facing, next, speed, key, hp, dead, mine, weapon, worn, statuses, outfit, stall));
+            into.Add(new ChangeRecord(id, fields, cell, facing, next, speed, key, hp, dead, mine, weapon, worn, statuses, outfit, stall, phase));
         }
     }
 

@@ -2,6 +2,8 @@ using Game.Client.Core;
 using Game.Client.Core.Chat;
 using Game.Client.Core.Net;
 using Game.Shared.Vocabulary;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -24,7 +26,6 @@ public sealed class ChatPanel
 {
     private const double PanelMaxWidthDp = 680;
     private const double LogFontDp = 13;
-    private const double SideColumnDp = 150;   // the HUD's wider side column (the left one: bars, tracker and the Chat button)
     private const int StripLines = 2;
 
     private readonly ClientSession _session;
@@ -33,14 +34,14 @@ public sealed class ChatPanel
     private readonly ChatBook _chat;
 
     // the strip: the button and the last lines, in two places of the HUD
-    private readonly Button _open = new() { Text = UiText.Chat, Visible = false, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+    private readonly Button _open = new() { Visible = false, ThemeTypeVariation = KitStyle.Bare, FocusMode = Control.FocusModeEnum.None };   // T-1046: the HUD paints its chip
     private readonly RichTextLabel _recent = Log();
     private bool _flashShown;
 
     // the panel
     private readonly Control _area = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly HBoxContainer _inputRow = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Button _channel = new();
@@ -69,30 +70,30 @@ public sealed class ChatPanel
     private bool _samples;
 
     /// <summary>
-    /// Builds the Chat button into <paramref name="buttonRow"/> (beside the quest tracker), the last lines into <paramref name="bottom"/> just before <paramref name="before"/> (the flash
-    /// line), and the panel (closed) into <paramref name="safe"/>.
+    /// Builds the Chat button and the last lines into <paramref name="strip"/> (T-1046: the HUD places both, <see cref="PlaceStrip"/>, and paints the button's chip and the
+    /// lines' band), and the panel (closed) into <paramref name="safe"/>.
     /// </summary>
-    public ChatPanel(Control safe, Container buttonRow, VBoxContainer bottom, Control before, ClientSession session, List<Control> interactive, Action tap)
+    public ChatPanel(Control safe, Control strip, ClientSession session, List<Control> interactive, Action tap)
     {
         _session = session;
         _chat = session.Chat;
         _interactive = interactive;
         _tap = tap;
 
-        buttonRow.AddChild(_open);
-        buttonRow.MoveChild(_open, 0);   // at the left edge, away from the centred hotbar
+        strip.AddChild(_open);
         _recent.MouseFilter = Control.MouseFilterEnum.Ignore;   // the world's taps go through the lines
         _recent.ScrollFollowing = true;
         _recent.ScrollActive = false;
         _recent.Visible = false;
-        bottom.AddChild(_recent);
-        bottom.MoveChild(_recent, before.GetIndex());
+        _recent.ClipContents = true;
+        strip.AddChild(_recent);
         _open.Pressed += () => { _tap(); SetOpen(!Open); };
 
         safe.AddChild(_area);
         _area.AddChild(_panel);
         _panel.AddChild(_box);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _inputRow.AddChild(_channel);
         _inputRow.AddChild(_to);
         _inputRow.AddChild(_text);
@@ -238,6 +239,27 @@ public sealed class ChatPanel
     /// <summary>True while the last lines show in the flash line's place (T-811: the cramped HUD's autopilot indicator steps aside then).</summary>
     public bool RecentShown => _recent.IsVisibleInTree();
 
+    /// <summary>True while a line is unread and the panel is closed (T-1046: the HUD draws a dot on the Chat button).</summary>
+    public bool UnreadShown { get; private set; }
+
+    /// <summary>
+    /// T-1046: puts the Chat button at <paramref name="button"/> and the last lines inside <paramref name="band"/> (both in the strip's coordinates). A band with no width
+    /// hides the lines: the layout had no room for them.
+    /// </summary>
+    public void PlaceStrip(Rect2 button, Rect2 band)
+    {
+        _open.CustomMinimumSize = button.Size;
+        _open.Position = button.Position;
+        _open.Size = button.Size;
+        _bandFits = band.Size.X > 1;
+        _recent.CustomMinimumSize = Vector2.Zero;
+        _recent.Position = band.Position;
+        _recent.Size = band.Size;
+        UpdateRecent();
+    }
+
+    private bool _bandFits = true;
+
     /// <summary>The Chat button and the last lines (for the overlap checks).</summary>
     public IEnumerable<Control> StripControls => [_open, _recent];
 
@@ -255,26 +277,33 @@ public sealed class ChatPanel
         return found;
     }
 
-    /// <summary>The longest lines in the strip only (the HUD's own samples): with <paramref name="lines"/>, in the flash line's place (the HUD hides the flash for that check).</summary>
-    public void ShowStripSamples(bool lines)
+    /// <summary>The longest lines in the strip only (the HUD's own samples): with <paramref name="lines"/>, on the band (the HUD keeps the message off it for that check).</summary>
+    public void ShowStripSamples(bool lines, bool plain = false)
     {
         var name = new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed);
-        var samples = new List<ChatEntry>
+        // T-1046: plain: two short party lines, as a picture of the HUD shows them; else the longest lines there are.
+        var samples = plain
+            ? new List<ChatEntry>
+            {
+                new(1, ChatChannels.Party, 1, UiText.HudSample.Players[1], UiText.HudSample.Chat[0], null, false),
+                new(2, ChatChannels.Party, 1, UiText.HudSample.Players[0], UiText.HudSample.Chat[1], null, false),
+            }
+            : new List<ChatEntry>
         {
             new(1, ChatChannels.Whisper, 1, name, new string('W', 40) + " " + new string('m', 40), name, false),
             new(2, ChatChannels.Map, 1, name, new string('W', 40) + " " + new string('m', 40), null, false),
         };
         _open.Visible = true;
-        _open.Text = UiText.ChatUnread;
+        UnreadShown = true;
         Draw(_recent, samples, 0, meta: false);
         _stripSamples = lines;
-        _recent.Visible = lines;
+        _recent.Visible = lines && _bandFits;
         _shownVersion = _chat.Version;
     }
 
     private bool _stripSamples;
 
-    private void UpdateRecent() => _recent.Visible = (_open.Visible && !_flashShown && _chat.Lines.Count > 0) || _stripSamples;
+    private void UpdateRecent() => _recent.Visible = _bandFits && ((_open.Visible && !_flashShown && _chat.Lines.Count > 0) || _stripSamples);
 
     /// <summary>Opens or closes the panel; opening marks the log read.</summary>
     public void SetOpen(bool open)
@@ -333,10 +362,6 @@ public sealed class ChatPanel
             log.AddThemeFontSizeOverride("normal_font_size", font);
             log.AddThemeConstantOverride("line_separation", 0);
         }
-        _open.CustomMinimumSize = new Vector2(target, target);
-        // Two rows of the log's font, between the HUD's side columns (centred, as the flash text is): a long line shows its end.
-        _recent.CustomMinimumSize = new Vector2(Mathf.Max(dp(48), safeSize.X - 2 * (dp(SideColumnDp) + dp(16))), Mathf.Ceil(font * 1.35f * StripLines));
-        _recent.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var gap = Mathf.RoundToInt(dp(6));
         _panelStyle.SetContentMarginAll(dp(8));
         _panelStyle.SetCornerRadiusAll(Mathf.RoundToInt(dp(6)));
@@ -368,7 +393,7 @@ public sealed class ChatPanel
         _to.Visible = _chat.Channel == ChatChannels.Whisper;
         if (_to.Text != _chat.WhisperTo && !_to.HasFocus()) _to.Text = _chat.WhisperTo;
         _text.MaxLength = _chat.MaxLength;   // characters; the server counts UTF-16 units and the client checks them before sending
-        _open.Text = _chat.Unread && !Open ? UiText.ChatUnread : UiText.Chat;
+        UnreadShown = _chat.Unread && !Open;
         if (Open) _chat.MarkRead();
         Draw(_log, _chat.Lines, 0, meta: true);
         var lines = _chat.Lines;
@@ -448,7 +473,7 @@ public sealed class ChatPanel
             var e = lines[i];
             if (i > from) label.Newline();
             if (meta && e.Line > 0) label.PushMeta(i);
-            label.PushColor(ColorOf(e.Channel));
+            label.PushColor(ColorOf(e.Channel, meta));
             label.AddText(UiText.ChatSpeaker(e.Channel, e.Name, e.To));   // AddText: nothing in a name or a line is read as markup
             label.Pop();
             if (meta && e.Line > 0) label.Pop();
@@ -457,7 +482,13 @@ public sealed class ChatPanel
         }
     }
 
-    private static Color ColorOf(string channel) => channel switch
+    // T-1046: the panel's log is on paper now, where the light colours of the strip (drawn over the world) cannot be read: there each channel has a dark token.
+    private static Color ColorOf(string channel, bool onPaper) => onPaper ? channel switch
+    {
+        ChatChannels.Whisper => UiSkin.C(UiTokens.Navy),
+        ChatChannels.System => UiSkin.C(UiTokens.WarnText),
+        _ => UiSkin.C(UiTokens.Ok),
+    } : channel switch
     {
         ChatChannels.Whisper => new Color(0.85f, 0.6f, 1f),
         ChatChannels.System => new Color(1f, 0.8f, 0.4f),

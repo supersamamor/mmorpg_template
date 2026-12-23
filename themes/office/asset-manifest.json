@@ -1,0 +1,525 @@
+{
+  "ui.attack.pressed": {
+    "file": "ui/atlas.png",
+    "region": [2, 2, 184, 192],
+    "expand": [0, 0, 0, 8],
+    "density": 2
+  },
+  "ui.attack.up": {
+    "file": "ui/atlas.png",
+    "region": [188, 2, 184, 192],
+    "expand": [0, 0, 0, 8],
+    "density": 2
+  },
+  "ui.bar.boss": {
+    "file": "ui/atlas.png",
+    "region": [922, 434, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.bar.cast": {
+    "file": "ui/atlas.png",
+    "region": [952, 434, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.bar.exp": {
+    "file": "ui/atlas.png",
+    "region": [428, 436, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.bar.heavy": {
+    "file": "ui/atlas.png",
+    "region": [458, 436, 42, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2,
+    "tile": true
+  },
+  "ui.bar.hp": {
+    "file": "ui/atlas.png",
+    "region": [502, 436, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.bar.kpi": {
+    "file": "ui/atlas.png",
+    "region": [632, 436, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.bar.sp": {
+    "file": "ui/atlas.png",
+    "region": [662, 436, 42, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2,
+    "tile": true
+  },
+  "ui.bar.track": {
+    "file": "ui/atlas.png",
+    "region": [594, 434, 36, 28],
+    "margin": [14, 0, 14, 0],
+    "density": 2
+  },
+  "ui.bar.weight": {
+    "file": "ui/atlas.png",
+    "region": [982, 436, 28, 20],
+    "margin": [10, 0, 10, 0],
+    "density": 2
+  },
+  "ui.button.danger": {
+    "file": "ui/atlas.png",
+    "region": [794, 198, 68, 68],
+    "margin": [30, 30, 30, 30],
+    "density": 2
+  },
+  "ui.button.focus": {
+    "file": "ui/atlas.png",
+    "region": [760, 108, 88, 88],
+    "margin": [40, 40, 40, 40],
+    "expand": [10, 10, 10, 10],
+    "density": 2
+  },
+  "ui.button.off": {
+    "file": "ui/atlas.png",
+    "region": [2, 196, 80, 80],
+    "margin": [30, 30, 30, 30],
+    "density": 2,
+    "tile": true
+  },
+  "ui.button.primary": {
+    "file": "ui/atlas.png",
+    "region": [864, 198, 68, 68],
+    "margin": [30, 30, 30, 30],
+    "density": 2
+  },
+  "ui.button.secondary": {
+    "file": "ui/atlas.png",
+    "region": [934, 198, 68, 68],
+    "margin": [30, 30, 30, 30],
+    "density": 2
+  },
+  "ui.button.shadow": {
+    "file": "ui/atlas.png",
+    "region": [602, 210, 68, 68],
+    "margin": [30, 30, 30, 30],
+    "density": 2
+  },
+  "ui.cell.empty": {
+    "file": "ui/atlas.png",
+    "region": [864, 268, 64, 64],
+    "margin": [22, 22, 22, 22],
+    "density": 2,
+    "tile": true
+  },
+  "ui.cell.normal": {
+    "file": "ui/atlas.png",
+    "region": [738, 270, 52, 52],
+    "margin": [22, 22, 22, 22],
+    "density": 2
+  },
+  "ui.cell.ring": {
+    "file": "ui/atlas.png",
+    "region": [460, 216, 68, 68],
+    "margin": [30, 30, 30, 30],
+    "expand": [8, 8, 8, 8],
+    "density": 2
+  },
+  "ui.cell.tick": {
+    "file": "ui/atlas.png",
+    "region": [202, 434, 36, 36],
+    "density": 2
+  },
+  "ui.chip.dashed": {
+    "file": "ui/atlas.png",
+    "region": [638, 124, 84, 84],
+    "margin": [32, 32, 32, 32],
+    "density": 2,
+    "tile": true
+  },
+  "ui.chip.solid": {
+    "file": "ui/atlas.png",
+    "region": [166, 196, 76, 78],
+    "margin": [32, 32, 36, 38],
+    "expand": [0, 0, 4, 6],
+    "density": 2
+  },
+  "ui.dot": {
+    "file": "ui/atlas.png",
+    "region": [482, 286, 48, 48],
+    "density": 2
+  },
+  "ui.field": {
+    "file": "ui/atlas.png",
+    "region": [64, 278, 52, 52],
+    "margin": [22, 22, 22, 22],
+    "density": 2
+  },
+  "ui.glyph.bag": {
+    "file": "ui/atlas.png",
+    "region": [532, 286, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.book": {
+    "file": "ui/atlas.png",
+    "region": [306, 300, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.chat": {
+    "file": "ui/atlas.png",
+    "region": [356, 300, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.check": {
+    "file": "ui/atlas.png",
+    "region": [738, 324, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.clock": {
+    "file": "ui/atlas.png",
+    "region": [64, 332, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.coin": {
+    "file": "ui/atlas.png",
+    "region": [114, 332, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.crown": {
+    "file": "ui/atlas.png",
+    "region": [228, 334, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.door": {
+    "file": "ui/atlas.png",
+    "region": [582, 334, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.down": {
+    "file": "ui/atlas.png",
+    "region": [864, 334, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.drag": {
+    "file": "ui/atlas.png",
+    "region": [914, 334, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.duo": {
+    "file": "ui/atlas.png",
+    "region": [964, 334, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.fire": {
+    "file": "ui/atlas.png",
+    "region": [482, 336, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.gear": {
+    "file": "ui/atlas.png",
+    "region": [532, 336, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.guild": {
+    "file": "ui/atlas.png",
+    "region": [632, 336, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.heal": {
+    "file": "ui/atlas.png",
+    "region": [682, 336, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.hit": {
+    "file": "ui/atlas.png",
+    "region": [164, 338, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.info": {
+    "file": "ui/atlas.png",
+    "region": [788, 338, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.left": {
+    "file": "ui/atlas.png",
+    "region": [2, 340, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.lock": {
+    "file": "ui/atlas.png",
+    "region": [406, 340, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.map": {
+    "file": "ui/atlas.png",
+    "region": [278, 350, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.menu": {
+    "file": "ui/atlas.png",
+    "region": [328, 350, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.minus": {
+    "file": "ui/atlas.png",
+    "region": [732, 374, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.notrade": {
+    "file": "ui/atlas.png",
+    "region": [52, 382, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.party": {
+    "file": "ui/atlas.png",
+    "region": [102, 382, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.people": {
+    "file": "ui/atlas.png",
+    "region": [214, 384, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.plus": {
+    "file": "ui/atlas.png",
+    "region": [582, 384, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.quest": {
+    "file": "ui/atlas.png",
+    "region": [838, 384, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.right": {
+    "file": "ui/atlas.png",
+    "region": [888, 384, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.shield": {
+    "file": "ui/atlas.png",
+    "region": [938, 384, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.shirt": {
+    "file": "ui/atlas.png",
+    "region": [456, 386, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.skull": {
+    "file": "ui/atlas.png",
+    "region": [506, 386, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.star": {
+    "file": "ui/atlas.png",
+    "region": [632, 386, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.stats": {
+    "file": "ui/atlas.png",
+    "region": [682, 386, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.store": {
+    "file": "ui/atlas.png",
+    "region": [152, 388, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.target": {
+    "file": "ui/atlas.png",
+    "region": [782, 388, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.trash": {
+    "file": "ui/atlas.png",
+    "region": [2, 390, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.up": {
+    "file": "ui/atlas.png",
+    "region": [378, 390, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.warn": {
+    "file": "ui/atlas.png",
+    "region": [264, 400, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.weight": {
+    "file": "ui/atlas.png",
+    "region": [314, 400, 48, 48],
+    "density": 1.5
+  },
+  "ui.glyph.x": {
+    "file": "ui/atlas.png",
+    "region": [732, 424, 48, 48],
+    "density": 1.5
+  },
+  "ui.idcard.frame": {
+    "file": "ui/atlas.png",
+    "region": [864, 2, 156, 96],
+    "margin": [112, 50, 36, 38],
+    "expand": [0, 18, 4, 6],
+    "density": 2
+  },
+  "ui.minimap.frame": {
+    "file": "ui/atlas.png",
+    "region": [724, 198, 68, 70],
+    "margin": [28, 28, 32, 34],
+    "expand": [0, 0, 4, 6],
+    "density": 2
+  },
+  "ui.note": {
+    "file": "ui/atlas.png",
+    "region": [244, 196, 72, 74],
+    "margin": [30, 30, 34, 36],
+    "expand": [0, 0, 4, 6],
+    "density": 2
+  },
+  "ui.note.tape": {
+    "file": "ui/atlas.png",
+    "region": [832, 434, 88, 28],
+    "density": 2
+  },
+  "ui.panel.clip": {
+    "file": "ui/atlas.png",
+    "region": [318, 230, 108, 68],
+    "density": 2
+  },
+  "ui.panel.frame": {
+    "file": "ui/atlas.png",
+    "region": [760, 2, 102, 104],
+    "margin": [42, 42, 52, 54],
+    "expand": [0, 0, 10, 12],
+    "density": 2
+  },
+  "ui.panel.title": {
+    "file": "ui/atlas.png",
+    "region": [84, 196, 80, 80],
+    "margin": [36, 36, 36, 36],
+    "density": 2
+  },
+  "ui.pip.off": {
+    "file": "ui/atlas.png",
+    "region": [988, 384, 24, 24],
+    "density": 2
+  },
+  "ui.pip.on": {
+    "file": "ui/atlas.png",
+    "region": [428, 390, 24, 24],
+    "density": 2
+  },
+  "ui.portrait.frame": {
+    "file": "ui/atlas.png",
+    "region": [600, 280, 52, 52],
+    "margin": [22, 22, 22, 22],
+    "density": 2
+  },
+  "ui.portrait.mask": {
+    "file": "ui/atlas.png",
+    "region": [374, 2, 140, 140],
+    "density": 2
+  },
+  "ui.row.locked": {
+    "file": "ui/atlas.png",
+    "region": [930, 268, 64, 64],
+    "margin": [22, 22, 22, 22],
+    "density": 2,
+    "tile": true
+  },
+  "ui.row.normal": {
+    "file": "ui/atlas.png",
+    "region": [428, 286, 52, 52],
+    "margin": [22, 22, 22, 22],
+    "density": 2
+  },
+  "ui.scroll.grabber": {
+    "file": "ui/atlas.png",
+    "region": [988, 410, 24, 24],
+    "margin": [8, 8, 8, 8],
+    "density": 2
+  },
+  "ui.slot.mask": {
+    "file": "ui/atlas.png",
+    "region": [638, 2, 120, 120],
+    "density": 2
+  },
+  "ui.slot.ring": {
+    "file": "ui/atlas.png",
+    "region": [516, 2, 120, 126],
+    "expand": [0, 0, 0, 6],
+    "density": 2
+  },
+  "ui.stamp": {
+    "file": "ui/atlas.png",
+    "region": [556, 434, 36, 36],
+    "margin": [14, 14, 14, 14],
+    "density": 2
+  },
+  "ui.status.buff": {
+    "file": "ui/atlas.png",
+    "region": [530, 216, 68, 68],
+    "density": 2
+  },
+  "ui.status.debuff": {
+    "file": "ui/atlas.png",
+    "region": [794, 268, 68, 68],
+    "density": 2
+  },
+  "ui.tab.off": {
+    "file": "ui/atlas.png",
+    "region": [244, 272, 60, 60],
+    "margin": [26, 26, 26, 26],
+    "density": 2
+  },
+  "ui.tab.on": {
+    "file": "ui/atlas.png",
+    "region": [166, 276, 60, 60],
+    "margin": [26, 26, 26, 26],
+    "density": 2
+  },
+  "ui.tag": {
+    "file": "ui/atlas.png",
+    "region": [52, 432, 44, 44],
+    "margin": [18, 18, 18, 18],
+    "density": 2
+  },
+  "ui.tag.outline": {
+    "file": "ui/atlas.png",
+    "region": [98, 432, 44, 44],
+    "margin": [18, 18, 18, 18],
+    "density": 2
+  },
+  "ui.toast.band": {
+    "file": "ui/atlas.png",
+    "region": [516, 130, 84, 84],
+    "margin": [38, 38, 38, 38],
+    "density": 2
+  },
+  "ui.toast.dashed": {
+    "file": "ui/atlas.png",
+    "region": [864, 100, 96, 96],
+    "margin": [38, 38, 38, 38],
+    "density": 2,
+    "tile": true
+  },
+  "ui.toast.solid": {
+    "file": "ui/atlas.png",
+    "region": [374, 144, 84, 84],
+    "margin": [38, 38, 38, 38],
+    "density": 2
+  },
+  "ui.warn": {
+    "file": "ui/atlas.png",
+    "region": [672, 270, 64, 64],
+    "margin": [22, 22, 22, 22],
+    "density": 2,
+    "tile": true
+  },
+  "ui.well": {
+    "file": "ui/atlas.png",
+    "region": [2, 278, 60, 60],
+    "margin": [26, 26, 26, 26],
+    "density": 2
+  }
+}

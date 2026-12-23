@@ -35,6 +35,14 @@ public sealed class StorageBook
         Version++;
     }
 
+    /// <summary>T-1046: the player asked for another move: the last refusal's words go (they stay beside the buttons only until the next move).</summary>
+    public void Moving()
+    {
+        if (Notice is null) return;
+        Notice = null;
+        Version++;
+    }
+
     /// <summary>The service closed (walked away, the dialogue ended, or the server said so): the window closes and forgets what it showed.</summary>
     public void Close()
     {
@@ -190,14 +198,30 @@ public sealed class PersonalStorageSource(ClientSession session) : IStorageSourc
     public void Closed() => session.CloseStorage();
 
     /// <inheritdoc />
-    public void Deposit(long entry, int quantity) => session.DepositToStorage(entry, quantity);
+    public void Deposit(long entry, int quantity)
+    {
+        session.Storage.Moving();
+        session.DepositToStorage(entry, quantity);
+    }
 
     /// <inheritdoc />
-    public void Withdraw(long entry, int quantity) => session.WithdrawFromStorage(entry, quantity);
+    public void Withdraw(long entry, int quantity)
+    {
+        session.Storage.Moving();
+        session.WithdrawFromStorage(entry, quantity);
+    }
 
     /// <inheritdoc />
-    public void DepositCurrency(long amount) => session.DepositCurrencyToStorage(amount);
+    public void DepositCurrency(long amount)
+    {
+        session.Storage.Moving();
+        session.DepositCurrencyToStorage(amount);
+    }
 
     /// <inheritdoc />
-    public void WithdrawCurrency(long amount) => session.WithdrawCurrencyFromStorage(amount);
+    public void WithdrawCurrency(long amount)
+    {
+        session.Storage.Moving();
+        session.WithdrawCurrencyFromStorage(amount);
+    }
 }

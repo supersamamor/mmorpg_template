@@ -514,9 +514,11 @@ namespace Game.Shared.Protocol
     /// <param name="Appearance">A player: its looks as ids (T-705), in <c>snapshot</c> entries and <c>appeared</c> entries only; null for every other kind. Never in a change.</param>
     /// <param name="Outfit">A player: the outfits it shows by slot (T-708), in "Outfit slots" order; null or empty when none. Left out of the JSON when empty. Display only.</param>
     /// <param name="Stall">A player with an open vending stall (T-1024): its sign, a "Stall signs" term; null and left out of the JSON otherwise. Display only.</param>
+    /// <param name="Phase">A monster: how many of its phases have begun in this fight (T-1046), 1 for the first; 0 and left out of the JSON for none and for every
+    /// other kind. The number only: never a threshold, never how many are to come.</param>
     public sealed record EntityRecord(long Id, string Kind, string? DisplayKey, GridCell Cell, string Facing, GridCell? Next, double Speed,
         double? Hp = null, bool Dead = false, int Quantity = 0, bool? Mine = null, string? Weapon = null, IReadOnlyList<string>? Worn = null,
-        IReadOnlyList<StatusRecord>? Statuses = null, AppearanceRecord? Appearance = null, IReadOnlyList<ShownOutfit>? Outfit = null, string? Stall = null);
+        IReadOnlyList<StatusRecord>? Statuses = null, AppearanceRecord? Appearance = null, IReadOnlyList<ShownOutfit>? Outfit = null, string? Stall = null, int Phase = 0);
 
     /// <summary>One slot that shows an outfit (T-708): an "Outfit slots" term and the outfit id. On the wire a list of them is an object, <c>{"head":"outfit.x"}</c>.</summary>
     public readonly struct ShownOutfit : IEquatable<ShownOutfit>
@@ -621,6 +623,9 @@ namespace Game.Shared.Protocol
 
         /// <summary><c>stall</c> (T-1024: a vending stall opened, with its sign, or closed, as null).</summary>
         Stall = 2048,
+
+        /// <summary><c>phase</c> (T-1046: a monster's phase began, with its number, or its fight started over, as 0).</summary>
+        Phase = 4096,
     }
 
     /// <summary>
@@ -642,9 +647,10 @@ namespace Game.Shared.Protocol
     /// <param name="Statuses">All its statuses now, when <see cref="ChangedFields.Statuses"/> (empty: none left).</param>
     /// <param name="Outfit">All the outfits it shows now, when <see cref="ChangedFields.Outfit"/> (empty: none).</param>
     /// <param name="Stall">Its stall's sign now, when <see cref="ChangedFields.Stall"/> (null: the stall closed).</param>
+    /// <param name="Phase">The phase it is in now, when <see cref="ChangedFields.Phase"/> (0: the fight started over).</param>
     public sealed record ChangeRecord(long Id, ChangedFields Fields, GridCell Cell, string? Facing, GridCell? Next, double Speed, string? DisplayKey,
         double Hp = 0, bool Dead = false, bool Mine = false, string? Weapon = null, IReadOnlyList<string>? Worn = null,
-        IReadOnlyList<StatusRecord>? Statuses = null, IReadOnlyList<ShownOutfit>? Outfit = null, string? Stall = null);
+        IReadOnlyList<StatusRecord>? Statuses = null, IReadOnlyList<ShownOutfit>? Outfit = null, string? Stall = null, int Phase = 0);
 
     /// <summary>
     /// One attack seen in a tick, in a delta's <c>hits</c> as a compact array <c>[attacker, target, amount, result]</c>, e.g. <c>[42,7,13,"crit"]</c>.

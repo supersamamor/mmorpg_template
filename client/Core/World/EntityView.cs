@@ -75,6 +75,21 @@ public sealed class EntityView
     /// <summary>A player with an open vending stall (T-1024): its sign, a "Stall signs" term; null otherwise.</summary>
     public string? Stall { get; private set; }
 
+    /// <summary>
+    /// A monster: how many of its phases have begun in this fight (T-1046), 1 for the first, as the server says; 0 for none and for every other kind. A client
+    /// that comes into view of a boss mid-fight gets the number with the record.
+    /// </summary>
+    public int Phase { get; private set; }
+
+    /// <summary>Counts every change to <see cref="Phase"/> (and each time the entity is placed), so the boss frame redraws its phase marks only then.</summary>
+    public int PhaseVersion { get; private set; }
+
+    /// <summary>
+    /// Counts the phases that began while this client was watching (T-1046): it goes up when <see cref="Phase"/> rises in a change, never when the entity is
+    /// placed and never when the fight starts over. The HUD plays the phase cue when it moves.
+    /// </summary>
+    public int PhaseBeganCount { get; private set; }
+
     /// <summary>Counts changes to <see cref="Weapon"/> and <see cref="Worn"/>, so a visual re-dresses only when they changed (T-403).</summary>
     public int LookVersion { get; private set; }
 
@@ -154,6 +169,9 @@ public sealed class EntityView
         Appearance = record.Appearance;
         Outfit = record.Outfit ?? Array.Empty<ShownOutfit>();
         Stall = record.Stall;
+        Phase = record.Phase;
+        PhaseVersion++;
+        PhaseBeganCount = 0;
         LookVersion++;
         StartedStatuses.Clear();
         SetStatuses(record.Statuses, now, announce: false);
@@ -207,6 +225,12 @@ public sealed class EntityView
         {
             Stall = change.Stall;
             LookDirty = true;   // the presenter puts the stall beside it, or takes it away
+        }
+        if ((fields & ChangedFields.Phase) != 0 && change.Phase != Phase)
+        {
+            if (change.Phase > Phase) PhaseBeganCount++;
+            Phase = Math.Max(0, change.Phase);
+            PhaseVersion++;
         }
         if ((fields & ChangedFields.Statuses) != 0) SetStatuses(change.Statuses, now, announce: true);
         if ((fields & ChangedFields.Speed) != 0) Speed = change.Speed;

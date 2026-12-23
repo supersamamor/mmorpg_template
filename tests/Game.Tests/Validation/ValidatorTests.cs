@@ -1664,8 +1664,10 @@ public class ValidatorTests : IDisposable
     private const string DraughtRow = "  - item_id: item.healing_draught\n";
 
     [Fact]
-    public void A_currency_cost_is_a_formula_of_level_and_the_casters_numbers_and_never_in_the_client_bundle()
+    public void A_currency_cost_is_a_formula_of_level_and_the_casters_numbers_and_one_that_reads_the_caster_is_never_in_the_client_bundle()
     {
+        // T-1046: a cost that depends on the level alone is display data now (whole numbers by level in the bundle). One that reads the caster, as here,
+        // is still left out, so the bundle does not change, and no formula ever goes out.
         var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
         Edit("skills/second_wind.yaml", WindCost, WindCost + "currency_cost: 10 * level + luk\n");
 
@@ -1673,7 +1675,7 @@ public class ValidatorTests : IDisposable
 
         var after = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
         after.Hash.ShouldBe(before.Hash);
-        System.Text.Encoding.UTF8.GetString(after.FileBytes).ShouldNotContain("currency_cost");
+        System.Text.Encoding.UTF8.GetString(after.FileBytes).ShouldNotContain("10 * level + luk");
     }
 
     [Theory]

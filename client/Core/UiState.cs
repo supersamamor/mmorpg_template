@@ -35,6 +35,22 @@ public sealed class UiState
     /// <summary>The flash line; empty when nothing shows.</summary>
     public string Flash { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// What kind of line <see cref="Flash"/> is (T-1046): a refusal (the server said no, or the client had nothing to send) is drawn dashed with a warning sign,
+    /// everything else as a toast.
+    /// </summary>
+    public Game.Client.Core.Ui.Kit.MessageKind FlashKind { get; private set; } = Game.Client.Core.Ui.Kit.MessageKind.Toast;
+
+    /// <summary>A line the client itself has to say (T-1046: Attack found nothing to attack): shown on the message line as its source says.</summary>
+    public void Notice(string words, Game.Client.Core.Ui.MessageSource source, double now)
+    {
+        _source = source;
+        SetFlash(words, now);
+        _source = Game.Client.Core.Ui.MessageSource.Event;
+    }
+
+    private Game.Client.Core.Ui.MessageSource _source = Game.Client.Core.Ui.MessageSource.Event;
+
     /// <summary>The skill waiting for a tap on a target or the ground (T-502), or null.</summary>
     public string? PendingSkill { get; private set; }
 
@@ -154,7 +170,11 @@ public sealed class UiState
     public Func<bool>? StartedBattle { get; set; }
 
     /// <summary>A party notice or refusal, as words (T-902).</summary>
-    public void OnParty(string words, double now) => SetFlash(words, now);
+    public void OnParty(string words, double now, bool refused = false)
+    {
+        if (refused) Notice(words, Game.Client.Core.Ui.MessageSource.Refusal, now);   // T-1046: a refusal is drawn as one
+        else SetFlash(words, now);
+    }
 
     /// <summary>A new outfit is in the wardrobe (T-708).</summary>
     public void OnOutfitGained(string outfitId, double now) => SetFlash(UiText.OutfitGained(_bundle.NameOf(outfitId)), now);
@@ -165,6 +185,20 @@ public sealed class UiState
 
     /// <summary><c>rejected</c>: quietly take back what the tap showed; a refused item intent says why on the flash line.</summary>
     public void OnRejected(RejectedMessage rejected, double now = 0)
+    {
+        // T-1046: every line a refusal makes is drawn as a refusal.
+        _source = Game.Client.Core.Ui.MessageSource.Refusal;
+        try
+        {
+            Rejected(rejected, now);
+        }
+        finally
+        {
+            _source = Game.Client.Core.Ui.MessageSource.Event;
+        }
+    }
+
+    private void Rejected(RejectedMessage rejected, double now)
     {
         if (rejected.Intent == MessageTypes.StartAutopilot && (StartedBattle?.Invoke() ?? false))
         {
@@ -365,6 +399,7 @@ public sealed class UiState
     private void SetFlash(string text, double now)
     {
         Flash = text;
+        FlashKind = Game.Client.Core.Ui.MessageRules.KindOf(_source);
         _flashEnds = now + _config.FlashSeconds;
         Version++;
     }

@@ -58,6 +58,46 @@ public class ClientRulesTests
         }
     }
 
+    [Fact]
+    public void The_client_reads_a_skills_costs_an_items_lines_and_the_boss_flag_from_the_bundle()
+    {
+        // T-1046: what the builder writes, the client's own parser reads back (a round trip through the canonical bytes).
+        var content = TestGrids.SampleContent;
+        DisplayBundle.TryRead(RealBundle, out var bundle, out _).ShouldBe(BundleStatus.Ok);
+
+        var petty = bundle!.Skill("skill.petty_cash_liquidation")!;
+        petty.SpCosts.ShouldBe([12, 14, 16, 18, 20]);
+        (petty.SpCostAt(3), petty.CurrencyCostAt(3), petty.CooldownMsAt(3), petty.CastTimeMsAt(3)).ShouldBe((16, 22L, 10000L, (long?)0), "the mock-up's 16 SP and 22 pesos at level 3");
+        (petty.SpCostAt(4), petty.CurrencyCostAt(4)).ShouldBe((18, 26L), "and its next level");
+        (petty.SpCostAt(0), petty.SpCostAt(99)).ShouldBe((12, 20), "a level outside the list reads its nearest end, never throws");
+        (petty.MaxLevel, petty.Passive, petty.Range, petty.Ground, petty.Friendly).ShouldBe((5, false, 2, false, false));
+        var bolt = bundle.Skill("skill.ember_bolt")!;
+        bolt.CastTimeMs.ShouldBeNull();
+        bolt.CastTimeMsAt(2).ShouldBe(1000);
+        var passive = bundle.Skill(content.Skills.All.First(s => s.Passive).Id)!;
+        (passive.SpCosts.Count, passive.SpCostAt(1), passive.CurrencyCostAt(1), passive.CooldownMsAt(1)).ShouldBe((0, 0, 0L, 0L));
+
+        var hammer = bundle.Item("item.rubber_stamp_hammer")!;
+        (hammer.Weight, hammer.MinLevel, hammer.WeaponAttack).ShouldBe((100, 10, 36));
+        hammer.Jobs.ShouldBe(["job.accounts_payable"]);
+        hammer.Modifiers.Select(m => (m.Stat, m.Op, m.AmountAt(0), m.AmountAt(4))).ShouldBe([("str", "flat", 1L, 1L)]);
+        var handbook = bundle.Item("item.employee_handbook")!.Modifiers.Single(m => m.Stat == "matk");
+        (handbook.AmountAt(0), handbook.AmountAt(4), handbook.AmountAt(content.Refine.MaxLevel), handbook.AmountAt(99)).ShouldBe((8, 20, 8 + content.Refine.MaxLevel * 3, 8 + content.Refine.MaxLevel * 3));
+        var antidote = bundle.Item("item.antidote")!;
+        (antidote.Weight, antidote.MinLevel, antidote.WeaponAttack, antidote.Jobs.Count, antidote.Modifiers.Count).ShouldBe((content.Items.Get("item.antidote").Weight, 0, 0, 0, 0));
+
+        foreach (var monster in content.Monsters.All) bundle.IsBoss(monster.Id).ShouldBe(monster.Boss, monster.Id);
+        bundle.IsBoss(null).ShouldBeFalse();
+        bundle.IsBoss("monster.none").ShouldBeFalse();
+
+        // A bundle without the new fields still reads (they are optional): nothing is shown, nothing throws.
+        var bare = Encoding.UTF8.GetString(RealBundle);
+        bare = Regex.Replace(bare, "\"(sp_cost|currency_cost|cooldown_ms|cast_times_ms)\":\\[[^\\]]*\\],?", "");
+        bare = Regex.Replace(bare, ",?\"(weight|min_level|weapon_attack)\":\\d+", "").Replace(",\"boss\":true", "").Replace(",}", "}");
+        DisplayBundle.TryRead(Encoding.UTF8.GetBytes(bare), out var old, out _).ShouldBe(BundleStatus.Ok);
+        (old!.Skill("skill.petty_cash_liquidation")!.SpCostAt(3), old.Item("item.rubber_stamp_hammer")!.Weight, old.IsBoss(content.Monsters.All.First(m => m.Boss).Id)).ShouldBe((0, 0, false));
+    }
+
     [Theory]
     [InlineData(ClientBundle.CurrentFormatVersion + 1)]
     [InlineData(ClientBundle.CurrentFormatVersion - 1)]

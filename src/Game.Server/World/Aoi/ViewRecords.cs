@@ -25,9 +25,11 @@ namespace Game.Server.World.Aoi;
 /// and a change record never carries it. Null for every other kind.</param>
 /// <param name="Outfit">The outfits a player shows (<see cref="Entity.Outfit"/>, T-708): ids by slot, display data only; null when it has shown none.</param>
 /// <param name="Stall">A player's open vending stall (<see cref="Entity.StallLook"/>, T-1024): its sign only; null when it has none open.</param>
+/// <param name="Phase">How many of a monster's phases have begun in this fight (T-1046), from <c>BossPhaseChanged</c>; 0 for none and for everything else. The
+/// number only: never a threshold, never how many are to come.</param>
 public readonly record struct EntityView(EntityId Id, EntityKind Kind, string? DisplayKey, GridCell Cell, string Facing, GridCell? Next, double Speed,
     int HpPercent = -1, bool Dead = false, int Quantity = 0, EntityId? LootOwner = null, Inventory.WornLook? Look = null, Effects.StatusLook? Statuses = null,
-    Game.Shared.Protocol.AppearanceRecord? Appearance = null, Outfits.OutfitLook? Outfit = null, Vending.StallLook? Stall = null);
+    Game.Shared.Protocol.AppearanceRecord? Appearance = null, Outfits.OutfitLook? Outfit = null, Vending.StallLook? Stall = null, int Phase = 0);
 
 /// <summary>The HP bar others see: a whole percentage, so exact HP never leaks, that reads 0 only at 0 HP and 100 only at full HP.</summary>
 public static class HpBar
@@ -96,6 +98,9 @@ public enum ViewFields
 
     /// <summary><c>stall</c>: <see cref="EntityView.Stall"/> (a player opened or closed a vending stall; T-1024).</summary>
     Stall = 2048,
+
+    /// <summary><c>phase</c>: <see cref="EntityView.Phase"/> (a monster's phase began, or its fight started over; T-1046).</summary>
+    Phase = 4096,
 }
 
 /// <summary>

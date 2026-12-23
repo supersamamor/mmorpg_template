@@ -138,8 +138,15 @@ public partial class Main : Node3D
         _audio = new AudioDriver(this, _config, sounds, _bundle!, _session.World, new Pcg32Random((ulong)System.Random.Shared.NextInt64()), UserPrefsStore.Load());
         _session.LevelUpReceived += _audio.OnLevelUp;
         _session.InventoryChanged += _audio.OnInventoryChanged;
-        _hud = new Hud(this, _config, _session, _bundle, turning => new LookView(this, _entities!, _look, _config, turning));
+        _hud = new Hud(this, _config, _session, _bundle, turning => new LookView(this, _entities!, _look, _config, turning), catalog);
         _hud.Audio = _audio;
+        // T-1046: the Attack button picks among the monsters on the screen; the camera says which are.
+        _hud.InView = (x, z) =>
+        {
+            if (_camera is null) return true;
+            var at = new Vector3((float)x, 0.45f, (float)z);
+            return !_camera.Camera.IsPositionBehind(at) && GetViewport().GetVisibleRect().HasPoint(_camera.Camera.UnprojectPosition(at));
+        };
         _hud.IconLoader = key => catalog.TryFind(key, out var path, out _) && ResourceLoader.Exists("res://" + path) ? ResourceLoader.Load<Texture2D>("res://" + path) : null;
         _session.World.Combat.ImpactDelay = _entities.ImpactDelayOf;
         _fx = new CombatFx(this, _config, _session, _camera, _hud, catalog);

@@ -9,14 +9,11 @@ namespace Game.Client.Scene;
 /// T-816: dragging a skill from the Skills panel onto the skill bar, and taking one off. The same lift rules as the bar's own drag (T-815, <see cref="HotbarDrag"/>):
 /// a finger resting on a learned active skill's row for the long-press time lifts it, a quick tap is still the row's press (it selects the row), and once lifted the
 /// lift is never a press. While a row is lifted the panel turns see-through, so the bar it lies over shows on every phone, and its scroll stands still. The same ghost
-/// follows the finger and the same order store keeps the result. While any skill that is on the bar is dragged, the Skills button beside the bar becomes the remove
-/// target: a drop there takes the skill off the bar (it stays learned).
+/// follows the finger and the same order store keeps the result. While any skill that is on the bar is dragged, the remove target shows in the Attack button's
+/// place (T-1046; it was the Skills button, which the HUD no longer has): a drop there takes the skill off the bar (it stays learned).
 /// </summary>
 public sealed partial class Hud
 {
-    private static readonly Color RemoveColor = new(1f, 0.62f, 0.55f);
-    private static readonly Color RemoveOverColor = new(1f, 0.35f, 0.3f);
-
     private HotbarDrag? _rowDrag;
     private string? _rowSkill;      // the skill of the row held or lifted
     private bool _rowOnBar;         // it was on the bar when it was lifted: the remove target shows
@@ -108,6 +105,8 @@ public sealed partial class Hud
                 return;
             }
             _skillPanel.ScrollValue = _rowScroll;   // a fling started before the lift stops where the finger lifted the row
+            // T-1046: the layout check's lift follows its target: the panel's own bar is placed a frame after the panel opens.
+            if (_rowSample) RowPointer(RowSamplePoint(_rowSampleOver));
             return;
         }
         if (_rowDrag.Holding && (!_skillPanel.Open || !online || _skillPanel.ScrollValue != _rowScroll || _rowSkill is null || !_session.Skills.CanPlace(_rowSkill)))
@@ -127,10 +126,10 @@ public sealed partial class Hud
         _ghostTween?.Kill();
         _ghost.Scale = Vector2.One;   // T-816: a drop on Remove shrinks it
         _rowOnBar = onBar;
-        var size = _slots.Count > 0 ? _slots[0].CustomMinimumSize : new Vector2(64, 64) * (float)(_metrics.UnitsPerDp * _scale);
+        var size = _arc.Slots.Count > 0 ? _arc.Slots[0].CustomMinimumSize : new Vector2(64, 64) * (float)(_metrics.UnitsPerDp * _scale);
         _ghost.Text = name;
         _ghost.CustomMinimumSize = size;
-        if (name.Length > 0 && _slots.Count > 0) FitSlotFont(_ghost, name);
+        if (name.Length > 0 && _arc.Slots.Count > 0) FitSlotFont(_ghost, name);
         else _ghost.AddThemeFontSizeOverride("font_size", _slotFontPx);
         _ghost.Size = size;
         _ghost.Modulate = Colors.White;
@@ -221,9 +220,7 @@ public sealed partial class Hud
         _dragOver = -1;
         _overRemove = false;
         _hotbarVersion = -1;
-        var target = _slots[slot];
-        target.Modulate = new Color(1.6f, 1.6f, 1.6f, 1);
-        target.CreateTween().TweenProperty(target, "modulate", RestColor(_hotbarModel!.Slot(slot)), 0.18);
+        _arc.Flash(slot, Clocks.View());
         Tap();
     }
 
@@ -235,7 +232,7 @@ public sealed partial class Hud
         _hotbarVersion = -1;
         _ghostTween?.Kill();
         _ghostTween = _ghost.CreateTween().SetParallel();
-        _ghostTween.TweenProperty(_ghost, "global_position", _skillsButton.GetGlobalRect().GetCenter() - _ghost.Size / 4, 0.15);
+        _ghostTween.TweenProperty(_ghost, "global_position", RemoveCentre() - _ghost.Size / 4, 0.15);
         _ghostTween.TweenProperty(_ghost, "scale", new Vector2(0.5f, 0.5f), 0.15);
         _ghostTween.TweenProperty(_ghost, "modulate:a", 0f, 0.15);
         _ghostTween.Chain().TweenCallback(Callable.From(() =>
@@ -246,22 +243,24 @@ public sealed partial class Hud
         Tap();
     }
 
-    /// <summary>True when <paramref name="at"/> is over the remove target (the Skills button beside the bar).</summary>
-    private bool OverRemove(Vector2 at) => _skillsButton.IsVisibleInTree() && _skillsButton.GetGlobalRect().HasPoint(at);
+    /// <summary>True when <paramref name="at"/> is over the remove target (T-1046: it takes the Attack button's place while a skill on the bar is dragged).</summary>
+    private bool OverRemove(Vector2 at) =>
+        _skillPanel is { BarInPanel: true } panel && !_drag.Dragging && panel.PanelRect.HasPoint(at) ? panel.OverOffBar(at)   // T-1046: the panel's "Off the bar"
+        : _arc.Shown && _arc.RemoveTarget.GetGlobalRect().HasPoint(at);
+
+    /// <summary>The middle of the remove target a drag from the Skills panel ends on: the panel's "Off the bar" where the panel draws the bar, else the arc's.</summary>
+    private Vector2 RemoveCentre() =>
+        _skillPanel is { BarInPanel: true } panel && !_drag.Dragging ? panel.OffBarRect.GetCenter() : _arc.RemoveTarget.GetGlobalRect().GetCenter();
 
     /// <summary>
-    /// The Skills button while a skill on the bar is dragged: it reads <see cref="UiText.RemoveFromBar"/>, tinted, and brighter under the finger. Called with the slots'
-    /// redraw, so only when a drag starts, ends or moves onto or off it.
+    /// The arc's drag state: the slot the skill came from, the slot under the finger, and the remove target, which shows only while a skill that is on the bar is
+    /// dragged and is brighter under the finger. Called with the slots' redraw, so only when a drag starts, ends or moves onto or off something.
     /// </summary>
     private void RefreshRemoveTarget()
     {
-        var shown = RemoveTargetShown;
-        if (shown != _removeShown)
-        {
-            _removeShown = shown;
-            _skillsButton.Text = shown ? UiText.RemoveFromBar : UiText.Skills;
-        }
-        _skillsButton.Modulate = !shown ? Colors.White : _overRemove ? RemoveOverColor : RemoveColor;
+        _removeShown = RemoveTargetShown;
+        _arc.SetDrag(AnyDrag ? DragSourceSlot : -1, AnyDrag ? _dragOver : -1, _removeShown, _removeShown && _overRemove);
+        _skillPanel?.SetDrag(_rowDrag is { Dragging: true }, _dragOver, _overRemove);   // T-1046: the bar in the panel lights the same slot
     }
 
     /// <summary>How many lifts from the Skills panel started (for the scripted runs).</summary>
@@ -279,8 +278,11 @@ public sealed partial class Hud
     /// <summary>The finger is over the remove target during a drag (for the scripted runs).</summary>
     public bool OverRemoveTarget => AnyDrag && _overRemove;
 
-    /// <summary>The Skills button, which is the remove target while a skill on the bar is dragged (for the scripted runs).</summary>
-    public Button RemoveTarget => _skillsButton;
+    /// <summary>The remove target: in the Attack button's place while a skill on the bar is dragged (for the scripted runs). It draws nothing itself: the arc paints it.</summary>
+    public Button RemoveTarget => _arc.RemoveTarget;
+
+    /// <summary>The remove target shows: a skill that is on the bar is being dragged (for the scripted runs).</summary>
+    public bool RemoveShown => AnyDrag && _removeShown;
 
     /// <summary>
     /// For the layout check (T-816): the Skills panel open with a row lifted, the ghost carrying the longest name and the panel see-through, held over the panel
@@ -288,20 +290,13 @@ public sealed partial class Hud
     /// </summary>
     public void ShowRowDragSample(int over)
     {
-        if (_skillPanel is null || _rowDrag is null || _slots.Count == 0) return;
+        if (_skillPanel is null || _rowDrag is null || _arc.Slots.Count == 0) return;
         CancelDrag(animate: false);
         CancelRowDrag(animate: false);
         _skillPanel.SetOpen(true);
         _skillPanel.Refresh();
-        // Over the panel: its first row, or, where the bar reaches up under that row (a 360 dp phone at the largest scale), the panel's top edge.
-        var row = _skillPanel.Row(0);
-        var top = _skillPanel.PanelRect;
-        var onPanel = row is not null && SlotUnder(row.GetGlobalRect().GetCenter()) < 0 && !OverRemove(row.GetGlobalRect().GetCenter())
-            ? row.GetGlobalRect().GetCenter()
-            : new Vector2(top.GetCenter().X, top.Position.Y + 1);
-        var at = over >= 0 && over < _slots.Count ? _slots[over].GetGlobalRect().GetCenter()
-            : over == -1 ? _skillsButton.GetGlobalRect().GetCenter()
-            : onPanel;
+        _rowSampleOver = over;
+        var at = RowSamplePoint(over);
         _rowSkill = _skillPanel.RowSkill(0);
         _rowSample = true;
         _rowScroll = _skillPanel.ScrollValue;
@@ -310,6 +305,24 @@ public sealed partial class Hud
         StartRowGhost(_sampleLongName, true);
         RowPointer(at);
         RefreshHotbar();
+    }
+
+    private int _rowSampleOver;
+
+    /// <summary>Where the layout check's lift is held: over the panel (-2), over a slot, or (-1) over the remove target.</summary>
+    private Vector2 RowSamplePoint(int over)
+    {
+        // Over the panel: its first row, or, where the bar reaches up under that row (a 360 dp phone at the largest scale), the panel's top edge.
+        var row = _skillPanel!.Row(0);
+        var top = _skillPanel.PanelRect;
+        var onPanel = row is not null && row.IsVisibleInTree() && SlotUnder(row.GetGlobalRect().GetCenter()) < 0 && !OverRemove(row.GetGlobalRect().GetCenter())
+            ? row.GetGlobalRect().GetCenter()
+            : new Vector2(top.GetCenter().X, top.Position.Y + 1);
+        // T-1046: where the panel draws the bar, the slots and the remove target are the panel's.
+        var inPanel = _skillPanel.BarInPanel;
+        return over >= 0 && over < _arc.Slots.Count ? (inPanel ? _skillPanel.BarSlotRect(over).GetCenter() : _arc.Slots[over].GetGlobalRect().GetCenter())
+            : over == -1 ? (inPanel ? _skillPanel.OffBarRect.GetCenter() : _arc.RemoveTarget.GetGlobalRect().GetCenter())
+            : onPanel;
     }
 
     /// <summary>Ends <see cref="ShowRowDragSample"/> and closes the panel.</summary>

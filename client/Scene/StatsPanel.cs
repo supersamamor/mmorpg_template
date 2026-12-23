@@ -1,6 +1,7 @@
 using System.Text;
 using Game.Client.Core;
 using Game.Shared.Vocabulary;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -21,7 +22,7 @@ public sealed class StatsPanel
     private readonly Action _tap;
     private readonly CenterContainer _center = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = Wrapped(UiText.StatsTitle);
     private readonly Label _points = Wrapped(string.Empty);
@@ -53,6 +54,7 @@ public sealed class StatsPanel
         _center.AddChild(_panel);
         _panel.AddChild(_box);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
 
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

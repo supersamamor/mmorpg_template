@@ -167,7 +167,7 @@ public sealed class CombatRig
         if (parties is not null) pipeline.Add(() => new Game.Server.World.Party.PartySystem(parties, Content.Balance.Party, 1));   // T-902
         // T-1019: the duo system, where the server has it (beside the party system); it looks at who is near every tick here.
         if (duos is not null) pipeline.Add(() => new Game.Server.World.Duo.DuoSystem(duos, duo ?? Game.Server.World.Duo.DuoContent.None, Progressions, Clock, 1));
-        if (aoi) pipeline.Add(() => new AoiSystem(bucketSize, viewRadius, maxVisible, capHysteresis, reservations));
+        if (aoi) pipeline.Add(() => new AoiSystem(bucketSize, viewRadius, maxVisible, capHysteresis, reservations, timings.HealOnReturn));   // T-1046: as AoiSystem.Create reads it
         World = new GameWorld([grid, .. moreMaps ?? []], pipeline, seed, Clock, Log);
         Instance.Events.SubscribeAll(e => Events.Add((Instance.TickNumber, e)));
     }

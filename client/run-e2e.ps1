@@ -3,7 +3,10 @@
 #   .\client\run-e2e.ps1 -Run warp                        the warp to the second map (the farthest from the start: the nearest is the lift of -Run office), on a temporary content copy
 #                                                         with weak monsters (real content kills a new character on the way)
 #   .\client\run-e2e.ps1 -Run hill                        taps a raised cell on the sample hill; the server must walk the character to exactly that cell
-#   .\client\run-e2e.ps1 -Run ui                        the UI shell: layouts for every screen shape and UI scale, gestures, hotbar, cost (more: -Windowed -Screenshot x.png -Resolution 1560x720 -ClientArgs "--set","debug_notch=1")
+#   .\client\run-e2e.ps1 -Run ui                        the UI shell: layouts for every screen shape and UI scale, gestures, hotbar, cost (more: -Windowed -Screenshot x.png -Resolution 1560x720 -ClientArgs "--set","debug_notch=1";
+#                                                         -UiViews "playing,hud,kit" runs only the parts so named, to iterate in a minute: the run with no filter is the acceptance run)
+#   .\client\run-e2e.ps1 -Run shots -Windowed -Screenshot "x-{0}.png"   pictures of the HUD's sample states (hud-quiet, hud-boss, hud-menu, hud-statuses, hud-worst; -UiViews picks some) at the
+#                                                         window's size: -Resolution 844x390 -ClientArgs "--set","debug_notch=1" for a phone with a notch (not part of -Run all)
 #   .\client\run-e2e.ps1 -Run bye                      the four live bye runs: resume_failed, replaced, shutdown, grace_expiry (each can be named alone)
 #   .\client\run-e2e.ps1 -Run release                     exports a desktop RELEASE build and checks that it refuses ws:// and does not refuse wss://
 #   .\client\run-e2e.ps1 -Run items                       kill, pick up the drop, equip it through the bag, see the hits get stronger, use a potion (content copy: weak monsters
@@ -130,7 +133,7 @@
 #   .\client\run-e2e.ps1 -EasyMonsters                    play with the whole warp leg on the weak-monster copy, as T-206 did
 #   .\client\run-e2e.ps1 -Windowed -Screenshot shot.png   the same with the real renderer, saving a picture at the drop
 param(
-    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "vending", "channels", "war", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "all")] [string] $Run = "play",
+    [ValidateSet("play", "death", "warp", "hill", "ui", "items", "statuses", "skills", "jobs", "office", "tour", "gear", "stats", "dialogue", "quests", "autopilot", "battle", "account", "worlds", "saving", "appearance", "wardrobe", "kick", "moderation", "textured", "chat", "party", "party_battle", "minimap", "duo", "dungeon", "queue", "trial", "overtime", "vending", "channels", "vending", "channels", "war", "trade", "guild", "storage", "reload", "resume_failed", "replaced", "shutdown", "grace_expiry", "bye", "release", "shots", "all")] [string] $Run = "play",
     [string] $Monster = "",          # the monster to hunt (a content id, so it is an argument); empty means the nearest
     [string] $VendingNpc = "npc.merchant",   # vending: the NPC whose shop the two characters sell their start items at (a content id, so it is an argument)
     [string] $OfficeNpcs = "npc.receptionist,npc.finance_lead,npc.dev_lead",   # office: the NPCs to visit on the hub map, in order (content ids, so they are an argument)
@@ -141,6 +144,8 @@ param(
     [switch] $Windowed,              # real renderer instead of --headless
     [switch] $AudioTrace,           # log every sound played, skipped, stolen and crossfaded (audio_trace=1)
     [string] $Screenshot = "",
+    [string] $UiViews = "",          # ui: run only the parts whose name contains one of these words, separated by commas (T-1046), e.g. "playing,hud,kit"; empty runs everything, which is the acceptance run.
+                                     # shots: only the sample states named so, e.g. "hud-quiet,hud-boss"
     [int] $Port = 7790,
     [int] $WorldPort = 0,            # worlds: the second world's port (T-820); 0 is -Port + 1
     [int] $Seed = 206,
@@ -781,8 +786,23 @@ function Invoke-Scenario([string] $Name) {
             }
             "ui" {
                 $server = Start-GameServer -Easy
-                $run = Start-GodotClient (Get-RunClientArgs "--e2e-ui" @()) -EngineArgs $engineArgs
-                return (Wait-GodotClient $run 720).Code   # about 300 s of layout matrix since the rank editor (T-810); T-1024 added the stall window twice (the client then ran about 500 s) and raised 480 to 720
+                $extra = @(); if ($UiViews) { $extra += @("--e2e-ui-views", "`"$UiViews`"") }
+                $run = Start-GodotClient (Get-RunClientArgs "--e2e-ui" $extra) -EngineArgs $engineArgs
+                # About 300 s of layout matrix since the rank editor (T-810); T-1024 added the stall window twice (the client then ran about 500 s) and raised 480 to 720.
+                # T-1046: 583 to 698 s of the 720 before it, depending on the machine's load. The kit gallery, four HUD states (quiet, busy, the Menu sheet, the status
+                # sheet: 48 combinations each, about 10 s a state) and the Menu sheet's tiles brought the client's part to 813 and 817 s, measured headless twice: 720 became 1200.
+                # The skill panel's and the shop's states brought it to 890 s; the bag's ten states and the storage's seven (about 150 s more) to 1092 s on a loaded machine,
+                # too close to 1200 to be an honest limit: 1200 became 1500.
+                # -UiViews runs a few named parts in about a minute while working on one; this run with no filter stays the acceptance run.
+                return (Wait-GodotClient $run 1500).Code
+            }
+            "shots" {
+                # T-1046: pictures of named sample states (the HUD quiet, in a boss fight, with the Menu open, ...) at the window's size: no layout matrix, about a
+                # minute. Needs -Windowed and -Screenshot <path>; "{0}" in the path stands for the state's name. Not part of -Run all.
+                $server = Start-GameServer -Easy
+                $extra = @("--e2e-ui-shots"); if ($UiViews) { $extra += @("--e2e-ui-views", "`"$UiViews`"") }
+                $run = Start-GodotClient (Get-RunClientArgs "--e2e-ui" $extra) -EngineArgs $engineArgs
+                return (Wait-GodotClient $run 180).Code
             }
             "items" {
                 $server = Start-GameServer -Items

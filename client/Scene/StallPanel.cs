@@ -3,6 +3,8 @@ using Game.Client.Core.Bundle;
 using Game.Client.Core.Net;
 using Game.Client.Core.Vending;
 using Game.Shared.Protocol;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -23,8 +25,8 @@ namespace Game.Client.Scene;
 public sealed class StallPanel
 {
     private const double PanelMaxWidthDp = 480;
-    private static readonly Color Gold = new(1f, 0.84f, 0.35f);
-    private static readonly Color Muted = new(0.75f, 0.77f, 0.8f);
+    private static readonly Color Gold = UiSkin.C(UiTokens.Navy);   // T-1046: emphasised text on paper (was gold on a dark panel)
+    private static readonly Color Muted = UiSkin.C(UiTokens.Mute);   // T-1046: muted text on paper
 
     private enum View { None, Setup, Own, Other }
 
@@ -36,7 +38,7 @@ public sealed class StallPanel
 
     private readonly Control _area = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly HBoxContainer _head = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -73,6 +75,7 @@ public sealed class StallPanel
         safe.AddChild(_area);
         _area.AddChild(_panel);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _panel.AddChild(_box);
         _head.AddChild(_title);
         _head.AddChild(_close);

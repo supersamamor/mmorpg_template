@@ -534,7 +534,7 @@ half HP and a skill that only comes out near the end are YAML. A monster may car
 | `at_hp_percent` | a phase | A whole number from 1 to 99. The phase fires when the monster's HP is **at or below** that percentage of its max HP (HP x 100 <= percent x max HP, whole numbers) for the first time in the fight. Each must be below the one before it |
 | `skills` | a phase | `{ skill_id, level }` entries (`level` default 1), used **on the monster itself, at once, in list order**: no cast time, no cooldown, no chance roll, and a status that prevents skills does not stop them (a phase is not a cast). Each must be an active skill on its caster (`target.range` 0, not a ground skill) at a level it has. What such a skill may hold is what any self skill may: a status on the monster, an `area` around it (damage, statuses, `pull`, `interrupt`), a `heal`, a `summon`, a `zone`, a backward `teleport`. May be empty: the phase then only raises its event and unlocks skills |
 | `from_phase` | an `ai.skills` entry | A whole number from 0 (default: from the start) to the number of phases: the monster casts that skill only once that many of its phases have fired. `from_phase: 1` is "after the first phase" |
-| `BossPhaseChanged` | an event | Raised once per phase that fires: the monster, its monster id, the phase's number (1 is the first) and its `at_hp_percent`. It feeds the trigger event `boss_phase` ("Trigger events") for everybody alive on the map instance |
+| `BossPhaseChanged` | an event | Raised once per phase that fires: the monster, its monster id, the phase's number (1 is the first) and its `at_hp_percent`. It feeds the trigger event `boss_phase` ("Trigger events") for everybody alive on the map instance, and the view field `phase` ("View fields", T-1046): the number only, to whoever sees the monster |
 
 - **When.** The monster AI looks at every monster with a phase still to fire on each of its ticks, whether or not a player is near (a sleeping boss a damage-over-time
   status brings down still changes phase), except while it walks home. Combat runs the phase's skills on its next tick: a phase is felt **two ticks (0.2 s)** after
@@ -1122,7 +1122,7 @@ scores, and who was inside).
 **Snapshot**: an observer's full view. **Delta**: one tick's `appeared` / `changed` / `disappeared`.
 
 ## View fields
-In a view record and in a delta's `changed` field set: `cell`, `facing`, `next`, `speed`, `display_key`, `hp`, `dead`, `mine`, `weapon`, `worn`, `statuses`, `outfit`, `stall`.
+In a view record and in a delta's `changed` field set: `cell`, `facing`, `next`, `speed`, `display_key`, `hp`, `dead`, `mine`, `weapon`, `worn`, `statuses`, `outfit`, `stall`, `phase`.
 `hp`: HP as a fraction 0–1 in steps of 0.01 (never 0 while alive, never 1 while hurt), only for entities that fight. `dead`: true while dead.
 `mine`: a ground item only, true when this client may pick it up now. `weapon` (a "Weapon types" term) and `worn` (item ids with a worn visual, in
 "Equipment slots" order): players only, what they hold and wear; a change sends both.
@@ -1130,6 +1130,7 @@ In a view record and in a delta's `changed` field set: `cell`, `facing`, `next`,
 true), sent when one starts, stacks, is refreshed or ends (the whole list; empty when none is left), never per tick; never a chance, a number or the applier. A ground item's record also has `quantity` (it never changes).
 A player's record in a snapshot or an `appeared` entry also has `appearance` (T-705): `{gender, skin, face, hair, hair_color}`, ids from `appearance.yaml`; it is not a view field, a `changed` record never carries it.
 `stall` (T-1024): a player with an open vending stall: its sign, a "Stall signs" term; left out of a record when it has none, and `null` in a change when it closed. Looks only.
+`phase` (T-1046): a monster only: how many of its phases have begun in this fight (1 for the first), left out of a record while none has; a change sends the number (0: the fight started over). Never a threshold or how many are to come.
 `outfit` (T-708): a player's shown outfits by slot, `{"head":"outfit.x"}` ("Outfit slots" terms to outfit ids), left out of a record when none shows; a change sends all of them (`{}`: none). Looks only.
 A delta may also carry `hits` (this tick's attacks the client can see: `[attacker, target, amount, result]` with a "Hit results" term) and
 `vitals` (the client's own `hp`, `max_hp`, `sp`, `max_sp`, when they changed; also in every snapshot).

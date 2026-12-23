@@ -1,7 +1,8 @@
 # Themes: the contract, variants and the import tool
 
 A **theme** is a folder `themes/<theme>/` with an `asset-manifest.json` that maps asset keys to files (ARCHITECTURE §8). This repository is a template: it ships
-only the generated placeholder theme `default` (and the small test theme `test`). A game made from it is a fork that adds its own theme. This page says exactly
+the generated placeholder theme `default` (and the small test theme `test`). A game made from it is a fork that adds its own theme. The game on the branch
+`extend/job-based-mmorpg` has begun its own, `office`, which holds its UI art so far (§6). This page says exactly
 what a theme must provide, and how `tools/themeimport` turns an art pack into one. [FORKING.md](FORKING.md) is the step-by-step guide for a fork.
 
 A theme may be **partial**: the client looks a key up in the active theme, then in `default` (§7.7). So a fork can replace the monsters first and leave the rest
@@ -450,3 +451,88 @@ dotnet run --project tools/soundgen -- review --serve
 
 `validate` **fails** a theme when an audio file in its folder has no record, a record leaves one of `backend`, `service`, `version`, `prompt`, `date` or `licence` empty or names a hash the file does
 not have, or the record file cannot be read. It checks that a record is there, not that what it says is true. `themeimport` copies a pack's sounds but writes no records: add them by hand.
+
+## 6. The game's theme `office` and the UI atlas (T-1046)
+
+The approved HUD and panel design (D-1045, direction A, office stationery) needs frames, sprites and glyphs that the placeholder pack has no room for: `default` is
+at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **Decision:** the UI art lives in the game's own theme pack, `themes/office`
+(ADR-006: "a new theme pack for the game, a theme folder of its own with its own size budget"). `default` gets no new file and its budget and test are unchanged.
+
+- **`office` is partial.** It holds the UI art and nothing else; the client finds every other key in `default` (the chain of the introduction). Models, icons,
+  sounds and maps move into it as the game's art arrives, key by key, with no code change.
+- **The client's setting** `theme` in `client/client_settings.json` is `office`, so the game and the scripted runs use it. `--set theme=default` (or `test`) still
+  works: a theme without the UI keys is drawn with flat boxes in the same colours, built in code (`client/Scene/Kit/UiSkin.cs`). A missing `ui.*` key is never an error.
+- **One atlas.** Every piece is in `themes/office/ui/atlas.png`, 1024 x 512: 2 MB in memory uncompressed. If the art outgrows 512 rows the generator makes it
+  1024 x 1024, never larger. One image lets the engine draw pieces that follow each other in one draw call; it does not by itself make a screen cheap, because a
+  frame and the text on it use different images and so end the batch. **Measured** (`run-e2e.ps1 -Run ui -Windowed`, 1280 x 720, the starter map): the HUD adds
+  42 draw calls with the atlas and 42 with the flat fallback (59 in the frame, 17 without the HUD; the budget is 100, ARCHITECTURE §9); the kit gallery, 256
+  controls, adds 131. A screen with many framed controls (a grid of item cells) must draw its frames together and its words together to stay inside the budget.
+- **Generated, not painted.** `tools/themegen` draws the pieces from code as flat vector shapes in the design's colours (`UiPack.cs`: the frames; `UiGlyphs`: the
+  design's one-colour glyphs; `UiRaster.cs`: the painter and a PNG writer with no library, so the bytes are the same on every machine). No text is in any
+  picture: stamps, tags and tabs are frames with a label on top (ARCHITECTURE §7.4). Painted art replaces a piece later by pointing its key at another file or region.
+
+  ```
+  dotnet run --project tools/themegen               # writes default, test and office; deletes what it no longer makes
+  dotnet run --project tools/themegen -- --check    # writes nothing; exit 1 if any of the three differs from the generator
+  dotnet run --project src/Game.Tools -- validate --theme office
+  ```
+
+  Do not edit `themes/office/ui/atlas.png` or `themes/office/asset-manifest.json` by hand: both are the generator's output. To add a piece, add it to
+  `UiPack.Pieces()` (or a glyph to `UiGlyphs.All`), add its key to `client/Core/Ui/Kit/UiKeys.cs`, and run the generator.
+- **Budget: 192 KB on disk** for the whole pack (`OfficeThemePackTests`), measured at 129 KB: the atlas 118 KB and the manifest 11 KB. The number is the measured
+  size plus room for about twenty more pieces; it is deliberately tight so a second image or an uncompressed one fails the test. The total budget of the game's
+  theme once it holds models and sounds is ADR-006's open point (T-1036): each kind of art brings its own number when it arrives.
+
+### 6.1 Atlas pieces in a manifest
+
+An entry may name a piece of an image instead of a whole file. All fields but `file` and `region` are optional; **checked** by `validate` (`theme.atlas`).
+
+```json
+"ui.panel.frame": { "file": "ui/atlas.png", "region": [760, 2, 102, 104], "margin": [42, 42, 52, 54], "expand": [0, 0, 10, 12], "density": 2 },
+"ui.button.off": { "file": "ui/atlas.png", "region": [2, 196, 80, 80], "margin": [30, 30, 30, 30], "density": 2, "tile": true },
+"ui.glyph.bag": { "file": "ui/atlas.png", "region": [532, 286, 48, 48], "density": 1.5 }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `region` | `[x, y, width, height]` in the image's pixels. Must lie inside the image |
+| `margin` | `[left, top, right, bottom]`: the nine-patch borders that are not stretched. Left out (or all 0): a sprite, drawn stretched to its rectangle |
+| `expand` | `[left, top, right, bottom]`: how far the art reaches outside the control it frames (a hard shadow, a clip above the edge). The margins include it |
+| `density` | The image's pixels in one dp. The frames are drawn at 2, the glyphs at 1.5 (48 pixels for the design's 32 dp drawing). Default 1 |
+| `tile` | `true`: the middle of each edge repeats (a dashed outline, stripes) where an ordinary piece stretches |
+
+The client draws a nine-patch **at the UI scale**: the whole piece is scaled by dp and by the player's UI size, so a 3 dp outline is 3 dp on every screen
+(`KitBox` in `client/Scene/Kit/UiSkin.cs`; the engine's own textured style box would draw the borders in image pixels whatever the scale). A theme of real art
+may give any key a file of its own with no `region`: it is then drawn as a sprite.
+
+### 6.2 The `ui.*` keys
+
+`client/Core/Ui/Kit/UiKeys.cs` is the one list of the keys the kit draws; a test holds the manifest of `office` equal to it, so a key cannot be misspelled on
+either side and a piece nobody draws is not shipped.
+
+| Keys | What |
+|------|------|
+| `ui.panel.frame`, `ui.panel.title`, `ui.panel.clip` | The paper panel (3 dp plum outline, hard offset shadow), the manila title bar, the binder clip |
+| `ui.tab.on`, `ui.tab.off` | Folder tabs |
+| `ui.button.primary`, `.secondary`, `.danger`, `.off`, `.shadow`, `.focus` | Button faces, the shadow a pressed button moves down onto, the focus ring |
+| `ui.well`, `ui.field` | A content well; a text field and the stepper's value box |
+| `ui.cell.normal`, `.empty`, `.ring`, `.tick`; `ui.row.normal`, `.locked` | Item cells and list rows, the selection ring and tick |
+| `ui.chip.solid`, `.dashed`; `ui.note`, `ui.note.tape`; `ui.idcard.frame`; `ui.portrait.mask`, `.frame` | HUD chips, the sticky note, the ID card with its clip, the portrait |
+| `ui.bar.track`; `ui.bar.hp`, `.sp`, `.exp`, `.weight`, `.heavy`, `.kpi`, `.cast`, `.boss` | The bar track and its fills (SP and heavy are striped) |
+| `ui.slot.ring`, `ui.slot.mask`; `ui.attack.up`, `.pressed` | The skill slot and the Attack button |
+| `ui.status.buff`, `ui.status.debuff` | Status frames: rounded for a buff, cut corners for a debuff |
+| `ui.stamp`, `ui.tag`, `ui.tag.outline`, `ui.dot` | White pieces the client tints: stamp frame, tag pills, the count dot |
+| `ui.toast.solid`, `.dashed`, `.band`; `ui.warn` | Message lines (toast, refusal, announcement) and the warning line |
+| `ui.minimap.frame`, `ui.pip.on`, `.off`, `ui.scroll.grabber` | The corner map's frame, pips, the scroll bar |
+| `ui.glyph.<name>` (40) | One-colour glyphs, white on clear, tinted in code: `bag book quest party duo guild gear door chat menu weight lock notrade clock hit x plus minus check up down left right star shirt stats map shield heal crown info warn target store drag fire skull trash people coin` |
+
+Not in the pack: the design's ruled-paper tile (the panel is plain paper) and the floating stick (not built in T-1046).
+
+### 6.3 The font
+
+The design asks for one rounded font family in two weights. **No font file ships yet:** none with an open licence was available when the kit was built, and
+nothing may be downloaded into the repository without the owner. The client reads two optional keys from the theme chain, `font.ui.regular` and `font.ui.bold`
+(a `.ttf` or `.otf`; Git LFS by `.gitattributes`), and uses the engine's font while they are absent, with bold made by thickening it. To supply the font, the
+owner adds the files to `themes/office/fonts/`, the two entries to the manifest (through `UiPack.Generate`, which owns the file), a line for the licence in the
+theme's `CREDITS.md`, and raises the budget of §6 by the files' size (about 150 to 300 KB for two weights). Text sizes then need one pass of the layout check
+(`run-e2e.ps1 -Run ui`), because another font has other widths.

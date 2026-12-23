@@ -25,6 +25,7 @@ import tool are in [THEMES.md](THEMES.md).
    setting `theme` to it, and commit the theme folder (Git LFS keeps the binaries, `.gitattributes`) and the mapping. The server needs nothing: the theme is
    client-side, and `validate --theme <theme>` checks it in CI.
 7. A theme may stay **partial**: whatever it leaves out comes from `default`. The report's "missing" list is what is still a placeholder.
+   `themes/office` on the game's branch is an example: it holds only the UI art (one generated atlas, THEMES.md §6) and is the client's `theme` setting.
 
 ## 2. Monsters are matched by role, not by name
 

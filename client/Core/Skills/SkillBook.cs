@@ -29,7 +29,11 @@ public enum SkillState
 /// <param name="Max">Highest level the tree allows.</param>
 /// <param name="State">Where it stands.</param>
 /// <param name="Missing">Requirements not met yet (empty when none), as skill id and level.</param>
-public sealed record SkillRow(string JobId, string SkillId, int Level, int Max, SkillState State, IReadOnlyList<SkillNeed> Missing);
+public sealed record SkillRow(string JobId, string SkillId, int Level, int Max, SkillState State, IReadOnlyList<SkillNeed> Missing)
+{
+    /// <summary>T-1046: every requirement the tree states for it, met or not (the bundle's), for the tree's connectors and the "Needs" lines.</summary>
+    public IReadOnlyList<SkillNeed> Requires { get; init; } = Array.Empty<SkillNeed>();
+}
 
 /// <summary>
 /// The player's own skills as the server last said them (T-502, <c>skills</c> and <c>cooldown</c>): job, unspent points, learned levels, cooldowns on the
@@ -243,7 +247,7 @@ public sealed class SkillBook : IHotbarContent
                     : missing.Count == 0 && Points > 0 ? SkillState.Learnable
                     : level > 0 ? SkillState.Learned
                     : SkillState.Locked;
-                _rows.Add(new SkillRow(job.Id, entry.SkillId, level, max, state, missing));
+                _rows.Add(new SkillRow(job.Id, entry.SkillId, level, max, state, missing) { Requires = entry.Requires });
                 if (level > 0 && !skill.Passive) _active.Add(entry.SkillId);
             }
         }

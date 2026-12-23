@@ -39,7 +39,8 @@ public sealed record AttachView(EntityId Entity, IViewSink? Sink) : IIntent;
 /// crosses a boundary. That catches every change, including a system that turns an entity without an event, costs O(entities) per tick,
 /// and needs no knowledge of which system moved what. Events are used only for what the entity does not carry: whether it is walking
 /// and at what speed (<c>MovementStarted</c>, <c>CellReached</c>, <c>MovementStopped</c>), same-map warps (<c>EntityEnteredMap</c>),
-/// which give the warper a fresh snapshot, and the tick's attacks (<c>DamageDealt</c>), which go into the <c>hits</c> of every observer that
+/// which give the warper a fresh snapshot, a monster's phase (<c>BossPhaseChanged</c> sets it, <c>MonsterReturned</c> with <c>ai.heal_on_return</c>
+/// clears it, as the AI starts the fight over then; T-1046), and the tick's attacks (<c>DamageDealt</c>), which go into the <c>hits</c> of every observer that
 /// sees the attacker or the target. HP is read from <see cref="Entity.Vitals"/> as a percentage (a change only when the percentage moves),
 /// so others never learn exact HP; the observer's own exact vitals ride along when they change.</para>
 /// <para>Per observer, the window's buckets are checked for a change this tick; only then is the window gathered, cut to the crowd cap
@@ -57,6 +58,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
 
     private readonly int _bucketSize;
     private readonly int _viewRadius;
+    private readonly bool _healOnReturn;
     private readonly Dictionary<long, AoiEntry> _byId = new();
     private readonly List<AoiEntry> _entries = new();       // sorted by entity id
     private readonly List<EntityId> _snapshotIds = new();
@@ -75,8 +77,10 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
     /// per observer, with entities that are already shown kept for <paramref name="capHysteresis"/> ranks past the cutoff, and slots
     /// shared out by <paramref name="reservations"/> (see <see cref="VisibleCap"/>). Without a cap an observer sees its whole window.
     /// </summary>
-    public AoiSystem(int bucketSize, int viewRadius, int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default)
+    /// <param name="healOnReturn"><c>ai.heal_on_return</c>: a monster back home starts its fight over, so its shown phase goes back to 0 (T-1046).</param>
+    public AoiSystem(int bucketSize, int viewRadius, int maxVisible = int.MaxValue, int capHysteresis = 0, CapReservations reservations = default, bool healOnReturn = true)
     {
+        _healOnReturn = healOnReturn;
         if (bucketSize < 1) throw new ArgumentOutOfRangeException(nameof(bucketSize), "Bucket size must be at least 1.");
         if (viewRadius < 1) throw new ArgumentOutOfRangeException(nameof(viewRadius), "View radius must be at least 1.");
         if (maxVisible < 1) throw new ArgumentOutOfRangeException(nameof(maxVisible), "The cap must be at least 1.");
@@ -94,7 +98,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
 
     /// <summary>Creates the AOI with the numbers of <c>balance.yaml</c> <c>aoi</c>.</summary>
     public static AoiSystem Create(BalanceDef balance) =>
-        new(balance.Aoi.BucketSize, balance.Aoi.ViewRadius, balance.Aoi.MaxVisible, balance.Aoi.CapHysteresis, CapReservations.From(balance.Aoi));
+        new(balance.Aoi.BucketSize, balance.Aoi.ViewRadius, balance.Aoi.MaxVisible, balance.Aoi.CapHysteresis, CapReservations.From(balance.Aoi), balance.Ai.HealOnReturn);
 
     /// <inheritdoc />
     public string Name => "aoi";
@@ -191,6 +195,15 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         _subscribed.Subscribe<AttackStopped>(e => ClearAttacking(e.Attacker, e.Target));
         _subscribed.Subscribe<AggroGained>(e => SetChasing(e.Monster, e.Target));
         _subscribed.Subscribe<AggroLost>(OnAggroLost);
+        // T-1046: the phase a monster is in is told to whoever sees it. The AI raises the event; the sweep below sends the change.
+        _subscribed.Subscribe<BossPhaseChanged>(e =>
+        {
+            if (_byId.TryGetValue(e.Boss.Value, out var entry)) entry.PhaseNow = e.Phase;
+        });
+        _subscribed.Subscribe<MonsterReturned>(e =>
+        {
+            if (_healOnReturn && _byId.TryGetValue(e.Monster.Value, out var entry)) entry.PhaseNow = 0;   // healed at home: the fight starts over
+        });
     }
 
     private void OnAggroLost(AggroLost e)
@@ -324,7 +337,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
             if (nowMs < item.OwnerUntilMs) owner = item.Owner;
         }
         return new EntityView(entity.Id, entity.Kind, entity.DefinitionId, cell, facing, next, speed, hp, entity.Dead, quantity, owner, entity.Look,
-            entity.StatusLook, entity.Appearance, entity.Outfit, entity.StallLook);
+            entity.StatusLook, entity.Appearance, entity.Outfit, entity.StallLook, entry.PhaseNow);
     }
 
     private static void Store(AoiEntry entry, in EntityView v)
@@ -342,6 +355,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         entry.Statuses = v.Statuses;
         entry.Outfit = v.Outfit;
         entry.Stall = v.Stall;
+        entry.Phase = v.Phase;
     }
 
     private static void Update(AoiGrid grid, AoiEntry entry, long tick, long nowMs)
@@ -360,6 +374,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         if (!ReferenceEquals(v.Statuses, entry.Statuses)) changed |= ViewFields.Statuses;   // likewise combat's status look
         if (!ReferenceEquals(v.Outfit, entry.Outfit)) changed |= ViewFields.Outfit;   // and the outfit system's
         if (!ReferenceEquals(v.Stall, entry.Stall)) changed |= ViewFields.Stall;   // and the inventory's stall look (T-1024)
+        if (v.Phase != entry.Phase) changed |= ViewFields.Phase;   // from the AI's events (T-1046)
         if (changed == ViewFields.None) return;
 
         Store(entry, v);   // the quantity of a ground item never changes, so it has no field of its own

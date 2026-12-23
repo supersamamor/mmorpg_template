@@ -2,6 +2,7 @@ using Game.Client.Core;
 using Game.Client.Core.Bundle;
 using Game.Client.Core.Net;
 using Game.Client.Core.Party;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -35,7 +36,7 @@ public sealed class PartyPanel
     // the panel
     private readonly Control _area = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly HBoxContainer _head = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -55,7 +56,7 @@ public sealed class PartyPanel
 
     // the invite prompt
     private readonly PanelContainer _prompt = new() { MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
-    private readonly StyleBoxFlat _promptStyle = new() { BgColor = new Color(0.12f, 0.14f, 0.2f, 0.96f) };
+    private readonly StyleBoxFlat _promptStyle = UiSkin.CreamBox();
     private readonly HBoxContainer _promptRow = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _promptText = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Button _accept = new() { Text = UiText.PartyAccept };
@@ -85,6 +86,7 @@ public sealed class PartyPanel
         safe.AddChild(_area);
         _area.AddChild(_panel);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _panel.AddChild(_box);
         _head.AddChild(_title);
         _head.AddChild(_queue);
@@ -103,6 +105,7 @@ public sealed class PartyPanel
 
         safe.AddChild(_prompt);
         _prompt.AddThemeStyleboxOverride("panel", _promptStyle);
+        UiSkin.OnPaper(_prompt);   // T-1046: ink text on paper
         _prompt.AddChild(_promptRow);
         _promptRow.AddChild(_promptText);
         _promptRow.AddChild(_accept);

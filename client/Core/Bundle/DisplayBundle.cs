@@ -147,6 +147,7 @@ public sealed class DisplayBundle
     private readonly SortedSet<string> _modelKeys = new SortedSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> _jobModelKeys = new HashSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> _otherModelKeys = new HashSet<string>(StringComparer.Ordinal);
+    private readonly HashSet<string> _bosses = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, MapData> _maps = new Dictionary<string, MapData>(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemDisplay> _items = new Dictionary<string, ItemDisplay>(StringComparer.Ordinal);
     private readonly Dictionary<string, StatusDisplay> _statuses = new(StringComparer.Ordinal);
@@ -208,6 +209,24 @@ public sealed class DisplayBundle
 
     /// <summary>A skill's sound key, or null.</summary>
     public string? SkillSound(string? skillId) => skillId is not null && _skillSounds.TryGetValue(skillId, out var keys) ? keys[0] : null;
+
+    /// <summary>True when the bundle marks the monster of this <c>display_key</c> as a boss (T-1046): the HUD draws the boss frame for it. A hint for drawing only.</summary>
+    public bool IsBoss(string? displayKey) => displayKey is not null && _bosses.Contains(displayKey);
+
+    /// <summary>The display keys of the monsters marked as bosses, in order (T-1046: the HUD's sample pictures name a real one).</summary>
+    public IReadOnlyList<string> BossKeys => _bossKeys ??= _bosses.OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+    /// <summary>Every status id, in order (T-1046: for sample pictures).</summary>
+    public IReadOnlyList<string> StatusIds => _statusIds ??= _statuses.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+    /// <summary>Every skill id, in order (T-1046: for sample pictures).</summary>
+    public IReadOnlyList<string> SkillIds => _skillIds ??= _skills.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+    /// <summary>T-1046: every item id the bundle has, in a fixed order (the layout check's sample shop draws their icons).</summary>
+    public IReadOnlyList<string> ItemIds => _itemIds ??= _items.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+    private List<string>? _itemIds;
+
+    private List<string>? _bossKeys, _statusIds, _skillIds;
 
     /// <summary>A map's display data.</summary>
     public bool TryGetMap(string id, out MapData? map) => _maps.TryGetValue(id, out map);
@@ -294,6 +313,7 @@ public sealed class DisplayBundle
                         result._jobLooks[id] = ReadJobLook(entry);
                     }
                     if (list == "items") result._items[id] = ReadItem(id, result._names[id], entry);
+                    if (list == "monsters" && Flag(entry, "boss")) result._bosses.Add(id);   // T-1046
                     if (list == "npcs") result._npcs[id] = new NpcDisplay(id, result._names[id], OptionalText(entry, "title"), OptionalText(entry, "portrait"));
                     if (list == "quests") result._quests[id] = ReadQuest(id, result._names[id], entry);
                     if (list == "statuses")
@@ -374,12 +394,53 @@ public sealed class DisplayBundle
             ConfirmUse = entry.TryGetProperty("confirm_use", out var confirmUse) && confirmUse.ValueKind == JsonValueKind.True,
             Tradeable = !(entry.TryGetProperty("untradeable", out var untradeable) && untradeable.ValueKind == JsonValueKind.True),
             Description = OptionalText(entry, "description"),
+            Weight = Math.Max(0, Int(entry, "weight", 0)),
+            MinLevel = Math.Max(0, Int(entry, "min_level", 0)),
+            Jobs = Texts(entry, "jobs"),
+            WeaponAttack = Math.Max(0, Int(entry, "weapon_attack", 0)),
+            Modifiers = ReadModifiers(entry),
         };
+    }
+
+    private static IReadOnlyList<ItemModifierLine> ReadModifiers(JsonElement entry)
+    {
+        if (!entry.TryGetProperty("modifiers", out var list) || list.ValueKind != JsonValueKind.Array) return Array.Empty<ItemModifierLine>();
+        var lines = new List<ItemModifierLine>();
+        foreach (var line in list.EnumerateArray())
+        {
+            var amounts = Numbers(line, "amounts");
+            if (amounts.Count > 0) lines.Add(new ItemModifierLine(Text(line, "stat"), OptionalText(line, "op") ?? string.Empty, amounts));
+        }
+        return lines;
+    }
+
+    private static IReadOnlyList<string> Texts(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return Array.Empty<string>();
+        var texts = new List<string>();
+        foreach (var text in list.EnumerateArray())
+            if (text.GetString() is { Length: > 0 } value) texts.Add(value);
+        return texts;
+    }
+
+    /// <summary>A list of whole numbers, or empty when the bundle has none under <paramref name="name"/>.</summary>
+    private static IReadOnlyList<long> Numbers(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return Array.Empty<long>();
+        var numbers = new List<long>();
+        foreach (var number in list.EnumerateArray()) numbers.Add(number.GetInt64());
+        return numbers;
     }
 
     private static SkillDisplay ReadSkill(string id, string name, JsonElement entry) =>
         new(id, name, OptionalText(entry, "description"), Int(entry, "max_level", 1), Flag(entry, "passive"), Int(entry, "range", 0), Flag(entry, "ground"), Flag(entry, "friendly"),
-            entry.TryGetProperty("cast_time_ms", out var cast) && cast.ValueKind == JsonValueKind.Number ? cast.GetInt32() : null, OptionalText(entry, "icon"));
+            entry.TryGetProperty("cast_time_ms", out var cast) && cast.ValueKind == JsonValueKind.Number ? cast.GetInt32() : null, OptionalText(entry, "icon"))
+        {
+            SpCosts = Numbers(entry, "sp_cost"),
+            CurrencyCosts = Numbers(entry, "currency_cost"),
+            CooldownsMs = Numbers(entry, "cooldown_ms"),
+            CastTimesMs = Numbers(entry, "cast_times_ms"),
+        };
 
     private static JobDisplay ReadJob(string id, string name, JsonElement entry)
     {
@@ -498,7 +559,7 @@ public sealed class DisplayBundle
     private static string Text(JsonElement element, string name) => element.GetProperty(name).GetString() ?? throw new FormatException(name);
 }
 
-/// <summary>An item as the display bundle describes it (ARCHITECTURE §5.4): never weight, stats, effects or prices.</summary>
+/// <summary>An item as the display bundle describes it (ARCHITECTURE §5.4): never effects or prices. Its weight, limits and stat lines are display hints (T-1046).</summary>
 /// <param name="Id">Item id.</param>
 /// <param name="Name">Display name.</param>
 /// <param name="Kind">An "Item kinds" term.</param>
@@ -522,6 +583,42 @@ public sealed record ItemDisplay(string Id, string Name, string Kind, string? Ic
 
     /// <summary>Display text, or null.</summary>
     public string? Description { get; init; }
+
+    /// <summary>What one unit weighs (T-1046); 0 when the bundle gives none. A hint: the server decides what can be carried.</summary>
+    public int Weight { get; init; }
+
+    /// <summary>The base level equipment asks for (T-1046); 0 for none. A hint: the server decides who may wear it.</summary>
+    public int MinLevel { get; init; }
+
+    /// <summary>The job ids that may wear the equipment (T-1046); empty for all. A hint: the server decides.</summary>
+    public IReadOnlyList<string> Jobs { get; init; } = Array.Empty<string>();
+
+    /// <summary>A weapon's own attack number (T-1046), for the item sheet's ATK line; 0 for none. The damage it makes is the server's to work out.</summary>
+    public int WeaponAttack { get; init; }
+
+    /// <summary>The stat lines of equipment or of a card (T-1046), in content order; empty for none.</summary>
+    public IReadOnlyList<ItemModifierLine> Modifiers { get; init; } = Array.Empty<ItemModifierLine>();
+}
+
+/// <summary>One stat line of an item (T-1046): numbers from the bundle, for the item sheet. The server applies the item's own modifiers.</summary>
+/// <param name="Stat">The stat id.</param>
+/// <param name="Op">A "Modifier ops" term: <c>flat</c>, <c>percent</c> or <c>override</c>.</param>
+/// <param name="Amounts">One entry when the amount is the same at every refine level; else one per refine level from 0.</param>
+public sealed record ItemModifierLine(string Stat, string Op, IReadOnlyList<long> Amounts)
+{
+    /// <summary>The amount at refine level <paramref name="refine"/> (the last entry beyond the list, the first below 0); 0 for an empty line.</summary>
+    public long AmountAt(int refine) => ByStep.At(Amounts, refine) ?? 0;
+}
+
+/// <summary>Reads the bundle's by-step lists (T-1046): one entry means every step, else one entry per step.</summary>
+public static class ByStep
+{
+    /// <summary>The entry of 0-based <paramref name="index"/>, held inside the list; null for an empty or missing list.</summary>
+    public static long? At(IReadOnlyList<long>? list, int index)
+    {
+        if (list is null || list.Count == 0) return null;
+        return list[Math.Min(Math.Max(index, 0), list.Count - 1)];
+    }
 }
 
 /// <summary>One refine step as the bundle shows it (ARCHITECTURE §5.4): what a player needs to decide, never more.</summary>
@@ -545,7 +642,10 @@ public sealed record QuestDisplay(string Id, string Name, string? Description, s
 
 public sealed record StatusDisplay(string Id, string Name, bool Debuff, string? IconKey, string? VfxKey);
 
-/// <summary>A skill as the display bundle describes it (T-502): never costs, cooldowns or effect numbers.</summary>
+/// <summary>
+/// A skill as the display bundle describes it (T-502): never effect numbers. Its costs and timings by level are display hints (T-1046): the content's
+/// own number at each level, before what the character's stats change (<c>sp_cost_mod</c>, <c>cooldown_mod</c>, <c>cast_time_mod</c>). The server decides.
+/// </summary>
 /// <param name="Id">Skill id.</param>
 /// <param name="Name">Display name.</param>
 /// <param name="Description">Display text, or null.</param>
@@ -560,6 +660,30 @@ public sealed record SkillDisplay(string Id, string Name, string? Description, i
 {
     /// <summary>True when the skill acts on the caster without aiming (range 0, not a ground skill).</summary>
     public bool OnSelf => !Ground && Range <= 0;
+
+    /// <summary>SP cost by level (T-1046): one entry for every level, or one per level from 1; empty when it costs none or the bundle does not say.</summary>
+    public IReadOnlyList<long> SpCosts { get; init; } = Array.Empty<long>();
+
+    /// <summary>Currency cost per use by level (T-1046), same shape; empty when it costs none.</summary>
+    public IReadOnlyList<long> CurrencyCosts { get; init; } = Array.Empty<long>();
+
+    /// <summary>Cooldown in milliseconds by level (T-1046), same shape; empty when it has none.</summary>
+    public IReadOnlyList<long> CooldownsMs { get; init; } = Array.Empty<long>();
+
+    /// <summary>Cast time in milliseconds by level (T-1046), only when it changes with the level; a fixed one is <see cref="CastTimeMs"/>.</summary>
+    public IReadOnlyList<long> CastTimesMs { get; init; } = Array.Empty<long>();
+
+    /// <summary>The SP a cast at <paramref name="level"/> costs before the character's own changes; 0 when it costs none or the bundle does not say.</summary>
+    public int SpCostAt(int level) => (int)Math.Min(int.MaxValue, ByStep.At(SpCosts, level - 1) ?? 0);
+
+    /// <summary>The currency a cast at <paramref name="level"/> costs; 0 for none.</summary>
+    public long CurrencyCostAt(int level) => ByStep.At(CurrencyCosts, level - 1) ?? 0;
+
+    /// <summary>The cooldown at <paramref name="level"/> in milliseconds before the character's own changes; 0 for none.</summary>
+    public long CooldownMsAt(int level) => ByStep.At(CooldownsMs, level - 1) ?? 0;
+
+    /// <summary>The cast time at <paramref name="level"/> in milliseconds: the by-level number, else the fixed one; null when the bundle has neither.</summary>
+    public long? CastTimeMsAt(int level) => ByStep.At(CastTimesMs, level - 1) ?? CastTimeMs;
 }
 
 /// <summary>A skill that must be learned to a level first.</summary>

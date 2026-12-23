@@ -57,15 +57,14 @@ public sealed class StorageRuns
         await SecondsAsync(1);
         var coins = Session.Inventory.Currency;
         await OpenStorageAsync();
-        Check(Window.EntryButtons.Count == 0 && !Window.LogTab.IsVisibleInTree(), "a new account's storage is empty and has no log: " + Window.Text);
-        Press(Window.BagTab);
-        await FramesAsync(2);
-        Check(Window.EntryButtons.Count > 0, "the bag lists what may go in");
+        Check(Window.StorageCells.Count == 0 && !Window.LogButton.IsVisibleInTree(), "a new account's storage is empty and has no log: " + Window.Text);
+        Check(Window.BagCells.Count > 0, "the bag's side lists what may go in");   // T-1046: both sides show at once (one at a time behind a switch on a small screen)
         var first = Session.Inventory.Entries.First(e => e.Slot is null && _main.Bundle!.Item(e.Item) is not { Tradeable: false });
         var (item, units) = (first.Item, first.Quantity);
-        Press(Window.EntryButtons[0]);
+        Press(Window.BagCells.First(c => c.Entry == first.Id).Button);
         await FramesAsync(2);
-        if (Window.MoveButton.IsVisibleInTree()) Press(Window.MoveButton);   // a stack: all of it (the picker starts at the most)
+        Check(!Window.MoveInButton.Disabled && Window.MoveOutButton.Disabled && Window.Chosen == units, "an item picked in the bag lights Move to storage alone, the stepper at the whole stack");
+        Press(Window.MoveInButton);   // a stack: all of it (the stepper starts at the most)
         await UntilAsync(() => Session.Storage.Storage is { Entries.Count: 1 }, 20, "the stack in the storage");
         Check(Session.Inventory.Entries.All(e => e.Id != Session.Storage.Storage!.Entries[0].Id), "the stack left the bag");
         await FramesAsync(2);
@@ -104,9 +103,11 @@ public sealed class StorageRuns
         Print("storage: asking for one coin more than there is was refused: " + Window.Notice);
 
         var entry = stored.Entries[0].Id;
-        Press(Window.EntryButtons[0]);
+        Press(Window.StorageCells[0].Button);
         await FramesAsync(2);
-        if (Window.MoveButton.IsVisibleInTree()) Press(Window.MoveButton);
+        Check(Window.MoveInButton.Disabled && !Window.MoveOutButton.Disabled, "an item picked in the storage lights Move to bag alone");
+        Check(Window.Notice == UiText.StorageRefused(StorageReasons.ItemGone), "the refusal stays beside the buttons until the next move");
+        Press(Window.MoveOutButton);
         await UntilAsync(() => Session.Storage.Storage is { Entries.Count: 0 } && Session.Inventory.Entries.Any(e => e.Id == entry && e.Quantity == units), 20, "the stack in the bag");
         Window.AmountField.Text = coins.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Press(Window.TakeCoinsButton);

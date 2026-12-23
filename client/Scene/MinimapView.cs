@@ -3,6 +3,7 @@ using Game.Client.Core.Bundle;
 using Game.Client.Core.Party;
 using Game.Client.Core.Ui;
 using Game.Content.Maps;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -187,7 +188,7 @@ public sealed class MinimapView
     private readonly MinimapCanvas _cornerCanvas = new() { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
     private readonly CenterContainer _fullArea = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };   // re-fits the panel at every layout, as the other panels
     private readonly PanelContainer _fullPanel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Label _hint = new() { Text = UiText.MapTapToWalk, AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -226,6 +227,7 @@ public sealed class MinimapView
         parent.AddChild(_fullArea);
         _fullArea.AddChild(_fullPanel);
         _fullPanel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_fullPanel);   // T-1046: ink text on paper
         _fullPanel.AddChild(_box);
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         header.AddChild(_title);

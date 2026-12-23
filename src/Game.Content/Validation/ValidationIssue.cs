@@ -153,6 +153,8 @@ public static class ValidationCodes
     public const string ThemeAnim = "theme.anim";
     /// <summary>A theme model is over an ARCHITECTURE §9 budget (T-224): triangles, materials or texture size.</summary>
     public const string ThemeBudget = "theme.budget";
+    /// <summary>A theme manifest entry's atlas piece is wrong (T-1046, docs/THEMES.md "The UI atlas"): <c>region</c>, <c>margin</c>, <c>expand</c>, <c>density</c> or <c>tile</c> is malformed, or the piece lies outside its image.</summary>
+    public const string ThemeAtlas = "theme.atlas";
     /// <summary>A theme model will not get the whole toon look (T-224): a see-through material, no outline directions, its origin off the ground (warning).</summary>
     public const string WarnThemeLook = "warn.theme_look";
     /// <summary>An item's worn visual key has no model file in the theme chain, so the missing model is drawn (warning, T-405).</summary>

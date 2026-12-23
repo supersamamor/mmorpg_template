@@ -35,7 +35,7 @@ public sealed partial class AutoRun
         Press(rows[0].Button);
         await FramesAsync(3);
         Check(panel.StatusText.Contains(UiText.JobUnavailable(_main.Bundle.NameOf(rows[0].Job)), StringComparison.Ordinal), "a closed job says it is not available yet");
-        Check(!panel.JobButtons.Change.Visible && !panel.JobButtons.Confirm.Visible, "and offers no change");
+        Check(!panel.JobButtons.Change.Visible && !panel.JobButtons.Confirm.IsVisibleInTree(), "and offers no change");
         await ShotAsync("-jobs-closed");
         Press(hud.SkillsButton);
         await FramesAsync(3);
@@ -72,10 +72,11 @@ public sealed partial class AutoRun
         rows = panel.JobRows;
         Check(rows.Count == children.Count && rows.All(r => r.Open), $"every one of the {children.Count} jobs has an open row ({rows.Count(r => r.Open)} open of {rows.Count})");
         Check(rows.Select(r => r.Job).SequenceEqual(children.Select(c => c.Id)), "the rows are in the bundle's order");
-        foreach (var row in rows)
+        for (var i = 0; i < rows.Count; i++)
         {
-            var name = _main.Bundle.NameOf(row.Job);
-            Check(row.Button.Text.Contains(name, StringComparison.Ordinal) && row.Button.Text.Contains(UiText.JobOpen, StringComparison.Ordinal), $"the row of {name} names it and says it is open");
+            var name = _main.Bundle.NameOf(rows[i].Job);
+            var words = panel.JobRowWords(i);   // T-1046: the rows are painted; the panel says what each shows
+            Check(words.Contains(name, StringComparison.Ordinal) && words.Contains(UiText.JobOpen, StringComparison.Ordinal), $"the row of {name} names it and says it is open ('{words}')");
         }
         Check(panel.JobButtons.Jump.Visible && panel.JobButtons.Jump.Text == UiText.JobsOpen(children.Count), "the jump button says how many jobs are open");
         Press(panel.JobButtons.Jump);
@@ -122,14 +123,14 @@ public sealed partial class AutoRun
         Press(rows[index].Button);
         await FramesAsync(3);
         var buttons = panel.JobButtons;
-        Check(buttons.Change.Visible && !buttons.Confirm.Visible && panel.StatusText.Contains(UiText.JobOffer(name), StringComparison.Ordinal), "a tap on an open job's row offers Change job");
+        Check(buttons.Change.Visible && !buttons.Confirm.IsVisibleInTree() && panel.StatusText.Contains(UiText.JobOffer(name), StringComparison.Ordinal), "a tap on an open job's row offers Change job");
         Press(buttons.Change);
         await FramesAsync(3);
-        Check(buttons.Confirm.Visible && buttons.Cancel.Visible && !buttons.Change.Visible, "Change job asks once more");
+        Check(buttons.Confirm.IsVisibleInTree() && buttons.Cancel.IsVisibleInTree() && !buttons.Change.Visible, "Change job asks once more");
         Check(panel.StatusText.Contains(UiText.ChangeJobQuestion(name, _main.Bundle.NameOf(before)), StringComparison.Ordinal), "and the question names the job and the one left");
         Press(buttons.Cancel);
         await SecondsAsync(0.5);
-        Check(book.JobId == before && buttons.Change.Visible && !buttons.Confirm.Visible, "Cancel goes back to the offer and nothing was sent");
+        Check(book.JobId == before && buttons.Change.Visible && !buttons.Confirm.IsVisibleInTree(), "Cancel goes back to the offer and nothing was sent");
         Press(buttons.Change);
         await FramesAsync(3);
         await ShotAsync(shot);

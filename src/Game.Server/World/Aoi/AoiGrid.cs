@@ -129,6 +129,7 @@ internal sealed class AoiEntry
     public Effects.StatusLook? Statuses;
     public Outfits.OutfitLook? Outfit;
     public Vending.StallLook? Stall;
+    public int Phase;
 
     // Fields that changed in ChangedTick.
     public long ChangedTick = -1;
@@ -144,9 +145,12 @@ internal sealed class AoiEntry
     // Whom it has taken as its target, from the AI's events (0 = nobody), before any hit. Keeps it in that target's view past the crowd cap, within a bound.
     public long ChasingId;
 
+    // How many of its phases have begun in this fight, from the AI's events (T-1046); Phase above is what observers were last told.
+    public int PhaseNow;
+
     public ObserverState? Observer;
 
-    public EntityView ToView() => new(Entity.Id, Entity.Kind, DisplayKey, Cell, Facing, Next, Speed, HpPercent, Dead, Quantity, LootOwner, Look, Statuses, Entity.Appearance, Outfit, Stall);
+    public EntityView ToView() => new(Entity.Id, Entity.Kind, DisplayKey, Cell, Facing, Next, Speed, HpPercent, Dead, Quantity, LootOwner, Look, Statuses, Entity.Appearance, Outfit, Stall, Phase);
 }
 
 /// <summary>What one observer currently knows: the entities of its last snapshot or delta, by entity id.</summary>

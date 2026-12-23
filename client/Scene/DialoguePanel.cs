@@ -1,6 +1,7 @@
 using System.Text;
 using Game.Client.Core;
 using Game.Client.Core.Bundle;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -24,14 +25,14 @@ public sealed class DialoguePanel
     private readonly Action _tap;
     private readonly Control _holder = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly PanelContainer _portraitFrame = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-    private readonly StyleBoxFlat _portraitStyle = new() { BgColor = new Color(0.22f, 0.25f, 0.3f) };
+    private readonly StyleBoxFlat _portraitStyle = UiSkin.CreamBox();
     private readonly TextureRect _portrait = new() { MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
     private readonly Label _letter = new() { MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly Label _name = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-    private readonly Label _title = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = new Color(1, 1, 1, 0.65f) };
+    private readonly Label _title = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = new Color(1, 1, 1, 0.7f) };   // T-1046: 0.65 left ink text on paper under 4.5:1
     private readonly Button _close = new() { Text = UiText.Close };
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
     private readonly VBoxContainer _content = new() { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -59,7 +60,9 @@ public sealed class DialoguePanel
         _holder.AddChild(_panel);
         _panel.AddChild(_box);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _portraitFrame.AddThemeStyleboxOverride("panel", _portraitStyle);
+        UiSkin.OnPaper(_portraitFrame);   // T-1046: ink text on paper
         _portraitFrame.AddChild(_portrait);
         _portraitFrame.AddChild(_letter);
 

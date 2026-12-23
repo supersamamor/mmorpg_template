@@ -18,7 +18,7 @@
     },
     "boss": {
       "type": "boolean",
-      "description": "A boss (T-811): auto-battle fights it only when the player asked (with_bosses). Server only."
+      "description": "A boss (T-811): auto-battle fights it only when the player asked (with_bosses). The client bundle carries the flag, and only the flag, so the HUD draws the boss frame (T-1046)."
     },
     "immovable": {
       "type": "boolean",

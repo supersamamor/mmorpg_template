@@ -4,6 +4,8 @@ using Game.Client.Core.Net;
 using Game.Client.Core.War;
 using Game.Shared.Protocol;
 using Game.Shared.Vocabulary;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -26,8 +28,8 @@ public sealed class WarPanel
 {
     private const double PanelMaxWidthDp = 460;
     private const double LookEverySeconds = 4;
-    private static readonly Color Gold = new(1f, 0.84f, 0.35f);
-    private static readonly Color Muted = new(0.75f, 0.77f, 0.8f);
+    private static readonly Color Gold = UiSkin.C(UiTokens.Navy);   // T-1046: emphasised text on paper (was gold on a dark panel)
+    private static readonly Color Muted = UiSkin.C(UiTokens.Mute);   // T-1046: muted text on paper
 
     private readonly ClientSession _session;
     private readonly WarBook _war;
@@ -37,7 +39,7 @@ public sealed class WarPanel
 
     private readonly Control _area = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly HBoxContainer _head = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { Text = UiText.WarTitle, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -49,7 +51,7 @@ public sealed class WarPanel
     private readonly List<Row> _rows = new();
 
     private readonly PanelContainer _strip = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-    private readonly StyleBoxFlat _stripStyle = new() { BgColor = new Color(0.12f, 0.14f, 0.2f, 0.92f) };
+    private readonly StyleBoxFlat _stripStyle = UiSkin.CreamBox();
     private readonly HBoxContainer _stripRow = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _stripText = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Button _ok = new() { Text = UiText.WarResultOk, Visible = false };
@@ -77,6 +79,7 @@ public sealed class WarPanel
         safe.AddChild(_area);
         _area.AddChild(_panel);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _panel.AddChild(_box);
         _head.AddChild(_title);
         _head.AddChild(_close);
@@ -88,6 +91,7 @@ public sealed class WarPanel
 
         safe.AddChild(_strip);
         _strip.AddThemeStyleboxOverride("panel", _stripStyle);
+        UiSkin.OnPaper(_strip);   // T-1046: ink text on paper
         _strip.AddChild(_stripRow);
         _stripRow.AddChild(_stripText);
         _stripRow.AddChild(_ok);

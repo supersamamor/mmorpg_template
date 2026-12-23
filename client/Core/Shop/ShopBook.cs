@@ -54,6 +54,40 @@ public sealed class ShopBook
     /// <summary>How many units the buy or sell would be for (at least 1).</summary>
     public int Quantity { get; private set; } = 1;
 
+    /// <summary>T-1046: which kinds of stock the Buy tab lists. A display choice: nothing is sent.</summary>
+    public ShopFilter Filter { get; private set; } = ShopFilter.All;
+
+    /// <summary>
+    /// T-1046: the server's last refusal of a <c>shop_buy</c> or <c>shop_sell</c>, in the client's words, or empty. The panel shows it beside the button until the
+    /// player picks something else, changes the quantity or the tab, or a trade goes through.
+    /// </summary>
+    public string Refusal { get; private set; } = string.Empty;
+
+    /// <summary>T-1046: the server refused a trade: <paramref name="words"/> show beside the button.</summary>
+    public void Refused(string words)
+    {
+        if (!Open || words == Refusal) return;
+        Refusal = words;
+        Version++;
+    }
+
+    /// <summary>T-1046: the refusal no longer applies (a trade went through).</summary>
+    public void ClearRefusal()
+    {
+        if (Refusal.Length == 0) return;
+        Refusal = string.Empty;
+        Version++;
+    }
+
+    /// <summary>T-1046: shows only the stock of one filter; the pick and the quantity start over when the picked item is no longer listed by the caller.</summary>
+    public void SetFilter(ShopFilter filter)
+    {
+        if (filter == Filter) return;
+        Filter = filter;
+        Refusal = string.Empty;
+        Version++;
+    }
+
     /// <summary>A <c>shop</c> arrived: the panel opens on the buy tab with nothing picked.</summary>
     public void Apply(ShopMessage message)
     {
@@ -65,6 +99,8 @@ public sealed class ShopBook
         _sell.Clear();
         foreach (var row in message.Sell) _sell[row.Item] = row.Price;
         Tab = ShopTab.Buy;
+        Filter = ShopFilter.All;
+        Refusal = string.Empty;
         SelectedItem = null;
         SelectedEntry = null;
         Quantity = 1;
@@ -76,6 +112,7 @@ public sealed class ShopBook
     {
         if (!Open) return;
         Open = false;
+        Refusal = string.Empty;
         SelectedItem = null;
         SelectedEntry = null;
         Quantity = 1;
@@ -95,6 +132,7 @@ public sealed class ShopBook
     {
         if (tab == Tab) return;
         Tab = tab;
+        Refusal = string.Empty;
         SelectedItem = null;
         SelectedEntry = null;
         Quantity = 1;
@@ -106,6 +144,7 @@ public sealed class ShopBook
     {
         var next = item is not null && item != SelectedItem && PriceOf(item) is not null ? item : null;
         if (next == SelectedItem) return;
+        Refusal = string.Empty;
         SelectedItem = next;
         Quantity = 1;
         Version++;
@@ -116,6 +155,7 @@ public sealed class ShopBook
     {
         var next = entry is { } id && id != SelectedEntry ? entry : null;
         if (next == SelectedEntry) return;
+        Refusal = string.Empty;
         SelectedEntry = next;
         Quantity = 1;
         Version++;
@@ -126,6 +166,7 @@ public sealed class ShopBook
     {
         var next = Math.Max(1, Math.Min(quantity, Math.Max(1, most)));
         if (next == Quantity) return;
+        Refusal = string.Empty;
         Quantity = next;
         Version++;
     }

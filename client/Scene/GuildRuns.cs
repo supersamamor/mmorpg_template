@@ -144,22 +144,22 @@ public sealed class GuildRuns
         var entry = stored.Entries[0];
         var coins = stored.Currency;
         var carried = Session.Inventory.Currency;
-        Check(Storage.LogTab.IsVisibleInTree() && !Storage.EntryButtons[0].Disabled, "the leader may take out and read the log");
-        Press(Storage.EntryButtons[0]);
+        Press(Storage.StorageCells[0].Button);
         await FramesAsync(2);
-        if (Storage.MoveButton.IsVisibleInTree()) Press(Storage.MoveButton);
+        Check(Storage.LogButton.IsVisibleInTree() && !Storage.MoveOutButton.Disabled, "the leader may take out and read the log");
+        Press(Storage.MoveOutButton);
         await UntilAsync(() => Session.Guild.Storage is { Entries.Count: 0 } && Session.Inventory.Find(entry.Id) is { } got && got.Quantity == entry.Quantity, 20, "the stack taken out, its id kept");
         Storage.AmountField.Text = coins.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Press(Storage.TakeCoinsButton);
         await UntilAsync(() => Session.Guild.Storage is { Currency: 0 } && Session.Inventory.Currency == carried + coins, 20, "the coins taken out");
-        Press(Storage.LogTab);
+        Press(Storage.LogButton);
         await FramesAsync(2);
-        Check(Storage.Text.Contains(member + " put") && Storage.Text.Contains(name + " took"), "the log shows the member's deposits and the leader's withdrawals: " + Storage.Text);
+        Check(Storage.LogShown && Storage.Text.Contains(member + " put") && Storage.Text.Contains(name + " took"), "the log shows the member's deposits and the leader's withdrawals: " + Storage.Text);
         Check(Session.Guild.Storage!.Log!.Count == 4, "four moves in the log: " + Session.Guild.Storage!.Log!.Count);
         Print($"guild: took out {entry.Item} x{entry.Quantity} and {coins} coins; the log has the four moves");
 
         // T-810: one coin in while the member has the storage open; once it has seen it arrive, the coin comes back out (the guild's end needs an empty storage).
-        Press(Storage.StorageTab);
+        Press(Storage.LogButton);   // back to the items
         await FramesAsync(2);
         Storage.AmountField.Text = OneCoin;
         Press(Storage.PutCoinsButton);
@@ -255,21 +255,22 @@ public sealed class GuildRuns
         await SellAsync();
         var coins = Session.Inventory.Currency;
         await OpenStorageAsync();
-        Check(!Storage.LogTab.IsVisibleInTree(), "a member's rank cannot read the log");
-        Press(Storage.BagTab);
+        Check(!Storage.LogButton.IsVisibleInTree(), "a member's rank cannot read the log");
+        Check(Storage.BagCells.Count > 0, "the bag's side lists what may go in");
+        Press(Storage.BagCells[0].Button);
         await FramesAsync(2);
-        Check(Storage.EntryButtons.Count > 0, "the bag lists what may go in");
-        Press(Storage.EntryButtons[0]);
-        await FramesAsync(2);
-        if (Storage.MoveButton.IsVisibleInTree()) Press(Storage.MoveButton);
+        Press(Storage.MoveInButton);
         await UntilAsync(() => Session.Guild.Storage is { Entries.Count: 1 }, 20, "the stack in the storage");
         await FramesAsync(2);
         Storage.AmountField.Text = coins.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Press(Storage.PutCoinsButton);
         await UntilAsync(() => Session.Guild.Storage is { Currency: > 0 } && Session.Inventory.Currency == 0, 20, "the coins in the storage");
-        Press(Storage.StorageTab);
         await FramesAsync(2);
-        Check(Storage.EntryButtons.Count == 1 && Storage.EntryButtons[0].Disabled && !Storage.TakeCoinsButton.IsVisibleInTree(), "a member's rank sees no Take");
+        Check(Storage.StorageCells.Count == 1, "the stack shows in the storage's grid");
+        Press(Storage.StorageCells[0].Button);
+        await FramesAsync(2);
+        Check(Storage.MoveOutButton.Disabled && Storage.Reason == UiText.StorageRankNeeded(GuildPermissions.StorageItems) && !Storage.TakeCoinsButton.IsVisibleInTree(),
+            "a member's rank sees Move to bag off with the reason, and no Take out");
         Session.WithdrawFromGuild(Session.Guild.Storage!.Entries[0].Id, 1);   // as a modified client would
         await UntilAsync(() => Session.Guild.Notice == UiText.GuildRefused(GuildReasons.NotAllowed, null, null), 15, "the withdrawal refused");
         Print($"guild: the member put {Session.Guild.Storage!.Entries[0].Item} and {coins} coins in; taking out was refused: not_allowed");
@@ -284,7 +285,8 @@ public sealed class GuildRuns
         Check(Session.Say(Stored), "the stored line went out");
         await UntilAsync(() => Session.Guild.Storage is { Entries.Count: 0, Currency: 1 }, 14, "the founder's coin arriving in the open window");
         await FramesAsync(2);
-        Check(Storage.Open && Storage.EntryButtons.Count == 0 && Storage.Text.StartsWith(UiText.GuildStorageTitle(0, Session.Guild.Storage!.Size, _main.Bundle!.CurrencyName, 1), StringComparison.Ordinal),
+        Check(Storage.Open && Storage.StorageCells.Count == 0 && Storage.Text.Contains(UiText.OutOf(0, Session.Guild.Storage!.Size), StringComparison.Ordinal)
+            && Storage.Text.Contains(UiText.Grouped(1), StringComparison.Ordinal),
             "the open window shows it: " + Storage.Text);
         Check(Session.Guild.Storage!.Log is null, "without the log");
         Print("guild: the member, its storage open, saw the leader's moves and the coin arrive");

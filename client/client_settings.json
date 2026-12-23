@@ -1,6 +1,7 @@
 {
   "server_url": "ws://127.0.0.1:7780/ws",
   "dev_name": "dev",
+  "theme": "office",
 
   "fps_cap": 30,
   "render_delay_ticks": 2,

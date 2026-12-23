@@ -185,12 +185,17 @@ public class SkillCurrencyCostTests
     }
 
     [Fact]
-    public void A_currency_cost_never_reaches_the_client_bundle()
+    public void A_currency_cost_reaches_the_client_bundle_as_numbers_by_level_and_never_as_its_formula()
     {
+        // T-1046: the approved skill panel and skill slot show what a use costs ("16 · 22p", Now / Next), so the cost is display data now: whole numbers by
+        // level, worked out when the bundle is built. Until then this test held the cost back altogether. What still never goes out is the formula.
         var json = System.Text.Encoding.UTF8.GetString(Game.Content.ClientExport.ClientBundleExporter.Export(Db).FileBytes);
+        Effects.TryGetSkill(PettyCash, out var skill).ShouldBeTrue();
 
-        json.ShouldContain(PettyCash);   // the skill is there, as a name and an icon
-        json.ShouldNotContain("currency_cost");
+        json.ShouldContain(PettyCash);
+        json.ShouldContain("\"currency_cost\":[");
+        skill.Def.CurrencyCost.ShouldNotBe("0");
+        json.ShouldNotContain(skill.Def.CurrencyCost);
     }
 
     [Theory]

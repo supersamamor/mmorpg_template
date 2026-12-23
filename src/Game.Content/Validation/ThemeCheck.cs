@@ -53,6 +53,7 @@ public static class ThemeCheck
                 if (entry.TryGetProperty("clips", out var clips) && clips.ValueKind == JsonValueKind.Object) CheckClips(manifest, key, clips, issues);
                 CheckRestyle(manifest, key, entry, issues);
                 CheckLookFields(manifest, key, entry, issues);
+                CheckRegion(manifest, key, entry, issues);
                 if (Text(entry, "variant_of") is not null) CheckVariant(chain, manifest, key, entry, issues);
             }
         }
@@ -283,6 +284,75 @@ public static class ThemeCheck
                 Error("variant_of", $"base '{at}' has no model file in the theme chain");
             return;
         }
+    }
+
+    // ---------------- T-1046: atlas pieces ----------------
+
+    /// <summary>
+    /// The manifest fields of a piece of an atlas image (the UI atlas): <c>region</c> [x, y, width, height] inside the entry's PNG, <c>margin</c> and <c>expand</c>
+    /// [left, top, right, bottom], <c>density</c> (the image's pixels in one dp) and <c>tile</c>. The client reads them in <c>AtlasRegion</c>; a piece it cannot
+    /// read is drawn as a flat box, so a mistake here would pass unseen without this check.
+    /// </summary>
+    private static void CheckRegion(Manifest manifest, string key, JsonElement entry, List<ValidationIssue> issues)
+    {
+        void Error(string field, string message) => issues.Add(Issue(ValidationSeverity.Error, manifest, key, key + "." + field, ValidationCodes.ThemeAtlas, $"{key}: {message}"));
+        static bool Four(JsonElement value, out int[] numbers)
+        {
+            numbers = new int[4];
+            if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() != 4) return false;
+            var i = 0;
+            foreach (var item in value.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Number || !item.TryGetInt32(out var number) || number < 0) return false;
+                numbers[i++] = number;
+            }
+            return true;
+        }
+
+        if (!entry.TryGetProperty("region", out var regionValue))
+        {
+            foreach (var field in new[] { "margin", "expand", "density", "tile" })
+                if (entry.TryGetProperty(field, out _)) Error(field, $"'{field}' needs a 'region': it describes a piece of an atlas image");
+            return;
+        }
+        if (!Four(regionValue, out var region) || region[2] <= 0 || region[3] <= 0)
+        {
+            Error("region", "'region' must be [x, y, width, height] in whole pixels with a positive size");
+            return;
+        }
+        var margin = new int[4];
+        if (entry.TryGetProperty("margin", out var marginValue) && !Four(marginValue, out margin))
+            Error("margin", "'margin' must be [left, top, right, bottom] in whole pixels, zero or more");
+        else if (margin[0] + margin[2] > region[2] || margin[1] + margin[3] > region[3])
+            Error("margin", $"the margins [{string.Join(", ", margin)}] do not fit inside the {region[2]}x{region[3]} piece");
+        if (entry.TryGetProperty("expand", out var expandValue) && !Four(expandValue, out _))
+            Error("expand", "'expand' must be [left, top, right, bottom] in whole pixels, zero or more");
+        if (entry.TryGetProperty("density", out var density) && (density.ValueKind != JsonValueKind.Number || density.GetDouble() <= 0))
+            Error("density", "'density' must be a number above zero (the image's pixels in one dp)");
+        if (entry.TryGetProperty("tile", out var tile) && tile.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            Error("tile", "'tile' must be true or false");
+
+        var file = manifest.FileOf(key);
+        if (file is null || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+        {
+            Error("region", "an entry with a 'region' must name a PNG 'file'");
+            return;
+        }
+        if (!File.Exists(file)) return; // a missing file is the client's fallback and the pack tests' finding
+        var header = new byte[24];
+        using (var stream = File.OpenRead(file))
+            if (stream.Read(header, 0, header.Length) < header.Length || header[1] != (byte)'P' || header[2] != (byte)'N' || header[3] != (byte)'G')
+            {
+                Error("region", IsPointer(file) ? LfsPointer.Message(manifest.RelativeFile(key)) : $"{manifest.RelativeFile(key)} is not a PNG image");
+                return;
+            }
+        var width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
+        var height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
+        if (width > ThemeContract.MaxTextureSize || height > ThemeContract.MaxTextureSize)
+            issues.Add(Issue(ValidationSeverity.Error, manifest, key, key + ".file", ValidationCodes.ThemeBudget,
+                $"{key}: {manifest.RelativeFile(key)} is {width}x{height}, over {ThemeContract.MaxTextureSize}x{ThemeContract.MaxTextureSize} (§9); scale it down"));
+        if (region[0] + region[2] > width || region[1] + region[3] > height)
+            Error("region", $"the piece [{string.Join(", ", region)}] lies outside {manifest.RelativeFile(key)} ({width}x{height})");
     }
 
     // ---------------- T-706: appearance ----------------

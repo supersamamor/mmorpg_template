@@ -3,6 +3,8 @@ using Game.Client.Core.DungeonQueue;
 using Game.Client.Core.Net;
 using Game.Shared.Protocol;
 using Game.Shared.Vocabulary;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -24,8 +26,8 @@ public sealed class QueuePanel
 {
     private const double PanelMaxWidthDp = 460;
     private const double LookEverySeconds = 4;
-    private static readonly Color Gold = new(1f, 0.84f, 0.35f);
-    private static readonly Color Muted = new(0.75f, 0.77f, 0.8f);
+    private static readonly Color Gold = UiSkin.C(UiTokens.Navy);   // T-1046: emphasised text on paper (was gold on a dark panel)
+    private static readonly Color Muted = UiSkin.C(UiTokens.Mute);   // T-1046: muted text on paper
 
     private readonly ClientSession _session;
     private readonly QueueBook _queue;
@@ -34,7 +36,7 @@ public sealed class QueuePanel
 
     private readonly Control _area = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly HBoxContainer _head = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = new() { Text = UiText.QueueTitle, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -48,7 +50,7 @@ public sealed class QueuePanel
     private readonly List<Row> _rows = new();
 
     private readonly PanelContainer _prompt = new() { MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
-    private readonly StyleBoxFlat _promptStyle = new() { BgColor = new Color(0.12f, 0.14f, 0.2f, 0.96f) };
+    private readonly StyleBoxFlat _promptStyle = UiSkin.CreamBox();
     private readonly HBoxContainer _promptRow = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _promptText = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     private readonly Button _accept = new() { Text = UiText.QueueAccept };
@@ -75,6 +77,7 @@ public sealed class QueuePanel
         safe.AddChild(_area);
         _area.AddChild(_panel);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
         _panel.AddChild(_box);
         _head.AddChild(_title);
         _head.AddChild(_leave);
@@ -89,6 +92,7 @@ public sealed class QueuePanel
 
         safe.AddChild(_prompt);
         _prompt.AddThemeStyleboxOverride("panel", _promptStyle);
+        UiSkin.OnPaper(_prompt);   // T-1046: ink text on paper
         _prompt.AddChild(_promptRow);
         _promptRow.AddChild(_promptText);
         _promptRow.AddChild(_accept);

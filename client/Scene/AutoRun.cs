@@ -154,7 +154,7 @@ public sealed partial class AutoRun
             else if (Value("--e2e-wardrobe-watch") is { } outfit) await new WardrobeRuns(_main, ShotAsync).WatcherAsync(outfit);
             else if (Array.IndexOf(_args, "--e2e-wardrobe") >= 0) await new WardrobeRuns(_main, ShotAsync).WearerAsync();
             else if (Value("--e2e-textured") is { } other) await TexturedRunAsync(other);
-            else if (Array.IndexOf(_args, "--e2e-ui") >= 0) await new UiRuns(_main, _screenshot).RunAsync();
+            else if (Array.IndexOf(_args, "--e2e-ui") >= 0) await new UiRuns(_main, _screenshot, Value("--e2e-ui-views"), Array.IndexOf(_args, "--e2e-ui-shots") >= 0).RunAsync();
             else if (Value("--e2e-bye") is { } bye) await new ByeRuns(_main).RunAsync(bye);
             else if (Array.IndexOf(_args, "--e2e-reload") >= 0) await new ReloadRuns(_main, () => ShotAsync()).RunAsync();   // T-801
             else await PlayRunAsync();
@@ -863,7 +863,7 @@ public sealed partial class AutoRun
         await FramesAsync(3);
         Check(!panel.Open, "the skills button closes the panel");
         var slot = book.SlotOf(attack!.SkillId);
-        Check(slot >= 0 && hud.HotbarSlots[slot].Text.Contains(_main.Bundle!.NameOf(attack.SkillId), StringComparison.Ordinal), "the skill is on the skill bar");
+        Check(slot >= 0 && hud.SlotText(slot).Contains(_main.Bundle!.NameOf(attack.SkillId), StringComparison.Ordinal), "the skill is on the skill bar");
 
         // Cast it: press the slot, tap a monster. A pick-up still under way (loot from the fights) walks the character and cancels a cast, so each attempt
         // first stands still with no target, and an attempt that never reaches a cooldown is simply made again.
@@ -906,7 +906,7 @@ public sealed partial class AutoRun
                 {
                     sweep = true;
                     await FramesAsync(1);
-                    Print($"skills: cooldown running on {_main.Bundle.NameOf(attack.SkillId)}: {book.CooldownLeft(attack.SkillId):0.00} s left; slot text [{hud.HotbarSlots[slot].Text.Replace((char)10, '|')}]");
+                    Print($"skills: cooldown running on {_main.Bundle.NameOf(attack.SkillId)}: {book.CooldownLeft(attack.SkillId):0.00} s left; slot text [{hud.SlotText(slot).Replace((char)10, '|')}]");
                     Check(!((IHotbarContent)book).Slot(slot).Usable, "a skill on cooldown is not usable");
                     await ShotAsync("-cooldown");
                 }
@@ -977,7 +977,7 @@ public sealed partial class AutoRun
         Check(Session.Ui.PendingSkill is null, "starting the drag ended the wait for a target");
         Check(hud.HotbarPresses == presses + 1, "the lift that ended the drag was no press");
         Check(book.SkillAt(to) == before[from] && book.SkillAt(from) == before[to], $"the two slots swapped: {Shown()}");
-        Check(slots[to].Text.Contains(_main.Bundle!.NameOf(attack), StringComparison.Ordinal), "the slot shows the moved skill");
+        Check(hud.SlotText(to).Contains(_main.Bundle!.NameOf(attack), StringComparison.Ordinal), "the slot shows the moved skill");
         var swapped = Bar();
         Print($"skills: dragged slot {from + 1} onto slot {to + 1}: {Shown()}");
 
@@ -1040,7 +1040,7 @@ public sealed partial class AutoRun
         var start = slots[from].GetGlobalRect().GetCenter();
         Pointer(slots[from], start, true);
         await SecondsAsync(_main.Config.LongPressSeconds + 0.25);
-        Check(hud.Dragging && hud.RemoveTarget.Text == UiText.RemoveFromBar, $"while a bar skill is dragged the Skills button is the remove target ('{hud.RemoveTarget.Text}')");
+        Check(hud.Dragging && hud.RemoveShown && hud.RemoveTarget.IsVisibleInTree(), "while a bar skill is dragged the remove target shows in the Attack button's place (T-1046)");
         var end = hud.RemoveTarget.GetGlobalRect().GetCenter();
         for (var i = 1; i <= 12; i++)
         {
@@ -1052,7 +1052,7 @@ public sealed partial class AutoRun
         await FramesAsync(2);
         Check(hud.DragRemoves == removes + 1 && book.SlotOf(other) < 0 && book.SkillAt(from) is null, $"dropped on Remove, the skill came off the bar: {shown()}");
         Check(book.Level(other) > 0 && book.CanPlace(other), "and it is still learned");
-        Check(hud.RemoveTarget.Text == UiText.Skills, "the Skills button reads Skills again");
+        Check(!hud.RemoveShown && !hud.RemoveTarget.IsVisibleInTree() && hud.AttackButton.IsVisibleInTree(), "the remove target is gone and the Attack button is back");
         Print($"skills: took {_main.Bundle!.NameOf(other)} off the bar onto Remove: {shown()}");
 
         Press(hud.SkillsButton);
@@ -1060,8 +1060,11 @@ public sealed partial class AutoRun
         var panel = hud.Skills!;
         Check(panel.Open, "the skill panel opens");
         Button RowOf(string skill) => panel.RowButtons.First(r => r.Skill == skill).Button;
-        Check(RowOf(other).Text.Contains(UiText.OffTheBar, StringComparison.Ordinal), $"its row says it is not on the bar ('{RowOf(other).Text}')");
-        Check(RowOf(attack).Text.Contains(UiText.OnBarSlot(to), StringComparison.Ordinal), $"the attack's row names its slot ('{RowOf(attack).Text}')");
+        Check(panel.RowWords(other).Contains(UiText.OffTheBar, StringComparison.Ordinal), $"its node says it is not on the bar ('{panel.RowWords(other)}')");
+        Check(panel.RowWords(attack).Contains(UiText.OnBarSlot(to), StringComparison.Ordinal), $"the attack's node names its slot ('{panel.RowWords(attack)}')");
+        // T-1046: where the panel draws the bar (every screen but a short one), a lifted skill is dropped on the panel's slots; else on the HUD's arc.
+        Vector2 SlotCentre(int index) => panel.BarInPanel ? panel.BarSlotRect(index).GetCenter() : slots[index].GetGlobalRect().GetCenter();
+        Print($"skills: the bar is {(panel.BarInPanel ? "drawn in the panel" : "the HUD's arc (short screen)")}; {panel.Layout}");
 
         // A row that cannot be lifted: a passive or an unlearned skill. The hold starts nothing and the lift is the row's ordinary press.
         var refused = panel.RowButtons.FirstOrDefault(r => !book.CanPlace(r.Skill));
@@ -1086,11 +1089,11 @@ public sealed partial class AutoRun
         Pointer(row, row.GetGlobalRect().GetCenter(), false);
         Press(row);
         await FramesAsync(2);
-        Check(hud.RowDragStarts == before && panel.StatusText.Contains(UiText.HoldToPlace, StringComparison.Ordinal), "a quick tap on the row selects it (its hint says how to place it) and lifts nothing");
+        Check(hud.RowDragStarts == before && panel.StatusText.Contains(panel.PlaceHelp, StringComparison.Ordinal), "a quick tap on the row selects it (its hint says how to place it) and lifts nothing");
 
         // Lift it and drop it on the attack's slot: it takes it, the attack goes off the bar.
         var drops = hud.RowDrops;
-        await RowDragAsync(row, slots[to].GetGlobalRect().GetCenter(), to);
+        await RowDragAsync(row, SlotCentre(to), to);
         Check(hud.RowDrops == drops + 1 && book.SkillAt(to) == other && book.SlotOf(attack) < 0, $"dropped on the attack's slot, it took it and the attack went off the bar: {shown()}");
         Check(!panel.Lifted && panel.Open, "the panel is solid and open again");
         Check(bar().Where(s => s is not null).Distinct().Count() == bar().Count(s => s is not null), "no skill is on the bar twice");
@@ -1098,9 +1101,35 @@ public sealed partial class AutoRun
 
         // And the attack, from its row, onto the empty slot.
         await FramesAsync(2);
-        await RowDragAsync(RowOf(attack), slots[from].GetGlobalRect().GetCenter(), from);
+        await RowDragAsync(RowOf(attack), SlotCentre(from), from);
         Check(hud.RowDrops == drops + 2 && book.SkillAt(from) == attack, $"the attack from its row onto the empty slot {from + 1}: {shown()}");
         Print($"skills: dragged {_main.Bundle.NameOf(attack)} from the panel onto the empty slot {from + 1}: {shown()}");
+
+        // T-1046: Put on bar, with no drag: tap the button, then a slot of the bar drawn in the panel; a second tap on the button gives up.
+        Press(RowOf(attack));
+        await FramesAsync(2);
+        Check(panel.PutOnBarButton.IsVisibleInTree() && !panel.PlacementArmed, "a learned active skill offers Put on bar");
+        Press(panel.PutOnBarButton);
+        await FramesAsync(2);
+        Check(panel.PlacementArmed && panel.StatusText.Contains(UiText.TapASlot, StringComparison.Ordinal), "a tap arms it and the panel says to tap a slot");
+        Press(panel.PutOnBarButton);
+        await FramesAsync(2);
+        Check(!panel.PlacementArmed, "a second tap gives up");
+        var free = Enumerable.Range(0, panel.Bar.Slots.Count).FirstOrDefault(i => book.SkillAt(i) is null, -1);
+        if (free >= 0)
+        {
+            Press(panel.PutOnBarButton);
+            await FramesAsync(2);
+            Press(panel.Bar.Slots[free]);
+            await FramesAsync(2);
+            Check(book.SkillAt(free) == attack && book.SkillAt(from) is null && !panel.PlacementArmed, $"armed, a tap on empty slot {free + 1} moved the attack there: {shown()}");
+            Press(panel.PutOnBarButton);
+            await FramesAsync(2);
+            Press(panel.Bar.Slots[from]);
+            await FramesAsync(2);
+            Check(book.SkillAt(from) == attack, $"and a tap on slot {from + 1} put it back: {shown()}");
+            Print($"skills: Put on bar placed {_main.Bundle.NameOf(attack)} on slot {free + 1} and back on {from + 1} with no drag");
+        }
 
         // A lift dropped back over the panel changes nothing.
         var made = bar();
@@ -1284,7 +1313,7 @@ public sealed partial class AutoRun
         await UntilAsync(() => Session.Inventory.InSlot(Game.Shared.Vocabulary.EquipSlots.Weapon) is not null, 10, "the weapon in its slot");
         await UntilAsync(() => Own().Weapon != Game.Shared.Vocabulary.WeaponTypes.Unarmed, 10, "the own record shows the weapon");
         Check(equipped == 1, "one equipped change");
-        Print($"items: wearing {weapon} ({Own().Weapon}); slot button \"{hud.Bag.SlotButtons[Game.Shared.Vocabulary.EquipSlots.Weapon].Text}\"");
+        Print($"items: wearing {weapon} ({Own().Weapon}); slot button \"{hud.Bag.SlotText(Game.Shared.Vocabulary.EquipSlots.Weapon)}\"");
         Press(hud.BagButton);
         await FramesAsync(2);
         // T-403: the look change re-dresses the own character: the weapon is on it, and its type picks the attack clip.
@@ -1409,7 +1438,7 @@ public sealed partial class AutoRun
         Check(Session.Inventory.Find(vest.Id)!.Cards?.Contains(cardId) == true, "the armour holds the card");
         Check(Session.Inventory.Find(card.Id) is null, "the card unit is used up");
         await UntilAsync(() => World.Vitals!.MaxHp > maxHp, 10, "max HP up from the card");
-        Print($"items: socketed {cardId} into {vestId}: max HP {maxHp} -> {World.Vitals!.MaxHp}; flash \"{Session.Ui.Flash}\"; {vestSlot} slot \"{bag.SlotButtons[vestSlot].Text}\"");
+        Print($"items: socketed {cardId} into {vestId}: max HP {maxHp} -> {World.Vitals!.MaxHp}; flash \"{Session.Ui.Flash}\"; {vestSlot} slot \"{bag.SlotText(vestSlot)}\"");
 
         // Refine the worn weapon: tap its slot, Refine shows the bundle's next step, confirm.
         var before = kinds.ToList();
@@ -1426,13 +1455,13 @@ public sealed partial class AutoRun
         Press(bag.CardAndRefine.Confirm);
         await UntilAsync(() => refines.Count == 1, 10, "the refine result");
         var result = refines[0];
-        Print($"items: refine result {result.Result} +{result.Refine}; flash \"{Session.Ui.Flash}\"; weapon slot \"{bag.SlotButtons[EquipSlots.Weapon].Text}\"");
+        Print($"items: refine result {result.Result} +{result.Refine}; flash \"{Session.Ui.Flash}\"; weapon slot \"{bag.SlotText(EquipSlots.Weapon)}\"");
         Check(step.SuccessPercent < 100 || result.Result == RefineResults.Success, "a 100% step succeeds");
         Check(result.Result == RefineResults.Success && result.Refine == dirk.Refine + 1, "the refine succeeded (the run needs refine.yaml's first step at 100%)");
         await UntilAsync(() => Session.Inventory.Find(dirk.Id)?.Refine == dirk.Refine + 1, 10, "the bag shows the new level");
         await FramesAsync(3);
-        Check(bag.SlotButtons[EquipSlots.Weapon].Text.Contains("+" + (dirk.Refine + 1)), "the weapon slot shows the new level");
-        Check(bag.SlotButtons[vestSlot].Text.Contains(bundle.NameOf(cardId)), "the armour's slot shows the card");
+        Check(bag.SlotText(EquipSlots.Weapon).Contains("+" + (dirk.Refine + 1)), "the weapon slot shows the new level");
+        Check(bag.SlotText(vestSlot).Contains(bundle.NameOf(cardId)), "the armour's slot shows the card");
         await ShotAsync("-bag-refined");
         Press(hud.BagButton);
         await FramesAsync(2);
@@ -1643,9 +1672,27 @@ public sealed partial class AutoRun
         var antidote = book.Stock.First(s => bundle.NameOf(s.Item) == "Menthol Balm");   // the cheap consumable: a new character's sale pays for it
         shop.Rows.First(r => r.Item == antidote.Item).Button.EmitSignal(BaseButton.SignalName.Pressed);
         await FramesAsync(2);
-        Press(shop.Picker.Action);   // the balance is 0: the server refuses and the flash says why, the panel stays
+        // T-1046: the balance is 0, and the client can tell: the card is tagged Short, Buy is off and the sheet says by how much, before any press.
+        Check(shop.Picker.Action.Disabled && shop.Warning == UiText.ShopCannotAfford(poorBefore, antidote.Price - poorBefore), $"Buy is off and the sheet says how much is missing ({shop.Text})");
+        Check(shop.Rows.First(r => r.Item == antidote.Item).Text.Length > 0 && shop.Picker.Most.Disabled, "the stepper's Max never passes what the balance covers");
+        Press(shop.Picker.Action);   // a press on the button that is off sends nothing
+        await FramesAsync(3);
+        // The server refuses the same purchase in its own words (the intent sent past the panel): the refusal shows on the HUD's line, and nothing changes.
+        Session.ShopBuy(antidote.Item, 1);
         await UntilAsync(() => Session.Ui.Flash == UiText.ItemRefused(ItemReasons.CannotAfford), 10, "the refusal for a purchase it cannot afford");
         Check(shop.Open && Session.Inventory.Currency == poorBefore, "a refused purchase changes nothing and the panel stays");
+        // The filter chips: Gear lists only what is worn, All lists everything again.
+        Press(shop.Chips[2]);
+        await FramesAsync(3);
+        Check(shop.Rows.Count > 0 && shop.Rows.Count < book.Stock.Count && shop.Rows.All(r => bundle.Item(r.Item)?.Kind == ItemKinds.Equip), $"the Gear chip lists only gear ({shop.Rows.Count} of {book.Stock.Count})");
+        var gear = shop.Rows[0];
+        Press(gear.Button);
+        await FramesAsync(3);
+        Check(shop.Comparison.Count > 0, $"a piece of gear is compared with what is worn ({string.Join("; ", shop.Comparison)})");
+        Print($"shop: Gear lists {shop.Rows.Count} of {book.Stock.Count}; {bundle.NameOf(gear.Item)} compared: {string.Join("; ", shop.Comparison)}");
+        Press(shop.Chips[0]);
+        await FramesAsync(3);
+        Check(shop.Rows.Count == book.Stock.Count, "All lists the whole stock again");
 
         // Sell the three Healing Draughts.
         Press(shop.Tabs.Sell);
@@ -1653,7 +1700,7 @@ public sealed partial class AutoRun
         var draughts = Session.Inventory.Entries.First(e => bundle.NameOf(e.Item) == "Warm Pandesal" && e.Slot is null);
         var pays = book.SellPriceOf(draughts.Item) ?? 0;
         var row = shop.Rows.First(r => r.Entry == draughts.Id);
-        Check(pays > 0 && row.Button.Text.Contains(pays.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), $"the sell tab shows what the shop pays ({row.Button.Text})");
+        Check(pays > 0 && row.Text.Contains(UiText.ShopEach(pays), StringComparison.Ordinal), $"the sell tab shows what the shop pays ({row.Text})");
         Press(row.Button);
         await FramesAsync(2);
         Press(shop.Picker.Most);
@@ -1706,8 +1753,8 @@ public sealed partial class AutoRun
         await UntilAsync(() => Marked() is not null && presenter.QuestMarkCount > 0, 10, "an NPC with a quest to offer, and its marker drawn");
         var guide = Marked()!;
         var guideKey = guide.DisplayKey;
-        Print($"quests: log known, tracker \"{hud.Tracker.Text}\", marker over {bundle.NameOf(guideKey)}: {quests.MarkerFor(guideKey)}, {presenter.QuestMarkCount} marker(s) drawn");
-        Check(hud.Tracker.Text == UiText.QuestsButton, "the tracker is the Quests button while nothing is active");
+        Print($"quests: log known, tracker \"{hud.TrackerText}\", marker over {bundle.NameOf(guideKey)}: {quests.MarkerFor(guideKey)}, {presenter.QuestMarkCount} marker(s) drawn");
+        Check(hud.TrackerText == UiText.QuestsButton, "the tracker is the Quests button while nothing is active");
 
         // Accept it through the dialogue: the first choice leads to the offer, whose first choice accepts.
         await TapWorldAsync(new Vector3((float)guide.X, 0.8f, (float)guide.Z));
@@ -1725,9 +1772,9 @@ public sealed partial class AutoRun
         Press(panel.ChoiceButtons[0].Button);
         await UntilAsync(() => !dialogue.Open, 10, "the dialogue's end");
         await FramesAsync(3);
-        Print($"quests: accepted {quest.Name}; flash \"{Session.Ui.Flash}\"; tracker \"{hud.Tracker.Text.Replace('\n', '|')}\"");
+        Print($"quests: accepted {quest.Name}; flash \"{Session.Ui.Flash}\"; tracker \"{hud.TrackerText.Replace('\n', '|')}\"");
         Check(quest.Giver == guideKey, "the quest is the marked NPC's");
-        Check(hud.Tracker.Text.StartsWith(quest.Name, StringComparison.Ordinal), "the tracker follows the new quest");
+        Check(hud.TrackerText.StartsWith(quest.Name, StringComparison.Ordinal), "the tracker follows the new quest");
         Check(quests.MarkerFor(guideKey) is null, "no marker while nothing is to offer or turn in");
 
         // Kill and collect: the server counts, the tracker shows its counters.
@@ -1758,16 +1805,16 @@ public sealed partial class AutoRun
                 while (clock.Elapsed.TotalSeconds < 8 && Session.Inventory.Rev == before && World.Find(drop.Id) is not null) await FrameAsync();
                 await FramesAsync(2);
             }
-            if (hud.Tracker.Text != shown)
+            if (hud.TrackerText != shown)
             {
-                shown = hud.Tracker.Text;
+                shown = hud.TrackerText;
                 Print($"quests: tracker \"{shown.Replace('\n', '|')}\"");
             }
         }
         var kills = Objective(QuestObjectiveTypes.Kill);
         Check(kills.Met, "the server counted the kills");
         Check(Objective(QuestObjectiveTypes.Collect).Met, "the server counted the items in the bag");
-        Check(hud.Tracker.Text.Contains(UiText.QuestObjective(QuestObjectiveTypes.Kill, bundle.NameOf(killTarget), kills.Need, kills.Need), StringComparison.Ordinal),
+        Check(hud.TrackerText.Contains(UiText.QuestObjective(QuestObjectiveTypes.Kill, bundle.NameOf(killTarget), kills.Need, kills.Need), StringComparison.Ordinal),
             "the tracker shows the full kill count");
         await UntilAsync(() => quests.MarkerFor(guideKey) == QuestMarkers.TurnIn, 5, "the turn-in marker over the guide");
         Print($"quests: ready to turn in; marker over the guide: {quests.MarkerFor(guideKey)}");
@@ -1795,11 +1842,11 @@ public sealed partial class AutoRun
         var gained = Session.Inventory.Entries.Where(e => e.Slot is null).GroupBy(e => e.Item)
             .Select(g => (Item: g.Key, More: g.Sum(e => e.Quantity) - carried.GetValueOrDefault(g.Key))).Where(x => x.More > 0).ToList();
         Print($"quests: completed; flash \"{Session.Ui.Flash}\"; {bundle.NameOf(collectTarget)} {collected} -> {Held(collectTarget)}; gained " +
-              $"{string.Join(", ", gained.Select(g => bundle.NameOf(g.Item) + " +" + g.More))}; {UiText.Currency(bundle.CurrencyName, Session.Inventory.Currency)}; tracker \"{hud.Tracker.Text}\"");
+              $"{string.Join(", ", gained.Select(g => bundle.NameOf(g.Item) + " +" + g.More))}; {UiText.Currency(bundle.CurrencyName, Session.Inventory.Currency)}; tracker \"{hud.TrackerText}\"");
         Check(Held(collectTarget) == collected - need, "the collected items were taken at the turn-in");
         Check(gained.Count > 0, "the item rewards arrived");
         Check(Session.Inventory.Currency > 0, "the currency reward is in the bag");
-        Check(quests.Active.Count == 0 && hud.Tracker.Text == UiText.QuestsButton, "the tracker is the Quests button again");
+        Check(quests.Active.Count == 0 && hud.TrackerText == UiText.QuestsButton, "the tracker is the Quests button again");
         if (dialogue.Open) Print($"quests: dialogue now \"{panel.Text}\"");
         Press(hud.Tracker);
         await FramesAsync(3);
@@ -2002,7 +2049,7 @@ public sealed partial class AutoRun
         await UntilAsync(() => book.Level(Heal) >= 1, 10, "the supportive skill learned");
         await FramesAsync(3);
         var slot = book.SlotOf(Heal);
-        Check(slot >= 0 && slot < hud.HotbarSlots.Count && hud.HotbarSlots[slot].Text.Contains(_main.Bundle!.NameOf(Heal), StringComparison.Ordinal), "the supportive skill is on the skill bar");
+        Check(slot >= 0 && slot < hud.HotbarSlots.Count && hud.SlotText(slot).Contains(_main.Bundle!.NameOf(Heal), StringComparison.Ordinal), "the supportive skill is on the skill bar");
 
         // Next to the slimes, standing still.
         for (var step = 0; step < 20; step++)
@@ -2667,6 +2714,15 @@ public sealed partial class AutoRun
     private async Task TapWorldAsync(Vector3 world)
     {
         var position = _main.Camera!.Camera.UnprojectPosition(world);
+        // T-1046: the HUD covers more of the screen's corners than it did (the skill arc, the left column), and a touch on it never reaches the world. A point
+        // under it is walked toward first, as a player would; the camera follows and the point comes clear. Then the tap, as before.
+        var goal = new GridCell((int)Math.Floor(world.X), (int)Math.Floor(world.Z));
+        for (var step = 0; step < 40 && Session.World.Own is not null && _main.Hud is { PanelText.Length: 0 } hud && hud.Blocks(position) && !Own().Cell.Equals(goal); step++)
+        {
+            Session.TapGround(StepToward(goal), Clocks.View());
+            await SecondsAsync(0.5);
+            position = _main.Camera.Camera.UnprojectPosition(world);
+        }
         _main.HandleInput(new InputEventScreenTouch { Index = 0, Position = position, Pressed = true });
         await FrameAsync();
         _main.HandleInput(new InputEventScreenTouch { Index = 0, Position = position, Pressed = false });

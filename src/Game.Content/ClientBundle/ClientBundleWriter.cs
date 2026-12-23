@@ -121,6 +121,25 @@ public static class ClientBundleWriter
         if (i.Refinable) w.WriteBoolean("refinable", true);
         if (i.ConfirmUse) w.WriteBoolean("confirm_use", true);
         if (!i.Tradeable) w.WriteBoolean("untradeable", true);
+        // T-1046: what the item sheet prints. Numbers only, worked out by the builder.
+        if (i.Weight > 0) w.WriteNumber("weight", i.Weight);
+        if (i.MinLevel > 0) w.WriteNumber("min_level", i.MinLevel);
+        if (i.JobIds is { Count: > 0 } jobs) Strings(w, "jobs", jobs);
+        if (i.WeaponAttack > 0) w.WriteNumber("weapon_attack", i.WeaponAttack);
+        if (i.Modifiers is { Count: > 0 } modifiers)
+            Array(w, "modifiers", modifiers, (mw, m) =>
+            {
+                mw.WriteString("stat", m.Stat);
+                mw.WriteString("op", m.Op);
+                Numbers(mw, "amounts", m.Amounts);
+            });
+    }
+
+    private static void Numbers(Utf8JsonWriter w, string name, IReadOnlyList<long> list)
+    {
+        w.WriteStartArray(name);
+        foreach (var n in list) w.WriteNumberValue(n);
+        w.WriteEndArray();
     }
 
     private static void Refine(Utf8JsonWriter w, ClientRefine? refine)
@@ -155,6 +174,11 @@ public static class ClientBundleWriter
         Opt(w, "icon", s.IconAssetKey);
         Opt(w, "vfx", s.VfxAssetKey);
         Opt(w, "sfx", s.SfxAssetKey);
+        // T-1046: by level, one entry when every level is the same. Left out when there is nothing to show.
+        if (s.SpCosts is { Count: > 0 } sp) Numbers(w, "sp_cost", sp);
+        if (s.CurrencyCosts is { Count: > 0 } currency) Numbers(w, "currency_cost", currency);
+        if (s.CooldownsMs is { Count: > 0 } cooldowns) Numbers(w, "cooldown_ms", cooldowns);
+        if (s.CastTimesMs is { Count: > 0 } casts) Numbers(w, "cast_times_ms", casts);
     }
 
     private static void Job(Utf8JsonWriter w, ClientJob j)
@@ -260,6 +284,7 @@ public static class ClientBundleWriter
             Opt(w, "die", sounds.Die);
             w.WriteEndObject();
         }
+        if (m.Boss) w.WriteBoolean("boss", true);   // T-1046: the flag only
     }
 
     private static void Npc(Utf8JsonWriter w, ClientNpc n)

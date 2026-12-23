@@ -2566,4 +2566,726 @@ public static class UiText
     /// <summary>The bag's currency line, e.g. <c>Crowns: 150</c>; <paramref name="name"/> is the bundle's currency name.</summary>
     public static string Currency(string name, long amount) =>
         (name.Length > 0 ? char.ToUpperInvariant(name[0]) + name.Substring(1) : "Money") + ": " + amount.ToString(CultureInfo.InvariantCulture);
+
+    // ---------------- T-1046: the component kit ----------------
+
+    /// <summary>A whole number with thousands separators, as every amount, count and weight is written: <c>1,480</c>.</summary>
+    public static string Grouped(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>The refine level on an item cell: <c>+4</c>.</summary>
+    public static string RefineMark(int level) => "+" + level.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The word on a cell whose item is worn.</summary>
+    public const string CellWorn = "Worn";
+
+    // ---------------- T-1046: the skill panel ----------------
+
+    /// <summary>An amount with its currency, e.g. <c>1,480 pesos</c>; <paramref name="currencyName"/> is the bundle's.</summary>
+    public static string Amount(long amount, string currencyName) => currencyName.Length > 0 ? Grouped(amount) + " " + currencyName : Grouped(amount);
+
+    /// <summary>The skill panel's line under the job's name, e.g. <c>Job Lv 12 · Base Lv 24</c>.</summary>
+    public static string SkillHeadLevels(int jobLevel, int baseLevel) =>
+        "Job Lv " + jobLevel.ToString(CultureInfo.InvariantCulture) + " · Base Lv " + baseLevel.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The heading over the own job's skills in the tree: the job's name in capitals.</summary>
+    public static string SkillSection(string job) => job.ToUpperInvariant();
+
+    /// <summary>The heading over a parent job's skills in the tree, e.g. <c>FROM TRAINEE</c>.</summary>
+    public static string SkillSectionFrom(string job) => "FROM " + job.ToUpperInvariant();
+
+    /// <summary>The tag of a skill one point would raise now.</summary>
+    public const string SkillCanLearn = "Can learn";
+
+    /// <summary>The tag of a skill at its highest level.</summary>
+    public const string SkillMax = "Max";
+
+    /// <summary>The tag of a skill that is pressed to use it.</summary>
+    public const string SkillActive = "Active";
+
+    /// <summary>The tag of a skill that cannot be learned yet.</summary>
+    public const string SkillLocked = "Locked";
+
+    /// <summary>A skill's level in the detail, e.g. <c>Lv 3 / 5</c>.</summary>
+    public static string SkillLevelOf(int level, int max) => "Lv " + level.ToString(CultureInfo.InvariantCulture) + " / " + max.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The cost table's column for the learned level, e.g. <c>Now · Lv 3</c>.</summary>
+    public static string SkillNow(int level) => "Now · Lv " + level.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The cost table's column for the level a point would buy, e.g. <c>Next · Lv 4</c>.</summary>
+    public static string SkillNext(int level) => "Next · Lv " + level.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The cost table's SP row.</summary>
+    public const string SkillSpCost = "SP cost";
+
+    /// <summary>The cost table's row for the currency a use costs, e.g. <c>Pesos per use</c>; <paramref name="currencyName"/> is the bundle's.</summary>
+    public static string SkillCurrencyPerUse(string currencyName) =>
+        (currencyName.Length > 0 ? char.ToUpperInvariant(currencyName[0]) + currencyName.Substring(1) : "Money") + " per use";
+
+    /// <summary>The cost table's cooldown row.</summary>
+    public const string SkillCooldown = "Cooldown";
+
+    /// <summary>The detail's line for whom a skill is used on and from how far.</summary>
+    public const string SkillTargetLabel = "Target";
+
+    /// <summary>A time in seconds from milliseconds, e.g. <c>10 s</c>, <c>1.5 s</c>.</summary>
+    public static string Seconds(long ms) => (ms / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " s";
+
+    /// <summary>How a number changes at the next level, with its sign, e.g. <c>+2</c>, <c>-1</c>; the arrow beside it is the panel's.</summary>
+    public static string SkillDiff(long delta) => (delta > 0 ? "+" : string.Empty) + Grouped(delta);
+
+    /// <summary>The same for a time, e.g. <c>+0.5 s</c>.</summary>
+    public static string SkillDiffSeconds(long deltaMs) => (deltaMs > 0 ? "+" : string.Empty) + Seconds(deltaMs);
+
+    /// <summary>Whom a skill is used on, in words, from what the bundle says of it.</summary>
+    public static string SkillTargetKind(bool ground, bool onSelf, bool friendly) =>
+        ground ? "A spot on the ground" : onSelf ? "Yourself" : friendly ? "One ally" : "One enemy";
+
+    /// <summary>The Target line, e.g. <c>One enemy · 2 cells · instant cast</c>; the range is left out for a skill used on oneself.</summary>
+    public static string SkillTargetLine(string kind, int rangeCells, long castMs) =>
+        kind + (rangeCells > 0 ? " · " + rangeCells.ToString(CultureInfo.InvariantCulture) + (rangeCells == 1 ? " cell" : " cells") : string.Empty) +
+        " · " + (castMs > 0 ? Seconds(castMs) + " cast" : "instant cast");
+
+    /// <summary>A requirement with the level the player has, e.g. <c>Needs Cabinet Ram Lv 3 (you have Lv 1)</c>.</summary>
+    public static string NeedsHave(string skill, int level, int have) => Needs(skill, level) + " (you have Lv " + have.ToString(CultureInfo.InvariantCulture) + ")";
+
+    /// <summary>The Learn button, e.g. <c>Learn Lv 4 · uses 1 of 3 points</c>.</summary>
+    public static string LearnUses(int level, int points) =>
+        "Learn Lv " + level.ToString(CultureInfo.InvariantCulture) + " · uses 1 of " + points.ToString(CultureInfo.InvariantCulture) + (points == 1 ? " point" : " points");
+
+    /// <summary>The Learn button where there is little room, e.g. <c>Learn Lv 4 · 1 point</c>.</summary>
+    public static string LearnShort(int level) => "Learn Lv " + level.ToString(CultureInfo.InvariantCulture) + " · 1 point";
+
+    /// <summary>The Learn button with no point to spend, e.g. <c>Learn Lv 3 · needs 1 point</c>.</summary>
+    public static string LearnNeedsPoint(int level) => "Learn Lv " + level.ToString(CultureInfo.InvariantCulture) + " · needs 1 point";
+
+    /// <summary>Why Learn is off with no point to spend.</summary>
+    public const string NoSkillPoints = "No skill points left.";
+
+    /// <summary>The Learn button of a skill that needs another first: it names what to do instead, e.g. <c>Learn Cabinet Ram first</c>.</summary>
+    public static string LearnFirst(string skill) => "Learn " + skill + " first";
+
+    /// <summary>The button that places the selected skill without a drag: tap it, then a slot.</summary>
+    public const string PutOnBar = "Put on bar";
+
+    /// <summary>The same button while it waits for the slot: a second tap gives up.</summary>
+    public const string PutOnBarCancel = "Cancel placing";
+
+    /// <summary>The line while Put on bar waits for a slot.</summary>
+    public const string TapASlot = "Tap a slot of your bar.";
+
+    /// <summary>The line of a passive skill, where the bar's controls would be.</summary>
+    public const string PassiveWorks = "Works by itself. A passive skill never goes on the bar.";
+
+    /// <summary>The heading of the bar drawn in the skill panel.</summary>
+    public const string YourBar = "Your bar";
+
+    /// <summary>Under that heading.</summary>
+    public const string YourBarHint = "drop a skill on a slot";
+
+    /// <summary>The target that takes a skill off the bar, in the skill panel.</summary>
+    public const string OffBarTarget = "Off the bar";
+
+    /// <summary>The line over the bar's slots in the detail on a short screen.</summary>
+    public const string BarCompactHint = "On your bar: tap a slot, or hold and drag";
+
+    /// <summary>The help for a learned active skill where the bar is drawn in the panel.</summary>
+    public const string SkillDragHelp = "Hold the skill and drag it onto a slot below, or tap Put on bar and then a slot. Drag it to Off the bar to remove it.";
+
+    /// <summary>A bar slot's number in the panel.</summary>
+    public static string BarSlotNumber(int index) => (index + 1).ToString(CultureInfo.InvariantCulture);
+
+    // ---------------- T-1046: the shop ----------------
+
+    /// <summary>The shop's keeper in the title bar, e.g. <c>Kuya Ben, Store Clerk</c>.</summary>
+    public static string ShopKeeper(string name, string? title) => title is { Length: > 0 } ? name + ", " + title : name;
+
+    /// <summary>A filter chip of the Buy tab; "All" carries the count, e.g. <c>All 38</c>.</summary>
+    public static string ShopFilterName(Game.Client.Core.Shop.ShopFilter filter, int all) => filter switch
+    {
+        Game.Client.Core.Shop.ShopFilter.Supplies => "Supplies",
+        Game.Client.Core.Shop.ShopFilter.Gear => "Gear",
+        Game.Client.Core.Shop.ShopFilter.Other => "Other",
+        _ => "All " + Grouped(all),
+    };
+
+    /// <summary>The tag on a card whose price the balance does not cover.</summary>
+    public const string ShopShort = "Short";
+
+    /// <summary>Under a cell of the Sell tab: what the shop pays for one, e.g. <c>15 each</c>.</summary>
+    public static string ShopEach(long price) => Grouped(price) + " each";
+
+    /// <summary>Under a cell the shop does not take.</summary>
+    public const string ShopNotBought = "Not bought";
+
+    /// <summary>The line over the Sell tab's grid, e.g. <c>What Kuya Ben pays is under each item</c>.</summary>
+    public static string ShopPaysUnder(string keeper) => "What " + (keeper.Length > 0 ? keeper : "the shop") + " pays is under each item";
+
+    /// <summary>The Sell tab with nothing to sell: the heading.</summary>
+    public const string ShopNothingTitle = "Nothing to sell";
+
+    /// <summary>And the sentence under it.</summary>
+    public static string ShopNothingHelp(string keeper) =>
+        "Your bag has nothing " + (keeper.Length > 0 ? keeper : "the shop") + " buys. Worn gear is sold from the bag after you take it off.";
+
+    /// <summary>An item kind in words (an "Item kinds" term).</summary>
+    public static string ItemKindName(string kind) => kind switch
+    {
+        ItemKinds.Consumable => "Supply",
+        ItemKinds.Equip => "Gear",
+        ItemKinds.Card => "Card",
+        ItemKinds.Material => "Material",
+        ItemKinds.Quest => "Quest item",
+        ItemKinds.Ammo => "Ammo",
+        _ => Words(kind),
+    };
+
+    /// <summary>A weapon type in words (a "Weapon types" term), e.g. <c>Mace</c>, <c>Sword 2h</c>.</summary>
+    public static string WeaponTypeName(string type) => Words(type);
+
+    private static string Words(string term)
+    {
+        if (term.Length == 0) return term;
+        var words = term.Replace('_', ' ');
+        return char.ToUpperInvariant(words[0]) + words.Substring(1);
+    }
+
+    /// <summary>The line under an item's name: its kind and, for gear, the weapon type or the slot it takes, e.g. <c>Weapon · Mace</c>, <c>Gear · Body</c>, <c>Material</c>.</summary>
+    public static string ItemKindLine(string kind, string? weaponType, string? slot)
+    {
+        if (kind != ItemKinds.Equip) return ItemKindName(kind);
+        if (weaponType is { Length: > 0 }) return SlotName(EquipSlots.Weapon) + " · " + WeaponTypeName(weaponType);
+        return slot is { Length: > 0 } ? ItemKindName(kind) + " · " + SlotName(slot) : ItemKindName(kind);
+    }
+
+    /// <summary>The same line on the Sell tab, with what is carried, e.g. <c>Material · you carry 14</c>.</summary>
+    public static string ItemCarried(string kindLine, int carried) => kindLine + " · you carry " + Grouped(carried);
+
+    /// <summary>Who may wear an item, e.g. <c>Accounts Payable · from base Lv 10</c>; empty when anyone may at any level. <paramref name="jobs"/> are display names.</summary>
+    public static string ItemLimits(IReadOnlyList<string> jobs, int minLevel)
+    {
+        var who = string.Join(", ", jobs);
+        var level = minLevel > 1 ? "from base Lv " + minLevel.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        return who.Length > 0 && level.Length > 0 ? who + " · " + level : who + level;
+    }
+
+    /// <summary>An item's name with its refine level, e.g. <c>+2 Letter Opener</c>.</summary>
+    public static string RefinedName(string name, int refine) => refine > 0 ? RefineMark(refine) + " " + name : name;
+
+    /// <summary>The heading of the comparison, e.g. <c>COMPARED WITH WHAT YOU WEAR: +2 Letter Opener</c>; with <paramref name="slot"/> for a kind with two slots, which one.</summary>
+    public static string ComparedWith(string? worn, string? slot) =>
+        "COMPARED WITH WHAT YOU WEAR: " + (worn ?? "nothing") + (slot is { Length: > 0 } ? " (" + SlotName(slot) + ")" : string.Empty);
+
+    /// <summary>The comparison's line for card slots.</summary>
+    public const string CompareCardSlots = "Card slots";
+
+    /// <summary>The comparison's line for the refine level.</summary>
+    public const string CompareRefine = "Refine";
+
+    /// <summary>A modifier's amount as written, e.g. <c>+1</c>, <c>+5%</c>, <c>-2</c>; an override is the plain number.</summary>
+    public static string ModifierValue(string op, long amount) =>
+        op == "override" ? Grouped(amount) : (amount >= 0 ? "+" : string.Empty) + Grouped(amount) + (op == "percent" ? "%" : string.Empty);
+
+    /// <summary>The comparison's words, e.g. <c>24 more</c>, <c>5% less</c>, <c>same</c>; for a lower refine level <c>yours is +2</c>.</summary>
+    public static string CompareWords(Game.Client.Core.Ui.Kit.CompareKind kind, long difference, bool percent, bool refine, int wornRefine)
+    {
+        if (kind == Game.Client.Core.Ui.Kit.CompareKind.Same) return "same";
+        if (refine && kind == Game.Client.Core.Ui.Kit.CompareKind.Worse) return "yours is " + RefineMark(wornRefine);
+        var amount = Grouped(Math.Abs(difference)) + (percent ? "%" : string.Empty);
+        return amount + (kind == Game.Client.Core.Ui.Kit.CompareKind.Better ? " more" : " less");
+    }
+
+    /// <summary>The label of the stepper.</summary>
+    public const string HowMany = "How many";
+
+    /// <summary>The Buy sheet's total, e.g. <c>Total 750 pesos</c>; a dash when it does not fit a number.</summary>
+    public static string ShopTotal(string currencyName, long? total) => "Total " + (total is { } sum ? Amount(sum, currencyName) : "-");
+
+    /// <summary>The Sell sheet's total, e.g. <c>You get 75 pesos</c>.</summary>
+    public static string ShopYouGet(string currencyName, long? total) => "You get " + (total is { } sum ? Amount(sum, currencyName) : "-");
+
+    /// <summary>The Buy sheet's line under the total, e.g. <c>You have 1,240 pesos · 490 left after</c>; the second part is left out when the balance does not cover it.</summary>
+    public static string ShopYouHave(string currencyName, long balance, long? after) =>
+        "You have " + Amount(balance, currencyName) + (after is { } left && left >= 0 ? " · " + Grouped(left) + " left after" : string.Empty);
+
+    /// <summary>The Sell sheet's line under the total, e.g. <c>15 pesos each · 1,315 pesos after</c>.</summary>
+    public static string ShopSellLine(string currencyName, long each, long? after) =>
+        Amount(each, currencyName) + " each" + (after is { } sum ? " · " + Amount(sum, currencyName) + " after" : string.Empty);
+
+    /// <summary>The Buy button, e.g. <c>Buy 1 · 750 pesos</c>.</summary>
+    public static string ShopBuyAction(int quantity, string currencyName, long? total) =>
+        ShopBuyButton + " " + Grouped(quantity) + (total is { } sum ? " · " + Amount(sum, currencyName) : string.Empty);
+
+    /// <summary>The Sell button, e.g. <c>Sell 5 · 75 pesos</c>.</summary>
+    public static string ShopSellAction(int quantity, string currencyName, long? total) =>
+        ShopSellButton + " " + Grouped(quantity) + (total is { } sum ? " · " + Amount(sum, currencyName) : string.Empty);
+
+    /// <summary>Why Buy is off when the balance does not cover it, e.g. <c>You have 440: 310 short.</c></summary>
+    public static string ShopCannotAfford(long balance, long shortBy) => "You have " + Grouped(balance) + ": " + Grouped(shortBy) + " short.";
+
+    /// <summary>Why Buy is off with a full bag, e.g. <c>Bag full: 100 / 100. Sell or store something first.</c></summary>
+    public static string ShopBagFull(int count, int slots) => "Bag full: " + OutOf(count, slots) + ". Sell or store something first.";
+
+    /// <summary>The hint that the bag may not carry the purchase. A hint only: the server decides, so Buy stays on.</summary>
+    public const string ShopTooHeavy = "Too heavy to carry. The store decides when you press Buy.";
+
+    /// <summary>The shop's Back button where the sheet lies over the list.</summary>
+    public const string BackToList = "Back";
+
+    /// <summary>The words of the kit gallery (the layout check's view of every kit control, <c>run-e2e.ps1 -Run ui</c>): the longest each part is asked to show. Never seen by a player.</summary>
+    public static class KitSample
+    {
+        /// <summary>The gallery's title.</summary>
+        public const string Title = "Component kit";
+        /// <summary>A skill's name at the longest the content allows (14 characters, ADR-005), for the pictures of the skill panel.</summary>
+        public const string SkillName = "Wwwwww Wwwwwww";
+        /// <summary>An item's name at the longest a shop card is drawn for (22 characters), for the pictures of the shop.</summary>
+        public const string ItemName = "Wwwwwwwwwww Wwwwwwwwww";
+        /// <summary>The header button.</summary>
+        public const string Header = "Sort";
+        /// <summary>The tabs; a count belongs in the words.</summary>
+        public static readonly string[] Tabs = { "Carried 128", "Storage 1,480", "Guild" };
+        /// <summary>The section headings.</summary>
+        public const string Buttons = "BUTTONS · one primary per view";
+        /// <summary>Rows.</summary>
+        public const string Rows = "LIST ROWS";
+        /// <summary>Cells.</summary>
+        public const string Cells = "ITEM CELLS";
+        /// <summary>Small parts.</summary>
+        public const string Parts = "STEPPER, MONEY, PIPS, TAGS, STAMPS";
+        /// <summary>Bars.</summary>
+        public const string Bars = "BARS";
+        /// <summary>Messages.</summary>
+        public const string Messages = "MESSAGE LINES";
+        /// <summary>Surfaces.</summary>
+        public const string Surfaces = "WELL, CHIPS, WARNING";
+        /// <summary>The detail sheet.</summary>
+        public const string Detail = "DETAIL SHEET";
+        /// <summary>Icons.</summary>
+        public const string Icons = "ICONS AND GLYPHS";
+        /// <summary>Button words.</summary>
+        public const string Primary = "Buy 1 for 1,480";
+        /// <summary>A secondary button.</summary>
+        public const string Secondary = "Secondary";
+        /// <summary>A danger button: a glyph and words.</summary>
+        public const string Danger = "Yes, drop it";
+        /// <summary>A button that is off.</summary>
+        public const string Off = "Learn";
+        /// <summary>Why it is off.</summary>
+        public const string OffReason = "Off: you need 3 more skill points and job level 40 before this can be learned.";
+        /// <summary>The small button.</summary>
+        public const string Small = "Small";
+        /// <summary>Tags.</summary>
+        public const string TagCanLearn = "Can learn";
+        /// <summary>A locked row's tag.</summary>
+        public const string TagLocked = "Locked";
+        /// <summary>At its maximum.</summary>
+        public const string TagMax = "Max";
+        /// <summary>Not enough.</summary>
+        public const string TagShort = "Short";
+        /// <summary>An outlined tag.</summary>
+        public const string TagPlain = "Two-handed";
+        /// <summary>A dark tag.</summary>
+        public const string TagDark = "Lv 10";
+        /// <summary>Captions under cells that cannot be used.</summary>
+        public const string NotBought = "Not bought";
+        /// <summary>Sold out.</summary>
+        public const string SoldOut = "Sold out";
+        /// <summary>Stamps.</summary>
+        public const string StampBoss = "Boss";
+        /// <summary>A phase stamp.</summary>
+        public const string StampPhase = "Phase 2";
+        /// <summary>Bar labels and values, in words.</summary>
+        public static readonly string[] BarLabels = { "HP", "SP", "EXP", "Weight", "Heavy", "KPI", "Cast", "Boss" };
+        /// <summary>The values beside the bars.</summary>
+        public static readonly string[] BarValues = { "99,999 / 99,999", "74 / 96", "62%", "1,870 / 4,046", "3,702 / 4,046", "55 / 100", "1.2 s", "64%" };
+        /// <summary>A toast.</summary>
+        public const string Toast = "Saved to your wardrobe: a new outfit with a very long name to wrap";
+        /// <summary>A refusal.</summary>
+        public const string Refusal = "You cannot afford that.";
+        /// <summary>The well's text.</summary>
+        public const string WellText = "A content well holds a list, a grid or a paragraph such as this one, which wraps and is never cut.";
+        /// <summary>A chip.</summary>
+        public const string ChipText = "Chip";
+        /// <summary>A dashed chip.</summary>
+        public const string ChipOff = "Off chip";
+        /// <summary>A warning line.</summary>
+        public const string Warning = "Too heavy: over 90% of what you can carry, so skills are off until you drop or store something.";
+        /// <summary>The detail sheet's line under the name.</summary>
+        public const string DetailKind = "Weapon · two-handed · level 40";
+        /// <summary>Its description.</summary>
+        public const string DetailText = "A description comes from the display bundle and may run to several lines. The middle of the sheet scrolls; the actions under it never scroll away.";
+        /// <summary>Fact names.</summary>
+        public static readonly string[] FactKeys = { "Attack", "Weight", "Sells for" };
+        /// <summary>Fact values.</summary>
+        public static readonly string[] FactValues = { "1,480", "120", "12,345,678" };
+        /// <summary>Comparison words.</summary>
+        public const string MoreThanWorn = "more than worn";
+        /// <summary>Less.</summary>
+        public const string LessThanWorn = "less than worn";
+        /// <summary>The same.</summary>
+        public const string SameAsWorn = "same as worn";
+        /// <summary>The confirmation's consequence.</summary>
+        public const string Consequence = "It lands on the ground where anyone may pick it up.";
+        /// <summary>The safe choice.</summary>
+        public const string Keep = "Keep it";
+        /// <summary>The tooltip's line under the name.</summary>
+        public const string TooltipKind = "Debuff · 6 s left";
+        /// <summary>The tooltip's text.</summary>
+        public const string TooltipText = "25% more damage taken. Each stack burns every second, and the longest text a status has wraps inside the sheet.";
+
+        /// <summary>The confirmation's sentence.</summary>
+        public static string Drop(string name) => "Drop " + RefineMark(4) + " " + name + "?";
+    }
+    // ---- the HUD (T-1046) ----------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The Menu button and the Menu sheet's title.</summary>
+    public const string Menu = "Menu";
+
+    /// <summary>The Attack button.</summary>
+    public const string Attack = "Attack";
+
+    /// <summary>The message line when Attack finds no living monster on the screen.</summary>
+    public const string AttackNothing = "Nothing to attack here.";
+
+    /// <summary>Above a skill slot whose target is out of the skill's range.</summary>
+    public const string SlotTooFar = "Too far";
+
+    /// <summary>Above a skill slot that waits for its target.</summary>
+    public const string SlotTapTarget = "Tap a target";
+
+    /// <summary>The boss frame's tag.</summary>
+    public const string BossTag = "BOSS";
+
+    /// <summary>Beside a cast bar.</summary>
+    public const string Casting = "Casting";
+
+    /// <summary>A fallen party member, in the party block.</summary>
+    public const string PartyFallen = "Fallen";
+
+    /// <summary>A party member who is away, in the party block.</summary>
+    public const string PartyAway = "Away";
+
+    /// <summary>The HP bar's label.</summary>
+    public const string HpLabel = "HP";
+
+    /// <summary>The SP bar's label.</summary>
+    public const string SpLabel = "SP";
+
+    /// <summary>The EXP bar's label.</summary>
+    public const string ExpLabel = "EXP";
+
+    /// <summary>The status sheet's title.</summary>
+    public const string StatusSheetTitle = "Statuses";
+
+    /// <summary>The status sheet with nothing to list.</summary>
+    public const string StatusNone = "Nothing affects you now.";
+
+    /// <summary>The question before logging out.</summary>
+    public const string LogoutAsk = "Log out?";
+
+    /// <summary>What logging out means.</summary>
+    public const string LogoutConsequence = "Your character leaves the world. You can come back at any time.";
+
+    /// <summary>The safe answer to the logout question.</summary>
+    public const string LogoutStay = "Stay";
+
+    /// <summary>The answer that logs out.</summary>
+    public const string LogoutYes = "Yes, log out";
+
+    /// <summary>The level badge on the ID card: <c>Lv 24</c>.</summary>
+    public static string Level(int level) => "Lv " + level.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The ID card's first line: the character's name and its job, e.g. <c>Maricel · Accounts Payable</c>.</summary>
+    public static string NameAndJob(string name, string job) => job.Length == 0 ? name : name.Length == 0 ? job : name + " · " + job;
+
+    /// <summary>A value out of its most beside a bar, with thousands separators: <c>128,450 / 128,450</c>.</summary>
+    public static string OutOf(long value, long max) => Grouped(value) + " / " + Grouped(max);
+
+    /// <summary>A share as a whole percentage: <c>64%</c>. Never 0% while something is left.</summary>
+    public static string Percent(double fraction)
+    {
+        var whole = (int)Math.Round(Math.Max(0, Math.Min(1, fraction)) * 100);
+        if (whole == 0 && fraction > 0) whole = 1;
+        return whole.ToString(CultureInfo.InvariantCulture) + "%";
+    }
+
+    /// <summary>A counter: <c>12/30</c>.</summary>
+    public static string Count(long have, long need) => have.ToString(CultureInfo.InvariantCulture) + "/" + need.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A boss's phase stamp: <c>Phase 2</c>.</summary>
+    public static string BossPhase(int phase) => "Phase " + phase.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The time under a status icon: <c>42s</c>, <c>4m</c>, <c>2h</c>, and <c>on</c> for a status with no timer.</summary>
+    public static string StatusTimer(int seconds) =>
+        seconds > StatusNoTimerSeconds ? "on"
+        : seconds >= 3_600 ? ((seconds + 3_599) / 3_600).ToString(CultureInfo.InvariantCulture) + "h"
+        : seconds >= 60 ? ((seconds + 59) / 60).ToString(CultureInfo.InvariantCulture) + "m"
+        : Math.Max(0, seconds).ToString(CultureInfo.InvariantCulture) + "s";
+
+    /// <summary>A status's stacks: <c>×3</c>.</summary>
+    public static string StatusStacks(int stacks) => "×" + stacks.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A status's kind in words.</summary>
+    public static string StatusKind(bool debuff) => debuff ? "Debuff" : "Buff";
+
+    /// <summary>The status sheet's line under a name: the kind, the stacks and the time left, e.g. <c>Debuff · ×3 · 6s left</c>.</summary>
+    public static string StatusLine(bool debuff, int stacks, int seconds) =>
+        StatusKind(debuff) + (stacks > 1 ? " · " + StatusStacks(stacks) : string.Empty) + (seconds > StatusNoTimerSeconds ? " · while it lasts" : " · " + StatusTimer(seconds) + " left");
+
+    /// <summary>The letter after a currency cost on a skill slot: the first letter of the currency's name from the bundle, small (<c>p</c> for pesos).</summary>
+    public static string CurrencyLetter(string? currencyName) => string.IsNullOrEmpty(currencyName) ? string.Empty : currencyName.Substring(0, 1).ToLowerInvariant();
+
+    /// <summary>
+    /// The cost badge under a skill slot: <c>26</c>; with a currency cost <c>16 · 22p</c>; while the SP is short <c>SP 26</c>. Empty when the skill costs nothing.
+    /// </summary>
+    public static string SlotCost(int spCost, long currencyCost, bool shortOfSp, string currencyLetter)
+    {
+        if (spCost <= 0 && currencyCost <= 0) return string.Empty;
+        var sp = spCost.ToString(CultureInfo.InvariantCulture);
+        if (shortOfSp) return SpLabel + " " + sp;
+        return currencyCost > 0 ? sp + " · " + currencyCost.ToString(CultureInfo.InvariantCulture) + currencyLetter : sp;
+    }
+
+    /// <summary>The party block's one line: how many of the party stand, e.g. <c>Party 4/5</c>.</summary>
+    public static string PartyStanding(int standing, int members) => Party + " " + Count(standing, members);
+
+    /// <summary>The daily track's points on its chip: <c>55 / 100 KPI</c>.</summary>
+    public static string TrackPoints(int points, int max, string pointsName) => OutOf(points, max) + (pointsName.Length > 0 ? " " + pointsName : string.Empty);
+
+    /// <summary>How many of a track's milestones are claimed: <c>2 of 4</c>.</summary>
+    public static string TrackClaimedOf(int claimed, int milestones) => claimed.ToString(CultureInfo.InvariantCulture) + " of " + milestones.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The daily track's tag on the shared chip: its name and points, e.g. <c>DTR 55</c>.</summary>
+    public static string TrackTag(string name, int points) => name + " " + points.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The risk chip's first line: the mode's name and that it is on.</summary>
+    public static string RiskChip(string mode) => mode + " " + RiskOn;
+
+    /// <summary>The risk chip's second line: the pouch and how full it is, e.g. <c>Unbanked OT loot 4/20</c>.</summary>
+    public static string RiskChipPouch(string? pouch, int used, int slots) => (string.IsNullOrEmpty(pouch) ? "Pouch" : pouch) + " " + Count(used, slots);
+
+    /// <summary>The channel on the corner map: <c>Ch 2</c>.</summary>
+    public static string ChannelShort(int number) => "Ch " + number.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The live events' chip: the first event's name, and how many more are on.</summary>
+    public static string EventChip(string name, int more) => more > 0 ? name + " +" + more.ToString(CultureInfo.InvariantCulture) : name;
+
+    /// <summary>The Menu sheet's footer: the connection in words, the world and the channel, e.g. <c>Online · Sinag Central · Channel 2</c>.</summary>
+    public static string ConnectionLine(string state, string? world, int channel) =>
+        state + (string.IsNullOrEmpty(world) ? string.Empty : " · " + world) + (channel > 0 ? " · " + ChannelName(channel) : string.Empty);
+
+    /// <summary>A Menu tile's word.</summary>
+    public static string MenuTileWord(Game.Client.Core.Ui.MenuTile tile) => tile switch
+    {
+        Game.Client.Core.Ui.MenuTile.Bag => Bag,
+        Game.Client.Core.Ui.MenuTile.Skills => Skills,
+        Game.Client.Core.Ui.MenuTile.Quests => QuestsButton,
+        Game.Client.Core.Ui.MenuTile.Party => Party,
+        Game.Client.Core.Ui.MenuTile.Duo => Duo,
+        Game.Client.Core.Ui.MenuTile.Guild => Guild,
+        Game.Client.Core.Ui.MenuTile.Map => Map,
+        Game.Client.Core.Ui.MenuTile.Options => Options,
+        Game.Client.Core.Ui.MenuTile.Stats => Stats,
+        Game.Client.Core.Ui.MenuTile.Outfits => "Outfits",
+        Game.Client.Core.Ui.MenuTile.Queue => Queue,
+        Game.Client.Core.Ui.MenuTile.Overtime => RiskButton,
+        Game.Client.Core.Ui.MenuTile.War => War,
+        _ => Chat,
+    };
+
+    /// <summary>Sample words for the HUD's layout check and pictures (T-1046): made-up player names and neutral words, used where the bundle and the server have nothing to show. Never content.</summary>
+    public static class HudSample
+    {
+        /// <summary>Party members.</summary>
+        public static readonly string[] Players = { "Tala", "Amihan", "Kiko", "Dayang" };
+        /// <summary>The own character.</summary>
+        public const string Own = "Maricel";
+        /// <summary>A quest's name.</summary>
+        public const string Quest = "A quest with a long name";
+        /// <summary>Its first objective.</summary>
+        public const string Objective = "Defeat the monsters";
+        /// <summary>A track's name.</summary>
+        public const string Track = "Daily";
+        /// <summary>Its points' name.</summary>
+        public const string TrackPoints = "pts";
+        /// <summary>A risk mode.</summary>
+        public const string Mode = "Risk mode";
+        /// <summary>Its pouch.</summary>
+        public const string Pouch = "Pouch";
+        /// <summary>A live event.</summary>
+        public const string Event = "Live event";
+        /// <summary>A map.</summary>
+        public const string MapName = "A map";
+        /// <summary>A world.</summary>
+        public const string World = "World";
+        /// <summary>A toast.</summary>
+        public const string Toast = "Something good happened.";
+        /// <summary>A refusal.</summary>
+        public const string Refusal = "You cannot reach that.";
+        /// <summary>A boss name of the longest length the content allows (24 characters).</summary>
+        public const string LongBoss = "Wwwwwwwwwwww Wwwwwwwwwww";
+        /// <summary>Chat lines.</summary>
+        public static readonly string[] Chat = { "heal in 3, stay close", "pulling it to the door" };
+    }
+
+    // ---- the bag and the storage (T-1046) --------------------------------------------------------------------------------------------------------
+
+    /// <summary>The doll's heading, e.g. <c>WORN · 8 of 10 slots</c>.</summary>
+    public static string BagWornHeading(int worn, int slots) => "WORN · " + Grouped(worn) + " of " + Grouped(slots) + " slots";
+
+    /// <summary>A kind tab's word without its count.</summary>
+    public static string BagTabWord(Game.Client.Core.Items.BagTab tab) => tab switch
+    {
+        Game.Client.Core.Items.BagTab.Gear => "Gear",
+        Game.Client.Core.Items.BagTab.Supplies => "Supplies",
+        Game.Client.Core.Items.BagTab.Materials => "Materials",
+        Game.Client.Core.Items.BagTab.Cards => "Cards",
+        _ => "All",
+    };
+
+    /// <summary>A kind tab with its count, e.g. <c>Gear 5</c>.</summary>
+    public static string BagTabName(Game.Client.Core.Items.BagTab tab, int count) => BagTabWord(tab) + " " + Grouped(count);
+
+    /// <summary>The bag's footer count, e.g. <c>Bag 19 / 100</c>; with the word Full when no entry is free.</summary>
+    public static string BagCount(int count, int slots, bool full) => Bag + " " + OutOf(count, slots) + (full ? " · Full" : string.Empty);
+
+    /// <summary>The empty bag's title.</summary>
+    public const string BagEmptyTitle = "Your bag is empty";
+
+    /// <summary>The empty bag's help sentence.</summary>
+    public const string BagEmptyHelp = "What you pick up, buy or take out of storage lands here.";
+
+    /// <summary>A kind tab with nothing under it.</summary>
+    public const string BagNothingOfKind = "Nothing of this kind";
+
+    /// <summary>The help under it.</summary>
+    public const string BagNothingOfKindHelp = "The All tab shows everything you carry.";
+
+    /// <summary>The weight state in words, as the bag has always said it; empty while the weight limits nothing.</summary>
+    public static string LoadWords(string load) => load switch
+    {
+        WeightStates.Burdened => "Heavy: no regeneration",
+        WeightStates.Overweight => "Too heavy to fight",
+        _ => string.Empty,
+    };
+
+    /// <summary>The footer's weight label.</summary>
+    public const string WeightLabel = "Weight";
+
+    /// <summary>The line under an item's name with what one unit weighs, e.g. <c>Weapon · Mace · weight 100</c>; unchanged when the bundle gives no weight.</summary>
+    public static string ItemWeight(string kindLine, int weight) => weight > 0 ? kindLine + " · weight " + Grouped(weight) : kindLine;
+
+    /// <summary>The same line for a worn piece, e.g. <c>Weapon · Dagger · worn</c>.</summary>
+    public static string ItemWornLine(string kindLine) => kindLine + " · worn";
+
+    /// <summary>The refine line, e.g. <c>Refine +4 of 7</c>; without a highest level, <c>Refine +4</c>.</summary>
+    public static string RefineOf(int refine, int max) => "Refine " + RefineMark(refine) + (max > 0 ? " of " + Grouped(max) : string.Empty);
+
+    /// <summary>The card slots' heading, e.g. <c>CARD SLOTS · 1</c>.</summary>
+    public static string CardSlotsHeading(int slots) => "CARD SLOTS · " + Grouped(slots);
+
+    /// <summary>An empty card slot and what fits it, e.g. <c>Empty. A card for the Weapon slot goes here.</summary>
+    public static string CardSlotEmpty(string? slot) => slot is { Length: > 0 } ? "Empty. A card for the " + SlotName(slot) + " slot goes here." : "Empty.";
+
+    /// <summary>One card slot's line, e.g. <c>1. Slime Card</c>.</summary>
+    public static string CardSlotLine(int index, string text) => (index + 1).ToString(CultureInfo.InvariantCulture) + ". " + text;
+
+    /// <summary>The cannot-trade tag.</summary>
+    public const string CannotBeTraded = "Cannot be traded";
+
+    /// <summary>The sentence beside it.</summary>
+    public const string CannotBeTradedHelp = "Not offered in a trade, a stall or the guild storage.";
+
+    /// <summary>The refine button of the bag.</summary>
+    public const string Upgrade = "Upgrade";
+
+    /// <summary>Under the buttons while no refine service is open: where Upgrade works. No place or skill is named: those are content.</summary>
+    public const string UpgradeHint = "Upgrade works while a refine service is open: at a refiner's desk, or through a skill that opens one.";
+
+    /// <summary>The heading over the stat lines of a card or of a piece that is not compared.</summary>
+    public const string ItemGives = "WHAT IT GIVES";
+
+    /// <summary>The heading over the stat lines of a worn piece.</summary>
+    public const string WornNow = "WORN NOW";
+
+    /// <summary>The drop confirmation's sentence, e.g. <c>Drop +4 Rubber Stamp Hammer?</c>, <c>Drop Warm Pandesal x12?</c>.</summary>
+    public static string DropAsk(string name, int quantity) => "Drop " + ItemCount(name, quantity) + "?";
+
+    /// <summary>What a drop costs.</summary>
+    public const string DropConsequence = "It leaves your bag and lies on the ground.";
+
+    /// <summary>The safe answer.</summary>
+    public const string DropKeep = "Keep it";
+
+    /// <summary>The named action.</summary>
+    public const string DropConfirm = "Yes, drop it";
+
+    /// <summary>The title bar's switch to the Worn page, e.g. <c>Worn 8/10</c>.</summary>
+    public static string BagPageWorn(int worn, int slots) => "Worn " + worn.ToString(CultureInfo.InvariantCulture) + "/" + slots.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The title bar's switch back to the Items page.</summary>
+    public const string BagPageItems = "Items";
+
+    /// <summary>Under the character on the doll, e.g. <c>Lv 24 · Accounts Payable</c>.</summary>
+    public static string DollIdentity(int level, string job) => "Lv " + level.ToString(CultureInfo.InvariantCulture) + (job.Length > 0 ? " · " + job : string.Empty);
+
+    /// <summary>The storage grid's caption: the personal one's sentence, or the guild's, e.g. <c>Storage · shared by your characters 14 / 100</c>.</summary>
+    public static string StorageCaption(bool guild, bool brief, int entries, int size) =>
+        (brief ? GuildStorage : guild ? "Guild storage · shared by your guild" : "Storage · shared by your characters") + " " + OutOf(entries, size);
+
+    /// <summary>The move sheet's line under the name, e.g. <c>in your bag: 14</c>.</summary>
+    public static string StorageWhere(bool inBag, int quantity) => (inBag ? "in your bag: " : "in storage: ") + Grouped(quantity);
+
+    /// <summary>The button that puts in, e.g. <c>Move 14 to storage</c>; unlit it names no number. <paramref name="brief"/>: <c>To storage</c>.</summary>
+    public static string StorageMoveIn(int? quantity, bool brief) => brief ? "To storage" : quantity is { } n ? "Move " + Grouped(n) + " to storage" : "Move to storage";
+
+    /// <summary>The button that takes out, e.g. <c>Move 3 to bag</c>.</summary>
+    public static string StorageMoveOut(int? quantity, bool brief) => brief ? "To bag" : quantity is { } n ? "Move " + Grouped(n) + " to bag" : "Move to bag";
+
+    /// <summary>The move sheet's hint while nothing is picked.</summary>
+    public const string StorageMoveHint = "Tap an item on either side; the arrow that applies lights up.";
+
+    /// <summary>The same with one grid at a time.</summary>
+    public const string StorageMoveHintOneSide = "Tap an item, then move it. The switch in the title bar shows the other side.";
+
+    /// <summary>The empty storage's title.</summary>
+    public const string StorageEmptyTitle = "Nothing stored yet";
+
+    /// <summary>The empty storage's help.</summary>
+    public static string StorageEmptyHelp(bool guild) =>
+        "Tap an item in your bag, then Move to storage. " + (guild ? "Every member whose rank allows it shares it." : "Every character on your account shares it.");
+
+    /// <summary>The bag's side with nothing that may go in.</summary>
+    public const string StorageBagEmpty = "Nothing in your bag can go in.";
+
+    /// <summary>The coins row, e.g. <c>In storage 1,000,000,000 pesos</c>; brief: <c>1,000,000,000 stored</c>.</summary>
+    public static string StorageCoinsStored(long amount, string currencyName, bool brief) => brief ? Grouped(amount) + " stored" : "In storage " + Amount(amount, currencyName);
+
+    /// <summary>The coins row, e.g. <c>In bag 1,240 pesos</c>; brief: <c>1,240 in bag</c>.</summary>
+    public static string StorageCoinsCarried(long amount, string currencyName, bool brief) => brief ? Grouped(amount) + " in bag" : "In bag " + Amount(amount, currencyName);
+
+    /// <summary>The coins row's buttons.</summary>
+    public static string StoragePutIn(bool brief) => brief ? GuildStoragePut : "Put in";
+
+    /// <summary>The coins row's buttons.</summary>
+    public static string StorageTakeOut(bool brief) => brief ? GuildStorageTake : "Take out";
+
+    /// <summary>Why a storage button is off for this guild rank (a "Guild permissions" term).</summary>
+    public static string StorageRankNeeded(string permission) => permission switch
+    {
+        Game.Shared.Vocabulary.GuildPermissions.StorageDeposit => "Your guild rank may not put things in.",
+        Game.Shared.Vocabulary.GuildPermissions.StorageItems => "Your guild rank may not take items out.",
+        Game.Shared.Vocabulary.GuildPermissions.StorageCurrency => "Your guild rank may not take money out.",
+        _ => "Your guild rank may not read the log.",
+    };
+
+    /// <summary>The title bar's switch to the other grid, e.g. <c>Bag 19/100</c>, <c>Storage 14/100</c>.</summary>
+    public static string StorageSideSwitch(bool toBag, int count, int size) =>
+        (toBag ? Bag : GuildStorage) + " " + count.ToString(CultureInfo.InvariantCulture) + "/" + size.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The log with no line yet.</summary>
+    public const string StorageLogEmpty = "No moves yet.";
+
+    /// <summary>The header button that leaves the log.</summary>
+    public const string StorageBackToItems = "Items";
 }

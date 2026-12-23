@@ -3,6 +3,8 @@ using Game.Client.Core.Autopilot;
 using Game.Client.Core.Bundle;
 using Game.Client.Core.Quests;
 using Game.Shared.Vocabulary;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -24,7 +26,7 @@ public sealed class QuestPanel
     private readonly Func<double> _wallNow;   // the clock the track book was given: for "starts over in"
     private readonly CenterContainer _center = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = Wrapped(UiText.QuestLogTitle);
     private readonly Button _close = new() { Text = UiText.Close };
@@ -88,6 +90,7 @@ public sealed class QuestPanel
         _center.AddChild(_panel);
         _panel.AddChild(_box);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
 
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -508,15 +511,15 @@ public sealed class QuestPanel
         _rows.Clear();
     }
 
-    private void Heading(string text) => Line(text, bold: true, color: new Color(1f, 0.85f, 0.45f));
+    private void Heading(string text) => Line(text, bold: true, color: UiSkin.C(UiTokens.Navy));   // T-1046: on paper
 
     private void Line(string text, bool bold = false, bool dim = false, Color? color = null)
     {
         var label = Wrapped(text);
         label.CustomMinimumSize = new Vector2(_width - _dp(24), 0);
         if (color is { } c) label.AddThemeColorOverride("font_color", c);
-        else if (dim) label.AddThemeColorOverride("font_color", new Color(0.7f, 0.7f, 0.7f));
-        else if (bold) label.AddThemeColorOverride("font_color", new Color(1f, 1f, 1f));
+        else if (dim) label.AddThemeColorOverride("font_color", UiSkin.C(UiTokens.Mute));
+        else if (bold) label.AddThemeColorOverride("font_color", UiSkin.C(UiTokens.Ink));
         Add(label);
     }
 

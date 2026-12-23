@@ -4,6 +4,7 @@ using Game.Client.Core.Audio;
 using Game.Shared.Vocabulary;
 using Game.Client.Core.Net;
 using Game.Client.Core.Ui;
+using Game.Client.Core.Ui.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -22,12 +23,29 @@ public sealed class UiRuns
 
     private readonly Main _main;
     private readonly string? _screenshot;
+    private readonly string[] _views;
+    private readonly bool _shots;
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
 
-    /// <summary>Prepares the run.</summary>
-    public UiRuns(Main main, string? screenshot)
+    /// <summary>
+    /// Prepares the run. <paramref name="views"/> (T-1046) names the parts to run, separated by commas: a part runs when its name contains one of them, and all
+    /// run when it is empty. <paramref name="shots"/>: lay the named sample states out at the window's own size and save a picture of each, and nothing else.
+    /// </summary>
+    public UiRuns(Main main, string? screenshot, string? views = null, bool shots = false)
     {
         _main = main;
         _screenshot = screenshot;
+        _views = (views ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        _shots = shots;
+    }
+
+    /// <summary>True when the part named <paramref name="name"/> runs: no filter was given, or one of its words is in the name.</summary>
+    private bool Wanted(string name)
+    {
+        if (_views.Length == 0) return true;
+        foreach (var view in _views)
+            if (name.Contains(view, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     private ClientSession Session => _main.Session!;
@@ -43,39 +61,255 @@ public sealed class UiRuns
         var originalScale = Hud.Scale;
 
         await LoginAsync();
+        if (_shots)
+        {
+            await ShotsAsync();
+            return;
+        }
+        if (_views.Length > 0) Print("ui: only the parts named " + string.Join(", ", _views) + " (the acceptance run is the one with no filter)");
         await LayoutMatrixAsync("playing");
-        Hud.SampleAnnouncement = true;   // T-806: the longest announcement, where the flash line is while it shows
+        Hud.SampleAnnouncement = true;   // T-806: the longest announcement, where it shows while there is one
         await LayoutMatrixAsync("announcement shown");
         Hud.SampleAnnouncement = false;
-        Hud.SampleChatLines = true;   // T-901: the last chat lines, where the flash line is while none shows
+        Hud.SampleChatLines = true;   // T-901: the last chat lines on their band
         await LayoutMatrixAsync("chat lines shown");
         Hud.SampleChatLines = false;
+        // T-1046: the HUD's own states: quiet, busy (a boss, a party of five, a risk mode, every slot state), the Menu sheet and the status sheet open.
+        foreach (var (state, name) in new[] { (HudSampleState.Quiet, "hud quiet"), (HudSampleState.Busy, "hud busy"), (HudSampleState.Menu, "hud menu open"), (HudSampleState.StatusSheet, "hud status sheet open") })
+        {
+            _hudState = state;
+            await LayoutMatrixAsync(name);
+        }
+        _hudState = HudSampleState.None;
+        if (Wanted("hud menu open")) await MenuAsync();
         await PanelsLayoutAsync();
         Hud.SetScale(originalScale, false);
         Hud.ForceRefresh();
         await FramesAsync(3);
 
-        await PinchAndWheelAsync();
-        await UiTouchesAsync();
-        await LongPressAsync();
-        await HotbarAsync();
-        await ScaleButtonAsync(originalScale);
-        await SoundPanelAsync();
-        await BagPanelAsync();
-        await ShopPanelAsync();
-        await TapAsync();
-        await MeasureAsync();
-        await MinimapAsync();
-        await ShotAsync();
+        if (Wanted("input")) await PinchAndWheelAsync();
+        if (Wanted("input")) await UiTouchesAsync();
+        if (Wanted("input")) await LongPressAsync();
+        if (Wanted("hotbar")) await HotbarAsync();
+        if (Wanted("scale button")) await ScaleButtonAsync(originalScale);
+        if (Wanted("sound panel")) await SoundPanelAsync();
+        if (Wanted("bag open")) await BagPanelAsync();
+        if (Wanted("shop open") || Wanted("full map")) await ShopPanelAsync();
+        if (Wanted("input")) await TapAsync();
+        if (Wanted("measure")) await MeasureAsync();
+        if (Wanted("minimap")) await MinimapAsync();
+        if (Wanted("screenshot")) await ShotAsync();
+        if (Wanted("kit gallery")) await KitGalleryAsync();
 
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
         await FramesAsync(3);
         Check(Hud.Accounts!.Open && Hud.Accounts.SignInButton.IsVisibleInTree(), "the sign-in screen shows");
-        await AccountScreensAsync();
+        if (Wanted("account screens")) await AccountScreensAsync();
         Hud.ShowRefusal(UiText.CleartextRefused);
         await LayoutMatrixAsync("longest refusal text");
         Hud.SetScale(originalScale, false);
+        Print($"ui: the client's part took {_clock.Elapsed.TotalSeconds:0} s" + (_views.Length > 0 ? " with a filter" : string.Empty));
+    }
+
+    private HudSampleState _hudState;
+
+    /// <summary>T-1046: more states of the view a layout matrix checks, each shown and checked on every screen and scale after the view's own.</summary>
+    private (string Name, Action Show)[]? _subStates;
+
+    private static string SkillStateName(SkillSampleState state) => state switch
+    {
+        SkillSampleState.Armed => "a skill selected, Put on bar waiting",
+        SkillSampleState.Locked => "a locked skill",
+        SkillSampleState.NoPoints => "no points left",
+        SkillSampleState.Passive => "a passive skill",
+        _ => "a skill at its highest level",
+    };
+
+    private static string BagStateName(BagSampleState state) => state switch
+    {
+        BagSampleState.Gear => "gear picked",
+        BagSampleState.Supply => "a supply picked",
+        BagSampleState.Worn => "a worn slot picked",
+        BagSampleState.NoTrade => "cannot be traded",
+        BagSampleState.Empty => "an empty bag",
+        BagSampleState.FullHeavy => "full and heavy",
+        BagSampleState.WornPage => "the Worn page",
+        BagSampleState.Offer => "the refine offer",
+        BagSampleState.CardTargets => "a card's targets",
+        _ => "Drop asking",
+    };
+
+    private static string StorageStateName(StorageSampleState state) => state switch
+    {
+        StorageSampleState.Moving => "moving a stack in",
+        StorageSampleState.Empty => "an empty storage",
+        StorageSampleState.Refused => "a refused move",
+        StorageSampleState.Greyed => "a rank that may not move",
+        _ => "the log",
+    };
+
+    private static string ShopStateName(ShopSampleState state) => state switch
+    {
+        ShopSampleState.Buy => "Buy with the longest names",
+        ShopSampleState.SellFull => "Sell with a full bag",
+        ShopSampleState.SellEmpty => "Sell with nothing to sell",
+        ShopSampleState.CannotAfford => "refused: cannot afford",
+        ShopSampleState.BagFull => "refused: bag full",
+        _ => "refused: too heavy",
+    };
+
+    // ---- pictures (T-1046) ----
+
+    /// <summary>
+    /// The sample states a picture can be taken of, by name. To add one: a method that shows the state, and a line here. <c>Show</c> lays the state out on the
+    /// real window; <c>Clear</c> takes it away again.
+    /// </summary>
+    private (string Name, Func<Task> Show, Action Clear)[] ShotStates() =>
+    [
+        ("hud-quiet", () => ShotHudAsync(HudSampleState.Quiet), Hud.ForceRefresh),
+        ("hud-boss", () => ShotHudAsync(HudSampleState.Busy), Hud.ForceRefresh),
+        ("hud-menu", () => ShotHudAsync(HudSampleState.Menu), Hud.ForceRefresh),
+        ("hud-statuses", () => ShotHudAsync(HudSampleState.StatusSheet), Hud.ForceRefresh),
+        ("hud-worst", () => ShotHudAsync(HudSampleState.Worst), Hud.ForceRefresh),
+        ("skills", () => ShotSkillsAsync(SkillSampleState.Armed), () => Hud.Skills!.ClearSamples()),
+        ("shop-buy", () => ShotShopAsync(ShopSampleState.Buy), () => Hud.Shop!.ClearSamples()),
+        ("shop-sell", () => ShotShopAsync(ShopSampleState.SellFull), () => Hud.Shop!.ClearSamples()),
+        ("bag", () => ShotBagAsync(BagSampleState.Gear), () => Hud.Bag!.ClearSamples()),
+        ("bag-worn", () => ShotBagAsync(BagSampleState.WornPage), () => Hud.Bag!.ClearSamples()),
+        ("bag-full", () => ShotBagAsync(BagSampleState.FullHeavy), () => Hud.Bag!.ClearSamples()),
+        ("storage", () => ShotStorageAsync(StorageSampleState.Moving), () => Hud.Storage!.ClearSamples()),
+        ("storage-empty", () => ShotStorageAsync(StorageSampleState.Empty), () => Hud.Storage!.ClearSamples()),
+        ("quests-untouched", ShotQuestsAsync, () => Hud.Quests!.ClearSamples()),
+    ];
+
+    private async Task ShotBagAsync(BagSampleState state)
+    {
+        Hud.Bag!.ShowSample(state, UiText.KitSample.ItemName);
+        await FramesAsync(6);
+    }
+
+    private async Task ShotStorageAsync(StorageSampleState state)
+    {
+        Hud.Storage!.ShowSample(state, UiText.KitSample.ItemName);
+        await FramesAsync(6);
+    }
+
+    /// <summary>A panel that was not redesigned (the quest log, filled with its sample), as it looks with the shared theme.</summary>
+    private async Task ShotQuestsAsync()
+    {
+        Hud.Quests!.ShowSamples(LongName);
+        await FramesAsync(6);
+    }
+
+    private async Task ShotShopAsync(ShopSampleState state)
+    {
+        Hud.Shop!.ShowSample(state, UiText.KitSample.ItemName);
+        await FramesAsync(6);
+    }
+
+    private async Task ShotSkillsAsync(SkillSampleState state)
+    {
+        Hud.Skills!.ShowStateSample(state, UiText.KitSample.SkillName);
+        await FramesAsync(6);
+    }
+
+    private async Task ShotHudAsync(HudSampleState state)
+    {
+        Hud.ShowHudSample(state, LongName);
+        await FramesAsync(6);
+    }
+
+    /// <summary>
+    /// <c>run-e2e.ps1 -Run shots -Windowed -Screenshot path</c>: every named sample state (all of them with no <c>-UiViews</c>) at the window's size and the
+    /// configured UI scale, one PNG each. In the path, <c>{0}</c> stands for the state's name; without it the name goes before the extension. No layout matrix.
+    /// </summary>
+    private async Task ShotsAsync()
+    {
+        Check(_screenshot is not null, "shots needs -Screenshot <path>");
+        if (DisplayServer.GetName() == "headless")
+        {
+            Print("shots: headless draws nothing: run it with -Windowed");
+            return;
+        }
+        OS.LowProcessorUsageMode = false;
+        await SecondsAsync(1.5);   // the map and the own character's still are in
+        var taken = 0;
+        foreach (var (name, show, clear) in ShotStates())
+        {
+            if (!Wanted(name)) continue;
+            await show();
+            var problems = Hud.FindProblems();
+            var draws = await DrawCallsAsync(0.4);
+            Hud.SetVisible(false);
+            await FramesAsync(2);
+            var without = await DrawCallsAsync(0.3);
+            Hud.SetVisible(true);
+            await FramesAsync(2);
+            var path = _screenshot!.Contains("{0}", StringComparison.Ordinal) ? _screenshot.Replace("{0}", name, StringComparison.Ordinal)
+                : System.IO.Path.ChangeExtension(_screenshot, null) + "-" + name + System.IO.Path.GetExtension(_screenshot);
+            await SaveAsync(path, name);
+            Print($"shots: {name}: {problems.Count} layout problems; draw calls {draws:0.0} with the UI, {without:0.0} without, the UI adds {draws - without:0.0}; {Hud.NodeCount} UI nodes");
+            foreach (var line in problems.Take(6)) Print("shots: PROBLEM " + line);
+            clear();
+            await FramesAsync(3);
+            if (!name.StartsWith("hud", StringComparison.Ordinal))
+            {
+                // T-1046: what the panel itself costs: the frame with it open against the same frame with it closed.
+                var closed = await DrawCallsAsync(0.3);
+                Print($"shots: {name}: the open panel adds {draws - closed:0.0} draw calls to the HUD's {closed - without:0.0}");
+            }
+            taken++;
+        }
+        OS.LowProcessorUsageMode = true;
+        Check(taken > 0, "no sample state is named " + string.Join(", ", _views) + "; there are: " + string.Join(", ", ShotStates().Select(s => s.Name)));
+        Print($"shots: {taken} pictures at {_main.GetWindow().Size.X}x{_main.GetWindow().Size.Y}, UI scale {Hud.Scale}");
+    }
+
+    /// <summary>
+    /// The Menu sheet (T-1046): the Menu button opens it and a touch on it never reaches the world; a tile opens its panel and closes the sheet, and a second
+    /// press of the same tile closes the panel; Options holds the UI size and the corner map's switch; Log out asks once more, and the safe answer sends nothing.
+    /// </summary>
+    private async Task MenuAsync()
+    {
+        Hud.ForceRefresh();
+        await FramesAsync(3);
+        var menu = Hud.Menu;
+        Hud.MenuButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await FramesAsync(2);
+        Check(menu.Open && Hud.Blocks(menu.Tile(MenuTile.Bag).GetGlobalRect().GetCenter()), "the Menu button opens the sheet, and a touch on a tile never reaches the world");
+        Check(Hud.Blocks(new Vector2((float)Hud.Metrics.Safe.X + 4, (float)(Hud.Metrics.Safe.Y + Hud.Metrics.Safe.Height / 2))), "nor does a touch on the veil beside it");
+        var reached = new List<string>();
+        foreach (var (tile, open) in new (MenuTile, Func<bool>)[]
+                 {
+                     (MenuTile.Bag, () => Hud.Bag!.Open), (MenuTile.Skills, () => Hud.Skills!.Open), (MenuTile.Quests, () => Hud.Quests!.Open), (MenuTile.Party, () => Hud.Party!.Open),
+                     (MenuTile.Duo, () => Hud.Duo!.Open), (MenuTile.Guild, () => Hud.Guild!.Open), (MenuTile.Map, () => Hud.Minimap!.Open), (MenuTile.Options, () => Hud.SoundPanelShown),
+                     (MenuTile.Stats, () => Hud.Stats!.Open), (MenuTile.Outfits, () => Hud.Wardrobe!.Open), (MenuTile.Queue, () => Hud.Queue!.Open), (MenuTile.Overtime, () => Hud.Risk!.Open),
+                     (MenuTile.War, () => Hud.War!.Open), (MenuTile.Chat, () => Hud.Chat!.Open),
+                 })
+        {
+            if (!menu.Open) Hud.SetMenu(true);
+            await FramesAsync(1);
+            Check(!open(), $"{tile} is closed before its tile is pressed");
+            menu.Tile(tile).EmitSignal(BaseButton.SignalName.Pressed);
+            await FramesAsync(3);
+            Check(open() && !menu.Open, $"the {tile} tile opens its panel and closes the sheet");
+            menu.Tile(tile).EmitSignal(BaseButton.SignalName.Pressed);
+            await FramesAsync(3);
+            Check(!open(), $"a second press of the {tile} tile closes the panel again");
+            reached.Add(MenuTiles.Word(tile));
+        }
+        Check(reached.Count == MenuTiles.All.Count, "every tile was tried");
+        Hud.SetMenu(true);
+        await FramesAsync(1);
+        menu.LogoutButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await FramesAsync(2);
+        Check(Hud.LogoutConfirm.Open && !menu.Open && Session.Connection.Phase == ConnectionPhase.Online, "Log out asks once more and sends nothing yet");
+        Check(Hud.FindProblems().Count == 0, "the question fits: " + string.Join("; ", Hud.FindProblems().Take(3)));
+        Hud.LogoutConfirm.Buttons.Safe.EmitSignal(BaseButton.SignalName.Pressed);
+        await FramesAsync(2);
+        Check(!Hud.LogoutConfirm.Open && Session.Connection.Phase == ConnectionPhase.Online, "the safe answer keeps the character in the world");
+        Print($"menu: {reached.Count} tiles, each opened and closed its panel ({string.Join(", ", reached)}); footer \"{menu.Footer}\"; Log out asked once more and Stay sent nothing");
     }
 
     /// <summary>
@@ -191,27 +425,53 @@ public sealed class UiRuns
         Check(guild.EmblemButtons.Count > 0 && Hud.Blocks(guild.EmblemButtons[^1].GetGlobalRect().GetCenter()), "the emblem picker shows and takes its touches");
         guild.ClearSamples();
         // T-905: the guild storage window full (the size's entries of the longest lines, the largest currency) with the quantity picker, then its log of the longest lines.
+        // T-1046: rebuilt on the kit: both grids full with a stack on its way in, then nothing stored, a refused move and a rank that may not move anything.
         var storage = Hud.GuildStorage!;
-        storage.ShowSamples(log: false);
+        _subStates = new[] { StorageSampleState.Moving, StorageSampleState.Empty, StorageSampleState.Refused, StorageSampleState.Greyed }
+            .Select(state => (StorageStateName(state), (Action)(() => storage.ShowSample(state, LongName)))).ToArray();
+        storage.ShowSample(StorageSampleState.Moving, LongName);
         await FramesAsync(3);
         await LayoutMatrixAsync("guild storage with the quantity picker");
-        Check(Hud.Blocks(storage.MoveButton.GetGlobalRect().GetCenter()), "a touch on the storage window never reaches the world");
-        storage.ShowSamples(log: true);
+        _subStates = null;
+        storage.ShowSample(StorageSampleState.Moving, LongName);
+        await FramesAsync(3);
+        Check(Hud.Blocks(storage.CloseButton.GetGlobalRect().GetCenter()) && Hud.Blocks(storage.PutCoinsButton.GetGlobalRect().GetCenter()), "a touch on the storage window never reaches the world");
+        Check(!storage.MoveInButton.Disabled && storage.MoveOutButton.Disabled && storage.Chosen == 999, "a stack picked in the bag lights Move to storage alone, the stepper at the whole stack");
+        storage.ShowSample(StorageSampleState.Greyed, LongName);
+        await FramesAsync(3);
+        Check(storage.MoveInButton.Disabled && storage.MoveOutButton.Disabled && storage.Reason == UiText.StorageRankNeeded(GuildPermissions.StorageItems) && !storage.TakeCoinsButton.IsVisibleInTree(),
+            "a rank that may not take out sees both move buttons off with the reason in words, and no Take out");
+        storage.ShowSample(StorageSampleState.Log, LongName);
         await FramesAsync(3);
         await LayoutMatrixAsync("guild storage log");
-        Check(storage.LogTab.IsVisibleInTree() && Hud.Blocks(storage.LogTab.GetGlobalRect().GetCenter()), "the log tab shows and takes its touches");
+        Check(storage.LogShown && storage.LogButton.IsVisibleInTree() && Hud.Blocks(storage.LogButton.GetGlobalRect().GetCenter()), "the log button shows and takes its touches");
         storage.ClearSamples();
         // T-818: the personal storage window full (the size's entries of the longest lines, the largest currency) with the quantity picker and the longest refusal under its heading.
         var personal = Hud.Storage!;
         var longestRefusal = StorageReasons.All.Select(UiText.StorageRefused).MaxBy(words => words.Length)!;
-        personal.ShowSamples(log: false, notice: longestRefusal);
+        _subStates = new[] { StorageSampleState.Moving, StorageSampleState.Empty, StorageSampleState.Refused }
+            .Select(state => (StorageStateName(state) + " with the longest refusal", (Action)(() => personal.ShowSample(state, LongName, longestRefusal)))).ToArray();
+        personal.ShowSample(StorageSampleState.Moving, LongName, longestRefusal);
         await FramesAsync(3);
         await LayoutMatrixAsync("personal storage with a refusal and the quantity picker");
-        Check(Hud.Blocks(personal.MoveButton.GetGlobalRect().GetCenter()), "a touch on the personal storage window never reaches the world");
-        Check(!personal.LogTab.IsVisibleInTree(), "a personal storage has no log");
-        personal.ShowSamples(log: false, notice: longestRefusal);
+        _subStates = null;
+        personal.ShowSample(StorageSampleState.Refused, LongName, longestRefusal);
+        await FramesAsync(3);
+        Check(Hud.Blocks(personal.CloseButton.GetGlobalRect().GetCenter()) && Hud.Blocks(personal.PutCoinsButton.GetGlobalRect().GetCenter()), "a touch on the personal storage window never reaches the world");
+        Check(personal.Notice == longestRefusal && personal.MoveInButton.Disabled && !personal.MoveOutButton.Disabled, "a refused move's words stay beside the buttons, and an item of the storage lights Move to bag alone");
+        Check(!personal.LogButton.IsVisibleInTree(), "a personal storage has no log");
+        personal.ShowSample(StorageSampleState.Empty, LongName);
+        await FramesAsync(3);
+        Check(personal.StorageCells.Count == 0 && personal.BagCells.Count > 0, "an empty storage shows no cell, and the bag's side what may go in");
+        for (var i = 0; i < 20; i++) personal.Refresh(ConnectionPhase.Online);
+        var storageBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) personal.Refresh(ConnectionPhase.Online);
+        storageBytes = GC.GetAllocatedBytesForCurrentThread() - storageBytes;
+        Check(storageBytes == 0, $"the storage window's refresh allocates nothing while nothing changes ({storageBytes} bytes)");
+        Print($"storage: the states of the window pass their checks; 240 refreshes with nothing changed allocated {storageBytes} bytes; {Hud.NodeCount} UI nodes with the window open (T-1046)");
+        personal.ShowSample(StorageSampleState.Moving, LongName, longestRefusal);
         var personalRedraw = System.Diagnostics.Stopwatch.StartNew();
-        personal.ShowSamples(log: false, notice: longestRefusal);
+        personal.ShowSample(StorageSampleState.Moving, LongName, longestRefusal);
         Print($"storage: redraw of the full personal storage window {personalRedraw.Elapsed.TotalMilliseconds:0.0} ms (main thread, once per change)");
         personal.ClearSamples();
         // T-810: the rank editor with five ranks of the longest names, every box ticked, the longest member counts and the longest refusal under the heading; then scrolled to its end.
@@ -221,10 +481,10 @@ public sealed class UiRuns
         await LayoutMatrixAsync("guild rank editor with a refusal");
         Check(ranks.SaveButton.IsVisibleInTree() && Hud.Blocks(ranks.SaveButton.GetGlobalRect().GetCenter()), "a touch on the rank editor never reaches the world");
         // T-810, for ARCHITECTURE §9: a second fill of the full storage window and of the full editor (their rows exist then), as a renewal or a change redraws them.
-        storage.ShowSamples(log: true);
+        storage.ShowSample(StorageSampleState.Log, LongName);
         ranks.ShowSamples();
         var redraw = System.Diagnostics.Stopwatch.StartNew();
-        storage.ShowSamples(log: true);
+        storage.ShowSample(StorageSampleState.Log, LongName);
         var storageMs = redraw.Elapsed.TotalMilliseconds;
         redraw.Restart();
         ranks.ShowSamples();
@@ -269,8 +529,40 @@ public sealed class UiRuns
         var jobBytes = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 240; i++) skills.Refresh();
         jobBytes = GC.GetAllocatedBytesForCurrentThread() - jobBytes;
-        Print($"jobs: redraw of a job list of {skills.JobRows.Count} rows {jobRedrawMs:0.0} ms (main thread, once per change); 240 refreshes with nothing changed allocated {jobBytes} bytes; one button per row, made once and kept; {Hud.NodeCount} UI nodes in all (T-1031)");
+        Print($"jobs: redraw of a job list of {skills.JobRows.Count} rows {jobRedrawMs:0.0} ms (main thread, once per change); 240 refreshes with nothing changed allocated {jobBytes} bytes; one touch target per row, made once and kept, the rows painted with the tree (T-1046); {Hud.NodeCount} UI nodes in all (T-1031)");
         Check(jobBytes == 0, $"the skill panel's refresh allocates nothing while nothing changes ({jobBytes} bytes)");
+        // T-1046: the tree, the detail and the bar in every state of the design's "States" strip, each on every screen: a skill selected with Put on bar waiting
+        // for a slot, a skill that needs another first, no points left, a passive skill, and a skill at its highest level off the bar.
+        _subStates = Enum.GetValues<SkillSampleState>().Select(state => (SkillStateName(state), (Action)(() => skills.ShowStateSample(state, LongName)))).ToArray();
+        skills.ShowStateSample(SkillSampleState.Armed, LongName);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("skill panel states");
+        _subStates = null;
+        if (Wanted("skill panel states"))
+        {
+            skills.ShowStateSample(SkillSampleState.Armed, LongName);
+            await FramesAsync(3);
+            Check(skills.PlacementArmed && skills.PutOnBarButton.IsVisibleInTree() && skills.LearnButton.IsVisibleInTree() && !skills.LearnButton.Disabled, "armed: Learn is on and Put on bar waits for a slot");
+            skills.ShowStateSample(SkillSampleState.Locked, LongName);
+            await FramesAsync(3);
+            Check(skills.LearnButton.Disabled && skills.LearnButton.Text == UiText.LearnFirst(LongName) && !skills.PutOnBarButton.IsVisibleInTree(), "locked: Learn is off and names the skill to learn first");
+            skills.ShowStateSample(SkillSampleState.NoPoints, LongName);
+            await FramesAsync(3);
+            Check(skills.LearnButton.Disabled && skills.LearnButton.Text == UiText.LearnNeedsPoint(4) && skills.StatusText.Contains(UiText.SkillPoints(0), StringComparison.Ordinal), "no points: Learn is off and says it needs a point");
+            skills.ShowStateSample(SkillSampleState.Passive, LongName);
+            await FramesAsync(3);
+            Check(!skills.LearnButton.Disabled && !skills.PutOnBarButton.IsVisibleInTree() && skills.StatusText.Contains(UiText.PassiveWorks, StringComparison.Ordinal), "passive: Learn works, there is no Put on bar, and the line says it works by itself");
+            skills.ShowStateSample(SkillSampleState.Max, LongName);
+            await FramesAsync(3);
+            Check(!skills.LearnButton.IsVisibleInTree() && skills.PutOnBarButton.IsVisibleInTree(), "highest level: no Learn; Put on bar is the main button");
+            // The same rule as the job list: a refresh with nothing changed allocates nothing, and draws nothing.
+            for (var i = 0; i < 20; i++) skills.Refresh();
+            var stateBytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 240; i++) skills.Refresh();
+            stateBytes = GC.GetAllocatedBytesForCurrentThread() - stateBytes;
+            Check(stateBytes == 0, $"the skill panel's refresh allocates nothing while nothing changes, with a skill selected ({stateBytes} bytes)");
+            Print($"skills: the five states of the panel pass their checks; 240 refreshes with nothing changed allocated {stateBytes} bytes; {Hud.NodeCount} UI nodes with the panel open (T-1046)");
+        }
         skills.ClearSamples();
         Hud.SetScale(scaleBefore, false);
         Hud.ForceRefresh();
@@ -377,10 +669,37 @@ public sealed class UiRuns
     {
         var bag = Hud.Bag!;
         var scaleBefore = Hud.Scale;
+        // T-1046: every state of the design on every screen: gear picked (comparison, refine pips, card slots, "Refined by"), a supply, a worn slot, an item
+        // that cannot be traded, an empty bag, a full and heavy one, the Worn page, the longest refine offer, a card's targets and the drop confirmation.
+        _subStates = Enum.GetValues<BagSampleState>().Select(state => (BagStateName(state), (Action)(() => bag.ShowSample(state, LongName)))).ToArray();
         bag.ShowSamples(LongName);
         await FramesAsync(3);
         await SampleShotAsync("-bag-crafter", "the bag's samples with a crafter's line (T-1022)");
         await LayoutMatrixAsync("bag open");
+        _subStates = null;
+        bag.ShowSample(BagSampleState.Gear, LongName);
+        await FramesAsync(3);
+        Check(bag.CrafterText.Length > 0 && bag.SheetText.Contains(UiText.CardSlotsHeading(2), StringComparison.Ordinal) && bag.Actions.Equip.Visible && bag.Actions.Drop.Visible && bag.CardAndRefine.Refine.Visible,
+            "gear picked: the crafter's stamp, the card slots, Equip, Upgrade and Drop: " + bag.SheetText);
+        bag.ShowSample(BagSampleState.FullHeavy, LongName);
+        await FramesAsync(3);
+        Check(bag.FooterText.Contains(UiText.BagCount(100, 100, true), StringComparison.Ordinal) && bag.FooterText.Contains(UiText.LoadWords(WeightStates.Overweight), StringComparison.Ordinal),
+            "full and heavy: the word Full and the weight state in words: " + bag.FooterText);
+        bag.ShowSample(BagSampleState.Worn, LongName);
+        await FramesAsync(3);
+        Check(bag.Actions.Unequip.Visible && !bag.Actions.Drop.Visible, "a worn slot picked offers Take off and no Drop");
+        bag.ShowSample(BagSampleState.DropAsk, LongName);
+        await FramesAsync(3);
+        Check(bag.DropConfirm.Open && Hud.Blocks(bag.DropConfirm.Buttons.Action.GetGlobalRect().GetCenter()), "Drop asks once for a refined piece, and the question takes its touches");
+        bag.ShowSample(BagSampleState.Empty, LongName);
+        await FramesAsync(3);
+        Check(bag.ItemButtons.Count == 0 && bag.FooterText.Length > 0, "an empty bag shows no cell and keeps its footer");
+        for (var i = 0; i < 20; i++) bag.Refresh();
+        var bagBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) bag.Refresh();
+        bagBytes = GC.GetAllocatedBytesForCurrentThread() - bagBytes;
+        Check(bagBytes == 0, $"the bag's refresh allocates nothing while nothing changes ({bagBytes} bytes)");
+        Print($"bag: the states of the panel pass their checks; 240 refreshes with nothing changed allocated {bagBytes} bytes; {Hud.NodeCount} UI nodes with the panel open (T-1046)");
         bag.ClearSamples();
         Hud.SetScale(scaleBefore, false);
         Hud.ForceRefresh();
@@ -392,8 +711,8 @@ public sealed class UiRuns
         Check(bag.Open, "the bag button opens the bag");
         var carried = Session.Inventory.Entries.Count(e => e.Slot is null);
         Check(bag.ItemButtons.Count(b => b.Button.Visible) == carried, $"one button per carried entry ({carried})");
-        foreach (var (slot, button) in bag.SlotButtons)
-            if (Session.Inventory.InSlot(slot) is { } worn) Check(button.Text.Contains(_main.Bundle!.NameOf(worn.Item)), $"the {slot} slot names what is worn");
+        foreach (var (slot, _) in bag.SlotButtons)
+            if (Session.Inventory.InSlot(slot) is { } worn) Check(bag.SlotText(slot).Contains(_main.Bundle!.NameOf(worn.Item)), $"the {slot} slot names what is worn");
         if (bag.ItemButtons.FirstOrDefault() is { Button: { } first, Entry: var entry })
         {
             first.EmitSignal(BaseButton.SignalName.Pressed);
@@ -438,11 +757,35 @@ public sealed class UiRuns
     {
         var shop = Hud.Shop!;
         var scaleBefore = Hud.Scale;
+        // T-1046: every state of the design on every screen: Buy with the longest names (a card whose price is out of reach, gear compared with what is
+        // worn), Sell with a full bag, Sell with nothing to sell, and the three refusals (cannot afford, bag full, too heavy).
+        _subStates = Enum.GetValues<ShopSampleState>().Select(state => (ShopStateName(state), (Action)(() => shop.ShowSample(state, LongName)))).ToArray();
         shop.ShowSamples(LongName);
         await FramesAsync(3);
         await LayoutMatrixAsync("shop open");
+        _subStates = null;
+        shop.ShowSamples(LongName);
+        await FramesAsync(3);
         Check(shop.Open && shop.Rows.Count >= 12, "the shop panel shows its sample rows");
         Check(Hud.Blocks(shop.Rows[0].Button.GetGlobalRect().GetCenter()), "a touch on a shop row never reaches the world");
+        shop.ShowSample(ShopSampleState.CannotAfford, LongName);
+        await FramesAsync(3);
+        Check(shop.Picker.Action.Disabled && shop.Picker.Most.Disabled && shop.Warning.Length > 0, "cannot afford: Buy and Max are off and the sheet says why");
+        shop.ShowSample(ShopSampleState.BagFull, LongName);
+        await FramesAsync(3);
+        Check(shop.Picker.Action.Disabled && shop.Warning == UiText.ShopBagFull(100, 100), "bag full: Buy is off with the reason");
+        shop.ShowSample(ShopSampleState.TooHeavy, LongName);
+        await FramesAsync(3);
+        Check(!shop.Picker.Action.Disabled && shop.Warning.Contains(UiText.ShopTooHeavy, StringComparison.Ordinal), "too heavy: the hint shows and Buy stays on (the server decides)");
+        shop.ShowSample(ShopSampleState.SellEmpty, LongName);
+        await FramesAsync(3);
+        Check(shop.Rows.Count == 0 && !shop.Picker.Action.IsVisibleInTree(), "nothing to sell: no cells and no Sell button");
+        for (var i = 0; i < 20; i++) shop.Refresh();
+        var shopBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) shop.Refresh();
+        shopBytes = GC.GetAllocatedBytesForCurrentThread() - shopBytes;
+        Check(shopBytes == 0, $"the shop's refresh allocates nothing while nothing changes ({shopBytes} bytes)");
+        Print($"shop: the six states of the panel pass their checks; 240 refreshes with nothing changed allocated {shopBytes} bytes; {Hud.NodeCount} UI nodes with the panel open (T-1046)");
         shop.ClearSamples();
         // T-812: the full map, over the safe area with its title, line and Close, at every screen shape and scale.
         Hud.Minimap!.SetOpen(true);
@@ -463,6 +806,69 @@ public sealed class UiRuns
         Print("shop: the panel fits every screen shape and scale with the longest words, every button at least the touch target");
     }
 
+    /// <summary>
+    /// The component kit (T-1046): every kit control in its states with the longest words, the confirmation and the tooltip open over it, at every screen shape and
+    /// scale; the stepper's ends; and that the game's theme gave the kit its pictures. The gallery is built here and freed again, so the measurements before it and
+    /// a game never carry it.
+    /// </summary>
+    private async Task KitGalleryAsync()
+    {
+        var scaleBefore = Hud.Scale;
+        var clock = Stopwatch.StartNew();
+        var gallery = Hud.KitGallery;
+        gallery.ShowSamples(LongName, sheets: false);
+        await FramesAsync(4);
+        await SampleShotAsync("-kit", "the kit gallery");
+        Check(Hud.Blocks(gallery.Frame.CloseButton.GetGlobalRect().GetCenter()), "a touch on the kit's panel frame never reaches the world");
+        var (minus, plus, max) = gallery.Stepper.Buttons;
+        var changes = 0;
+        gallery.Stepper.Changed += _ => changes++;
+        gallery.Stepper.SetMax(7);
+        gallery.Stepper.SetValue(1);
+        Check(minus.Disabled && !plus.Disabled, "the stepper's minus is off at 1");
+        plus.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(gallery.Stepper.Value == 2 && changes == 1, "plus adds one and says so once");
+        max.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(gallery.Stepper.Value == 7 && plus.Disabled && max.Disabled && changes == 2, "Max jumps to the most allowed, where plus and Max are off");
+        gallery.Tabs.Tabs[1].EmitSignal(BaseButton.SignalName.Pressed);
+        Check(gallery.Tabs.Selected == 1 && gallery.Tabs.Tabs[1].Chosen && !gallery.Tabs.Tabs[0].Chosen, "a tapped tab becomes the chosen one");
+        // What the kit costs to draw (windowed; headless counts nothing): the whole gallery, about 250 controls from one atlas, against the HUD alone.
+        async Task<double> DrawCallsAsync()
+        {
+            await FramesAsync(3);
+            double sum = 0;
+            for (var i = 0; i < 20; i++)
+            {
+                await FramesAsync(1);
+                sum += Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
+            }
+            return sum / 20;
+        }
+        double drawsWith = 0, drawsWithout = 0;
+        if (DisplayServer.GetName() != "headless")
+        {
+            OS.LowProcessorUsageMode = false;
+            drawsWith = await DrawCallsAsync();
+            gallery.Frame.Visible = false;
+            drawsWithout = await DrawCallsAsync();
+            gallery.Frame.Visible = true;
+            OS.LowProcessorUsageMode = true;
+        }
+        gallery.ShowSamples(LongName, sheets: true);
+        await FramesAsync(3);
+        await SampleShotAsync("-kit-sheets", "the kit gallery with the confirmation and the tooltip");
+        Check(gallery.Confirm.Open && gallery.Tooltip.Open, "the confirmation and the tooltip are open over the gallery");
+        var nodes = gallery.NodeCount;
+        await LayoutMatrixAsync("kit gallery with the confirmation and the tooltip");
+        var found = Hud.Skin.PieceCount;
+        Print($"kit: {found} of {Game.Client.Core.Ui.Kit.UiKeys.All.Count} ui pieces from theme '{Config.Theme}'; the gallery is {nodes} nodes and adds {drawsWith - drawsWithout:0.0} draw calls ({drawsWith:0.0} with it, {drawsWithout:0.0} without); {clock.Elapsed.TotalSeconds:0.0} s for this view");
+        Check(found == 0 || found == Game.Client.Core.Ui.Kit.UiKeys.All.Count, "a theme with UI art has a picture for every ui key the kit uses");
+        Hud.DropKitGallery();
+        Hud.SetScale(scaleBefore, false);
+        Hud.ForceRefresh();
+        await FramesAsync(3);
+    }
+
     // ---- layout ----
 
     /// <summary>Phones as the layout sees them: a small 16:9, the common 19.5:9, a large one, and an iPhone (44 pt).</summary>
@@ -478,13 +884,17 @@ public sealed class UiRuns
 
     private async Task LayoutMatrixAsync(string what)
     {
+        if (!Wanted(what)) return;
+        var started = _clock.Elapsed.TotalSeconds;
+        var hudState = _hudState;   // T-1046: one of the HUD's own states, or (None) the worst case of every part
         var scales = new List<double>();
         for (var i = 0; i < UiScale.StepCount(Config.UiScaleMin, Config.UiScaleMax, Config.UiScaleStep); i++) scales.Add(Config.UiScaleMin + i * Config.UiScaleStep);
         var combinations = 0;
         var failures = new List<string>();
         var corners = new List<string>();
-        var inlineMarks = new List<string>();   // T-1015: where the live events' marks are on the HP line
+        var riskMarks = new List<string>();   // T-1046: where the risk mode has no room for its chip and is a mark in the status row
         var dragStates = 0;
+        var subStates = 0;
         foreach (var screen in Screens)
             foreach (var notch in new[] { false, true })
                 foreach (var scale in scales)
@@ -493,27 +903,53 @@ public sealed class UiRuns
                     var insets = notch ? new Insets(Config.DebugNotchLeftDp, Config.DebugNotchTopDp, Config.DebugNotchRightDp, Config.DebugNotchBottomDp).Scaled(unitsPerDp) : default;
                     var metrics = new ScreenMetrics(screen.WidthDp * unitsPerDp, screen.HeightDp * unitsPerDp, unitsPerDp, screen.Platform, insets);
                     Hud.ApplyMetrics(metrics, scale);
-                    Hud.ShowSamples(LongName);
+                    if (hudState == HudSampleState.None) Hud.ShowSamples(LongName);
+                    else Hud.ShowHudSample(hudState, LongName);
                     // The first screen comes after the window's own (a tiny one when headless), and the containers need a few frames to wrap text at the new width.
                     await FramesAsync(combinations == 0 ? 6 : 3);
                     combinations++;
                     foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {problem}");
+                    if (_subStates is not null)
+                        foreach (var (name, show) in _subStates)
+                        {
+                            show();
+                            await FramesAsync(3);
+                            foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, {name}: {problem}");
+                            subStates++;
+                        }
                     // T-812: the corner map lies over no other part of the HUD, and where it shows is printed once (the "playing" pass).
                     foreach (var name in Hud.MinimapOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the corner map covers {name}");
-                    // T-1015: the live events' marks (three sampled) are in the status row, or where the left column has no row to spare, on the HP line beside its text.
+                    // T-1015: the live events' marks (three sampled, the risk mode's among them) are in the status row, each with room, or named by the event chip.
                     foreach (var name in Hud.EventOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {name}");
-                    if (Hud.EventTexts.Count != Game.Client.Core.Events.EventBook.MaxShown) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {Hud.EventTexts.Count} event marks shown");
-                    if (what == "playing" && Hud.EventsInline) inlineMarks.Add($"{screen.Name} notch {(notch ? "on" : "off")} {scale}");
+                    if (hudState == HudSampleState.None && Hud.EventTexts.Count != Game.Client.Core.Events.EventBook.MaxShown) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: {Hud.EventTexts.Count} event marks shown");
+                    if (what == "playing" && Hud.Layout.RiskPlace == RiskPlace.Mark) riskMarks.Add($"{screen.Name} notch {(notch ? "on" : "off")} {scale}");
+                    // T-1046: the Menu sheet and the status sheet take every touch while they are open.
+                    if (hudState == HudSampleState.Menu && !(Hud.Menu.Open && Hud.Blocks(Hud.Menu.LogoutButton.GetGlobalRect().GetCenter())))
+                        failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the Menu sheet is not open or lets a touch through");
+                    if (hudState == HudSampleState.StatusSheet && !(Hud.StatusSheet.Open && Hud.StatusSheet.Count > 0 && Hud.Blocks(Hud.StatusSheet.Sheet.GetGlobalRect().GetCenter())))
+                        failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the status sheet is not open, is empty or lets a touch through");
+                    // T-1046: a skill of the bar dragged over the remove target, in the busy HUD: the target takes the Attack button's place and nothing else moves.
+                    if (hudState == HudSampleState.Busy && Hud.HotbarSlots.Count > 0)
+                    {
+                        Hud.ShowDragSample(-1, remove: true);
+                        await FramesAsync(2);
+                        if (!Hud.DragGhost.IsVisibleInTree() || !Hud.OverRemoveTarget || !Hud.RemoveShown)
+                            failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a drag over the remove target shows ghost {Hud.DragGhost.IsVisibleInTree()}, over it {Hud.OverRemoveTarget}, target shown {Hud.RemoveShown}");
+                        foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag over the remove target: {problem}");
+                        dragStates++;
+                        Hud.ClearDragSample();
+                        await FramesAsync(1);
+                    }
                     if (what == "playing")
                         corners.Add($"{screen.Name} notch {(notch ? "on" : "off")} {scale}: " +
-                            (Hud.Minimap is { CornerShown: true } m ? $"{m.Corner.Size.X / unitsPerDp:0} dp" : "Map button"));
+                            (Hud.Minimap is { CornerShown: true } m ? $"{m.Corner.Size.X / unitsPerDp:0} dp" : "Menu, Map"));
                     if (failures.Count > 0 && Hud.Chat is { Open: true } open && !_chatSizesShown)
                     {
                         _chatSizesShown = true;
                         Print($"layout: chat panel parts at {screen.Name}, scale {scale}: {open.Sizes}");
                     }
                     // The quest tracker, long and one-line, must lie over no other HUD button or the target frame (T-406, T-408): a failure, not a note.
-                    foreach (var name in Hud.TrackerOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the long quest tracker covers {name}");
+                    foreach (var name in Hud.TrackerOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the quest tracker: {name}");
                     // The autopilot indicator (T-605) shows only online: it is checked in the "playing" pass below, without the offline banner.
                     if (what == "playing")
                     {
@@ -530,12 +966,12 @@ public sealed class UiRuns
                             Session.Autopilot.Apply(status);
                             await FramesAsync(2);
                             var kind = status.Quest is null ? "auto-battle" : "quest autopilot";
-                            // Where the layout is cramped the indicator steps aside while the flash line shows (ADR-002 row 528): checked again with the flash area free.
-                            foreach (var clear in Hud.IndicatorCramped ? new[] { false, true } : new[] { false })
+                            // T-1046: the indicator has its own place under the target frame on every screen: it never steps aside. Checked with a message showing and with none.
+                            foreach (var clear in new[] { false, true })
                             {
                                 Hud.ClearFlashSample(clear);
                                 await FramesAsync(2);
-                                var shown = !Hud.IndicatorCramped || clear;
+                                var shown = true;
                                 if (Hud.Autopilot.IsVisibleInTree() != shown)
                                     failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the {kind} indicator is {(shown ? "not shown" : "shown over the flash line")}");
                                 foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, {kind} running: {problem}");
@@ -561,11 +997,11 @@ public sealed class UiRuns
                             foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag {where}: {problem}");
                             dragStates++;
                         }
-                        // T-816: a bar drag over the remove target (the Skills button, reading "Remove").
+                        // T-816: a bar drag over the remove target (T-1046: in the Attack button's place while the drag runs).
                         Hud.ShowDragSample(-1, remove: true);
                         await FramesAsync(2);
-                        if (!Hud.DragGhost.IsVisibleInTree() || !Hud.OverRemoveTarget || Hud.RemoveTarget.Text != UiText.RemoveFromBar)
-                            failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a drag over the remove target shows ghost {Hud.DragGhost.IsVisibleInTree()}, over it {Hud.OverRemoveTarget}, '{Hud.RemoveTarget.Text}'");
+                        if (!Hud.DragGhost.IsVisibleInTree() || !Hud.OverRemoveTarget || !Hud.RemoveShown)
+                            failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: a drag over the remove target shows ghost {Hud.DragGhost.IsVisibleInTree()}, over it {Hud.OverRemoveTarget}, target shown {Hud.RemoveShown}");
                         foreach (var problem in Hud.FindProblems()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}, a drag over the remove target: {problem}");
                         dragStates++;
                         Hud.ClearDragSample();
@@ -590,19 +1026,25 @@ public sealed class UiRuns
                     if (Hud.Chat is { Open: true, SimulatedKeyboard: { } share } chat)
                         foreach (var problem in chat.KeyboardProblems((float)(metrics.CanvasHeight * (1 - share))))
                             failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: with the keyboard up, {problem}");
-                    var longText = Hud.Tracker.Text;
-                    Hud.Tracker.Text = UiText.QuestsButton;
-                    await FramesAsync(2);
-                    foreach (var name in Hud.TrackerOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the one-line quest tracker covers {name}");
-                    Hud.Tracker.Text = longText;
+                    // The tracker with no quest (the words that open the log) lies over nothing either. Its place does not depend on its words (T-1046).
+                    if (hudState == HudSampleState.None)
+                    {
+                        Hud.ShowTrackerWords(UiText.QuestsButton, string.Empty);
+                        await FramesAsync(1);
+                        foreach (var name in Hud.TrackerOverlaps()) failures.Add($"{what}, {screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}: the one-line quest tracker: {name}");
+                    }
                 }
         if (corners.Count > 0) Print("layout: the corner map (T-812): " + string.Join("; ", corners));
         if (what == "playing")
-            Print($"layout: live event marks (T-1015): {Game.Client.Core.Events.EventBook.MaxShown} sampled on every screen, in the status row; on the HP line at " +
-                  (inlineMarks.Count > 0 ? string.Join("; ", inlineMarks) : "none") + $"; {Hud.NodeCount} UI nodes with them");
+            Print($"layout: live event marks (T-1015): {Game.Client.Core.Events.EventBook.MaxShown} sampled on every screen; the risk mode is a mark in the status row (no room for its chip) at " +
+                  (riskMarks.Count > 0 ? string.Join("; ", riskMarks) : "none") + $"; {Hud.NodeCount} UI nodes with them");
         if (dragStates > 0) Print($"layout: {what}: {dragStates} skill bar drag states (T-815: over the first and last slot and past the bar's end; T-816: over the remove target, and lifted from the Skills panel over the panel, the first and last slot and the remove target)");
-        Print($"layout: {what}: {combinations} combinations ({Screens.Length} screens x notch on/off x {scales.Count} scales), {failures.Count} problems");
+        if (_subStates is not null) Print($"layout: {what}: {subStates} state checks ({_subStates.Length} states on each of {combinations} combinations: {string.Join("; ", _subStates.Select(s => s.Name))})");
+        Print($"layout: {what}: {combinations} combinations ({Screens.Length} screens x notch on/off x {scales.Count} scales), {failures.Count} problems, {_clock.Elapsed.TotalSeconds - started:0.0} s");
+        if (hudState != HudSampleState.None) Hud.ForceRefresh();
         foreach (var line in failures.Take(12)) Print("layout: PROBLEM " + line);
+        if (failures.Count > 12)
+            Print("layout: the problems are at: " + string.Join("; ", failures.Select(f => f.Split(": ")[0]).GroupBy(f => f).Select(g => g.Key + " (" + g.Count() + ")").Take(40)));
         Check(failures.Count == 0, $"{what}: nothing cut off, outside the safe area, or under the touch minimum ({failures.Count} problems)");
     }
 
@@ -640,12 +1082,14 @@ public sealed class UiRuns
     private async Task UiTouchesAsync()
     {
         var version = Session.Ui.Version;
-        var targets = new List<Button> { Hud.UiSizeButton };
+        // T-1046: the ID card, the tracker and the skill slots (none of them does anything that reaches the world; Attack, Menu and Bag are pressed elsewhere).
+        var targets = new List<Button> { Hud.Tracker };
         targets.AddRange(Hud.HotbarSlots);
+        foreach (var button in new[] { Hud.MenuButton, Hud.BagButton, Hud.AttackButton }) Check(Hud.Blocks(button.GetGlobalRect().GetCenter()), "a touch on Menu, Bag or Attack is blocked from the world");
         foreach (var button in targets)
         {
             var at = button.GetGlobalRect().GetCenter();
-            Check(Hud.Blocks(at), $"a touch on {button.Text.Replace("\n", " ")} is blocked from the world");
+            Check(Hud.Blocks(at), $"a touch on the control at {at} is blocked from the world");
             Touch(0, at, true);
             await FramesAsync(1);
             Touch(0, at, false);
@@ -693,7 +1137,15 @@ public sealed class UiRuns
         int presses;
         Check(Session.Ui.Marker is null && Session.Ui.Target is null, "and sends no intent");
         var minimum = TouchTargetRules.MinTarget(Hud.Metrics.Platform) * Hud.Metrics.UnitsPerDp - 0.6;
-        foreach (var slot in slots) Check(slot.Size.X >= minimum && slot.Size.Y >= minimum, $"slot {slot.Text} is at least {TouchTargetRules.MinTarget(Hud.Metrics.Platform)} dp");
+        foreach (var slot in slots) Check(slot.Size.X >= minimum && slot.Size.Y >= minimum, $"a slot is at least {TouchTargetRules.MinTarget(Hud.Metrics.Platform)} dp");
+        // T-1046: Attack with nothing to attack on the screen sends nothing and says so, as a refusal.
+        if (!Session.World.Entities.Any(e => e.Kind == Game.Shared.Protocol.EntityKinds.Monster && !e.Dead))
+        {
+            Hud.AttackButton.EmitSignal(BaseButton.SignalName.Pressed);
+            await FramesAsync(2);
+            Check(Session.Ui.Target is null && Session.Ui.Flash == UiText.AttackNothing && Hud.MessageText == UiText.AttackNothing && Hud.MessageKindShown == Game.Client.Core.Ui.Kit.MessageKind.Refusal,
+                $"Attack with no monster in view says so on the message line as a refusal (\"{Hud.MessageText}\", {Hud.MessageKindShown})");
+        }
 
         // T-815: a hold on an empty slot starts no drag, and its lift is still the slot's press.
         var starts = Hud.DragStarts;
@@ -761,6 +1213,10 @@ public sealed class UiRuns
     private async Task ScaleButtonAsync(double originalScale)
     {
         var scale = Hud.Scale;
+        // T-1046: the UI size lives in Options, which the Menu sheet opens.
+        Hud.Menu.Tile(MenuTile.Options).EmitSignal(BaseButton.SignalName.Pressed);
+        await FramesAsync(2);
+        Check(Hud.SoundPanelShown && Hud.UiSizeButton.IsVisibleInTree() && Hud.Blocks(Hud.UiSizeButton.GetGlobalRect().GetCenter()), "Menu, Options shows the UI size button");
         Hud.UiSizeButton.EmitSignal(BaseButton.SignalName.Pressed);
         await FramesAsync(2);
         var next = UiScale.Next(scale, Config.UiScaleMin, Config.UiScaleMax, Config.UiScaleStep);
@@ -768,8 +1224,9 @@ public sealed class UiRuns
         Check(Hud.FindProblems().Count == 0, "and the layout still fits");
         Check(Math.Abs(UserPrefsStore.Load().EffectiveUiScale(Config) - next) < 1e-9, "the choice is stored in the user's preferences");
         Hud.SetScale(originalScale, true);
+        Hud.SetSoundPanel(false);
         await FramesAsync(2);
-        Print($"scale: size button {scale} -> {next}, stored; put back to {originalScale}");
+        Print($"scale: size button (Menu, Options) {scale} -> {next}, stored; put back to {originalScale}");
     }
 
     private async Task TapAsync()
@@ -794,6 +1251,7 @@ public sealed class UiRuns
         await SecondsAsync(2);
         _main.CountAllocations = true;
         var frames = 0;
+        var canvasBefore = Hud.CanvasDraws;
         double sumWith = 0, maxWith = 0;
         var clock = Stopwatch.StartNew();
         while (clock.Elapsed.TotalSeconds < 4)
@@ -805,6 +1263,7 @@ public sealed class UiRuns
             frames++;
         }
         _main.CountAllocations = false;
+        var canvasAfter = Hud.CanvasDraws;
         var seconds = clock.Elapsed.TotalSeconds;
         var fps = frames / seconds;
         var (quietBytes, quietFrames, _, _) = _main.Allocations;
@@ -827,7 +1286,15 @@ public sealed class UiRuns
         Print($"measure: cap {Config.FpsCap}, {frames} frames in {seconds:0.0} s = {fps:0.0} fps with the HUD showing");
         Print($"measure: draw calls with the HUD avg {sumWith / frames:0.0}, max {maxWith:0}; without {sumWithout / framesWithout:0.0}; the UI adds {sumWith / frames - sumWithout / framesWithout:0.0}");
         Print($"measure: the frame path allocated {quietBytes} bytes in {quietFrames} frames with no message ({(quietFrames > 0 ? quietBytes / (double)quietFrames : 0):0.0} bytes per frame, HUD included)");
-        Print($"measure: {Hud.NodeCount} UI nodes");
+        Print($"measure: {Hud.NodeCount} UI nodes; the HUD's canvases redrew {canvasAfter.Static - canvasBefore.Static} (static) and {canvasAfter.Fast - canvasBefore.Fast} (fast) times in those {frames} frames; the portrait renders every frame: {Hud.PortraitRendering}");
+        // The HUD's own share of the frame path: its refresh alone, 240 times with nothing new, as the skill panel's is measured.
+        for (var i = 0; i < 20; i++) Hud.Refresh();   // warm up
+        var refreshBytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 240; i++) Hud.Refresh();
+        refreshBytes = GC.GetAllocatedBytesForCurrentThread() - refreshBytes;
+        Print($"measure: 240 refreshes of the HUD while playing, with nothing new, allocated {refreshBytes} bytes");
+        Check(!Hud.PortraitRendering, "the ID card's portrait is a still: its view does not render every frame");
+        Check(canvasAfter.Static - canvasBefore.Static <= frames / 4, $"the HUD's static canvas redraws only when something changed ({canvasAfter.Static - canvasBefore.Static} times in {frames} frames)");
     }
 
     /// <summary>

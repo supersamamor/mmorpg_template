@@ -239,6 +239,10 @@ public sealed class ClientSession
     {
         if (!CanStart) return;
         _characterId = characterId;
+        OwnName = name;
+        if (characterId is not null)
+            foreach (var character in Accounts.Characters)
+                if (character.Id == characterId) OwnName = character.Name;
         World.Reset();
         Ui.Reset();
         Inventory.Reset();
@@ -355,6 +359,21 @@ public sealed class ClientSession
         Send(new AttackMessage(id));
         Ui.OnAttackSent(id);
     }
+
+    /// <summary>
+    /// The Attack button (T-1046): ask to attack <paramref name="id"/>, exactly as a tap on it does while no skill waits for a target (a waiting skill stops waiting:
+    /// the button means the plain attack). The server may refuse; the client checks nothing.
+    /// </summary>
+    public void Attack(long id)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || Ui.Dead) return;
+        if (Ui.PendingSkill is not null) Ui.ClearPending();
+        Send(new AttackMessage(id));
+        Ui.OnAttackSent(id);
+    }
+
+    /// <summary>The name of the character being played (T-1046: the HUD's ID card): the account's character, or the dev login's name. Empty before a login.</summary>
+    public string OwnName { get; private set; } = string.Empty;
 
     /// <summary>A ground item tap: ask to walk there and pick it up. The server checks range, loot priority, weight and room.</summary>
     public void TapItem(long id)
@@ -664,6 +683,10 @@ public sealed class ClientSession
                     Dialogue.ServiceClosed();   // the server says no shop is open or in reach: the panel closes
                     Shop.Close();
                 }
+                else if (rejected.Intent is MessageTypes.ShopBuy or MessageTypes.ShopSell)
+                {
+                    Shop.Refused(UiText.ItemRefused(rejected.Reason));   // T-1046: the refusal in words beside the Buy or Sell button; nothing changed
+                }
                 if (rejected.Intent is MessageTypes.StorageDeposit or MessageTypes.StorageWithdraw) Storage.Refused(UiText.StorageRefused(rejected.Reason));   // T-818
                 if (rejected.Intent is MessageTypes.StorageDeposit or MessageTypes.StorageWithdraw
                     && rejected.Reason is Game.Shared.Vocabulary.StorageReasons.ServiceRequired or Game.Shared.Vocabulary.StorageReasons.OutOfRange
@@ -727,7 +750,7 @@ public sealed class ClientSession
                 break;
             case PartyRefusedMessage partyRefused:
                 Party.Apply(partyRefused);
-                Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow);
+                Ui.OnParty(UiText.PartyRefused(partyRefused.Reason, partyRefused.RetryAfterSeconds, partyRefused.Name), viewNow, refused: true);
                 PartyRefusedReceived?.Invoke(partyRefused);
                 break;
             case StallMessage stall:   // T-1024: the own stall
@@ -768,7 +791,7 @@ public sealed class ClientSession
                 break;
             case WarRefusedMessage warRefused:
                 War.Apply(warRefused);
-                Ui.OnParty(War.Notice!, viewNow);
+                Ui.OnParty(War.Notice!, viewNow, refused: true);
                 WarRefusedReceived?.Invoke(warRefused);
                 break;
             case QueueMessage queue:   // T-1021
@@ -786,7 +809,7 @@ public sealed class ClientSession
                 break;
             case QueueRefusedMessage queueRefused:
                 DungeonQueue.Apply(queueRefused);
-                Ui.OnParty(DungeonQueue.Notice!, viewNow);
+                Ui.OnParty(DungeonQueue.Notice!, viewNow, refused: true);
                 QueueRefusedReceived?.Invoke(queueRefused);
                 break;
             case DuoProfileMessage duoProfile:   // T-1019
@@ -811,7 +834,7 @@ public sealed class ClientSession
                 break;
             case DuoRefusedMessage duoRefused:
                 Duo.Apply(duoRefused);
-                Ui.OnParty(Duo.Notice!, viewNow);
+                Ui.OnParty(Duo.Notice!, viewNow, refused: true);
                 DuoRefusedReceived?.Invoke(duoRefused);
                 break;
             case GuildMessage guild:   // T-904
@@ -828,7 +851,7 @@ public sealed class ClientSession
                 GuildReceived?.Invoke(guildNews);
                 break;
             case GuildRefusedMessage guildRefused:
-                Ui.OnParty(Guild.Apply(guildRefused), viewNow);
+                Ui.OnParty(Guild.Apply(guildRefused), viewNow, refused: true);
                 GuildReceived?.Invoke(guildRefused);
                 break;
             case GuildStorageMessage guildStorage:   // T-905
@@ -858,7 +881,7 @@ public sealed class ClientSession
                 break;
             case TradeRefusedMessage tradeRefused:
                 Trade.Apply(tradeRefused);
-                Ui.OnParty(Trade.Notice!, viewNow);
+                Ui.OnParty(Trade.Notice!, viewNow, refused: true);
                 TradeReceived?.Invoke(tradeRefused);
                 break;
             case ChatReportedMessage chatReported:

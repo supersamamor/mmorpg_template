@@ -21,7 +21,7 @@ namespace Game.Shared.Definitions
         /// <summary>Base level (formula variable <c>t_level</c> / <c>base_level</c>).</summary>
         public int Level { get; init; } = 1;
 
-        /// <summary>A boss (T-811): auto-battle fights it only when the player asked (<c>with_bosses</c>). Server only.</summary>
+        /// <summary>A boss (T-811): auto-battle fights it only when the player asked (<c>with_bosses</c>). The client bundle carries the flag, and only the flag, so the HUD draws the boss frame (T-1046).</summary>
         public bool Boss { get; init; }
 
         /// <summary>

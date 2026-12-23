@@ -3,6 +3,8 @@ using Game.Client.Core.Bundle;
 using Game.Client.Core.Outfits;
 using Game.Shared.ClientContent;
 using Game.Shared.Protocol;
+using Game.Client.Core.Ui.Kit;
+using Game.Client.Scene.Kit;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -26,7 +28,7 @@ public sealed class WardrobePanel
     private readonly Action _tap;
     private readonly CenterContainer _center = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _panel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
-    private readonly StyleBoxFlat _panelStyle = new() { BgColor = new Color(0.1f, 0.11f, 0.13f, 0.95f) };
+    private readonly StyleBoxFlat _panelStyle = UiSkin.PaperBox();
     private readonly VBoxContainer _box = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _title = Wrapped(UiText.WardrobeTitle);
     private readonly Button _back = new() { Text = UiText.BackToBag };
@@ -65,6 +67,7 @@ public sealed class WardrobePanel
         _center.AddChild(_panel);
         _panel.AddChild(_box);
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
+        UiSkin.OnPaper(_panel);   // T-1046: ink text on paper
 
         var header = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -294,9 +297,10 @@ public sealed class WardrobePanel
         var button = option.Button;
         var icon = Mathf.RoundToInt(_dp * (float)IconDp);
         button.AddThemeConstantOverride("icon_max_width", icon);
-        foreach (var (state, shade, border) in new[] { ("normal", 0.16f, 0f), ("hover", 0.2f, 0f), ("pressed", 0.3f, 2f), ("hover_pressed", 0.3f, 2f), ("disabled", 0.12f, 0f) })
+        // T-1046: token colours, so the theme's ink button text reads on them (the grey boxes were for white text); the chosen option keeps its outline as well as its colour.
+        foreach (var (state, fill, border) in new[] { ("normal", UiTokens.Cream, 0f), ("hover", UiTokens.Paper, 0f), ("pressed", UiTokens.Sticky, 2f), ("hover_pressed", UiTokens.Sticky, 2f), ("disabled", UiTokens.OffBack, 0f) })
         {
-            var box = new StyleBoxFlat { BgColor = new Color(shade, shade, shade * 1.1f, 0.95f), BorderColor = new Color(1f, 0.85f, 0.4f) };
+            var box = new StyleBoxFlat { BgColor = UiSkin.C(fill), BorderColor = UiSkin.C(UiTokens.Navy) };
             box.SetBorderWidthAll(Mathf.RoundToInt(border * Mathf.Max(1, _dp)));
             box.SetCornerRadiusAll(Mathf.RoundToInt(_dp * 4));
             box.ContentMarginLeft = box.ContentMarginRight = _dp * 9;

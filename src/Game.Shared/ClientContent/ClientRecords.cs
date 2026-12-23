@@ -23,10 +23,24 @@ namespace Game.Shared.ClientContent
     /// <param name="Refinable">True when the equipment can be refined, so the bag can offer it.</param>
     /// <param name="ConfirmUse">True when using the item cannot be undone in a way the player should be warned about (T-503: a stat or skill reset), so the bag asks first.</param>
     /// <param name="Tradeable">False when content marks the item as not tradeable (T-903), so the trade window does not offer it.</param>
+    /// <param name="Weight">What one unit weighs (T-1046), so the bag can say "too heavy" before the press; 0 is not written.</param>
+    /// <param name="MinLevel">The base level equipment asks for (T-1046); 0 for none and for other kinds.</param>
+    /// <param name="JobIds">The jobs that may wear the equipment (T-1046); null or empty for all and for other kinds.</param>
+    /// <param name="Modifiers">The stat lines of equipment or of a card (T-1046), in content order; null or empty for none.</param>
+    /// <param name="WeaponAttack">A weapon's own attack number (T-1046: the item sheet's ATK line and its comparison with the worn piece); 0 for none and for other kinds.</param>
     public sealed record ClientItem(
         string Id, string Name, string? Description, string Kind, string? IconAssetKey, string? GroundAssetKey,
         IReadOnlyList<string> Slots, string? WeaponType, string? VisualAssetKey, string? UseSfx, string? EquipSfx, int CardSlots = 0, bool Refinable = false, bool ConfirmUse = false,
-        bool Tradeable = true);
+        bool Tradeable = true, int Weight = 0, int MinLevel = 0, IReadOnlyList<string>? JobIds = null, IReadOnlyList<ClientItemModifier>? Modifiers = null, int WeaponAttack = 0);
+
+    /// <summary>
+    /// One stat line of an item (T-1046): display data, worked out when the bundle is built so the client gets numbers and never a formula. The server
+    /// still applies the item's own modifiers; this is what the item sheet prints.
+    /// </summary>
+    /// <param name="Stat">The stat id.</param>
+    /// <param name="Op">A "Modifier ops" term: <c>flat</c>, <c>percent</c> or <c>override</c>.</param>
+    /// <param name="Amounts">One entry when the amount is the same at every refine level; else one per refine level, from 0 to the highest.</param>
+    public sealed record ClientItemModifier(string Stat, string Op, IReadOnlyList<long> Amounts);
 
     /// <summary>
     /// The refine steps as far as the player needs them to decide (ARCHITECTURE §5.4, §6.8): the chance, the material and what a failure does. The whole
@@ -60,9 +74,19 @@ namespace Game.Shared.ClientContent
     /// <param name="IconAssetKey">UI icon key, or null.</param>
     /// <param name="VfxAssetKey">Effect key, or null.</param>
     /// <param name="SfxAssetKey">Sound key, or null.</param>
+    /// <param name="SpCosts">SP cost by level (T-1046), see <see cref="ClientSkill"/> remarks; null when it is 0 at every level or not a number of <c>level</c> alone.</param>
+    /// <param name="CurrencyCosts">Currency cost per use by level (T-1046), same shape; null when the skill costs none.</param>
+    /// <param name="CooldownsMs">Cooldown in milliseconds by level (T-1046), same shape; null when it has none.</param>
+    /// <param name="CastTimesMs">Cast time in milliseconds by level (T-1046), only when it changes with the level (a fixed one is <paramref name="CastTimeMs"/>); else null.</param>
+    /// <remarks>
+    /// The by-level lists (T-1046) are display hints: the formula's own number at each level, floored as the server floors it, before the caster's
+    /// <c>sp_cost_mod</c>, <c>cooldown_mod</c> and <c>cast_time_mod</c>. One entry means the same at every level; else one entry per level, from 1 to
+    /// <see cref="MaxLevel"/>. A formula that reads anything but <c>level</c> is not worked out and the list is left out. The server decides what a cast costs.
+    /// </remarks>
     public sealed record ClientSkill(
         string Id, string Name, string? Description, int MaxLevel, bool Passive, int TargetRange, bool TargetGround, bool TargetFriendly,
-        string? AreaShape, int AreaRadius, int? CastTimeMs, string? AnimationId, string? IconAssetKey, string? VfxAssetKey, string? SfxAssetKey);
+        string? AreaShape, int AreaRadius, int? CastTimeMs, string? AnimationId, string? IconAssetKey, string? VfxAssetKey, string? SfxAssetKey,
+        IReadOnlyList<long>? SpCosts = null, IReadOnlyList<long>? CurrencyCosts = null, IReadOnlyList<long>? CooldownsMs = null, IReadOnlyList<long>? CastTimesMs = null);
 
     /// <summary>Area shape terms of <see cref="ClientSkill.AreaShape"/>.</summary>
     public static class ClientAreaShapes
@@ -132,7 +156,8 @@ namespace Game.Shared.ClientContent
     /// <param name="Name">Display name.</param>
     /// <param name="ModelAssetKey">Model key, or null.</param>
     /// <param name="Sounds">Sound keys, or null when the monster names none.</param>
-    public sealed record ClientMonster(string Id, string Name, string? ModelAssetKey, ClientMonsterSounds? Sounds);
+    /// <param name="Boss">True for a boss (T-1046), so the HUD draws the boss frame; written only when true. Nothing else of the monster.</param>
+    public sealed record ClientMonster(string Id, string Name, string? ModelAssetKey, ClientMonsterSounds? Sounds, bool Boss = false);
 
     /// <summary>A monster's own sound keys; each may be null (the theme default then applies).</summary>
     /// <param name="Aggro">Aggro sound key.</param>
