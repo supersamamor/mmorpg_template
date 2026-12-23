@@ -99,7 +99,7 @@ internal sealed class MeshBuilder
     /// </summary>
     public void Cylinder(int bone, Vector3 center, float radiusTop, float radiusBottom, float height, int segments, Vector4 tint, float tiltX = 0)
     {
-        var rotation = Matrix4x4.CreateRotationX(tiltX);
+        var rotation = PortableMath.RotationX(tiltX);
         Vector3 Place(Vector3 local) => center + Vector3.Transform(local, rotation);
         Vector3 Turn(Vector3 normal) => Vector3.Normalize(Vector3.TransformNormal(normal, rotation));
         var half = height / 2;
@@ -108,7 +108,7 @@ internal sealed class MeshBuilder
         for (var s = 0; s <= segments; s++)
         {
             var theta = 2 * MathF.PI * s / segments;
-            var (sin, cos) = MathF.SinCos(theta);
+            var (sin, cos) = PortableMath.SinCos(theta);
             var normal = Turn(Vector3.Normalize(new Vector3(cos, slope, sin)));
             Mesh.Add(Place(new Vector3(cos * radiusTop, half, sin * radiusTop)), normal, tint, bone);
             Mesh.Add(Place(new Vector3(cos * radiusBottom, -half, sin * radiusBottom)), normal, tint, bone);
@@ -135,7 +135,7 @@ internal sealed class MeshBuilder
         Mesh.Add(center + Vector3.Transform(new Vector3(0, y, 0), rotation), normal, tint, bone);
         for (var s = 0; s <= segments; s++)
         {
-            var (sin, cos) = MathF.SinCos(2 * MathF.PI * s / segments);
+            var (sin, cos) = PortableMath.SinCos(2 * MathF.PI * s / segments);
             Mesh.Add(center + Vector3.Transform(new Vector3(cos * radius, y, sin * radius), rotation), normal, tint, bone);
         }
         for (var s = 0; s < segments; s++)
@@ -153,7 +153,7 @@ internal sealed class MeshBuilder
     /// </summary>
     public void Dome(int bone, Vector3 center, Vector3 radii, float phiMax, float tiltX, int segments, int rings, Vector4 tint)
     {
-        var rotation = Matrix4x4.CreateRotationX(tiltX);
+        var rotation = PortableMath.RotationX(tiltX);
         var baseIndex = Mesh.Positions.Count;
         for (var r = 0; r <= rings; r++)
         {
@@ -161,7 +161,7 @@ internal sealed class MeshBuilder
             for (var s = 0; s <= segments; s++)
             {
                 var theta = 2 * MathF.PI * s / segments;
-                var unit = new Vector3(MathF.Sin(phi) * MathF.Cos(theta), MathF.Cos(phi), MathF.Sin(phi) * MathF.Sin(theta));
+                var unit = new Vector3(PortableMath.Sin(phi) * PortableMath.Cos(theta), PortableMath.Cos(phi), PortableMath.Sin(phi) * PortableMath.Sin(theta));
                 var normal = Vector3.Normalize(new Vector3(unit.X / radii.X, unit.Y / radii.Y, unit.Z / radii.Z));
                 Mesh.Add(center + Vector3.Transform(unit * radii, rotation), Vector3.Normalize(Vector3.TransformNormal(normal, rotation)), tint, bone);
             }
@@ -184,7 +184,7 @@ internal sealed class MeshBuilder
     /// <summary>A point on an ellipsoid's surface at <paramref name="elevation"/> above its equator and <paramref name="azimuth"/> from its front (-Z), pushed out by <paramref name="lift"/>.</summary>
     public static Vector3 OnSurface(Vector3 center, Vector3 radii, float elevation, float azimuth, float lift = 0)
     {
-        var dir = new Vector3(MathF.Sin(azimuth) * MathF.Cos(elevation), MathF.Sin(elevation), -MathF.Cos(azimuth) * MathF.Cos(elevation));
+        var dir = new Vector3(PortableMath.Sin(azimuth) * PortableMath.Cos(elevation), PortableMath.Sin(elevation), -PortableMath.Cos(azimuth) * PortableMath.Cos(elevation));
         return center + dir * (radii + new Vector3(lift));
     }
 
@@ -197,7 +197,7 @@ internal sealed class MeshBuilder
             for (var s = 0; s <= segments; s++)
             {
                 var theta = 2 * MathF.PI * s / segments;
-                var unit = new Vector3(MathF.Sin(phi) * MathF.Cos(theta), MathF.Cos(phi), MathF.Sin(phi) * MathF.Sin(theta));
+                var unit = new Vector3(PortableMath.Sin(phi) * PortableMath.Cos(theta), PortableMath.Cos(phi), PortableMath.Sin(phi) * PortableMath.Sin(theta));
                 var normal = Vector3.Normalize(new Vector3(unit.X / radii.X, unit.Y / radii.Y, unit.Z / radii.Z));
                 Mesh.Add(center + unit * radii, normal, tint, bone);
             }

@@ -98,10 +98,10 @@ internal sealed class Palette
     }
 
     /// <summary>The sRGB transfer function, inverted.</summary>
-    public static float ToLinear(float s) => s <= 0.04045f ? s / 12.92f : MathF.Pow((s + 0.055f) / 1.055f, 2.4f);
+    public static float ToLinear(float s) => s <= 0.04045f ? s / 12.92f : PortableMath.Pow((s + 0.055f) / 1.055f, 2.4f);
 
     /// <summary>The sRGB transfer function.</summary>
-    public static float ToSrgb(float l) => l <= 0.0031308f ? l * 12.92f : 1.055f * MathF.Pow(l, 1f / 2.4f) - 0.055f;
+    public static float ToSrgb(float l) => l <= 0.0031308f ? l * 12.92f : 1.055f * PortableMath.Pow(l, 1f / 2.4f) - 0.055f;
 
     /// <summary>A linear colour with its hue turned by <paramref name="turn"/> (0 to 1), for the test theme's other colours.</summary>
     public static Vector4 Shift(Vector4 linear, float turn)

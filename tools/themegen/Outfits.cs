@@ -35,7 +35,7 @@ internal static class OutfitShapes
                 m.Cylinder(-1, head + new Vector3(0, 0.15f, 0.01f), 0.325f, 0.335f, 0.05f, 14, k.Primary, 0.12f);
                 for (var i = 0; i < 8; i++)
                 {
-                    var (sin, cos) = MathF.SinCos(2 * MathF.PI * (i + 0.5f) / 8);
+                    var (sin, cos) = PortableMath.SinCos(2 * MathF.PI * (i + 0.5f) / 8);
                     m.Ellipsoid(-1, head + new Vector3(sin * 0.335f, 0.16f + cos * 0.04f, 0.01f - cos * 0.335f), new Vector3(0.055f, 0.05f, 0.055f), 6, 4, i % 2 == 0 ? k.Secondary : k.Trim);
                 }
                 return true;

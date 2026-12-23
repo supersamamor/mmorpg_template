@@ -324,6 +324,15 @@ mesh and clip names; a slime whose root bone has no `Armature`; a sword; an icon
 second run changes nothing, and that without the fixes each rule fails with its fix. No pack is downloaded by the tests. A trial with a real pack needs the
 project owner's approval first (licence, size): put it in the git-ignored `packs/` folder and write the theme as `eval-<name>`.
 
+**The generated pack is the same on every OS (T-1048).** `tools/themegen` writes byte-identical files on Windows, Linux and macOS, so
+`ThemePackTests` (the pack on disk is exactly what the generator writes) passes wherever it runs, whoever generated the committed art. `MathF.Sin/Cos/Pow`, and
+the `System.Numerics` helpers that call them (`Quaternion.CreateFromAxisAngle`, `Matrix4x4.CreateRotation*`), go to the platform's C runtime, whose last bit
+differs between Windows and Linux: the placeholders' animation rotations and tilted cylinders came out an ulp apart. The generator therefore takes sine,
+cosine and power from `tools/themegen/PortableMath.cs`, built only from exact IEEE operations (fixed range reduction and polynomials in double, rounded once to
+float). Code added to the generator uses `PortableMath` for any trig, power, exp or log, never `MathF`/`Math` or those helpers.
+`tests/Game.Tests/Client/PortableMathTests.cs` pins the helper's bits and the SHA-256 of a few generated files; if a hash test fails and nothing was changed on
+purpose, something platform-dependent got into the generator.
+
 ## 5. Sounds: generating them, and their licences (T-813)
 
 > **Before publishing, you must check the licence of the service or model each sound came from, for your own plan, and that it allows commercial use.** The tool records what applied; it cannot

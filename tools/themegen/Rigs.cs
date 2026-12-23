@@ -92,21 +92,21 @@ internal sealed class ClipBuilder
 /// <summary>Motion helpers. Angles are degrees; rotation about +X by a positive angle swings a hanging limb forward (toward -Z) and leans the body back.</summary>
 internal static class Motion
 {
-    public static Quaternion Rx(float degrees) => Quaternion.CreateFromAxisAngle(Vector3.UnitX, degrees * MathF.PI / 180f);
+    public static Quaternion Rx(float degrees) => PortableMath.AxisAngle(Vector3.UnitX, degrees * MathF.PI / 180f);
 
-    public static Quaternion Rz(float degrees) => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, degrees * MathF.PI / 180f);
+    public static Quaternion Rz(float degrees) => PortableMath.AxisAngle(Vector3.UnitZ, degrees * MathF.PI / 180f);
 
     /// <summary>One full sine cycle over the clip.</summary>
-    public static float S(float t, int cycles = 1) => MathF.Sin(2 * MathF.PI * t * cycles);
+    public static float S(float t, int cycles = 1) => PortableMath.Sin(2 * MathF.PI * t * cycles);
 
     /// <summary>0, up to 1 and back to 0.</summary>
-    public static float P(float t) => MathF.Sin(MathF.PI * t);
+    public static float P(float t) => PortableMath.Sin(MathF.PI * t);
 
     /// <summary>Smooth 0 to 1, then it holds.</summary>
     public static float E(float t) => t * t * (3 - 2 * t);
 
     /// <summary>Absolute value of a sine, for bobbing: <paramref name="cycles"/> bounces per clip.</summary>
-    public static float Bob(float t, int cycles) => MathF.Abs(MathF.Sin(MathF.PI * t * cycles));
+    public static float Bob(float t, int cycles) => MathF.Abs(PortableMath.Sin(MathF.PI * t * cycles));
 }
 
 internal static class Rigs
