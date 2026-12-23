@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Quest item (D-1047 grammar §5): the item plate with a red bookmark hanging over its top left corner. -->
+  <path d="M28 6h40a22 22 0 0 1 22 22v40a22 22 0 0 1 -22 22h-40a22 22 0 0 1 -22 -22v-40a22 22 0 0 1 22 -22z" fill="{tint}"/>
+  <path d="M19 24Q20 14 32 13H50" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="4"/>
+  <path d="M13 3h17v29l-8.5-7-8.5 7z" fill="#c2283a" stroke="#4a3a5c" stroke-width="3.5"/>
+  <g data-object=""/>
+</svg>

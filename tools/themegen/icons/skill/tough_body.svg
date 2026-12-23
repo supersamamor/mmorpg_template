@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Night Shift (moon): A crescent moon behind a flexed arm. -->
+  <g transform="translate(48 48) scale(0.72) translate(-48 -48)">
+  <g transform="translate(60 36) scale(0.6) translate(-48 -48)">
+  <path d="M58 18A28 28 0 1 0 74 62A22 22 0 1 1 58 18z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M34 34Q38 26 46 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+  <path d="M20 78V58Q20 46 32 44Q36 32 46 34Q54 36 52 46Q50 54 42 54L40 60H52Q60 60 60 70V78z" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M44 62H52Q58 62 58 70V76H44z" fill="#4a3a5c" opacity=".15"/>
+  </g>
+</svg>

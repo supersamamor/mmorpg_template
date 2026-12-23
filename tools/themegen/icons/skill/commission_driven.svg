@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Quota Driven (target): A coin with a rising arrow through it. -->
+  <g transform="translate(48 48) scale(0.72) translate(-48 -48)">
+  <circle cx="44" cy="54" r="20" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <circle cx="44" cy="54" r="11.0" fill="none" stroke="#4a3a5c" stroke-width="0"/>
+  <path d="M37.0 47.0Q42.0 43.0 48.0 44.0" fill="none" stroke="#fffaf0" stroke-width="2"/>
+  <path d="M24 78L72 26" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M24 78L72 26" fill="none" stroke="#2f9a74" stroke-width="5"/>
+  <path d="M60 26H72V38" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M60 26H72V38" fill="none" stroke="#2f9a74" stroke-width="5"/>
+  </g>
+</svg>

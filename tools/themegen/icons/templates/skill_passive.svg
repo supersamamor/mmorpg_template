@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Passive skill (D-1047 grammar §5): a hexagon with a cream centre and a ring in the job's colour; light where the active disc is dark. -->
+  <path d="M48 3L87 25.5V70.5L48 93L9 70.5V25.5z" fill="{field}" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 14L77.5 31V65L48 82L18.5 65V31z" fill="#fffaf0"/>
+  <path d="M48 14L77.5 31V65L48 82L18.5 65V31z" fill="none" stroke="{field_dark}" stroke-width="2"/>
+  <g data-object=""/>
+</svg>

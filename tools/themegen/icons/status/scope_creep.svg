@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Scope Creep (buff): A sheet with more sheets taped on. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="rotate(8 60 40)">
+  <rect x="50" y="20" width="28" height="36" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+  </g>
+  <g transform="rotate(-8 34 60)">
+  <rect x="18" y="46" width="28" height="32" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+  </g>
+  <rect x="30" y="26" width="34" height="44" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M36 38H58M36 46H58M36 54H52" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M44 22h12v8h-12z" fill="#f3cf7a" stroke="#4a3a5c" stroke-width="2"/>
+  <path d="M26 60h8v12h-8z" fill="#f3cf7a" stroke="#4a3a5c" stroke-width="2"/>
+  <path d="M62 44h10v8h-10z" fill="#f3cf7a" stroke="#4a3a5c" stroke-width="2"/>
+  </g>
+</svg>

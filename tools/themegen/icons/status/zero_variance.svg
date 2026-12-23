@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Zero Variance (buff): A balance scale, level. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M48 22V72" fill="none" stroke="#4a3a5c" stroke-width="6.5"/>
+  <path d="M48 22V72" fill="none" stroke="#d4a843" stroke-width="3.5"/>
+  <path d="M22 32H74" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M22 32H74" fill="none" stroke="#d4a843" stroke-width="4"/>
+  <path d="M24 32L16 52M24 32L32 52" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M12 52H36Q34 62 24 62Q14 62 12 52z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M72 32L64 52M72 32L80 52" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M60 52H84Q82 62 72 62Q62 62 60 52z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M36 74H60L56 68H40z" fill="#d4a843" stroke="#4a3a5c" stroke-width="3.5"/>
+  <circle cx="48" cy="22" r="4" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

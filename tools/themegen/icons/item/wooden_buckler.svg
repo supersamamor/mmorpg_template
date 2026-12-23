@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Clipboard (board): a brown board, a blank ruled cream sheet, a big steel clip; front view turned a little. -->
+  <g transform="rotate(-8 46 48)">
+    <rect x="18" y="14" width="54" height="70" rx="7" fill="#b07a46" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M64 16.5h3a3 3 0 0 1 3 3v59a3 3 0 0 1 -3 3h-3z" fill="#4a3a5c" opacity=".22"/>
+    <rect x="25" y="24" width="40" height="52" rx="2" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+    <path d="M30 36H60M30 44H60M30 52H60M30 60H60M30 68H50" fill="none" stroke="#b9a888" stroke-width="3"/>
+    <path d="M32 10H58L62 26H28z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5"/>
+    <circle cx="45" cy="16" r="3" fill="#4a3a5c"/>
+    <path d="M22 24V70" fill="none" stroke="#fffaf0" stroke-opacity=".6" stroke-width="3"/>
+  </g>
+</svg>

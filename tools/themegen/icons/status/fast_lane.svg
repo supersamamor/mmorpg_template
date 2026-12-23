@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Fast Lane (buff): A lane with two chevrons pointing ahead. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M22 80L38 16H58L74 80z" fill="#d9c8a6" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M48 76V20" fill="none" stroke="#fffaf0" stroke-width="3" stroke-dasharray="6 6"/>
+  <path d="M36 46L48 36L60 46M36 62L48 52L60 62" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M36 46L48 36L60 46M36 62L48 52L60 62" fill="none" stroke="#2f9a74" stroke-width="4"/>
+  </g>
+</svg>

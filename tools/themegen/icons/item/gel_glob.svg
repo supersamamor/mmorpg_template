@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="earth">
+  <!-- Coffee Grounds (clump): One damp brown clump with dark and light specks. -->
+  <path d="M18 68Q14 48 32 44Q36 28 52 32Q70 28 74 46Q86 56 78 70Q66 82 42 80Q22 80 18 68z" fill="#7a5236" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M30 76Q56 78 74 64Q84 56 76 48Q88 58 78 70Q66 82 42 80Q32 80 30 76z" fill="#4a3a5c" opacity=".30" />
+  <path d="M33 56a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" fill="#4a3020" />
+  <path d="M47 46a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" fill="#4a3020" />
+  <path d="M59 60a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" fill="#4a3020" />
+  <path d="M43.5 66a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z" fill="#a87a52" />
+  <path d="M55.5 44a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z" fill="#a87a52" />
+  <path d="M27.8 66a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z" fill="#a87a52" />
+  <path d="M28 52Q32 46 40 44" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5" />
+</svg>

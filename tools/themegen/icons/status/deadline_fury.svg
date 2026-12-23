@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Deadline Fury (buff): A blank calendar page on fire. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="20" y="34" width="44" height="40" rx="5" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M20 48V39a5 5 0 0 1 5 -5H59a5 5 0 0 1 5 5V48z" fill="#e23c3c" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M32 29V39M52 29V39" fill="none" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M28 58h0M39 58h0M50 58h0M61 58h0M28 69h0M39 69h0M50 69h0M61 69h0M28 80h0M39 80h0M50 80h0M61 80h0" fill="none" stroke="#b9a888" stroke-width="5"/>
+  <g transform="translate(62 30) scale(0.6) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  <g transform="translate(30 30) scale(0.35) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Business Analyst: Boxes, a diamond and their arrows. -->
+  <path d="M36 36V56M46 30H58M50 62H60V56" fill="none" stroke="#fffaf0" stroke-width="3.2" />
+  <path d="M29 22h14a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-14a4 4 0 0 1 -4 -4v-6a4 4 0 0 1 4 -4z" fill="#8fe3bf" stroke="#4a3a5c" stroke-width="3.2" />
+  <path d="M62 24L72 33L62 42L52 33z" fill="#ff9aa5" stroke="#4a3a5c" stroke-width="3.2" />
+  <path d="M31 55h14a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-14a4 4 0 0 1 -4 -4v-6a4 4 0 0 1 4 -4z" fill="#ffd447" stroke="#4a3a5c" stroke-width="3.2" />
+  <path d="M57 50a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z" fill="#8ccdf2" stroke="#4a3a5c" stroke-width="3" />
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Final Final (buff): A sheet with two more sheets stacked behind and a flame at the corner. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="34" y="16" width="34" height="44" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+  <rect x="28" y="22" width="34" height="44" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+  <rect x="22" y="28" width="34" height="48" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M28 40H50M28 48H50M28 56H44" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <g transform="translate(60 64) scale(0.42) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  </g>
+</svg>

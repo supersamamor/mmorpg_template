@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Canvass & Bid (box): A hand tossing a small sample box, three different marks trailing it. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <g transform="translate(30 64) scale(0.6) translate(-48 -48)">
+  <g transform="rotate(20 48 48)">
+  <path d="M30 64V44Q30 38 36 38V30Q36 25 41 25Q46 25 46 30V28Q46 23 51 23Q56 23 56 28V31Q56 26 61 26Q66 26 66 31V52Q66 66 52 70H40Q30 70 30 64z" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M46 30V44M56 31V44" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  </g>
+  </g>
+  <g transform="translate(62 34) scale(0.5) translate(-48 -48)">
+  <path d="M26 40L48 30L70 40V64L48 74L26 64z" fill="#d9a45f" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M26 40L48 50L70 40M48 50V74" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M48 50L70 40V64L48 74z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  <path d="M42 46Q48 40 52 40" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M38 25L39.75 28.25L43 30L39.75 31.75L38 35L36.25 31.75L33 30L36.25 28.25z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="2.2"/>
+  <circle cx="28" cy="40" r="3" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="2"/>
+  <path d="M48 24l3 4h-6z" fill="#8fe3bf" stroke="#4a3a5c" stroke-width="2"/>
+  </g>
+</svg>

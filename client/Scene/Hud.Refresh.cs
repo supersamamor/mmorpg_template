@@ -325,7 +325,7 @@ public sealed partial class Hud
         var exp = world.Exp;
         var jobName = _bundle?.Job(job)?.Name ?? (world.Own is { } own ? _bundle?.NameOf(own.DisplayKey) ?? string.Empty : string.Empty);
         _card.Set(_session.OwnName, jobName, exp?.BaseLevel ?? 1, vitals?.Hp ?? 0, vitals?.MaxHp ?? 0, vitals?.Sp ?? 0, vitals?.MaxSp ?? 0,
-            exp is { BaseNext: > 0 } ? Math.Min(1.0, exp.BaseExp / (double)exp.BaseNext) : exp is null ? 0 : 1);
+            exp is { BaseNext: > 0 } ? Math.Min(1.0, exp.BaseExp / (double)exp.BaseNext) : exp is null ? 0 : 1, _bundle?.Job(job)?.Icon);
         _hotbarStats = -1;   // the slots' "not enough SP" hint follows the SP
     }
 

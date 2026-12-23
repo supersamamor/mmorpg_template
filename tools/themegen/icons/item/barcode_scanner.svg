@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Barcode Scanner (handheld): a handheld scanner, side view, a red scan line from its window, a lanyard loop on the grip. -->
+  <path d="M14 62L26 36M14 62L30 52" fill="none" stroke="#e23c3c" stroke-width="3"/>
+  
+  <path d="M58 74Q44 84 42 74Q42 66 56 66" fill="none" stroke="#f7bb30" stroke-width="4"/>
+  <path d="M48 46L66 46L70 74Q70 78 66 78H60Q57 78 56 74z" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M28 30Q30 22 38 22H70Q78 22 78 30V42Q78 50 70 50H38Q30 50 28 42z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M28 30Q26 36 28 42" fill="none" stroke="#e23c3c" stroke-width="5"/>
+  <path d="M34 42H72Q76 42 76 38V44Q76 48 70 48H38Q34 48 34 44z" fill="#4a3a5c" opacity=".2"/>
+  <path d="M54 54V64" fill="none" stroke="#7d7990" stroke-width="3"/>
+  <path d="M40 28H62" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Bedside Manner (heart): A hand resting on a heart. -->
+  <g transform="translate(48 48) scale(0.72) translate(-48 -48)">
+  <path d="M48 56.2C24.599999999999998 41.8 30.0 22.0 48 31.9C66.0 22.0 71.4 41.8 48 56.2z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M37.2 34.6Q38.1 30.1 42.6 29.2" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  <g transform="translate(48 66) scale(0.7) translate(-48 -48)">
+  <g transform="rotate(-90 48 48)">
+  <path d="M30 64V44Q30 38 36 38V30Q36 25 41 25Q46 25 46 30V28Q46 23 51 23Q56 23 56 28V31Q56 26 61 26Q66 26 66 31V52Q66 66 52 70H40Q30 70 30 64z" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M46 30V44M56 31V44" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  </g>
+  </g>
+  </g>
+</svg>

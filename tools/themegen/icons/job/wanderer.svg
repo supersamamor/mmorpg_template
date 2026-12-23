@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Trainee: A sticky note with a folded corner. -->
+  <path d="M30 24H66V52L54 64H30z" fill="#ffd447" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M66 52H54V64z" fill="#f2b62a" stroke="#4a3a5c" stroke-width="3" />
+  <path d="M37 35H59M37 44H52" fill="none" stroke="#b07d10" stroke-width="3" />
+</svg>

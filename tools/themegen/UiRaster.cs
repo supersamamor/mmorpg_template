@@ -65,6 +65,20 @@ internal sealed class UiCanvas
     /// <summary>Paints a shape in one colour.</summary>
     public void Fill(Func<float, float, float> distance, Rgba colour, Func<float, float, float>? mask = null) => Fill(distance, (_, _) => colour, mask);
 
+    /// <summary>
+    /// T-1061: paints a shape in one colour, looking only at the pixels from (<paramref name="left"/>, <paramref name="top"/>) up to but not including
+    /// (<paramref name="right"/>, <paramref name="bottom"/>): the shape's bounds, so a drawing of many small shapes does not sample the whole canvas for each.
+    /// </summary>
+    public void Fill(Func<float, float, float> distance, Rgba colour, int left, int top, int right, int bottom)
+    {
+        for (var py = Math.Max(0, top); py < Math.Min(Height, bottom); py++)
+            for (var px = Math.Max(0, left); px < Math.Min(Width, right); px++)
+            {
+                var coverage = Math.Clamp(0.5f - distance((px + 0.5f) / Density, (py + 0.5f) / Density) * Density, 0f, 1f);
+                if (coverage > 0) Blend(px, py, colour, coverage * colour.A);
+            }
+    }
+
     private void Blend(int px, int py, Rgba c, float sourceAlpha)
     {
         var i = (py * Width + px) * 4;

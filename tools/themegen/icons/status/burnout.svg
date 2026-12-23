@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Burnout: A burnt-down candle in its puddle, eyes closed, a curl of smoke. -->
+  <path d="M48 34Q38 28 48 22Q58 16 48 9" fill="none" stroke="#aab4c6" stroke-width="4.2" />
+  <path d="M24 76a24 6.5 0 1 0 48 0a24 6.5 0 1 0 -48 0z" fill="#fbf1dc" stroke="#33263f" stroke-width="4" />
+  <path d="M48 48V39" fill="none" stroke="#33263f" stroke-width="4.5" />
+  <path d="M36 48H60V74Q48 78 36 74z" fill="#fbf1dc" stroke="#33263f" stroke-width="4" />
+  <path d="M36 48H60Q62 58 56 56Q55 63 50 58Q45 56 44 61Q39 62 39 56Q34 56 36 48z" fill="#fffaf0" stroke="#33263f" stroke-width="3" />
+  <path d="M40 68q2.500 2.500 5 0M51 68q2.500 2.500 5 0" fill="none" stroke="#33263f" stroke-width="2.6" />
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="paper">
+  <!-- Dual-Monitor Cape (pair): two small dark monitors joined by a strap, angled out like wings, coloured dashes on the screens. -->
+  <path d="M30 56Q46 66 62 56" fill="none" stroke="#4a3a5c" stroke-width="10"/>
+  <path d="M30 56Q46 66 62 56" fill="none" stroke="#7d7990" stroke-width="5"/>
+  <g transform="rotate(-18 28 42)">
+    <rect x="8" y="24" width="38" height="30" rx="4" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+    <rect x="13" y="29" width="28" height="20" rx="2" fill="#33263f"/>
+    <path d="M17 34H27M17 40H34M17 45H24" fill="none" stroke="#8fe3bf" stroke-width="3"/>
+    <path d="M30 34H36" fill="none" stroke="#ff7f8c" stroke-width="3"/>
+  </g>
+  <g transform="rotate(18 66 42)">
+    <rect x="48" y="24" width="38" height="30" rx="4" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+    <rect x="53" y="29" width="28" height="20" rx="2" fill="#33263f"/>
+    <path d="M57 34H74M57 40H64M57 45H70" fill="none" stroke="#5fb9ea" stroke-width="3"/>
+    <path d="M68 40H76" fill="none" stroke="#f7bb30" stroke-width="3"/>
+  </g>
+  <circle cx="46" cy="60" r="5" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3"/>
+</svg>

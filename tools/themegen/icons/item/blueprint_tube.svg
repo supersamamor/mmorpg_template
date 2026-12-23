@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="paper">
+  <!-- Blueprint Tube (spear) (long, slant): a navy tube with cream caps and a rose band, a cream swallow-tail pennant with three coloured bars. -->
+  <g transform="translate(-3 -2) rotate(42 48 48)">
+    <path d="M44 24L14 28L22 36L14 44L44 42z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+    <path d="M40 30H28" fill="none" stroke-width="3" stroke="#5fb9ea"/>
+    <path d="M40 35H24" fill="none" stroke-width="3" stroke="#f7bb30"/>
+    <path d="M40 39H30" fill="none" stroke-width="3" stroke="#e2495b"/>
+    <rect x="40" y="16" width="16" height="70" rx="6" fill="#3d5288" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M51 22h0.5a3 3 0 0 1 2 3v56a3 3 0 0 1 -2 3H51z" fill="#4a3a5c" opacity=".28"/>
+    <rect x="38" y="12" width="20" height="12" rx="4" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <rect x="38" y="76" width="20" height="12" rx="4" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M40.5 54H55.5" fill="none" stroke="#c8506a" stroke-width="7"/>
+    <path d="M44.5 30V50" fill="none" stroke="#fffaf0" stroke-opacity=".7" stroke-width="3"/>
+  </g>
+</svg>

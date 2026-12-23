@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Equipment (D-1047 grammar §1, §5): the item plate with a 3 px plum keyline and the dark slot corner at the bottom right (radius 37) that holds the mark
+       of the item's slot (mark.<slot>.svg, chosen from the content). The object is drawn at 90% and kept clear of the corner. -->
+  <path d="M28.5 7.5h39a21 21 0 0 1 21 21v39a21 21 0 0 1 -21 21h-39a21 21 0 0 1 -21 -21v-39a21 21 0 0 1 21 -21z" fill="{tint}"/>
+  <path d="M20 25Q21 16 32 15H50" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="4"/>
+  <path d="M88.5 51A37.5 37.5 0 0 0 51 88.5H67.5A21 21 0 0 0 88.5 67.5z" fill="#4a3a5c"/>
+  <g transform="translate(88.5 88.5) scale(.84) translate(-88.5 -88.5)" data-mark=""/>
+  <path d="M28.5 7.5h39a21 21 0 0 1 21 21v39a21 21 0 0 1 -21 21h-39a21 21 0 0 1 -21 -21v-39a21 21 0 0 1 21 -21z" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <g transform="translate(0 -1) scale(.9)" data-object=""/>
+</svg>

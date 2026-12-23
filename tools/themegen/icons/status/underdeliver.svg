@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Underdelivered (slow): A crescent moon dropped on the floor, cracked. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="translate(48 46) scale(0.62) translate(-48 -48)">
+  <path d="M58 18A28 28 0 1 0 74 62A22 22 0 1 1 58 18z" fill="#ffe98a" stroke="#33263f" stroke-width="4"/>
+  <path d="M34 34Q38 26 46 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+  <path d="M44 36L52 46L46 54" fill="none" stroke="#33263f" stroke-width="3"/>
+  <path d="M16 76H80" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M30 70l-6 4M66 70l6 4" fill="none" stroke="#fffaf0" stroke-width="2.5"/>
+  </g>
+</svg>

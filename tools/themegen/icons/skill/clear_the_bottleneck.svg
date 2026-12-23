@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Clear Blocker (bottle): A bottle neck with a cork popping out and arrows flowing through. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M36 76V50Q36 42 42 38V28H54V38Q60 42 60 50V76Q60 80 56 80H40Q36 80 36 76z" fill="#8fd3b8" stroke="#4a3a5c" stroke-width="5"/>
+  <rect x="41" y="12" width="14" height="12" rx="3" fill="#c98a52" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M48 70V48" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M48 70V48" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M42 54L48 48L54 54" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M42 54L48 48L54 54" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M30 10l-4-4M64 10l4-4M70 20h5" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  </g>
+</svg>

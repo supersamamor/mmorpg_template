@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Cabinet Ram: A cabinet leaning into a charge, speed lines behind, a burst in front. -->
+  <path d="M12 36H30M9 50H27M13 64H31" fill="none" stroke="#fffaf0" stroke-width="4.2" />
+  <g transform="rotate(10 54 48)"><path d="M42 20h24a6 6 0 0 1 6 6v42a6 6 0 0 1 -6 6h-24a6 6 0 0 1 -6 -6v-42a6 6 0 0 1 6 -6z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5" /><path d="M67 22h0a3 3 0 0 1 3 3v44a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3v-44a3 3 0 0 1 3 -3z" fill="#4a3a5c" opacity=".20" /><path d="M36 38H72M36 56H72" fill="none" stroke="#4a3a5c" stroke-width="3" /><path d="M51 26h6a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3v0a3 3 0 0 1 3 -3z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="2.4" /><path d="M51 44h6a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3v0a3 3 0 0 1 3 -3z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="2.4" /><path d="M51 62h6a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3v0a3 3 0 0 1 3 -3z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="2.4" /></g>
+  <path d="M78 19L80.5 25.7L87.5 24.5L83 30L87.5 35.5L80.5 34.3L78 41L75.5 34.3L68.5 35.5L73 30L68.5 24.5L75.5 25.7z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="3" />
+</svg>

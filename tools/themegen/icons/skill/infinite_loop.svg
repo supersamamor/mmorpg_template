@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Infinite Loop (loop): A figure-eight arrow with a bug riding it. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M48 48C36 30 16 36 18 48C20 62 36 64 48 48C60 32 76 34 78 48C80 62 60 66 48 48z" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M48 48C36 30 16 36 18 48C20 62 36 64 48 48C60 32 76 34 78 48C80 62 60 66 48 48z" fill="none" stroke="#ffe98a" stroke-width="5"/>
+  <path d="M72 62l8 -2l-2 8z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="2.5"/>
+  <g transform="translate(66 34) scale(0.32) translate(-48 -48)">
+  <path d="M36 40L28 34M36 50L26 50M36 60L28 66M60 40L68 34M60 50L70 50M60 60L68 66M44 30L40 22M52 30L56 22" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M48 30Q62 30 62 50Q62 70 48 70Q34 70 34 50Q34 30 48 30z" fill="#8fe3bf" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 36V70" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <circle cx="48" cy="30" r="7" fill="#7d7990" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+  </g>
+</svg>

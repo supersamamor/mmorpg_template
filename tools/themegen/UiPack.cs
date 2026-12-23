@@ -22,7 +22,7 @@ public static class UiPack
     public const int MaxSize = 1024;
 
     /// <summary>Folders the generator owns inside the theme; files in them that it does not produce are stale.</summary>
-    public static readonly string[] OwnedFolders = { "ui" };
+    public static readonly string[] OwnedFolders = { "ui", IconPack.Folder };
 
     /// <summary>Pixels in one dp for the glyphs: 48 pixels for the design's 32 dp drawing. They are shown at 16 to 24 dp.</summary>
     public const double GlyphDensity = 1.5;
@@ -43,9 +43,13 @@ public static class UiPack
     /// <summary>One piece of the atlas before packing.</summary>
     private sealed record Piece(string Key, UiCanvas Canvas, int[] Margin, int[] Expand, bool Tile);
 
-    /// <summary>Every file of the theme, keyed by path relative to the themes directory (forward slashes): the atlas and the manifest.</summary>
-    public static SortedDictionary<string, byte[]> Generate()
+    /// <summary>
+    /// Every file of the theme, keyed by path relative to the themes directory (forward slashes): the UI atlas, the icon pages (T-1061, <see cref="IconPack"/>)
+    /// and the one manifest of both. <paramref name="icons"/> are the packed icons; left out, they are drawn from the repository's content and drawings.
+    /// </summary>
+    public static SortedDictionary<string, byte[]> Generate(IconPack.Result? icons = null)
     {
+        icons ??= IconPack.Generate(Path.Combine(RepoRoot(), "content"), Path.Combine(RepoRoot(), IconPack.SourceFolder));
         var pieces = Pieces();
         // Tallest first, then by key: the order never depends on anything but the art.
         var order = pieces.OrderByDescending(p => p.Canvas.Height).ThenBy(p => p.Key, StringComparer.Ordinal).ToList();
@@ -76,6 +80,7 @@ public static class UiPack
         var rgba = new byte[MaxSize * height * 4];
         for (var i = 0; i < rgba.Length; i += 4) rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
         var manifest = new JsonObject();
+        foreach (var (key, entry) in icons.Entries) manifest[key] = entry.DeepClone(); // icon.* sorts before ui.*: the manifest stays in key order
         foreach (var piece in pieces.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var (px, py) = placed[piece.Key];
@@ -91,11 +96,21 @@ public static class UiPack
             if (piece.Tile) entry["tile"] = true;
             manifest[piece.Key] = entry;
         }
-        return new SortedDictionary<string, byte[]>(StringComparer.Ordinal)
+        var files = new SortedDictionary<string, byte[]>(icons.Files, StringComparer.Ordinal)
         {
             [Theme + "/" + AtlasFile] = UiPng.Write(rgba, MaxSize, height),
             [Theme + "/asset-manifest.json"] = Pack.ManifestJson(manifest),
         };
+        return files;
+    }
+
+    /// <summary>The repository: the first folder above the running program that holds <c>Game.sln</c>.</summary>
+    internal static string RepoRoot()
+    {
+        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
+                if (File.Exists(Path.Combine(directory.FullName, "Game.sln"))) return directory.FullName;
+        throw new InvalidOperationException("Run from inside the repository (no Game.sln above " + AppContext.BaseDirectory + ").");
     }
 
     // ---------------- frames ----------------

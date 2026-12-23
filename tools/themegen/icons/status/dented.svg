@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Dented (shred): A shield with one dent and a crack. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="translate(48 50) scale(1.0) translate(-48 -48)">
+  <path d="M48 20L72 29V48Q72 66 48 78Q24 66 24 48V29z" fill="#aab4c6" stroke="#33263f" stroke-width="4"/>
+  <path d="M48 31L62 36V48Q62 58 48 66Q34 58 34 48V36z" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M48 31L62 36V48Q62 58 48 66z" fill="#4a3a5c" opacity=".16"/>
+  </g>
+  <path d="M50 30L56 42L48 50L54 62" fill="none" stroke="#33263f" stroke-width="3"/>
+  <path d="M30 34q6 4 4 10" fill="none" stroke="#33263f" stroke-width="3"/>
+  </g>
+</svg>

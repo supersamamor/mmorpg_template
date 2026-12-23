@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Busog: A full rice bowl with one fishball. -->
+  <path d="M24 52Q28 26 48 26Q68 26 72 52z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M51.5 36a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z" fill="#e8b26a" stroke="#4a3a5c" stroke-width="3" />
+  <path d="M18 50H78Q76 78 48 78Q20 78 18 50z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M30 72Q50 76 66 68Q74 62 76 54Q76 78 48 78Q36 78 30 72z" fill="#4a3a5c" opacity=".20" />
+  <path d="M26 58Q28 66 34 70" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3" />
+</svg>

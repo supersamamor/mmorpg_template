@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Rush Restock (crate): A crate on a small parachute, a heart on its side. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M20 36Q20 12 48 12Q76 12 76 36Q70 30 62 36Q55 30 48 36Q41 30 34 36Q26 30 20 36z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M22 36L38 56M74 36L58 56M48 36V56" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <rect x="34" y="54" width="28" height="24" rx="4" fill="#d9a45f" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M36 62.0H60M36 70.0H60" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M54 56h5a3 3 0 0 1 3 3v17a3 3 0 0 1 -3 3h-5z" fill="#4a3a5c" opacity=".18"/>
+  <path d="M48 69.4C40.2 64.6 42.0 58.0 48 61.3C54.0 58.0 55.8 64.6 48 69.4z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M44.4 62.2Q44.7 60.7 46.2 60.4" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Packet Loss (control, root): A dotted line of small boxes with two missing, over a foot. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="14" y="22" width="8" height="8" rx="2" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  <rect x="26" y="22" width="8" height="8" rx="2" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  <rect x="38" y="22" width="8" height="8" rx="2" fill="none" stroke="#fffaf0" stroke-width="2" stroke-dasharray="3 3"/>
+  <rect x="50" y="22" width="8" height="8" rx="2" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  <rect x="62" y="22" width="8" height="8" rx="2" fill="none" stroke="#fffaf0" stroke-width="2" stroke-dasharray="3 3"/>
+  <rect x="74" y="22" width="8" height="8" rx="2" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M30 80V62Q30 52 40 52H46V72H66Q74 72 74 78V80z" fill="#ffe1c6" stroke="#33263f" stroke-width="4"/>
+  <path d="M24 40L32 48M32 40L24 48" fill="none" stroke="#e23c3c" stroke-width="3"/>
+  </g>
+</svg>

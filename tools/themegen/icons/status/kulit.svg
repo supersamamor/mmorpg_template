@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Kulit (slow): A small hand tugging a sleeve. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M14 30H54V78H14z" fill="#3d5288" stroke="#33263f" stroke-width="4"/>
+  <path d="M30 30V78" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  <g transform="translate(62 58) scale(0.55) translate(-48 -48)">
+  <g transform="rotate(-60 48 48)">
+  <path d="M30 64V44Q30 38 36 38V30Q36 25 41 25Q46 25 46 30V28Q46 23 51 23Q56 23 56 28V31Q56 26 61 26Q66 26 66 31V52Q66 66 52 70H40Q30 70 30 64z" fill="#ffe1c6" stroke="#33263f" stroke-width="4"/>
+  <path d="M46 30V44M56 31V44" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  </g>
+  </g>
+  <path d="M54 52Q60 48 62 50" fill="none" stroke="#33263f" stroke-width="3"/>
+  <path d="M70 26l4-6M78 34l6-2" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  </g>
+</svg>

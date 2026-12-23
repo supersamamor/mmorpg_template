@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Buried in Boxes (slow): A heap of boxes with two feet sticking out. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="30" y="62" width="10" height="12" rx="3" fill="#ffe1c6" stroke="#33263f" stroke-width="2.6"/>
+  <rect x="56" y="62" width="10" height="12" rx="3" fill="#ffe1c6" stroke="#33263f" stroke-width="2.6"/>
+  <g transform="translate(34 46) scale(0.5) translate(-48 -48)">
+  <path d="M26 40L48 30L70 40V64L48 74L26 64z" fill="#d9a45f" stroke="#33263f" stroke-width="4"/>
+  <path d="M26 40L48 50L70 40M48 50V74" fill="none" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M48 50L70 40V64L48 74z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  <g transform="translate(62 46) scale(0.5) translate(-48 -48)">
+  <path d="M26 40L48 30L70 40V64L48 74L26 64z" fill="#d9a45f" stroke="#33263f" stroke-width="4"/>
+  <path d="M26 40L48 50L70 40M48 50V74" fill="none" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M48 50L70 40V64L48 74z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  <g transform="translate(48 30) scale(0.55) translate(-48 -48)">
+  <path d="M26 40L48 30L70 40V64L48 74L26 64z" fill="#d9a45f" stroke="#33263f" stroke-width="4"/>
+  <path d="M26 40L48 50L70 40M48 50V74" fill="none" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M48 50L70 40V64L48 74z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  </g>
+</svg>

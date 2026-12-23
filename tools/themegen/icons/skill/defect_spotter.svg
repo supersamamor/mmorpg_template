@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Defect Spotter (flag): A small red flag pinned on a crack. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M20 70L32 66L28 76L42 72L40 80" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M44 74V24" fill="none" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M44 24H72L64 34L72 44H44z" fill="#e23c3c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 30H60" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Sticky Floor (slow): A shoe stuck in a puddle of glue with strands. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <ellipse cx="48" cy="70" rx="32" ry="9" fill="#c9e07a" stroke="#33263f" stroke-width="4"/>
+  <path d="M28 62V40Q28 30 38 30H44V50H62Q72 50 72 58V62z" fill="#5fb9ea" stroke="#33263f" stroke-width="4"/>
+  <path d="M34 64V72M44 64V74M58 64V72" fill="none" stroke="#c9e07a" stroke-width="2.5"/>
+  </g>
+</svg>

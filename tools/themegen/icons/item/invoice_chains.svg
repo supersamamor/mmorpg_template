@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Overdue Invoice Chains (knuckle) (pair): two fist wraps of cream paper with red stripes, each trailing folded paper links with a red staple dot. -->
+  <path d="M24 46L18 58L22 70L16 82M50 56L46 68L52 78" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <g fill="#fffaf0" stroke="#4a3a5c" stroke-width="3">
+    <rect x="14" y="52" width="10" height="7" rx="2" transform="rotate(-20 19 55)"/>
+    <rect x="16" y="64" width="10" height="7" rx="2" transform="rotate(30 21 67)"/>
+    <rect x="11" y="76" width="10" height="7" rx="2" transform="rotate(-20 16 79)"/>
+    <rect x="42" y="62" width="10" height="7" rx="2" transform="rotate(-25 47 65)"/>
+    <rect x="45" y="73" width="10" height="7" rx="2" transform="rotate(25 50 76)"/>
+  </g>
+  <path d="M19 55h0M21 67h0M16 79h0M47 65h0M50 76h0" fill="none" stroke="#c2283a" stroke-width="3.5"/>
+  <g transform="rotate(-14 30 34)">
+    <rect x="14" y="20" width="32" height="28" rx="9" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M16 29H44M16 39H44" fill="none" stroke="#e2495b" stroke-width="3.5"/>
+  </g>
+  <g transform="rotate(10 60 40)">
+    <rect x="44" y="26" width="32" height="28" rx="9" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M46 35H74M46 45H74" fill="none" stroke="#e2495b" stroke-width="3.5"/>
+    <path d="M70 28.5a7 7 0 0 1 3.5 6v11a7 7 0 0 1 -3.5 6z" fill="#4a3a5c" opacity=".18"/>
+  </g>
+</svg>

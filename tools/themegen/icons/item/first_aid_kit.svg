@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="fresh">
+  <!-- First-Aid Kit (box): a cream pouch with a coral lid, a gold clasp and one mint heart. No cross. -->
+  <path d="M36 24V18Q36 14 40 14H54Q58 14 58 18V24" fill="none" stroke="#4a3a5c" stroke-width="5"/>
+  <rect x="14" y="26" width="66" height="54" rx="10" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M14 36Q14 26 24 26H70Q80 26 80 36V44H14z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <rect x="42" y="40" width="10" height="10" rx="2" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M47 74C36 66 34 60 38 56C41 53 45 54 47 57C49 54 53 53 56 56C60 60 58 66 47 74z" fill="#8fe3bf" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M70 46h7v24a8 8 0 0 1 -8 8h-4Q70 76 70 68z" fill="#4a3a5c" opacity=".16"/>
+  <path d="M20 34Q22 30 28 30" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

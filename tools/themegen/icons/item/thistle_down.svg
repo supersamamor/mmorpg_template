@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Reflector Strip (strip): a silver strip curling at one end, diagonal hatching, two glints. -->
+  <path d="M12 72L52 32Q64 20 74 24Q84 30 78 40Q72 48 64 42L70 36Q74 38 76 34Q76 28 70 28Q64 28 58 36L22 82z" fill="#dfe5ee" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M20 70L28 74M28 62L36 66M36 54L44 58M44 46L52 50M52 38L60 42" fill="none" stroke="#7d7990" stroke-width="3"/>
+  <path d="M17 80L58 38" fill="none" stroke="#4a3a5c" stroke-opacity=".2" stroke-width="4"/>
+  <path d="M78 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM30 34l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="2"/>
+</svg>

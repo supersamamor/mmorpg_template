@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- 30d Past Due (calendar): A blank calendar page with a red clock hand sweeping past its edge. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <rect x="22" y="28" width="44" height="44" rx="5" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M22 42V33a5 5 0 0 1 5 -5H61a5 5 0 0 1 5 5V42z" fill="#e23c3c" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M34 23V33M54 23V33" fill="none" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M30 52h0M41 52h0M52 52h0M63 52h0M30 63h0M41 63h0M52 63h0M63 63h0M30 74h0M41 74h0M52 74h0M63 74h0" fill="none" stroke="#b9a888" stroke-width="5"/>
+  <path d="M44 50L76 34" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M44 50L76 34" fill="none" stroke="#e23c3c" stroke-width="4"/>
+  <circle cx="44" cy="50" r="4" fill="#e23c3c" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

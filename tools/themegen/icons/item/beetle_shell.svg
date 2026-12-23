@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="metal">
+  <!-- Toner Cartridge (cartridge): Long dark cartridge on a slant, blue end cap, grey strip. -->
+  <g transform="rotate(-22 48 48)"><path d="M37 24h18a5 5 0 0 1 5 5v2a5 5 0 0 1 -5 5h-18a5 5 0 0 1 -5 -5v-2a5 5 0 0 1 5 -5z" fill="#7d7990" stroke="#4a3a5c" stroke-width="5" /><path d="M19 34h52a7 7 0 0 1 7 7v16a7 7 0 0 1 -7 7h-52a7 7 0 0 1 -7 -7v-16a7 7 0 0 1 7 -7z" fill="#353d4e" stroke="#4a3a5c" stroke-width="5" /><path d="M18 54h54a4 4 0 0 1 4 4v0a4 4 0 0 1 -4 4h-54a4 4 0 0 1 -4 -4v0a4 4 0 0 1 4 -4z" fill="#4a3a5c" opacity=".35" /><path d="M75 30h4a5 5 0 0 1 5 5v28a5 5 0 0 1 -5 5h-4a5 5 0 0 1 -5 -5v-28a5 5 0 0 1 5 -5z" fill="#5fb9ea" stroke="#4a3a5c" stroke-width="5" /><path d="M25 42h32a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-32a3 3 0 0 1 -3 -3v0a3 3 0 0 1 3 -3z" fill="#aab4c6" /><path d="M20 39H44" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5" /></g>
+</svg>

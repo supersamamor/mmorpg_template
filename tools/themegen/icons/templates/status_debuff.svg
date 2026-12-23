@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Debuff (D-1045's debuff frame, D-1047 grammar §5): cut corners, red keyline, dark plum field, light picture with ink lines. -->
+  <path d="M27 7H69L89 27V69L69 89H27L7 69V27z" fill="#4a3a5c" stroke="#c2283a" stroke-width="5"/>
+  <path d="M22 26L29 17H44" fill="none" stroke="#7a6690" stroke-width="3"/>
+  <g data-object=""/>
+</svg>

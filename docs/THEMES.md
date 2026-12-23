@@ -458,7 +458,7 @@ The approved HUD and panel design (D-1045, direction A, office stationery) needs
 at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **Decision:** the UI art lives in the game's own theme pack, `themes/office`
 (ADR-006: "a new theme pack for the game, a theme folder of its own with its own size budget"). `default` gets no new file and its budget and test are unchanged.
 
-- **`office` is partial.** It holds the UI art and nothing else; the client finds every other key in `default` (the chain of the introduction). Models, icons,
+- **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4); the client finds every other key in `default` (the chain of the introduction). Models, icons,
   sounds and maps move into it as the game's art arrives, key by key, with no code change.
 - **The client's setting** `theme` in `client/client_settings.json` is `office`, so the game and the scripted runs use it. `--set theme=default` (or `test`) still
   works: a theme without the UI keys is drawn with flat boxes in the same colours, built in code (`client/Scene/Kit/UiSkin.cs`). A missing `ui.*` key is never an error.
@@ -479,7 +479,7 @@ at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **
 
   Do not edit `themes/office/ui/atlas.png` or `themes/office/asset-manifest.json` by hand: both are the generator's output. To add a piece, add it to
   `UiPack.Pieces()` (or a glyph to `UiGlyphs.All`), add its key to `client/Core/Ui/Kit/UiKeys.cs`, and run the generator.
-- **Budget: 192 KB on disk** for the whole pack (`OfficeThemePackTests`), measured at 129 KB: the atlas 118 KB and the manifest 11 KB. The number is the measured
+- **Budget: 192 KB on disk** for the UI art and the manifest (`OfficeThemePackTests`; the icon pages have their own, §6.4), measured at 129 KB before the icons: the atlas 118 KB and the manifest 11 KB (19 KB with the 74 icon entries of T-1061). The number is the measured
   size plus room for about twenty more pieces; it is deliberately tight so a second image or an uncompressed one fails the test. The total budget of the game's
   theme once it holds models and sounds is ADR-006's open point (T-1036): each kind of art brings its own number when it arrives.
 
@@ -536,3 +536,60 @@ nothing may be downloaded into the repository without the owner. The client read
 owner adds the files to `themes/office/fonts/`, the two entries to the manifest (through `UiPack.Generate`, which owns the file), a line for the licence in the
 theme's `CREDITS.md`, and raises the budget of §6 by the files' size (about 150 to 300 KB for two weights). Text sizes then need one pass of the layout check
 (`run-e2e.ps1 -Run ui`), because another font has other widths.
+
+### 6.4 The game's icons (T-1061)
+
+The approved icon style (D-1047, style A "flat vector") is built as **SVG drawings kept in the repository**, one per `icon.*` key, which `tools/themegen` paints
+(with no library: `IconSvg.cs`) and packs into atlas pages of `office` (`IconPack.cs`), in the same run and the same `--check` as the rest of the pack.
+
+- **One drawing per key.** `tools/themegen/icons/<category>/<name>.svg` is the picture of `icon.<category>.<name>`. A drawing holds only its object on the
+  96 x 96 canvas of the grammar; the root names the pale plate tint it sits on (`data-tint="food"`, the names in `icons/tints.json`). A drawing whose key no content
+  uses fails the generator.
+- **Templates from the content.** The plate (the category's silhouette) is a template in `icons/templates/`, chosen from the content, never from the drawing:
+  - items: the item plate, the quest item's bookmark, the card (no plate), or the equipment plate with its keyline and slot corner, whose mark comes from the
+    item's first slot (`mark.<slot>.svg`; nine marks for ten slots, the two accessory slots share one). A slot change in content is a re-export, not a redraw;
+  - skills: the disc (active) or the hexagon (passive, `passive: true`), in the colour of the job that teaches the skill: the job's `look.cloth_color`
+    (D-1038's job colours). A skill no job teaches (the duo skill) takes `no_job` of `icons/fields.json`. The template's light and dark rims are that colour mixed
+    half with cream and 40 % with plum;
+  - statuses: the buff frame (rounded, green keyline, light field) or the debuff frame (cut corners, red keyline, plum field), from the status's `debuff`. Two
+    statuses that share a key (Gardening Leave uses Sick Leave's) must agree;
+  - jobs: the crest in the job's `look.cloth_color`; guild emblems: the pennant in the drawing's own `data-field` colour (the content gives emblems no colour);
+    outfits: the arch (a wardrobe mirror) in the drawing's `data-tint`.
+- **The SVG it reads** is a small part of the standard, and anything else is refused with the file's name: `g path rect circle ellipse line polyline polygon`;
+  path commands `M L H V C S Q T A Z`; `fill`, `stroke` (`#rgb`, `#rrggbb`, `none`), `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`, `fill-rule`,
+  `stroke-dasharray`, `transform` (matrix, translate, scale, rotate). Lines are always round-capped and round-joined (the grammar asks for nothing else).
+  `opacity` on a group applies to each shape in it. A drawing opens in any browser or vector editor, so an artist can redraw one and the generator takes it.
+- **Pages.** 96 x 96 cells on a 100-pixel grid (4 clear pixels between icons so filtering never mixes neighbours), ten a row, up to 100 a page, pages 1024 wide
+  and as high as their rows need (a power of two). Categories are packed in the order item, job, emblem, outfit, skill, status, so the bag's icons share a page
+  and the skill bar's and the status row's share the next ones. The manifest names each icon as a region of its page (§6.1); the client draws an icon from its
+  page directly (`UiSkin.Icon`, `TryIconRegion`), so all the icons of one page in view are one draw call, and nothing is copied onto the skin's icon sheet.
+- **Batches.** The icons landed in four batches the owner approved one at a time: (1) the 74 items and pieces of equipment, (2) the 64 skills, (3) the 64
+  statuses (65 statuses, one shared key), (4) the 14 jobs, 4 guild emblems and 3 outfits. Every icon key of the content now has its own picture in `office`;
+  `themegen --icons-complete` passes and `OfficeIconTests` holds it (a new content key with no drawing fails both, and falls back to `default` in the client
+  until it is drawn; `--list-missing` names such keys). The 36 monster skills have no icon key and get no icon (D-1047).
+- **Where the client shows them.** Item cells, shop cards, the storage, the skill slots and the skill panel, the status row and its sheet, the job list, and the
+  job's emblem, 20 dp, before the name on the HUD ID card (`IdCardPart`, `UiSizes.JobEmblem`; nothing is drawn when the theme has no picture for the job's key).
+  A status icon carries its own frame, so the status row draws the UI's frame (`ui.status.buff`, `.debuff`) only around a picture that has none, a placeholder
+  (`UiSkin.IconHasPlate`).
+- **Budget: 1.5 MB on disk** for the icon pages (`OfficeIconTests`). Measured with all 223 icons: three pages, 921 KB (475 KB, 379 KB, 68 KB; batch 1 alone was
+  385 KB on one page). In memory a page is 4 MB uncompressed (1024 x 1024 RGBA, no mipmaps, as the engine imports the theme's PNGs): **10 MB** for the two full
+  pages and the 1024 x 512 one, estimated from the image sizes against the 1 GB app budget of ARCHITECTURE §9; not measured on a phone. The UI art's own budget
+  (§6, 192 KB) now holds the UI atlas (118 KB) and the manifest with every icon entry (34 KB).
+- **Draw calls, measured** (`--e2e-ui --e2e-ui-shots`, windowed 1280 x 720, Intel UHD on this Linux laptop; "before" is the same build with the skill and status
+  pages moved aside, so those keys came from `default`, and for the bag the batch-1 page too):
+
+  | View | With the icon pages | With the placeholders |
+  |------|------|------|
+  | HUD quiet | 43 | 46 |
+  | HUD in a boss fight (status row, skill arc) | 51 | 56 |
+  | HUD with the status sheet open | 65 | 70 |
+  | Skill panel open | 83 | 84 |
+  | Bag full / bag / bag worn | 78 / 77 / 65 | 80 / 79 / 67 |
+  | Shop, sell | 62.9 | 63 |
+
+  The pages cost nothing: icons from one page batch into one draw call, as the skin's icon sheet did for the placeholders, and the status frame is no longer a
+  separate piece.
+
+  ```
+  dotnet run --project tools/themegen -- --list-missing     # writes the pack and names every icon key that has no drawing yet
+  ```

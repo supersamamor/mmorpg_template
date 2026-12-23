@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Plant Parent (plant): Two potted desk plants with tiny fists raised. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <g transform="translate(32 52) scale(0.62) translate(-48 -48)">
+  <path d="M48 50Q36 30 24 34Q30 50 48 50zM48 50Q60 26 74 30Q68 48 48 50z" fill="#6f8f4e" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M48 50V58" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M34 58H62L58 76H38z" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M54 60H60L57 74H52z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  <g transform="translate(64 50) scale(0.62) translate(-48 -48)">
+  <path d="M48 50Q36 30 24 34Q30 50 48 50zM48 50Q60 26 74 30Q68 48 48 50z" fill="#6f8f4e" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M48 50V58" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M34 58H62L58 76H38z" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M54 60H60L57 74H52z" fill="#4a3a5c" opacity=".2"/>
+  </g>
+  <circle cx="32" cy="30" r="4" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="2.5"/>
+  <circle cx="64" cy="26" r="4" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="2.5"/>
+  </g>
+</svg>

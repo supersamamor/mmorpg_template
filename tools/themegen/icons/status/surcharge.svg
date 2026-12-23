@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Surcharge: A receipt with a flame on its corner. -->
+  <path d="M26 16H60V78L53 71L46.500 78L40 71L33 78L26 71z" fill="#fffaf0" stroke="#33263f" stroke-width="4" />
+  <path d="M33 28H53M33 38H53M33 48H45" fill="none" stroke="#b9a888" stroke-width="3" />
+  <path d="M62 36Q78 50 74 66Q70 80 58 80Q46 78 46 66Q46 58 52 54Q54 60 58 60Q56 48 62 36z" fill="#f7bb30" stroke="#33263f" stroke-width="4" />
+  <path d="M61 62Q66 68 64 72Q62 76 58 75Q54 74 55 69Q57 71 59 70Q59 66 61 62z" fill="#e23c3c" />
+</svg>

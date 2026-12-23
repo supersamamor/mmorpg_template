@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Sick Leave (sheet): A slip of paper with a heart and a blank stamp ring, under a small dome. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M20 70Q20 34 48 30Q76 34 76 70z" fill="#d6f1ff" stroke="#4a3a5c" stroke-width="3.5"/>
+  <rect x="30" y="48" width="36" height="26" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M41 66.3C31.9 60.7 34.0 53.0 41 56.85C48.0 53.0 50.1 60.7 41 66.3z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M36.8 57.9Q37.15 56.15 38.9 55.8" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  <circle cx="57" cy="61" r="5" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M28 56Q30 44 40 38" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+</svg>

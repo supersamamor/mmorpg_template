@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Ping Spike (signal): A router half hidden in the floor with one tall jagged spike above it. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M18 70H78" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M18 70H78" fill="none" stroke="#d9c8a6" stroke-width="3"/>
+  <rect x="30" y="58" width="36" height="12" rx="3" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M38 64h0M46 64h0M54 64h0" fill="none" stroke="#2f9a74" stroke-width="4"/>
+  <path d="M48 56L44 44L52 38L46 26L54 20L50 12" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M48 56L44 44L52 38L46 26L54 20L50 12" fill="none" stroke="#ffe98a" stroke-width="4"/>
+  </g>
+</svg>

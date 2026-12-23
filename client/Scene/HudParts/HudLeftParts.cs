@@ -31,6 +31,7 @@ internal static class HudInk
 /// <summary>
 /// The ID card (T-1046, design D-1045): the portrait with the level on it, the name and the job, HP and SP as bars with their numbers, and EXP with its share. On
 /// a short screen EXP is a thin line along the bottom. A number is never cut: the bar beside it gives up the width. The whole card is one touch target.
+/// T-1061 (design D-1047): the job's emblem, 20 dp, before the name, when the theme has a picture for the job's icon key.
 /// </summary>
 public sealed class IdCardPart : HudPart
 {
@@ -41,6 +42,9 @@ public sealed class IdCardPart : HudPart
     private double _hp, _sp, _exp;
     private Texture2D? _picture;
     private float _pulse;
+    private string? _emblemKey;
+    private Texture2D? _emblem;
+    private Rect2 _emblemRect;
 
     /// <summary>A card; <paramref name="open"/> is what a tap does.</summary>
     public IdCardPart(HudContext hud, Action open) : base(hud)
@@ -112,10 +116,23 @@ public sealed class IdCardPart : HudPart
         Arrange();
     }
 
-    /// <summary>Shows the character's numbers. Redraws only when one changed.</summary>
-    public void Set(string name, string job, int level, long hp, long maxHp, long sp, long maxSp, double exp)
+    /// <summary>The job emblem's icon key shown now (for the scripted runs), or null when the card has none.</summary>
+    public string? EmblemKey => _emblem is null ? null : _emblemKey;
+
+    /// <summary>
+    /// Shows the character's numbers and the job's emblem (<paramref name="jobIcon"/>, the job's icon key; nothing is drawn when the theme has no picture for it).
+    /// Redraws only when one changed.
+    /// </summary>
+    public void Set(string name, string job, int level, long hp, long maxHp, long sp, long maxSp, double exp, string? jobIcon = null)
     {
-        var changed = _name.Set(name);
+        var changed = false;
+        if (_emblemKey != jobIcon)
+        {
+            _emblemKey = jobIcon;
+            _emblem = UiSkin.Current.Icon(jobIcon);
+            changed = true;
+        }
+        changed |= _name.Set(name);
         changed |= _job.Set(job.Length > 0 && name.Length > 0 ? " · " + job : job);
         changed |= _level.Set(UiText.Level(level));
         changed |= _hpNumber.Set(UiText.OutOf(hp, maxHp));
@@ -141,10 +158,17 @@ public sealed class IdCardPart : HudPart
         var top = Rect.Position.Y + K(_short ? 6 : 8);
         var row = K(_short ? 14 : 16);
         var step = K(_short ? 15 : 17);
-        var nameWidth = Mathf.Min(_name.Natural, right - left);
-        _name.Place(new Rect2(left, top, nameWidth, row));
-        _job.Place(new Rect2(left + nameWidth, top, Mathf.Max(0, right - left - nameWidth), row));
-        _job.Visible = right - left - nameWidth > K(12);
+        var nameLeft = left;
+        if (_emblem is not null)
+        {
+            var emblem = K(UiSizes.JobEmblem.For(_short));
+            _emblemRect = new Rect2(left, top + (row - emblem) / 2, emblem, emblem);
+            nameLeft += emblem + K(UiSizes.JobEmblemGap.For(_short));
+        }
+        var nameWidth = Mathf.Min(_name.Natural, right - nameLeft);
+        _name.Place(new Rect2(nameLeft, top, nameWidth, row));
+        _job.Place(new Rect2(nameLeft + nameWidth, top, Mathf.Max(0, right - nameLeft - nameWidth), row));
+        _job.Visible = right - nameLeft - nameWidth > K(12);
         var label = K(26);
         var barHeight = K(_short ? 10 : 12);
         void Line(int index, HudText name, HudText number, ref Rect2 bar, float height)
@@ -187,6 +211,7 @@ public sealed class IdCardPart : HudPart
     public override void PaintIcons(HudCanvas canvas)
     {
         if (_picture is not null) canvas.DrawTextureRect(_picture, _portrait.Grow(-Hud.Px(2, _scale)), false);
+        if (_emblem is not null) canvas.DrawTextureRect(_emblem, _emblemRect, false);
     }
 
     /// <inheritdoc />
@@ -381,14 +406,15 @@ public sealed class StatusRowPart : HudPart
     {
         for (var i = 0; i < Count; i++)
             if (_entries[i].Mark) canvas.Piece(UiKeys.TagPill, IconRect(i), HudInk.Sun);
-            else canvas.Piece(StatusRules.FrameOf(_entries[i].Debuff), IconRect(i));
+            else if (!UiSkin.Current.IconHasPlate(_entries[i].IconKey)) canvas.Piece(StatusRules.FrameOf(_entries[i].Debuff), IconRect(i));
     }
 
     /// <inheritdoc />
     public override void PaintIcons(HudCanvas canvas)
     {
         for (var i = 0; i < Count; i++)
-            if (_pictures[i] is { } picture) UiIcon.Paint(canvas, IconRect(i).Grow(-3 * _unit), picture, string.Empty, 0, false, false);
+            if (_pictures[i] is { } picture)
+                UiIcon.Paint(canvas, UiSkin.Current.IconHasPlate(_entries[i].IconKey) ? IconRect(i) : IconRect(i).Grow(-3 * _unit), picture, string.Empty, 0, false, false);
     }
 
     /// <inheritdoc />

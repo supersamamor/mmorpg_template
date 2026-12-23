@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="metal">
+  <!-- Router Shield (box): Dark router box, front view, two antennas up, four lights. -->
+  <path d="M26.5 10h0a4.5 4.5 0 0 1 4.5 4.5v25a4.5 4.5 0 0 1 -4.5 4.5h-0a4.5 4.5 0 0 1 -4.5 -4.5v-25a4.5 4.5 0 0 1 4.5 -4.5z" fill="#454f63" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M66.5 10h0a4.5 4.5 0 0 1 4.5 4.5v25a4.5 4.5 0 0 1 -4.5 4.5h-0a4.5 4.5 0 0 1 -4.5 -4.5v-25a4.5 4.5 0 0 1 4.5 -4.5z" fill="#454f63" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M20 38h52a10 10 0 0 1 10 10v16a10 10 0 0 1 -10 10h-52a10 10 0 0 1 -10 -10v-16a10 10 0 0 1 10 -10z" fill="#37474f" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M17 62h58a5 5 0 0 1 5 5v0a5 5 0 0 1 -5 5h-58a5 5 0 0 1 -5 -5v0a5 5 0 0 1 5 -5z" fill="#4a3a5c" opacity=".35" />
+  <path d="M22 58a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" fill="#8fe3bf" />
+  <path d="M35 58a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" fill="#8fe3bf" />
+  <path d="M48 58a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" fill="#f7bb30" />
+  <path d="M61 58a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z" fill="#8fe3bf" />
+  <path d="M20 46H50" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5" />
+</svg>

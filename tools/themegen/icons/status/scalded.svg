@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Scalded (burn): A tipped cup with steam and a splash. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="rotate(70 40 54)">
+  <path d="M24 38H60L56 72Q55 76 51 76H33Q29 76 28 72z" fill="#fffaf0" stroke="#33263f" stroke-width="4"/>
+  </g>
+  <path d="M54 66Q66 60 78 70Q74 78 62 76Q52 74 54 66z" fill="#8a5a3c" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M64 30q-4-5 0-10M74 34q-4-5 0-10" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M78 58l6-4M80 66h6" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  </g>
+</svg>

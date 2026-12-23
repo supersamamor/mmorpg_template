@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Big Promise (moon): A hand holding up a crescent moon on a string. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M50 12V34" fill="none" stroke="#fffaf0" stroke-width="2.5"/>
+  <g transform="translate(50 52) scale(0.62) translate(-48 -48)">
+  <path d="M58 18A28 28 0 1 0 74 62A22 22 0 1 1 58 18z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M34 34Q38 26 46 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+  <path d="M42 10Q42 4 50 4Q58 4 58 10V16Q58 20 54 20H46Q42 20 42 16z" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M46 10V14M50 10V14M54 10V14" fill="none" stroke="#4a3a5c" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="metal">
+  <!-- Sooty Air Filter (frame): a square pleated filter in a frame, three-quarter view, grey smudges. -->
+  <path d="M64 18L76 24L80 76L68 80z" fill="#7d7990" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M18 22L64 18L68 80L22 84z" fill="#c3ccd9" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M26 30L58 27L61 73L29 76z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M30 32L34 74M36 31L40 74M42 30.5L45.5 73.5M48 30L51 73M54 29.5L56.5 73" fill="none" stroke="#b9a888" stroke-width="2.5"/>
+  <path d="M30 58q6-6 12 0q4 6 10 2q4 4 8 1L61 73L29 76z" fill="#7d7990" opacity=".55"/>
+  <path d="M40 38q4-4 8 0q-4 5-8 0z" fill="#7d7990" opacity=".55"/>
+  <path d="M22 28L24 56" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

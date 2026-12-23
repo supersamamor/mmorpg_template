@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="paper">
+  <!-- One-Star Survey (sheet): a form with five star outlines in a row, the first filled and circled several times in red. -->
+  <rect x="16" y="16" width="64" height="66" rx="5" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M70 18.5h5a3 3 0 0 1 3 3v55a3 3 0 0 1 -3 3h-5z" fill="#4a3a5c" opacity=".14"/>
+  <path d="M24 26H56M24 62H72M24 70H72" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M27 35.5L28.9 40.1L33.8 40.4L30 43.5L31.2 48.3L27 45.6L22.8 48.3L24 43.5L20.2 40.4L25.1 40.1z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M39 35.5L40.9 40.1L45.8 40.4L42 43.5L43.2 48.3L39 45.6L34.8 48.3L36 43.5L32.2 40.4L37.1 40.1z" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M51 35.5L52.9 40.1L57.8 40.4L54 43.5L55.2 48.3L51 45.6L46.8 48.3L48 43.5L44.2 40.4L49.1 40.1z" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M63 35.5L64.9 40.1L69.8 40.4L66 43.5L67.2 48.3L63 45.6L58.8 48.3L60 43.5L56.2 40.4L61.1 40.1z" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M75 35.5L76.9 40.1L81.8 40.4L78 43.5L79.2 48.3L75 45.6L70.8 48.3L72 43.5L68.2 40.4L73.1 40.1z" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M27 31C16 31 15 49 26 52C37 54 40 38 30 33C22 30 14 38 18 47" fill="none" stroke="#c2283a" stroke-width="3"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Soggy Mop Head (clump): a grey string mop head, front view, two drips under it. -->
+  <path d="M26 30Q20 50 22 70M34 30Q30 52 32 72M42 30Q40 54 42 74M50 30Q52 54 50 74M58 30Q62 52 60 72M66 30Q72 50 70 70" fill="none" stroke="#4a3a5c" stroke-width="10"/>
+  <path d="M26 30Q20 50 22 70M34 30Q30 52 32 72M42 30Q40 54 42 74M50 30Q52 54 50 74M58 30Q62 52 60 72M66 30Q72 50 70 70" fill="none" stroke="#c9ccd6" stroke-width="4.5"/>
+  <path d="M58 40Q62 52 60 70M66 38Q72 50 70 68" fill="none" stroke="#4a3a5c" stroke-opacity=".25" stroke-width="4.5"/>
+  <rect x="20" y="18" width="52" height="16" rx="6" fill="#7d7990" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M42 18V8" fill="none" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M27 24H44" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  <path d="M32 80q-4 5 0 7q4-2 0-7zM56 82q-4 5 0 7q4-2 0-7z" fill="#5fb9ea" stroke="#4a3a5c" stroke-width="2.5"/>
+</svg>

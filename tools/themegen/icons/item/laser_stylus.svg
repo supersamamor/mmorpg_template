@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="odd">
+  <!-- Laser Stylus (long, slant): a pen on a slant, a red dot of light at the tip and the dashed circle it draws. -->
+  <circle cx="30" cy="66" r="16" fill="none" stroke="#e23c3c" stroke-width="3" stroke-dasharray="6 5"/>
+  <g transform="rotate(45 52 44)">
+    <path d="M46 24H58V64L52 76L46 64z" fill="#3d5288" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M46 64H58L52 76z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="4"/>
+    <rect x="44" y="14" width="16" height="12" rx="4" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M54 26H57V62H54z" fill="#4a3a5c" opacity=".25"/>
+    <path d="M49 30V58" fill="none" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.5"/>
+  </g>
+  <circle cx="30" cy="66" r="5" fill="#e23c3c" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M30 56V52M30 80V76M20 66H16M44 66H40" fill="none" stroke="#ff7f8c" stroke-width="2.5"/>
+</svg>

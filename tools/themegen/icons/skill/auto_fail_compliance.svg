@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Auto-Fail (crosshair): A crosshair on a cracked heart, one bold strike through it. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M48 65.3C25.900000000000002 51.7 31.0 33.0 48 42.35C65.0 33.0 70.1 51.7 48 65.3z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M37.8 44.9Q38.65 40.65 42.9 39.8" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  <path d="M46 38L52 46L44 52L50 60" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <circle cx="48" cy="48" r="28" fill="none" stroke="#4a3a5c" stroke-width="8"/>
+  <circle cx="48" cy="48" r="28" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  <path d="M48 14V28M48 68V82M14 48H28M68 48H82" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M48 14V28M48 68V82M14 48H28M68 48H82" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M24 72L72 24" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M24 72L72 24" fill="none" stroke="#e23c3c" stroke-width="4"/>
+  </g>
+</svg>

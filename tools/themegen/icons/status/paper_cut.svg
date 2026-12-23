@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Paper Cut (bleed): A sheet edge with one drop on it. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="rotate(-20 48 48)">
+  <rect x="24" y="14" width="46" height="64" rx="3" fill="#fffaf0" stroke="#33263f" stroke-width="4"/>
+  </g>
+  <path d="M58 44q-6 8 0 12q6-4 0-12z" fill="#e23c3c" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M40 58L66 50" fill="none" stroke="#e23c3c" stroke-width="2.5"/>
+  </g>
+</svg>

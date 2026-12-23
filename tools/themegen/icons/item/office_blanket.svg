@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="warm">
+  <!-- Cubicle Kumot (fold): Coral fleece folded once, cream plaid lines, a fringe. -->
+  <path d="M16 72v10M26 72v10M36 72v10M46 72v10M56 72v10M66 72v10M76 72v10" fill="none" stroke="#c9606a" stroke-width="3.4" />
+  <path d="M21 26h52a13 13 0 0 1 13 13v22a13 13 0 0 1 -13 13h-52a13 13 0 0 1 -13 -13v-22a13 13 0 0 1 13 -13z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M8 62H86Q86 74 73 74H21Q8 74 8 62z" fill="#4a3a5c" opacity=".18" />
+  <path d="M9 48H85" fill="none" stroke="#4a3a5c" stroke-width="3" />
+  <path d="M28 27V73M48 27V73M68 27V73" fill="none" stroke="#fff6e6" stroke-width="2.8" />
+  <path d="M9 37H85M9 61H85" fill="none" stroke="#fff6e6" stroke-width="2.8" />
+  <path d="M74 28Q88 30 86 48H70Q76 40 74 28z" fill="#ff9aa5" stroke="#4a3a5c" stroke-width="3" />
+  <path d="M16 34Q18 30 24 30" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3" />
+</svg>

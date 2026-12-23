@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Scope Grown (buff): A small sheet next to a much bigger copy, an arrow between. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="14" y="46" width="20" height="26" rx="2" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M18 54H30M18 60H30" fill="none" stroke="#b9a888" stroke-width="2.5"/>
+  <rect x="46" y="18" width="36" height="56" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M52 30H76M52 40H76M52 50H76M52 60H68" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M30 38L44 30" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M30 38L44 30" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  <path d="M38 28L44 30L42 36" fill="none" stroke="#4a3a5c" stroke-width="7.5"/>
+  <path d="M38 28L44 30L42 36" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  </g>
+</svg>

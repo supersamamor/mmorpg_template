@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Overpromised (buff): A crescent moon on a string. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M50 12V34" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <g transform="translate(50 52) scale(0.62) translate(-48 -48)">
+  <path d="M58 18A28 28 0 1 0 74 62A22 22 0 1 1 58 18z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M34 34Q38 26 46 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+  </g>
+</svg>

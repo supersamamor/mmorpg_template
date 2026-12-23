@@ -1,4 +1,896 @@
 {
+  "icon.emblem.flame": {
+    "file": "icons/page_0.png",
+    "region": [804, 804, 96, 96]
+  },
+  "icon.emblem.oak": {
+    "file": "icons/page_0.png",
+    "region": [904, 804, 96, 96]
+  },
+  "icon.emblem.star": {
+    "file": "icons/page_0.png",
+    "region": [4, 904, 96, 96]
+  },
+  "icon.emblem.wave": {
+    "file": "icons/page_0.png",
+    "region": [104, 904, 96, 96]
+  },
+  "icon.item.antidote": {
+    "file": "icons/page_0.png",
+    "region": [4, 4, 96, 96]
+  },
+  "icon.item.barako_cup": {
+    "file": "icons/page_0.png",
+    "region": [104, 4, 96, 96]
+  },
+  "icon.item.barcode_scanner": {
+    "file": "icons/page_0.png",
+    "region": [204, 4, 96, 96]
+  },
+  "icon.item.beetle_shell": {
+    "file": "icons/page_0.png",
+    "region": [304, 4, 96, 96]
+  },
+  "icon.item.bent_license_plate": {
+    "file": "icons/page_0.png",
+    "region": [404, 4, 96, 96]
+  },
+  "icon.item.blank_page": {
+    "file": "icons/page_0.png",
+    "region": [504, 4, 96, 96]
+  },
+  "icon.item.blue_light_glasses": {
+    "file": "icons/page_0.png",
+    "region": [604, 4, 96, 96]
+  },
+  "icon.item.blueprint_tube": {
+    "file": "icons/page_0.png",
+    "region": [704, 4, 96, 96]
+  },
+  "icon.item.boar_tusk": {
+    "file": "icons/page_0.png",
+    "region": [804, 4, 96, 96]
+  },
+  "icon.item.boiled_peanuts": {
+    "file": "icons/page_0.png",
+    "region": [904, 4, 96, 96]
+  },
+  "icon.item.bone_dirk": {
+    "file": "icons/page_0.png",
+    "region": [4, 104, 96, 96]
+  },
+  "icon.item.broken_mute_button": {
+    "file": "icons/page_0.png",
+    "region": [104, 104, 96, 96]
+  },
+  "icon.item.calibration_lens": {
+    "file": "icons/page_0.png",
+    "region": [204, 104, 96, 96]
+  },
+  "icon.item.cat6_whip": {
+    "file": "icons/page_0.png",
+    "region": [304, 104, 96, 96]
+  },
+  "icon.item.chipped_royal_mug": {
+    "file": "icons/page_0.png",
+    "region": [404, 104, 96, 96]
+  },
+  "icon.item.commute_mask": {
+    "file": "icons/page_0.png",
+    "region": [504, 104, 96, 96]
+  },
+  "icon.item.company_id": {
+    "file": "icons/page_0.png",
+    "region": [604, 104, 96, 96]
+  },
+  "icon.item.crate_backpack": {
+    "file": "icons/page_0.png",
+    "region": [704, 104, 96, 96]
+  },
+  "icon.item.desk_tsinelas": {
+    "file": "icons/page_0.png",
+    "region": [804, 104, 96, 96]
+  },
+  "icon.item.dual_monitor_cape": {
+    "file": "icons/page_0.png",
+    "region": [904, 104, 96, 96]
+  },
+  "icon.item.dual_stopwatches": {
+    "file": "icons/page_0.png",
+    "region": [4, 204, 96, 96]
+  },
+  "icon.item.employee_handbook": {
+    "file": "icons/page_0.png",
+    "region": [104, 204, 96, 96]
+  },
+  "icon.item.escalator_step": {
+    "file": "icons/page_0.png",
+    "region": [204, 204, 96, 96]
+  },
+  "icon.item.final_v9_printout": {
+    "file": "icons/page_0.png",
+    "region": [304, 204, 96, 96]
+  },
+  "icon.item.first_aid_kit": {
+    "file": "icons/page_0.png",
+    "region": [404, 204, 96, 96]
+  },
+  "icon.item.focus_tonic": {
+    "file": "icons/page_0.png",
+    "region": [504, 204, 96, 96]
+  },
+  "icon.item.gel_glob": {
+    "file": "icons/page_0.png",
+    "region": [604, 204, 96, 96]
+  },
+  "icon.item.gelcap_card": {
+    "file": "icons/page_0.png",
+    "region": [704, 204, 96, 96]
+  },
+  "icon.item.giant_calculator": {
+    "file": "icons/page_0.png",
+    "region": [804, 204, 96, 96]
+  },
+  "icon.item.giant_thermometer": {
+    "file": "icons/page_0.png",
+    "region": [904, 204, 96, 96]
+  },
+  "icon.item.healing_draught": {
+    "file": "icons/page_0.png",
+    "region": [4, 304, 96, 96]
+  },
+  "icon.item.invoice_chains": {
+    "file": "icons/page_0.png",
+    "region": [104, 304, 96, 96]
+  },
+  "icon.item.iron_blade": {
+    "file": "icons/page_0.png",
+    "region": [204, 304, 96, 96]
+  },
+  "icon.item.laser_crossbow": {
+    "file": "icons/page_0.png",
+    "region": [304, 304, 96, 96]
+  },
+  "icon.item.laser_stylus": {
+    "file": "icons/page_0.png",
+    "region": [404, 304, 96, 96]
+  },
+  "icon.item.leather_cap": {
+    "file": "icons/page_0.png",
+    "region": [504, 304, 96, 96]
+  },
+  "icon.item.megaphone": {
+    "file": "icons/page_0.png",
+    "region": [604, 304, 96, 96]
+  },
+  "icon.item.mop_head": {
+    "file": "icons/page_0.png",
+    "region": [704, 304, 96, 96]
+  },
+  "icon.item.mossy_fiber": {
+    "file": "icons/page_0.png",
+    "region": [804, 304, 96, 96]
+  },
+  "icon.item.night_crackers": {
+    "file": "icons/page_0.png",
+    "region": [904, 304, 96, 96]
+  },
+  "icon.item.noise_headset": {
+    "file": "icons/page_0.png",
+    "region": [4, 404, 96, 96]
+  },
+  "icon.item.oak_staff": {
+    "file": "icons/page_0.png",
+    "region": [104, 404, 96, 96]
+  },
+  "icon.item.office_blanket": {
+    "file": "icons/page_0.png",
+    "region": [204, 404, 96, 96]
+  },
+  "icon.item.official_receipt_scale": {
+    "file": "icons/page_0.png",
+    "region": [304, 404, 96, 96]
+  },
+  "icon.item.one_star_survey": {
+    "file": "icons/page_0.png",
+    "region": [404, 404, 96, 96]
+  },
+  "icon.item.padded_vest": {
+    "file": "icons/page_0.png",
+    "region": [504, 404, 96, 96]
+  },
+  "icon.item.pigeon_feather": {
+    "file": "icons/page_0.png",
+    "region": [604, 404, 96, 96]
+  },
+  "icon.item.printed_email_thread": {
+    "file": "icons/page_0.png",
+    "region": [704, 404, 96, 96]
+  },
+  "icon.item.process_flowchart": {
+    "file": "icons/page_0.png",
+    "region": [804, 404, 96, 96]
+  },
+  "icon.item.purchase_order_cannon": {
+    "file": "icons/page_0.png",
+    "region": [904, 404, 96, 96]
+  },
+  "icon.item.realign_tonic": {
+    "file": "icons/page_0.png",
+    "region": [4, 504, 96, 96]
+  },
+  "icon.item.red_ink_pen": {
+    "file": "icons/page_0.png",
+    "region": [104, 504, 96, 96]
+  },
+  "icon.item.ring_light_daggers": {
+    "file": "icons/page_0.png",
+    "region": [204, 504, 96, 96]
+  },
+  "icon.item.rolling_cabinet": {
+    "file": "icons/page_0.png",
+    "region": [304, 504, 96, 96]
+  },
+  "icon.item.router_shield": {
+    "file": "icons/page_0.png",
+    "region": [404, 504, 96, 96]
+  },
+  "icon.item.rubber_stamp_hammer": {
+    "file": "icons/page_0.png",
+    "region": [504, 504, 96, 96]
+  },
+  "icon.item.signed_change_order": {
+    "file": "icons/page_0.png",
+    "region": [604, 504, 96, 96]
+  },
+  "icon.item.sooty_filter": {
+    "file": "icons/page_0.png",
+    "region": [704, 504, 96, 96]
+  },
+  "icon.item.steel_clipboard": {
+    "file": "icons/page_0.png",
+    "region": [804, 504, 96, 96]
+  },
+  "icon.item.sweldo_envelope": {
+    "file": "icons/page_0.png",
+    "region": [904, 504, 96, 96]
+  },
+  "icon.item.sweldo_iou": {
+    "file": "icons/page_0.png",
+    "region": [4, 604, 96, 96]
+  },
+  "icon.item.swift_elixir": {
+    "file": "icons/page_0.png",
+    "region": [104, 604, 96, 96]
+  },
+  "icon.item.tangled_earphones": {
+    "file": "icons/page_0.png",
+    "region": [204, 604, 96, 96]
+  },
+  "icon.item.temper_shard": {
+    "file": "icons/page_0.png",
+    "region": [304, 604, 96, 96]
+  },
+  "icon.item.thank_you_drawing": {
+    "file": "icons/page_0.png",
+    "region": [404, 604, 96, 96]
+  },
+  "icon.item.thistle_down": {
+    "file": "icons/page_0.png",
+    "region": [504, 604, 96, 96]
+  },
+  "icon.item.tipid_meal": {
+    "file": "icons/page_0.png",
+    "region": [604, 604, 96, 96]
+  },
+  "icon.item.trolley_caster": {
+    "file": "icons/page_0.png",
+    "region": [704, 604, 96, 96]
+  },
+  "icon.item.turnstile_arm": {
+    "file": "icons/page_0.png",
+    "region": [804, 604, 96, 96]
+  },
+  "icon.item.umbrella_rib": {
+    "file": "icons/page_0.png",
+    "region": [904, 604, 96, 96]
+  },
+  "icon.item.unsent_resignation": {
+    "file": "icons/page_0.png",
+    "region": [4, 704, 96, 96]
+  },
+  "icon.item.warden_token": {
+    "file": "icons/page_0.png",
+    "region": [104, 704, 96, 96]
+  },
+  "icon.item.wasp_stinger": {
+    "file": "icons/page_0.png",
+    "region": [204, 704, 96, 96]
+  },
+  "icon.item.wooden_buckler": {
+    "file": "icons/page_0.png",
+    "region": [304, 704, 96, 96]
+  },
+  "icon.job.accounts_payable": {
+    "file": "icons/page_0.png",
+    "region": [404, 704, 96, 96]
+  },
+  "icon.job.billing_collection": {
+    "file": "icons/page_0.png",
+    "region": [504, 704, 96, 96]
+  },
+  "icon.job.business_analyst": {
+    "file": "icons/page_0.png",
+    "region": [604, 704, 96, 96]
+  },
+  "icon.job.company_nurse": {
+    "file": "icons/page_0.png",
+    "region": [704, 704, 96, 96]
+  },
+  "icon.job.human_resources": {
+    "file": "icons/page_0.png",
+    "region": [804, 704, 96, 96]
+  },
+  "icon.job.network_engineer": {
+    "file": "icons/page_0.png",
+    "region": [904, 704, 96, 96]
+  },
+  "icon.job.procurement": {
+    "file": "icons/page_0.png",
+    "region": [4, 804, 96, 96]
+  },
+  "icon.job.project_accountant": {
+    "file": "icons/page_0.png",
+    "region": [104, 804, 96, 96]
+  },
+  "icon.job.project_manager": {
+    "file": "icons/page_0.png",
+    "region": [204, 804, 96, 96]
+  },
+  "icon.job.quality_assurance": {
+    "file": "icons/page_0.png",
+    "region": [304, 804, 96, 96]
+  },
+  "icon.job.sales_marketing": {
+    "file": "icons/page_0.png",
+    "region": [404, 804, 96, 96]
+  },
+  "icon.job.spellbinder": {
+    "file": "icons/page_0.png",
+    "region": [504, 804, 96, 96]
+  },
+  "icon.job.wanderer": {
+    "file": "icons/page_0.png",
+    "region": [604, 804, 96, 96]
+  },
+  "icon.job.warden": {
+    "file": "icons/page_0.png",
+    "region": [704, 804, 96, 96]
+  },
+  "icon.outfit.harvest_garland": {
+    "file": "icons/page_0.png",
+    "region": [204, 904, 96, 96]
+  },
+  "icon.outfit.rain_cloak": {
+    "file": "icons/page_0.png",
+    "region": [304, 904, 96, 96]
+  },
+  "icon.outfit.visitor_vest": {
+    "file": "icons/page_0.png",
+    "region": [404, 904, 96, 96]
+  },
+  "icon.skill.asset_appraisal": {
+    "file": "icons/page_0.png",
+    "region": [504, 904, 96, 96]
+  },
+  "icon.skill.audit_trail": {
+    "file": "icons/page_0.png",
+    "region": [604, 904, 96, 96]
+  },
+  "icon.skill.auto_fail_compliance": {
+    "file": "icons/page_0.png",
+    "region": [704, 904, 96, 96]
+  },
+  "icon.skill.bedside_manner": {
+    "file": "icons/page_0.png",
+    "region": [804, 904, 96, 96]
+  },
+  "icon.skill.budget_cap": {
+    "file": "icons/page_0.png",
+    "region": [904, 904, 96, 96]
+  },
+  "icon.skill.bulk_order_barrage": {
+    "file": "icons/page_1.png",
+    "region": [4, 4, 96, 96]
+  },
+  "icon.skill.call_seedling": {
+    "file": "icons/page_1.png",
+    "region": [104, 4, 96, 96]
+  },
+  "icon.skill.canvass_and_bid": {
+    "file": "icons/page_1.png",
+    "region": [204, 4, 96, 96]
+  },
+  "icon.skill.cat6_whip_lash": {
+    "file": "icons/page_1.png",
+    "region": [304, 4, 96, 96]
+  },
+  "icon.skill.cleanse": {
+    "file": "icons/page_1.png",
+    "region": [404, 4, 96, 96]
+  },
+  "icon.skill.clear_the_bottleneck": {
+    "file": "icons/page_1.png",
+    "region": [504, 4, 96, 96]
+  },
+  "icon.skill.cold_call": {
+    "file": "icons/page_1.png",
+    "region": [604, 4, 96, 96]
+  },
+  "icon.skill.commission_driven": {
+    "file": "icons/page_1.png",
+    "region": [704, 4, 96, 96]
+  },
+  "icon.skill.compliance_aura": {
+    "file": "icons/page_1.png",
+    "region": [804, 4, 96, 96]
+  },
+  "icon.skill.compound_interest": {
+    "file": "icons/page_1.png",
+    "region": [904, 4, 96, 96]
+  },
+  "icon.skill.cost_reallocation": {
+    "file": "icons/page_1.png",
+    "region": [4, 104, 96, 96]
+  },
+  "icon.skill.critical_path": {
+    "file": "icons/page_1.png",
+    "region": [104, 104, 96, 96]
+  },
+  "icon.skill.defect_spotter": {
+    "file": "icons/page_1.png",
+    "region": [204, 104, 96, 96]
+  },
+  "icon.skill.deploy_on_friday": {
+    "file": "icons/page_1.png",
+    "region": [304, 104, 96, 96]
+  },
+  "icon.skill.duo_revive": {
+    "file": "icons/page_1.png",
+    "region": [404, 104, 96, 96]
+  },
+  "icon.skill.eagle_eyed_calibration": {
+    "file": "icons/page_1.png",
+    "region": [504, 104, 96, 96]
+  },
+  "icon.skill.ember_bolt": {
+    "file": "icons/page_1.png",
+    "region": [604, 104, 96, 96]
+  },
+  "icon.skill.emergency_restock": {
+    "file": "icons/page_1.png",
+    "region": [704, 104, 96, 96]
+  },
+  "icon.skill.empathy_statement": {
+    "file": "icons/page_1.png",
+    "region": [804, 104, 96, 96]
+  },
+  "icon.skill.filing_cabinet_ram": {
+    "file": "icons/page_1.png",
+    "region": [904, 104, 96, 96]
+  },
+  "icon.skill.final_demand_letter": {
+    "file": "icons/page_1.png",
+    "region": [4, 204, 96, 96]
+  },
+  "icon.skill.firewall": {
+    "file": "icons/page_1.png",
+    "region": [104, 204, 96, 96]
+  },
+  "icon.skill.gamot_bless": {
+    "file": "icons/page_1.png",
+    "region": [204, 204, 96, 96]
+  },
+  "icon.skill.gap_analysis": {
+    "file": "icons/page_1.png",
+    "region": [304, 204, 96, 96]
+  },
+  "icon.skill.garnish_assets": {
+    "file": "icons/page_1.png",
+    "region": [404, 204, 96, 96]
+  },
+  "icon.skill.hard_reboot": {
+    "file": "icons/page_1.png",
+    "region": [504, 204, 96, 96]
+  },
+  "icon.skill.hold_please": {
+    "file": "icons/page_1.png",
+    "region": [604, 204, 96, 96]
+  },
+  "icon.skill.infinite_loop": {
+    "file": "icons/page_1.png",
+    "region": [704, 204, 96, 96]
+  },
+  "icon.skill.iron_guard": {
+    "file": "icons/page_1.png",
+    "region": [804, 204, 96, 96]
+  },
+  "icon.skill.iv_drip_tether": {
+    "file": "icons/page_1.png",
+    "region": [904, 204, 96, 96]
+  },
+  "icon.skill.mana_font": {
+    "file": "icons/page_1.png",
+    "region": [4, 304, 96, 96]
+  },
+  "icon.skill.mandatory_seminar": {
+    "file": "icons/page_1.png",
+    "region": [104, 304, 96, 96]
+  },
+  "icon.skill.milestone_bonus": {
+    "file": "icons/page_1.png",
+    "region": [204, 304, 96, 96]
+  },
+  "icon.skill.notice_to_explain": {
+    "file": "icons/page_1.png",
+    "region": [304, 304, 96, 96]
+  },
+  "icon.skill.overpromise": {
+    "file": "icons/page_1.png",
+    "region": [404, 304, 96, 96]
+  },
+  "icon.skill.performance_improvement_plan": {
+    "file": "icons/page_1.png",
+    "region": [504, 304, 96, 96]
+  },
+  "icon.skill.petty_cash_liquidation": {
+    "file": "icons/page_1.png",
+    "region": [604, 304, 96, 96]
+  },
+  "icon.skill.ping_spike": {
+    "file": "icons/page_1.png",
+    "region": [704, 304, 96, 96]
+  },
+  "icon.skill.plaza_vending_stall": {
+    "file": "icons/page_1.png",
+    "region": [804, 304, 96, 96]
+  },
+  "icon.skill.redundant_routing": {
+    "file": "icons/page_1.png",
+    "region": [904, 304, 96, 96]
+  },
+  "icon.skill.requirement_gathering": {
+    "file": "icons/page_1.png",
+    "region": [4, 404, 96, 96]
+  },
+  "icon.skill.return_home": {
+    "file": "icons/page_1.png",
+    "region": [104, 404, 96, 96]
+  },
+  "icon.skill.root_cause_analysis": {
+    "file": "icons/page_1.png",
+    "region": [204, 404, 96, 96]
+  },
+  "icon.skill.scope_creep": {
+    "file": "icons/page_1.png",
+    "region": [304, 404, 96, 96]
+  },
+  "icon.skill.second_wind": {
+    "file": "icons/page_1.png",
+    "region": [404, 404, 96, 96]
+  },
+  "icon.skill.shockwave": {
+    "file": "icons/page_1.png",
+    "region": [504, 404, 96, 96]
+  },
+  "icon.skill.sick_leave": {
+    "file": "icons/page_1.png",
+    "region": [604, 404, 96, 96]
+  },
+  "icon.skill.stack_overflow": {
+    "file": "icons/page_1.png",
+    "region": [704, 404, 96, 96]
+  },
+  "icon.skill.sup_call_takeover": {
+    "file": "icons/page_1.png",
+    "region": [804, 404, 96, 96]
+  },
+  "icon.skill.tax_exemption": {
+    "file": "icons/page_1.png",
+    "region": [904, 404, 96, 96]
+  },
+  "icon.skill.thick_skin": {
+    "file": "icons/page_1.png",
+    "region": [4, 504, 96, 96]
+  },
+  "icon.skill.thirty_day_past_due": {
+    "file": "icons/page_1.png",
+    "region": [104, 504, 96, 96]
+  },
+  "icon.skill.tough_body": {
+    "file": "icons/page_1.png",
+    "region": [204, 504, 96, 96]
+  },
+  "icon.skill.twin_strike": {
+    "file": "icons/page_1.png",
+    "region": [304, 504, 96, 96]
+  },
+  "icon.skill.user_acceptance_testing": {
+    "file": "icons/page_1.png",
+    "region": [404, 504, 96, 96]
+  },
+  "icon.skill.viral_campaign": {
+    "file": "icons/page_1.png",
+    "region": [504, 504, 96, 96]
+  },
+  "icon.skill.wholesale_master": {
+    "file": "icons/page_1.png",
+    "region": [604, 504, 96, 96]
+  },
+  "icon.skill.zero_tolerance_shot": {
+    "file": "icons/page_1.png",
+    "region": [704, 504, 96, 96]
+  },
+  "icon.skill.zero_variance": {
+    "file": "icons/page_1.png",
+    "region": [804, 504, 96, 96]
+  },
+  "icon.status.accrued_interest": {
+    "file": "icons/page_1.png",
+    "region": [904, 504, 96, 96]
+  },
+  "icon.status.ad_fatigue": {
+    "file": "icons/page_1.png",
+    "region": [4, 604, 96, 96]
+  },
+  "icon.status.audited": {
+    "file": "icons/page_1.png",
+    "region": [104, 604, 96, 96]
+  },
+  "icon.status.bedside_calm": {
+    "file": "icons/page_1.png",
+    "region": [204, 604, 96, 96]
+  },
+  "icon.status.blue_screen": {
+    "file": "icons/page_1.png",
+    "region": [304, 604, 96, 96]
+  },
+  "icon.status.budget_cap": {
+    "file": "icons/page_1.png",
+    "region": [404, 604, 96, 96]
+  },
+  "icon.status.bulk_buried": {
+    "file": "icons/page_1.png",
+    "region": [504, 604, 96, 96]
+  },
+  "icon.status.burning_ears": {
+    "file": "icons/page_1.png",
+    "region": [604, 604, 96, 96]
+  },
+  "icon.status.burnout": {
+    "file": "icons/page_1.png",
+    "region": [704, 604, 96, 96]
+  },
+  "icon.status.busog": {
+    "file": "icons/page_1.png",
+    "region": [804, 604, 96, 96]
+  },
+  "icon.status.call_stack": {
+    "file": "icons/page_1.png",
+    "region": [904, 604, 96, 96]
+  },
+  "icon.status.cleared_inspection": {
+    "file": "icons/page_1.png",
+    "region": [4, 704, 96, 96]
+  },
+  "icon.status.critical_path": {
+    "file": "icons/page_1.png",
+    "region": [104, 704, 96, 96]
+  },
+  "icon.status.deadline_fury": {
+    "file": "icons/page_1.png",
+    "region": [204, 704, 96, 96]
+  },
+  "icon.status.defect_flagged": {
+    "file": "icons/page_1.png",
+    "region": [304, 704, 96, 96]
+  },
+  "icon.status.defect_spotted": {
+    "file": "icons/page_1.png",
+    "region": [404, 704, 96, 96]
+  },
+  "icon.status.dented": {
+    "file": "icons/page_1.png",
+    "region": [504, 704, 96, 96]
+  },
+  "icon.status.duo_tandem": {
+    "file": "icons/page_1.png",
+    "region": [604, 704, 96, 96]
+  },
+  "icon.status.empathy_shield": {
+    "file": "icons/page_1.png",
+    "region": [704, 704, 96, 96]
+  },
+  "icon.status.escalated": {
+    "file": "icons/page_1.png",
+    "region": [804, 704, 96, 96]
+  },
+  "icon.status.extra_budget": {
+    "file": "icons/page_1.png",
+    "region": [904, 704, 96, 96]
+  },
+  "icon.status.failover": {
+    "file": "icons/page_1.png",
+    "region": [4, 804, 96, 96]
+  },
+  "icon.status.fast_lane": {
+    "file": "icons/page_1.png",
+    "region": [104, 804, 96, 96]
+  },
+  "icon.status.final_final": {
+    "file": "icons/page_1.png",
+    "region": [204, 804, 96, 96]
+  },
+  "icon.status.garnished": {
+    "file": "icons/page_1.png",
+    "region": [304, 804, 96, 96]
+  },
+  "icon.status.hovering": {
+    "file": "icons/page_1.png",
+    "region": [404, 804, 96, 96]
+  },
+  "icon.status.insight": {
+    "file": "icons/page_1.png",
+    "region": [504, 804, 96, 96]
+  },
+  "icon.status.iron_skin": {
+    "file": "icons/page_1.png",
+    "region": [604, 804, 96, 96]
+  },
+  "icon.status.iv_drip": {
+    "file": "icons/page_1.png",
+    "region": [704, 804, 96, 96]
+  },
+  "icon.status.kulit": {
+    "file": "icons/page_1.png",
+    "region": [804, 804, 96, 96]
+  },
+  "icon.status.lagging": {
+    "file": "icons/page_1.png",
+    "region": [904, 804, 96, 96]
+  },
+  "icon.status.left_on_read": {
+    "file": "icons/page_1.png",
+    "region": [4, 904, 96, 96]
+  },
+  "icon.status.micromanaged": {
+    "file": "icons/page_1.png",
+    "region": [104, 904, 96, 96]
+  },
+  "icon.status.non_compliant": {
+    "file": "icons/page_1.png",
+    "region": [204, 904, 96, 96]
+  },
+  "icon.status.notice_served": {
+    "file": "icons/page_1.png",
+    "region": [304, 904, 96, 96]
+  },
+  "icon.status.on_hold": {
+    "file": "icons/page_1.png",
+    "region": [404, 904, 96, 96]
+  },
+  "icon.status.on_pip": {
+    "file": "icons/page_1.png",
+    "region": [504, 904, 96, 96]
+  },
+  "icon.status.overpromise": {
+    "file": "icons/page_1.png",
+    "region": [604, 904, 96, 96]
+  },
+  "icon.status.packet_loss": {
+    "file": "icons/page_1.png",
+    "region": [704, 904, 96, 96]
+  },
+  "icon.status.paper_cut": {
+    "file": "icons/page_1.png",
+    "region": [804, 904, 96, 96]
+  },
+  "icon.status.past_due": {
+    "file": "icons/page_1.png",
+    "region": [904, 904, 96, 96]
+  },
+  "icon.status.poison": {
+    "file": "icons/page_2.png",
+    "region": [4, 4, 96, 96]
+  },
+  "icon.status.red_tape": {
+    "file": "icons/page_2.png",
+    "region": [104, 4, 96, 96]
+  },
+  "icon.status.requirements_gathered": {
+    "file": "icons/page_2.png",
+    "region": [204, 4, 96, 96]
+  },
+  "icon.status.restocked": {
+    "file": "icons/page_2.png",
+    "region": [304, 4, 96, 96]
+  },
+  "icon.status.safety_cover": {
+    "file": "icons/page_2.png",
+    "region": [404, 4, 96, 96]
+  },
+  "icon.status.scalded": {
+    "file": "icons/page_2.png",
+    "region": [504, 4, 96, 96]
+  },
+  "icon.status.scope_creep": {
+    "file": "icons/page_2.png",
+    "region": [604, 4, 96, 96]
+  },
+  "icon.status.scope_grown": {
+    "file": "icons/page_2.png",
+    "region": [704, 4, 96, 96]
+  },
+  "icon.status.seminar_doze": {
+    "file": "icons/page_2.png",
+    "region": [804, 4, 96, 96]
+  },
+  "icon.status.sick_leave": {
+    "file": "icons/page_2.png",
+    "region": [904, 4, 96, 96]
+  },
+  "icon.status.sticky_floor": {
+    "file": "icons/page_2.png",
+    "region": [4, 104, 96, 96]
+  },
+  "icon.status.stun": {
+    "file": "icons/page_2.png",
+    "region": [104, 104, 96, 96]
+  },
+  "icon.status.sup_call": {
+    "file": "icons/page_2.png",
+    "region": [204, 104, 96, 96]
+  },
+  "icon.status.surcharge": {
+    "file": "icons/page_2.png",
+    "region": [304, 104, 96, 96]
+  },
+  "icon.status.swift": {
+    "file": "icons/page_2.png",
+    "region": [404, 104, 96, 96]
+  },
+  "icon.status.tax_savings": {
+    "file": "icons/page_2.png",
+    "region": [504, 104, 96, 96]
+  },
+  "icon.status.thicker_skin": {
+    "file": "icons/page_2.png",
+    "region": [604, 104, 96, 96]
+  },
+  "icon.status.trending": {
+    "file": "icons/page_2.png",
+    "region": [704, 104, 96, 96]
+  },
+  "icon.status.uat_link": {
+    "file": "icons/page_2.png",
+    "region": [804, 104, 96, 96]
+  },
+  "icon.status.underdeliver": {
+    "file": "icons/page_2.png",
+    "region": [904, 104, 96, 96]
+  },
+  "icon.status.visitor_pass": {
+    "file": "icons/page_2.png",
+    "region": [4, 204, 96, 96]
+  },
+  "icon.status.watched": {
+    "file": "icons/page_2.png",
+    "region": [104, 204, 96, 96]
+  },
+  "icon.status.zero_variance": {
+    "file": "icons/page_2.png",
+    "region": [204, 204, 96, 96]
+  },
   "ui.attack.pressed": {
     "file": "ui/atlas.png",
     "region": [2, 2, 184, 192],

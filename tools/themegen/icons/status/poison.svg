@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Itch (poison): An arm outline with three red spots and scratch lines. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M14 70Q22 40 48 36Q70 34 82 46L78 58Q66 50 50 54Q34 58 28 76z" fill="#ffe1c6" stroke="#33263f" stroke-width="4"/>
+  <circle cx="38" cy="52" r="6" fill="#e23c3c" stroke="#33263f" stroke-width="2.5"/>
+  <circle cx="54" cy="46" r="5.5" fill="#e23c3c" stroke="#33263f" stroke-width="2.5"/>
+  <circle cx="66" cy="52" r="5" fill="#e23c3c" stroke="#33263f" stroke-width="2.5"/>
+  <path d="M36 28l4-6M46 26l2-7M56 27l3-6" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  </g>
+</svg>

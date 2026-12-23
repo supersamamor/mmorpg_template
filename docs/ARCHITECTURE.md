@@ -2882,6 +2882,13 @@ nine-patches, sprites, one-colour glyphs), each an entry of the manifest with a 
 cream with a plum edge) and `UiSkin.PaperTheme` on every paper or cream surface (ink). A theme without a `ui.*` key (`default`, `test`) is drawn with flat boxes
 in the same colours, built in code: never an error. Code holds keys, never paths (hard rule 3).
 
+**Icons** (T-1061, THEMES.md §6.4). The game's icons (design D-1047, style A) are SVG drawings in `tools/themegen/icons/`, one per `icon.*` key, painted and
+packed by `tools/themegen` into atlas pages of `office` (96 px cells, up to 100 a 1024 page); the plate of each icon is a template chosen from the content (item
+kind and equipment slot, active or passive skill in its job's cloth colour, buff or debuff frame, the job's crest). All 223 keys are drawn; nothing comes from
+`default`. `UiSkin.Icon` gives a paged icon as its piece of the page and the painters draw it from the page, so the icons of one page in view are one draw call;
+a status icon carries its own frame (`UiSkin.IconHasPlate`). The HUD ID card shows the job's emblem, 20 dp, before the name. Memory: three pages, about 10 MB
+uncompressed (estimated from the image sizes, not measured on a phone), within §9's 1 GB; draw calls measured in THEMES.md §6.4 (none added).
+
 **Entity visuals** (T-207; a player with looks is drawn on its own body instead of its job's model, §7.5.1): `display_key` -> the bundle's model key (a job's `model`, a monster's or NPC's `model`, an item's `ground`) -> the theme's file -> a pooled scene
 instance. The pure part (`client/Core/Theme`: manifest parser, `ThemeCatalog` fallback chain) is tested; `client/Scene/Theme` loads and shows. Model contract: faces -Z (north at
 yaw 0), origin on the ground, meshes named `Body_LOD0` and optionally `Body_LOD1` (one material); a rigged model has `Armature/Skeleton3D`, and its clips live in the `anim.*`

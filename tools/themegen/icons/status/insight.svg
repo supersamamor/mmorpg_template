@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Insight (buff): A light bulb with a root inside it. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M48 14Q68 14 68 34Q68 46 58 54V62H38V54Q28 46 28 34Q28 14 48 14z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="4.5"/>
+  <rect x="38" y="62" width="20" height="12" rx="3" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M48 56V40M48 46L40 38M48 44L56 36M48 52L42 48" fill="none" stroke="#8a5a3c" stroke-width="2.5"/>
+  <path d="M36 30Q38 22 46 20" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+</svg>

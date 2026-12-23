@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Garnished (drain): A paper chain hooked onto a heart. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="rotate(45 20 22)">
+  <rect x="9" y="16" width="22" height="12" rx="6" fill="none" stroke="#33263f" stroke-width="8"/>
+  <rect x="9" y="16" width="22" height="12" rx="6" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  </g>
+  <g transform="rotate(45 40 42)">
+  <rect x="29" y="36" width="22" height="12" rx="6" fill="none" stroke="#33263f" stroke-width="8"/>
+  <rect x="29" y="36" width="22" height="12" rx="6" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  </g>
+  <g transform="rotate(45 30 32)">
+  <rect x="19" y="29.5" width="22" height="5" rx="2.5" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  </g>
+  <g transform="rotate(45 50 52)">
+  <rect x="42" y="49.5" width="16" height="5" rx="2.5" fill="#fffaf0" stroke="#33263f" stroke-width="2.6"/>
+  </g>
+  <path d="M64 74.6C45.8 63.4 50.0 48.0 64 55.7C78.0 48.0 82.2 63.4 64 74.6z" fill="#ff7f8c" stroke="#33263f" stroke-width="4"/>
+  <path d="M55.6 57.8Q56.3 54.3 59.8 53.6" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  <path d="M74 70q-4 5 0 8q4-3 0-8z" fill="#e23c3c" stroke="#33263f" stroke-width="2"/>
+  <path d="M50 76q-3 4 0 6q3-2 0-6z" fill="#e23c3c" stroke="#33263f" stroke-width="2"/>
+  </g>
+</svg>

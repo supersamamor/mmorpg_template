@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Fully Scoped (mark): A checklist with every line ticked and a pin through it. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="26" y="18" width="44" height="58" rx="4" fill="#fffaf0" stroke="#33263f" stroke-width="4"/>
+  <rect x="32" y="28" width="8" height="8" rx="1.5" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  <path d="M45 32H63" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M32 31L36 35L42 26" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  <rect x="32" y="39" width="8" height="8" rx="1.5" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  <path d="M45 43H63" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M32 42L36 46L42 37" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  <rect x="32" y="50" width="8" height="8" rx="1.5" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  <path d="M45 54H63" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M32 53L36 57L42 48" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  <rect x="32" y="61" width="8" height="8" rx="1.5" fill="none" stroke="#33263f" stroke-width="2.5"/>
+  <path d="M45 65H63" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M32 64L36 68L42 59" fill="none" stroke="#2f9a74" stroke-width="3"/>
+  <path d="M60 22L70 10" fill="none" stroke="#33263f" stroke-width="3"/>
+  <circle cx="58" cy="24" r="5" fill="#e23c3c" stroke="#33263f" stroke-width="2.6"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="warm">
+  <!-- Visitor Vest: The orange vest on a hanger with a blank badge. -->
+  <path d="M48 24Q48 12 55 12Q62 12 61 19" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M48 24L18 38H78z" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  <g transform="translate(48 58) scale(0.9) translate(-48 -48)">
+  <path d="M30 22L40 18Q48 28 56 18L66 22L72 40L66 44V80H30V44L24 40z" fill="#f08a24" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M40 18L44 80M56 18L52 80" fill="none" stroke="#ffe98a" stroke-width="4"/>
+  <rect x="54" y="46" width="12" height="14" rx="2" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M58 22l8 0 6 18-6 4V80h-8z" fill="#4a3a5c" opacity=".15"/>
+  </g>
+</svg>

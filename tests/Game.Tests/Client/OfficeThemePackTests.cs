@@ -44,10 +44,15 @@ public class OfficeThemePackTests
     private static IEnumerable<string> ShippedFiles() =>
         Directory.EnumerateFiles(Office, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".import", StringComparison.Ordinal)); // .import: the engine's, gitignored
 
+    /// <summary>The files of the UI art: everything but the icon pages, which have their own budget (T-1061, <see cref="OfficeIconTests"/>).</summary>
+    private static IEnumerable<string> UiFiles() =>
+        ShippedFiles().Where(f => !Path.GetRelativePath(Office, f).Replace('\\', '/').StartsWith(IconPack.Folder + "/", StringComparison.Ordinal));
+
     [Fact]
     public void The_pack_is_inside_its_own_size_budget()
     {
-        var total = ShippedFiles().Sum(f => new FileInfo(f).Length);
+        // T-1061: the icon pages are measured against their own budget; the manifest still counts here, with its icon entries.
+        var total = UiFiles().Sum(f => new FileInfo(f).Length);
         var why = $"themes/office is {total / 1024} KB; its budget is {BudgetBytes / 1024} KB (measured 129 KB plus room for about twenty more pieces). It holds one UI atlas and a manifest: " +
             "a new picture belongs in the atlas (tools/themegen/UiPack.cs), and a larger budget is the owner's decision (docs/THEMES.md)";
         total.ShouldBeLessThan(BudgetBytes, why);
@@ -57,8 +62,8 @@ public class OfficeThemePackTests
     [Fact]
     public void The_pack_is_one_atlas_of_at_most_1024_by_1024_and_a_manifest()
     {
-        ShippedFiles().Select(f => Path.GetRelativePath(Office, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal)
-            .ToList().ShouldBe(new List<string> { "asset-manifest.json", UiPack.AtlasFile }, customMessage: "one image, so the HUD's chrome batches into few draw calls (ARCHITECTURE §9)");
+        UiFiles().Select(f => Path.GetRelativePath(Office, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal)
+            .ToList().ShouldBe(new List<string> { "asset-manifest.json", UiPack.AtlasFile }, customMessage: "one image, so the HUD's chrome batches into few draw calls (ARCHITECTURE §9); the icon pages are OfficeIconTests'");
         var (width, height) = PngSize(Path.Combine(Office, UiPack.AtlasFile.Replace('/', Path.DirectorySeparatorChar)));
         width.ShouldBeInRange(1, UiPack.MaxSize);
         height.ShouldBeInRange(1, UiPack.MaxSize);
@@ -86,9 +91,11 @@ public class OfficeThemePackTests
     public void The_manifest_holds_only_ui_keys_that_the_kit_declares_and_no_piece_overlaps_another()
     {
         var manifest = Manifest(UiPack.Theme);
-        manifest.Keys.OrderBy(k => k, StringComparer.Ordinal).ShouldBe(UiKeys.All.OrderBy(k => k, StringComparer.Ordinal),
+        // T-1061: besides the UI pieces the manifest holds the game's icons (icon.*), checked by OfficeIconTests.
+        var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal)).ToList();
+        uiKeys.OrderBy(k => k, StringComparer.Ordinal).ShouldBe(UiKeys.All.OrderBy(k => k, StringComparer.Ordinal),
             "a piece nobody draws is dead weight in the atlas, and a key the kit draws must be there: the two lists are the same");
-        var pieces = manifest.Keys.Select(k => { manifest.TryGet(k, out var a); return (Key: k, R: a.Region!); }).ToList();
+        var pieces = uiKeys.Select(k => { manifest.TryGet(k, out var a); return (Key: k, R: a.Region!); }).ToList();
         for (var i = 0; i < pieces.Count; i++)
             for (var j = i + 1; j < pieces.Count; j++)
             {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="odd">
+  <!-- Pigeon Feather (blade): a grey feather on a slant, quill down, two highlight strokes for the oily sheen. -->
+  <path d="M28 76Q26 46 52 26Q70 12 82 14Q84 30 70 50Q52 72 28 76z" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M82 14Q84 30 70 50Q52 72 28 76Q54 58 66 42Q78 28 82 14z" fill="#4a3a5c" opacity=".20"/>
+  <path d="M42 42L36 40M56 56L58 62" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M14 88L78 18" fill="none" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M14 88L36 64" fill="none" stroke="#fffaf0" stroke-width="2"/>
+  <path d="M44 38Q54 28 64 24" fill="none" stroke="#8fe3bf" stroke-width="3.5"/>
+  <path d="M50 60Q60 52 68 42" fill="none" stroke="#c9a3e6" stroke-width="3.5"/>
+</svg>

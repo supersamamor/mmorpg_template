@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="fresh">
+  <!-- Dry Leaf (blade): one curled brown leaf on a slant, a midrib and a crack. -->
+  <path d="M24 74L14 84" fill="none" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M24 74Q16 44 44 26Q64 14 80 14Q82 34 66 54Q50 72 24 74z" fill="#c98a52" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M80 14Q82 34 66 54Q50 72 24 74Q52 60 64 44Q76 28 80 14z" fill="#4a3a5c" opacity=".20"/>
+  <path d="M80 14Q74 24 68 20Q72 16 80 14z" fill="#e8b26a" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M26 72Q46 48 74 20M40 56L34 44M50 46L48 34M58 38L60 28M48 58L58 56" fill="none" stroke="#8a5a3c" stroke-width="2.5"/>
+  <path d="M62 52L56 46L60 42L54 36" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M28 56Q30 40 42 32" fill="none" stroke="#fffaf0" stroke-opacity=".7" stroke-width="3"/>
+</svg>

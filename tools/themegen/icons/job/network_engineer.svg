@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Network Engineer: A network plug on its cable. -->
+  <g><path d="M48 60V78" fill="none" stroke="#4a3a5c" stroke-width="10.5" /><path d="M48 60V78" fill="none" stroke="#5fb9ea" stroke-width="6" /></g>
+  <path d="M44 54h8a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2z" fill="#5fb9ea" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M37 20h22a5 5 0 0 1 5 5v26a5 5 0 0 1 -5 5h-22a5 5 0 0 1 -5 -5v-26a5 5 0 0 1 5 -5z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M39 22V34M45 22V34M51 22V34M57 22V34" fill="none" stroke="#d9a93a" stroke-width="3" />
+</svg>

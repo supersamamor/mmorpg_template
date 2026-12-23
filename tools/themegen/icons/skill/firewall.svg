@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Firewall (flame): A brick wall with flames along the top. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <rect x="18" y="46" width="60" height="32" rx="3" fill="#c0573a" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M20 56H76M20 67H76M34 46V56M54 46V56M26 56V67M44 56V67M64 56V67M34 67V78M54 67V78" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <g transform="translate(30 30) scale(0.42) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  <g transform="translate(48 26) scale(0.5) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  <g transform="translate(66 30) scale(0.42) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  </g>
+</svg>

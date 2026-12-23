@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="paper">
+  <!-- Escalator Step (bar): one ridged step, three-quarter view, grooves and a yellow edge strip. -->
+  <path d="M14 40L42 54V74L14 60z" fill="#7d7990" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M42 54L82 38V58L42 74z" fill="#8a96a3" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M42 64L82 48V58L42 74z" fill="#4a3a5c" opacity=".22"/>
+  <path d="M14 40L54 26L82 38L42 54z" fill="#c3ccd9" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M49 51L22 37.5M57 48L30 34.5M65 44.8L38 31.5M73 41.6L46 28.6" fill="none" stroke="#4a3a5c" stroke-width="2.5"/>
+  <path d="M44 51.5L79 37.8" fill="none" stroke="#f7bb30" stroke-width="4.5"/>
+  <path d="M20 41L44 32" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

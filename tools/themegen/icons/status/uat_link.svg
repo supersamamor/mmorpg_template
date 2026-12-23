@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- UAT Link (buff): Two ticks, the second offset. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M28.0 50L37.8 61.2L58.8 36.0" fill="none" stroke="#4a3a5c" stroke-width="10.5"/>
+  <path d="M28.0 50L37.8 61.2L58.8 36.0" fill="none" stroke="#e23c3c" stroke-width="6"/>
+  <g transform="translate(10 -8)">
+  <path d="M28.0 50L37.8 61.2L58.8 36.0" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M28.0 50L37.8 61.2L58.8 36.0" fill="none" stroke="#e23c3c" stroke-width="4"/>
+  </g>
+  </g>
+</svg>

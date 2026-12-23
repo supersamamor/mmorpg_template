@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Sugar Rush: A bolt with speed lines. -->
+  <path d="M14 40H30M12 54H26" fill="none" stroke="#17694a" stroke-width="4.2" />
+  <path d="M56 12L30 52H46L40 84L70 42H52z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M50 24L40 40" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3" />
+</svg>

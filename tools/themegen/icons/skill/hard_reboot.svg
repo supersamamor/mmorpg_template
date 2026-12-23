@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Hard Reboot (power): A power symbol and a rubber duck left behind. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <path d="M36 26A22 22 0 1 0 60 26" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M36 26A22 22 0 1 0 60 26" fill="none" stroke="#fffaf0" stroke-width="5"/>
+  <path d="M48 14V36" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M48 14V36" fill="none" stroke="#fffaf0" stroke-width="5"/>
+  <path d="M60 70Q58 60 66 58Q66 50 72 50Q78 50 78 56L84 58L78 61Q78 64 76 66Q82 66 82 72Q80 80 70 80H64Q60 78 60 70z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3.5"/>
+  <circle cx="73" cy="55" r="1.6" fill="#4a3a5c"/>
+  </g>
+</svg>

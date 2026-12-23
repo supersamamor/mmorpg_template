@@ -35,6 +35,43 @@ internal static class PortableMath
         return ((float)sin, (float)cos);
     }
 
+    /// <summary>
+    /// T-1061: the angle of the point (<paramref name="x"/>, <paramref name="y"/>) in radians, -π to π, as <see cref="MathF.Atan2"/> gives it (for the arcs of the
+    /// icon drawings). Built like the others: a fixed range reduction to |t| ≤ tan(π/12) and a fixed series, in double, rounded once.
+    /// </summary>
+    public static float Atan2(float y, float x)
+    {
+        if (float.IsNaN(x) || float.IsNaN(y)) return float.NaN;
+        if (x == 0 && y == 0) return 0;
+        double ax = Math.Abs((double)x), ay = Math.Abs((double)y);
+        // atan of the smaller over the larger (0 to 1), then mirrored into the right octant and quadrant.
+        var swap = ay > ax;
+        var angle = Atan(swap ? ax / ay : ay / ax);
+        if (swap) angle = Pio2Hi + Pio2Lo - angle;
+        if (x < 0) angle = 2 * (Pio2Hi + Pio2Lo) - angle;
+        return (float)(y < 0 ? -angle : angle);
+    }
+
+    // tan(π/12) = 2 - √3, and π/6, for the range reduction of Atan.
+    private const double TanPi12 = 2.67949192431122695e-01;
+    private const double Pi6 = 5.23598775598298815659e-01;
+    private const double InvSqrt3 = 5.77350269189625731059e-01;
+
+    /// <summary>atan of 0 ≤ <paramref name="t"/> ≤ 1: above tan(π/12) it is π/6 + atan((t - 1/√3) / (1 + t/√3)), then a series in t² ≤ 0.072.</summary>
+    private static double Atan(double t)
+    {
+        var offset = 0.0;
+        if (t > TanPi12)
+        {
+            t = (t - InvSqrt3) / (1 + t * InvSqrt3);
+            offset = Pi6;
+        }
+        var s = t * t; // ≤ 0.0718: s^16 / 33 is below 2^-63
+        var series = 1 - s * (1.0 / 3 - s * (1.0 / 5 - s * (1.0 / 7 - s * (1.0 / 9 - s * (1.0 / 11 - s * (1.0 / 13 - s * (1.0 / 15 - s * (1.0 / 17
+            - s * (1.0 / 19 - s * (1.0 / 21 - s * (1.0 / 23 - s * (1.0 / 25 - s * (1.0 / 27 - s * (1.0 / 29 - s * (1.0 / 31 - s / 33)))))))))))))));
+        return offset + t * series;
+    }
+
     /// <summary><paramref name="x"/> to the power <paramref name="y"/>, for <paramref name="x"/> ≥ 0 (the sRGB curve).</summary>
     public static float Pow(float x, float y)
     {

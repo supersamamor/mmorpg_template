@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Ad Fatigue (blind): A half-closed eye behind a blank banner. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="14" y="14" width="68" height="22" rx="4" fill="#ffe98a" stroke="#33263f" stroke-width="4"/>
+  <path d="M18 62Q48 40 78 62Q48 80 18 62z" fill="#fffaf0" stroke="#33263f" stroke-width="4"/>
+  <circle cx="48" cy="64" r="9" fill="#3d5288" stroke="#33263f" stroke-width="2.6"/>
+  <path d="M18 62Q48 40 78 62Q48 60 18 62z" fill="#ffe1c6" stroke="#33263f" stroke-width="4"/>
+  <path d="M26 70l-4 5M38 74l-2 6M58 74l2 6M70 70l4 5" fill="none" stroke="#fffaf0" stroke-width="2.5"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Daily Interest (coins): Coin stacks rising like steps with a small flame on the top one. -->
+  <g transform="translate(48 48) scale(0.72) translate(-48 -48)">
+  <path d="M21.0 66v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="30" cy="66" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M39.0 66v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="48" cy="66" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M39.0 60v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="48" cy="60" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M39.0 54v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="48" cy="54" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M57.0 66v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="66" cy="66" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M57.0 60v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="66" cy="60" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M57.0 54v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="66" cy="54" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M57.0 48v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="66" cy="48" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M57.0 42v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="4.3"/>
+  <ellipse cx="66" cy="42" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="4.3"/>
+  <g transform="translate(66 32) scale(0.38) translate(-48 -48)">
+  <path d="M50 14Q68 32 64 50Q60 66 47 66Q32 64 32 50Q32 40 40 34Q42 44 47 44Q43 28 50 14z" fill="#f7bb30" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M48 40Q56 50 54 58Q50 62 46 60Q40 56 44 50Q46 54 48 52Q46 46 48 40z" fill="#ffe98a"/>
+  </g>
+  </g>
+</svg>

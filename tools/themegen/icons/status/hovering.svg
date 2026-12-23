@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Hovering (buff): A figure's shadow looming over a small desk. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M46 12Q60 12 60 26Q60 34 54 38Q70 42 72 58V62H22V58Q24 42 40 38Q34 34 34 26Q34 12 46 12z" fill="#7d7990" stroke="#4a3a5c" stroke-width="3"/>
+  <rect x="28" y="62" width="40" height="8" rx="2" fill="#b07a46" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M32 70V80M64 70V80" fill="none" stroke="#4a3a5c" stroke-width="4.5"/>
+  <rect x="38" y="52" width="16" height="10" rx="2" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

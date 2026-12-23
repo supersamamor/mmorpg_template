@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Root Cause (plant): A magnifier on the root of a small plant. -->
+  <g transform="translate(48 48) scale(0.72) translate(-48 -48)">
+  <path d="M40 62Q36 70 30 72M40 62Q42 72 38 78M40 62Q46 68 50 70" fill="none" stroke="#8a5a3c" stroke-width="3"/>
+  <path d="M40 62Q28 44 20 46Q24 58 40 62zM40 62Q50 42 60 44Q56 58 40 62z" fill="#6f8f4e" stroke="#4a3a5c" stroke-width="4.3"/>
+  <path d="M40 62V54" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M62.25 70.25L73.25 81.25" fill="none" stroke="#4a3a5c" stroke-width="10.5"/>
+  <path d="M62.25 70.25L73.25 81.25" fill="none" stroke="#7d7990" stroke-width="6"/>
+  <circle cx="54" cy="62" r="11" fill="#d6f1ff" stroke="#4a3a5c" stroke-width="6"/>
+  <path d="M47.4 60.9Q48.5 55.4 53.45 54.85" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  </g>
+</svg>

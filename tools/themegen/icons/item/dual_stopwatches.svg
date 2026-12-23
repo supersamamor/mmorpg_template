@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Dual Stopwatches (pair): two stopwatches side by side, one yellow, one coral, hands at different times. -->
+  <rect x="22" y="18" width="8" height="8" rx="2" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <rect x="58" y="28" width="8" height="8" rx="2" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <circle cx="26" cy="46" r="19" fill="#f7bb30" stroke="#4a3a5c" stroke-width="5"/>
+  <circle cx="26" cy="46" r="12" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M26 46V37M26 46L32 49" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <circle cx="62" cy="56" r="19" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <circle cx="62" cy="56" r="12" fill="#fffaf0" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M62 56L55 51M62 56L62 63" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M74 44Q84 60 70 72Q64 76 56 74Q72 66 74 54z" fill="#4a3a5c" opacity=".2"/>
+  <path d="M12 40Q14 32 20 30M48 50Q50 42 56 40" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

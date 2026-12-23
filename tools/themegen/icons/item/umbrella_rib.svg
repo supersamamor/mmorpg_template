@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Bent Umbrella Rib (bar): one thin bent rib with a scrap of coral fabric at the tip. -->
+  <path d="M16 84L42 52L54 50L74 24" fill="none" stroke="#4a3a5c" stroke-width="8"/>
+  <path d="M16 84L42 52L54 50L74 24" fill="none" stroke="#aab4c6" stroke-width="3.5"/>
+  <circle cx="42" cy="52" r="4.5" fill="#7d7990" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M66 32L60 14L74 18L80 10L84 26L76 30L80 40z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M76 30L80 40L70 34z" fill="#4a3a5c" opacity=".22"/>
+  <circle cx="74" cy="24" r="3.5" fill="#4a3a5c"/>
+</svg>

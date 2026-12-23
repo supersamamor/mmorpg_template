@@ -99,9 +99,10 @@ public sealed partial class Hud
         var names = UiText.HudSample.Players;
         var longPlayer = new string('W', Game.Shared.Accounts.CharacterNameRules.LongestAllowed);
         var job = _bundle is null ? string.Empty : worst ? LongestJobName() : _bundle.Job(_session?.Skills.JobId)?.Name ?? LongestJobName();
-        if (worst) _card.Set(longPlayer, job, 99, 128_450, 128_450, 99_999, 99_999, 1);
-        else if (busy) _card.Set(UiText.HudSample.Own, job, 24, 97, 301, 18, 96, 0.62);
-        else _card.Set(UiText.HudSample.Own, job, 24, 214, 301, 74, 96, 0.62);
+        var emblem = _bundle?.Job(_session?.Skills.JobId)?.Icon;   // T-1061: the job emblem before the name
+        if (worst) _card.Set(longPlayer, job, 99, 128_450, 128_450, 99_999, 99_999, 1, emblem);
+        else if (busy) _card.Set(UiText.HudSample.Own, job, 24, 97, 301, 18, 96, 0.62, emblem);
+        else _card.Set(UiText.HudSample.Own, job, 24, 214, 301, 74, 96, 0.62, emblem);
 
         // The status row: the marks the layout has no chip for, then buffs and (busy) debuffs with stacks.
         var statusIds = _bundle?.StatusIds ?? [];

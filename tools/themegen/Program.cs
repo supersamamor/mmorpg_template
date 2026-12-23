@@ -2,6 +2,9 @@ using Game.ThemeGen;
 
 // T-207: rebuilds the generated placeholder theme pack under themes/ from themes/default/asset-manifest.json.
 // T-1046: and the UI art of the game's theme, themes/office (one atlas image and its manifest: UiPack.cs), in the same run and the same --check.
+// T-1061: and the game's icons in themes/office (atlas pages drawn from tools/themegen/icons/: IconPack.cs); it reports the icon keys still drawn by default.
+//   dotnet run --project tools/themegen -- --list-missing      also name every icon key that has no drawing yet
+//   dotnet run --project tools/themegen -- --icons-complete    exit 1 while any icon key of the content has no drawing
 //   dotnet run --project tools/themegen                  write the pack (and delete files it no longer produces)
 //   dotnet run --project tools/themegen -- --check       write nothing; exit 1 if the files on disk differ from what the generator produces
 //   dotnet run --project tools/themegen -- --themes dir  use another themes directory
@@ -24,7 +27,12 @@ if (texturedAt >= 0 && texturedAt + 1 < args.Length)
 var contentAt = Array.IndexOf(args, "--content");
 var content = contentAt >= 0 && contentAt + 1 < args.Length ? args[contentAt + 1] : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(themes))!, "content");
 var files = Pack.Generate(themes, content);
-foreach (var (relative, bytes) in UiPack.Generate()) files[relative] = bytes;
+var icons = IconPack.Generate(content, Path.Combine(RepoRoot(), IconPack.SourceFolder));
+foreach (var (relative, bytes) in UiPack.Generate(icons)) files[relative] = bytes;
+// T-1061: every icon key of the content must have a picture somewhere in the chain; those not drawn yet come from default's placeholders.
+Console.WriteLine($"icons: {icons.Entries.Count} of {icons.ContentKeys.Count} keys drawn for {UiPack.Theme} on {icons.Files.Count} page(s)");
+foreach (var group in icons.Missing.GroupBy(IconPack.Category))
+    Console.WriteLine($"  still from default: {group.Count()} {group.Key} icon(s)" + (args.Contains("--list-missing") ? ": " + string.Join(", ", group) : ""));
 var problems = 0;
 foreach (var (relative, bytes) in files)
 {
@@ -65,6 +73,11 @@ foreach (var (theme, folder) in owned)
 }
 
 Console.WriteLine(problems == 0 ? $"pack is up to date ({files.Count} files)" : check ? $"{problems} difference(s)" : $"{problems} change(s)");
+if (args.Contains("--icons-complete") && icons.Missing.Count > 0)
+{
+    Console.WriteLine($"{icons.Missing.Count} icon key(s) have no drawing in {IconPack.SourceFolder}");
+    return 1;
+}
 return check && problems > 0 ? 1 : 0;
 
 static string RepoRoot()

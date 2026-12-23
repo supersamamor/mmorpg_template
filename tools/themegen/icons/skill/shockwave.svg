@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Reply All (envelope): An envelope in the centre with rings bursting out all round. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <circle cx="48" cy="48" r="32" fill="none" stroke="#fffaf0" stroke-width="3" stroke-dasharray="7 6"/>
+  <circle cx="48" cy="48" r="24" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  <rect x="32" y="38" width="32" height="22" rx="5" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M34 41L48.0 51.2L62 41" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  </g>
+</svg>

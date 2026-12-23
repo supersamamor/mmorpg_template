@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Red Tape (buff): A bundle of forms wrapped in red tape. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="rotate(-6 48 48)">
+  <rect x="22" y="22" width="52" height="52" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <rect x="26" y="26" width="52" height="52" rx="3" fill="#fffaf0" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M32 40H66M32 50H66M32 60H60" fill="none" stroke="#b9a888" stroke-width="3"/>
+  </g>
+  <path d="M52 18V82M18 50H82" fill="none" stroke="#4a3a5c" stroke-width="9.5"/>
+  <path d="M52 18V82M18 50H82" fill="none" stroke="#e23c3c" stroke-width="5"/>
+  <path d="M44 44l8 6 8-6v12l-8-6-8 6z" fill="#e23c3c" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

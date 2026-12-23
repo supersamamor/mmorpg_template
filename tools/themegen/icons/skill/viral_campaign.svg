@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Viral Campaign (megaphone): A megaphone with hearts and arrows spraying out. -->
+  <g transform="translate(48 48) scale(0.92) translate(-48 -48)">
+  <g transform="translate(6 6) scale(.85) rotate(-20 48 48)">
+  <path d="M56 50L60 66H66L64 50z" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+  <rect x="56" y="36" width="16" height="16" rx="4" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M58 38L24 26V62L58 50z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <ellipse cx="24" cy="44" rx="5" ry="18" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+  </g>
+  <path d="M14 25.4C6.2 20.6 8.0 14.0 14 17.3C20.0 14.0 21.8 20.6 14 25.4z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M10.4 18.2Q10.7 16.7 12.2 16.4" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  <path d="M22 79.4C14.2 74.6 16.0 68.0 22 71.3C28.0 68.0 29.8 74.6 22 79.4z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M18.4 72.2Q18.7 70.7 20.2 70.4" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  <path d="M8 46H14M10 34l5 3" fill="none" stroke="#fffaf0" stroke-width="3"/>
+  </g>
+</svg>

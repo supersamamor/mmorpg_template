@@ -136,6 +136,12 @@ public static class UiSizes
     /// <summary>The portrait in the ID card.</summary>
     public static readonly KitSize Portrait = new KitSize(70, 52);
 
+    /// <summary>The job emblem before the name on the ID card (T-1061, design D-1047: 20 px).</summary>
+    public static readonly KitSize JobEmblem = new KitSize(20, 16);
+
+    /// <summary>The gap between the job emblem and the name.</summary>
+    public static readonly KitSize JobEmblemGap = new KitSize(4, 3);
+
     /// <summary>A status icon.</summary>
     public static readonly KitSize StatusIcon = new KitSize(30, 26);
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Appraisal: A magnifier over an upgrade chip, one sparkle. -->
+  <g><path d="M58 58L76 76" fill="none" stroke="#4a3a5c" stroke-width="10.5" /><path d="M58 58L76 76" fill="none" stroke="#c98a52" stroke-width="6" /></g>
+  <path d="M21 44a23 23 0 1 0 46 0a23 23 0 1 0 -46 0z" fill="#dff3ff" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M44 27L57 44L44 61L31 44z" fill="#8fe3bf" stroke="#4a3a5c" stroke-width="3.2" />
+  <path d="M44 27L48.500 44L44 61L39.500 44z" fill="#fffaf0" opacity=".60" />
+  <path d="M28 40Q30 30 38 26" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3" />
+  <path d="M72 14Q72 24 82 24Q72 24 72 34Q72 24 62 24Q72 24 72 14z" fill="#ffe98a" stroke="#4a3a5c" stroke-width="3" />
+</svg>

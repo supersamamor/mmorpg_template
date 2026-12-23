@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Budget Cap (buff): A dome lid over coins. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <path d="M31.0 68v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3.5"/>
+  <ellipse cx="40" cy="68" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M31.0 62v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3.5"/>
+  <ellipse cx="40" cy="62" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M49.0 68v6a9.0 3.0 0 0 0 18 0v-6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3.5"/>
+  <ellipse cx="58" cy="68" rx="9.0" ry="3.0" fill="#ffd774" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M20 72Q20 30 48 28Q76 30 76 72z" fill="#d6f1ff" fill-opacity=".45" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M14 74H82" fill="none" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M28 54Q30 42 40 36" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+  <circle cx="48" cy="26" r="4" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

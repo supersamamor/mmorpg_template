@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Tandem (buff): Two figures side by side with a plus between them. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="translate(28 52) scale(0.62) translate(-48 -48)">
+  <circle cx="48" cy="28" r="10" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M30 76V58Q30 44 48 44Q66 44 66 58V76z" fill="#3d5288" stroke="#4a3a5c" stroke-width="4.5"/>
+  </g>
+  <g transform="translate(68 52) scale(0.62) translate(-48 -48)">
+  <circle cx="48" cy="28" r="10" fill="#ffe1c6" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M30 76V58Q30 44 48 44Q66 44 66 58V76z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="4.5"/>
+  </g>
+  <path d="M48 42V58M40 50H56" fill="none" stroke="#4a3a5c" stroke-width="8.5"/>
+  <path d="M48 42V58M40 50H56" fill="none" stroke="#2f9a74" stroke-width="4"/>
+  </g>
+</svg>

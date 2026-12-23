@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="earth">
+  <!-- Squeaky Wheel (wheel): a pushcart wheel with spokes, front view, two squeak marks beside it. -->
+  <circle cx="42" cy="52" r="28" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+  <circle cx="42" cy="52" r="18" fill="#aab4c6" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M42 34V70M24 52H60M29.3 39.3L54.7 64.7M54.7 39.3L29.3 64.7" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M42 34A18 18 0 0 1 60 52A18 18 0 0 1 42 70Q54 62 54 52Q54 42 42 34z" fill="#4a3a5c" opacity=".20"/>
+  <circle cx="42" cy="52" r="6" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M22 40Q26 30 36 27" fill="none" stroke="#fffaf0" stroke-opacity=".7" stroke-width="3"/>
+  <path d="M72 26L79 19M75 36L83 34M68 17L70 11" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+</svg>

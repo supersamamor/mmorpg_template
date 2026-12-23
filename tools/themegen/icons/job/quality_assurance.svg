@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Quality Assurance: A lens with a tick in it. -->
+  <g><path d="M58 56L72 70" fill="none" stroke="#4a3a5c" stroke-width="10" /><path d="M58 56L72 70" fill="none" stroke="#fffaf0" stroke-width="5.5" /></g>
+  <path d="M26 42a19 19 0 1 0 38 0a19 19 0 1 0 -38 0z" fill="#dff3ff" stroke="#4a3a5c" stroke-width="5" />
+  <path d="M35 42L43 51L57 34" fill="none" stroke="#4a3a5c" stroke-width="5.5" />
+</svg>

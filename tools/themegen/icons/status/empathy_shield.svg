@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Empathy Shield (buff): A speech bubble with a heart, as a shield. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <g transform="translate(48 50) scale(1.0) translate(-48 -48)">
+  <path d="M48 20L72 29V48Q72 66 48 78Q24 66 24 48V29z" fill="#2f9a74" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M48 31L62 36V48Q62 58 48 66Q34 58 34 48V36z" fill="#d9f7ea" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M48 31L62 36V48Q62 58 48 66z" fill="#4a3a5c" opacity=".16"/>
+  </g>
+  <path d="M48 53.56C37.08 46.84 39.6 37.6 48 42.22C56.4 37.6 58.92 46.84 48 53.56z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M42.96 43.48Q43.38 41.38 45.48 40.96" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  </g>
+</svg>

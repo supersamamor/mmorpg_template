@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Non-Compliant (mark): A sheet with a red cross mark on it. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="26" y="16" width="44" height="60" rx="4" fill="#fffaf0" stroke="#33263f" stroke-width="4"/>
+  <path d="M33 28H63M33 37H63M33 46H63M33 55H63" fill="none" stroke="#b9a888" stroke-width="3"/>
+  <path d="M36 36L60 60M60 36L36 60" fill="none" stroke="#33263f" stroke-width="8.5"/>
+  <path d="M36 36L60 60M60 36L36 60" fill="none" stroke="#e23c3c" stroke-width="4"/>
+  </g>
+</svg>

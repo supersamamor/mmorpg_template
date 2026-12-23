@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Job emblem (D-1047 grammar §5): a crest, flat top and pointed bottom, in the job's colour (its look's cloth colour), with the job's signature thing. -->
+  <path d="M15 9H81Q87 9 87 15V50Q87 76 48 91Q9 76 9 50V15Q9 9 15 9z" fill="{field}" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M18 17H78V50Q78 70 48 82Q18 70 18 50z" fill="none" stroke="{field_light}" stroke-width="2.2"/>
+  <g data-object=""/>
+</svg>

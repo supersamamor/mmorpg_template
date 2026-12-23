@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="warm">
+  <!-- Turnstile Arm (bar): a steel tube with a round hub end, on a slant. -->
+  <g transform="rotate(45 48 48)">
+    <rect x="40" y="6" width="16" height="64" rx="8" fill="#aab4c6" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M51 8.5a5.5 5.5 0 0 1 2.5 5.5v48a5.5 5.5 0 0 1 -2.5 5.5z" fill="#4a3a5c" opacity=".20"/>
+    <path d="M44.5 14V56" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+    <circle cx="48" cy="76" r="14" fill="#7d7990" stroke="#4a3a5c" stroke-width="5"/>
+    <circle cx="48" cy="76" r="5" fill="#f7bb30" stroke="#4a3a5c" stroke-width="3"/>
+  </g>
+</svg>

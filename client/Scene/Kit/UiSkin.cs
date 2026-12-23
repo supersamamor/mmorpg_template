@@ -271,15 +271,28 @@ public sealed class UiSkin
         return ResourceLoader.Exists(resource) ? ResourceLoader.Load<Font>(resource) : null;
     }
 
-    /// <summary>The picture of an <c>icon.*</c> key (an item, a skill, a status, a job), or null when no theme has it. Loaded once.</summary>
+    /// <summary>
+    /// The picture of an <c>icon.*</c> key (an item, a skill, a status, a job), or null when no theme has it. Loaded once. A key whose entry names a piece of
+    /// an atlas page (the game's icons, T-1061) gets that piece; a key with a file of its own (the placeholders) gets the file.
+    /// </summary>
     public Texture2D? Icon(string? key)
     {
         if (string.IsNullOrEmpty(key)) return null;
         if (_icons.TryGetValue(key, out var known)) return known;
         Texture2D? texture = null;
-        if (_catalog is not null && _catalog.TryFind(key, out var path, out _)) texture = File(path);
+        if (AtlasIcon(key) is { } piece) texture = new AtlasTexture { Atlas = piece.Texture, Region = piece.Source, FilterClip = true };
+        else if (_catalog is not null && _catalog.TryFind(key, out var path, out _)) texture = File(path);
         return _icons[key] = texture;
     }
+
+    /// <summary>
+    /// True when the picture of <paramref name="key"/> carries its own plate or frame (T-1061, D-1047: the game's icons, which ship on atlas pages, draw the status
+    /// frame and the equipment corner themselves), so a caller does not draw the UI's frame around it. The placeholders are bare pictures.
+    /// </summary>
+    public bool IconHasPlate(string? key) => !string.IsNullOrEmpty(key) && AtlasIcon(key) is not null;
+
+    /// <summary>The atlas piece of an icon whose entry has a region (T-1061), or null for an icon that is a file of its own.</summary>
+    private Piece? AtlasIcon(string key) => _catalog is not null && _catalog.TryFind(key, out _, out var asset) && asset.Region is not null ? Find(key) : null;
 
     // ---------------- the icon sheet ----------------
 
@@ -299,14 +312,21 @@ public sealed class UiSkin
     /// The place of an icon on the skin's icon sheet (T-1046, ARCHITECTURE §9), or false when it has none. The themes ship each icon as a file of its own, and
     /// a painted grid would pay one draw call for each different icon in view (a Sell tab of 48 cells: 48). So the first time an icon is painted its pixels
     /// are copied onto one sheet the skin keeps, and every icon on the sheet is drawn from that one texture: one draw call for all of them. Only icons up to
-    /// 64 x 64 pixels go on it, and only while it has room (225 cells); a larger icon, or one past the room, is drawn from its own file as before. An icon set
-    /// that ships as an atlas would make the sheet unnecessary: that is the icon task's choice.
+    /// 64 x 64 pixels go on it, and only while it has room (225 cells); a larger icon, or one past the room, is drawn from its own file as before. An icon that
+    /// ships on an atlas page (the game's theme, T-1061) is not copied: its page is the sheet.
     /// </summary>
     public bool TryIconRegion(string? key, out Texture2D sheet, out Rect2 source)
     {
         sheet = null!;
         source = default;
         if (string.IsNullOrEmpty(key)) return false;
+        // T-1061: an icon that ships on an atlas page is drawn straight from the page, so every icon on one page shares a draw call and nothing is copied.
+        if (AtlasIcon(key) is { } piece)
+        {
+            sheet = piece.Texture;
+            source = piece.Source;
+            return true;
+        }
         if (_iconRegions.TryGetValue(key, out source))
         {
             sheet = _iconSheet!;

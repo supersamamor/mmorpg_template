@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Letter Opener (dagger) (long, slant): a short flat brass blade with a rounded tip, a small brass guard, a cream handle with a moss-green band. -->
+  <g transform="translate(-2 -2) rotate(40 48 48)">
+    <path d="M42 50V22Q42 12 48 8Q54 12 54 22V50z" fill="#d4a843" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M50 12Q54 16 54 22V50H50z" fill="#4a3a5c" opacity=".20"/>
+    <path d="M45.5 20V44" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+    <rect x="34" y="50" width="28" height="8" rx="4" fill="#d4a843" stroke="#4a3a5c" stroke-width="5"/>
+    <rect x="42" y="58" width="12" height="28" rx="5" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M42.5 68H53.5" fill="none" stroke="#6f8f4e" stroke-width="6"/>
+  </g>
+</svg>

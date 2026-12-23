@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Megaphone (handheld): a cream cone with an orange rim and body, a dark grip, three sound arcs. -->
+  <path d="M20 30Q14 40 20 52M14 24Q6 40 14 58" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  <g transform="translate(6 4) rotate(-20 48 46)">
+    <path d="M56 50L60 70H68L66 50z" fill="#4a4458" stroke="#4a3a5c" stroke-width="5"/>
+    <rect x="62" y="34" width="18" height="18" rx="5" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M64 36L26 22V64L64 50z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+    <ellipse cx="26" cy="43" rx="6" ry="22" fill="#e8632c" stroke="#4a3a5c" stroke-width="5"/>
+    <path d="M30 56L64 46V50L30 62z" fill="#4a3a5c" opacity=".16"/>
+    <path d="M36 30L56 38" fill="none" stroke="#e8632c" stroke-width="3"/>
+  </g>
+  <path d="M25 37Q22 42 25 47" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+</svg>

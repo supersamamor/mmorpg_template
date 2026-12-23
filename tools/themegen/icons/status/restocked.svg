@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Restocked (buff): An open crate with a heart. -->
+  <g transform="translate(48 48) scale(0.8) translate(-48 -48)">
+  <rect x="20" y="44" width="56" height="32" rx="4" fill="#d9a45f" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M22 54.666666666666664H74M22 65.33333333333333H74" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M68 46h5a3 3 0 0 1 3 3v25a3 3 0 0 1 -3 3h-5z" fill="#4a3a5c" opacity=".18"/>
+  <path d="M20 44L12 30L40 34L48 44z" fill="#e8b26a" stroke="#4a3a5c" stroke-width="4"/>
+  <path d="M52 43.9C37.7 35.1 41.0 23.0 52 29.05C63.0 23.0 66.3 35.1 52 43.9z" fill="#ff7f8c" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M45.4 30.7Q45.95 27.95 48.7 27.4" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.5"/>
+  </g>
+</svg>
