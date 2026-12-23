@@ -19,7 +19,7 @@ Nothing has been built for any of these implement tasks. No file in the reposito
 
 ## Before starting on the other laptop
 
-1. Clone the repository and check out `extend/job-based-mmorpg`. T-1046 (the HUD and panels, with the theme pack `themes/office`) is committed as `d7fdad4`, so everything that depended on it can start.
+1. Clone the repository and check out `extend/job-based-mmorpg`. T-1046 (the HUD and panels, with the theme pack `themes/office`) is committed as `ce8f126`, so everything that depended on it can start.
 2. Put the queue back where the task-queue skill looks for it: copy `docs/handover/task-queue.md` to `.task-queue/extend-job-based-mmorpg.md` and `docs/handover/designs/` to `.task-queue/designs/`. Add `/.task-queue/` to `.git/info/exclude`. The working copy stays out of git; this folder is the snapshot of 2026-12-23.
 3. Set up the tools: on Windows `setup-prereqs.ps1`; on Ubuntu see "Working on Ubuntu" below.
 4. Run `/task-queue`, then give the go for the task you want.
@@ -163,5 +163,5 @@ T-1036 and T-1039 come last and only once the owner's steps above are done.
 
 ## Also open
 
-- T-1046 (HUD and panels) is committed as `d7fdad4`. Its follow-ups, none queued: a font file for the UI (none with an open licence was on the build machine), status descriptions and shop names in the bundle, a full-body still for the bag, a scripted check that fights a live boss, the PostgreSQL-backed runs, and a phone check.
+- T-1046 (HUD and panels) is committed as `ce8f126`. Its follow-ups, none queued: a font file for the UI (none with an open licence was on the build machine), status descriptions and shop names in the bundle, a full-body still for the bag, a scripted check that fights a live boss, the PostgreSQL-backed runs, and a phone check.
 - Nothing is pushed unless `push` is given.
