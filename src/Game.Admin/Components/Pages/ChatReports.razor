@@ -15,15 +15,15 @@
     <p class="warning">Some names could not be read, so ids are shown: @_namesFailure.Words</p>
 }
 
-@foreach (var section in _sections)
+@foreach (var group in _sections)
 {
-    <h2>@(section.Status == ChatReportStatuses.Open ? "Open" : "Closed")</h2>
-    <FailureBox Failure="section.Page.Failure" />
-    @if (section.Page.Value is { } page)
+    <h2>@(group.Status == ChatReportStatuses.Open ? "Open" : "Closed")</h2>
+    <FailureBox Failure="group.Page.Failure" />
+    @if (group.Page.Value is { } page)
     {
         @if (page.Items.Count == 0)
         {
-            <p>No @section.Status report@(section.Before is null ? "" : " on this page").</p>
+            <p>No @group.Status report@(group.Before is null ? "" : " on this page").</p>
         }
         @foreach (var report in page.Items)
         {
@@ -58,13 +58,13 @@
             </article>
         }
         <p class="pages">
-            @if (section.Before is not null)
+            @if (group.Before is not null)
             {
-                <a href="@PageLink(section.Status, null)">Newest @section.Status</a>
+                <a href="@PageLink(group.Status, null)">Newest @group.Status</a>
             }
             @if (page.Next is { } next)
             {
-                <a href="@PageLink(section.Status, next)" rel="next">Older @section.Status</a>
+                <a href="@PageLink(group.Status, next)" rel="next">Older @group.Status</a>
             }
         </p>
     }
