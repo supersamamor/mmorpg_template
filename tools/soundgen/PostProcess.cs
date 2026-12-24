@@ -29,6 +29,17 @@ public static class PostProcess
         return Normalise(audio, target);
     }
 
+    /// <summary>
+    /// A finished recording made to repeat (T-1049, an imported music loop): only brought to the target's channels, rate and loudness under the ceiling. Nothing is
+    /// trimmed, cut or cross-faded, because its own end already runs into its start.
+    /// </summary>
+    public static Processed Whole(Pcm source, ProcessTarget target)
+    {
+        var audio = source.Downmix(target.MaxChannels).Resample(target.SampleRate);
+        if (audio.Peak() < 1e-4f) throw new SoundGenException("the recording is silent");
+        return Normalise(audio, target);
+    }
+
     /// <summary>Cuts what is quieter than <paramref name="thresholdDb"/> under the loudest sample from both ends, keeping a little room around the sound.</summary>
     public static Pcm Trim(Pcm audio, double thresholdDb)
     {

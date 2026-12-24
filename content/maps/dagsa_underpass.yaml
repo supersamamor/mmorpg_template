@@ -2,9 +2,8 @@
 id: map.dagsa_underpass
 name: Dagsa Underpass
 scene_asset_key: scene.map.dagsa_underpass
-# The basement's music and ambience (a map names its sounds by key): a tunnel under the avenue sounds like the car park, and the stairs down from the
-# skywalk crossfade to it as the stairs to the basement do.
-music_asset_key: music.map.thistle_hollow
+# Music by map kind (T-1049): the dungeon track, as on the After-Hours Floor. The ambience is the basement's: a tunnel under the avenue sounds like the car park.
+music_asset_key: music.map.dungeon
 ambience_asset_key: ambience.map.thistle_hollow
 # Generated logic grid; source: themes/default/maps/dagsa_underpass.authoring.tscn, written by tools/mapgen/dungeons.py (docs/MAP_AUTHORING.md).
 grid_file: dagsa_underpass.grid.json

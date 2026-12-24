@@ -253,10 +253,10 @@ public class AudioTests : IDisposable
 
     [Theory]
     [InlineData("monsters/gel_slime.yaml", "die: sfx.monster.die.slime", "die: ambience.map.starter_meadow", "sounds.die")]
-    [InlineData("items/healing_draught.yaml", "use_sfx: sfx.item.use.potion", "use_sfx: music.map.starter_meadow", "use_sfx")]
+    [InlineData("items/healing_draught.yaml", "use_sfx: sfx.item.use.potion", "use_sfx: music.map.plaza", "use_sfx")]
     [InlineData("items/iron_blade.yaml", "equip_sfx: sfx.item.equip.metal", "equip_sfx: icon.item.iron_blade", "equip_sfx")]
     [InlineData("maps/starter_meadow.yaml", "ambience_asset_key: ambience.map.starter_meadow", "ambience_asset_key: sfx.ui.tap", "ambience_asset_key")]
-    [InlineData("maps/starter_meadow.yaml", "music_asset_key: music.map.starter_meadow", "music_asset_key: sfx.ui.tap", "music_asset_key")]
+    [InlineData("maps/starter_meadow.yaml", "music_asset_key: music.map.plaza", "music_asset_key: sfx.ui.tap", "music_asset_key")]
     [InlineData("skills/ember_bolt.yaml", "sfx_asset_key: sfx.skill.fire", "sfx_asset_key: vfx.skill.ember_bolt", "sfx_asset_key")]
     public void A_content_key_with_the_wrong_prefix_is_an_error(string file, string from, string to, string path)
     {
@@ -305,7 +305,7 @@ public class AudioTests : IDisposable
     [Fact]
     public void A_default_pointing_at_a_key_with_another_prefix_is_an_error()
     {
-        Single(ValidateAudio(EditManifest("\"ui.tap\": \"sfx.ui.tap\"", "\"ui.tap\": \"music.map.starter_meadow\"")), ValidationCodes.AudioPrefix)
+        Single(ValidateAudio(EditManifest("\"ui.tap\": \"sfx.ui.tap\"", "\"ui.tap\": \"music.map.plaza\"")), ValidationCodes.AudioPrefix)
             .Path.ShouldBe("audio.defaults.ui.tap");
     }
 

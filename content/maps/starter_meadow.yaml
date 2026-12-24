@@ -2,7 +2,8 @@
 id: map.starter_meadow
 name: Sinag Plaza
 scene_asset_key: scene.map.starter_meadow
-music_asset_key: music.map.starter_meadow
+# Music by map kind (T-1049): the plaza and hub track. Several maps may share a track; a warp between two maps with the same key changes no music.
+music_asset_key: music.map.plaza
 ambience_asset_key: ambience.map.starter_meadow
 # Generated logic grid; source: themes/default/maps/starter_meadow.authoring.tscn (docs/MAP_AUTHORING.md).
 grid_file: starter_meadow.grid.json

@@ -2,8 +2,8 @@
 id: map.boardroom_floor
 name: The Boardroom Floor
 scene_asset_key: scene.map.boardroom_floor
-# The plaza's music and ambience, as on the other floors of the tower (the theme's sound budget has no room for another loop).
-music_asset_key: music.map.starter_meadow
+# Music by map kind (T-1049): the guild war track. The ambience is the plaza's, as on the other floors of the tower.
+music_asset_key: music.map.war
 ambience_asset_key: ambience.map.starter_meadow
 # Generated logic grid; source: themes/default/maps/boardroom_floor.authoring.tscn, written by tools/mapgen/takeover.py (docs/MAP_AUTHORING.md).
 grid_file: boardroom_floor.grid.json

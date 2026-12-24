@@ -28,7 +28,7 @@ var contentAt = Array.IndexOf(args, "--content");
 var content = contentAt >= 0 && contentAt + 1 < args.Length ? args[contentAt + 1] : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(themes))!, "content");
 var files = Pack.Generate(themes, content);
 var icons = IconPack.Generate(content, Path.Combine(RepoRoot(), IconPack.SourceFolder));
-foreach (var (relative, bytes) in UiPack.Generate(icons)) files[relative] = bytes;
+foreach (var (relative, bytes) in UiPack.Generate(icons, themes)) files[relative] = bytes;
 // T-1061: every icon key of the content must have a picture somewhere in the chain; those not drawn yet come from default's placeholders.
 Console.WriteLine($"icons: {icons.Entries.Count} of {icons.ContentKeys.Count} keys drawn for {UiPack.Theme} on {icons.Files.Count} page(s)");
 foreach (var group in icons.Missing.GroupBy(IconPack.Category))

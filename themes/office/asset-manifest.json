@@ -891,6 +891,34 @@
     "file": "icons/page_2.png",
     "region": [204, 204, 96, 96]
   },
+  "music.map.break_room": {
+    "file": "audio/music/map/break_room.ogg",
+    "loop": true
+  },
+  "music.map.commute": {
+    "file": "audio/music/map/commute.ogg",
+    "loop": true
+  },
+  "music.map.dungeon": {
+    "file": "audio/music/map/dungeon.ogg",
+    "loop": true
+  },
+  "music.map.field": {
+    "file": "audio/music/map/field.ogg",
+    "loop": true
+  },
+  "music.map.office": {
+    "file": "audio/music/map/office.ogg",
+    "loop": true
+  },
+  "music.map.plaza": {
+    "file": "audio/music/map/plaza.ogg",
+    "loop": true
+  },
+  "music.map.war": {
+    "file": "audio/music/map/war.ogg",
+    "loop": true
+  },
   "ui.attack.pressed": {
     "file": "ui/atlas.png",
     "region": [2, 2, 184, 192],

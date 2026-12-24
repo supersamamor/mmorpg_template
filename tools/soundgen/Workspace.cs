@@ -6,6 +6,13 @@ using Game.ThemeGen;
 
 namespace Game.SoundGen;
 
+/// <summary>Where an imported recording came from (T-1049): its title and author as the page gives them, the page's address and the licence line the page states.</summary>
+public sealed record ImportSource(string Title, string Author, string PageUrl, string Licence)
+{
+    /// <summary>The licence record's <c>backend</c> for an imported recording, and the prefix of its take ids.</summary>
+    public const string BackendName = "import";
+}
+
 /// <summary>One made variation of a key, waiting in the takes folder: its file, its licence record and what was measured.</summary>
 public sealed record Take(string Id, string Path, AudioRecord Record, double Seconds, int Channels, double Lufs, double PeakDb, long Bytes);
 
@@ -69,17 +76,9 @@ public sealed class Workspace
             try
             {
                 var done = PostProcess.Run(raw, Sheet.Target(request.Key));
-                var bytes = VorbisEncoder.Encode(done.Audio, Sheet.MaxBytes(request.Key), request.Loop);
-                var folder = System.IO.Path.Combine(TakesDir, request.Key);
-                Directory.CreateDirectory(folder);
-                File.WriteAllBytes(System.IO.Path.Combine(folder, id + ".ogg"), bytes);
                 var record = new AudioRecord(id + ".ogg", source.Backend, source.Service, source.Version, request.Prompt, today.ToString("yyyy-MM-dd"), source.Licence,
-                    CommercialUseConfirmed: backend.Name == PlaceholderBackend.BackendName, Sha256: AudioLicences.Hash(bytes), Key: request.Key);
-                var sidecar = new Sidecar(AudioLicences.Line(record), done.Audio.Seconds, done.Audio.Channels.Length, done.Lufs, done.PeakDb);
-                File.WriteAllText(System.IO.Path.Combine(folder, id + ".json"), JsonSerializer.Serialize(sidecar, JsonSerializerOptions.Web) + "\n");
-                var wanted = Sheet.Target(request.Key).LoudnessLufs;
-                var shortfall = Math.Abs(done.Lufs - wanted) > 1 ? $"  (target {wanted:0.#} LUFS not reached under the peak ceiling)" : "";
-                log($"  {request.Key,-30} {id,-16} {done.Audio.Seconds,6:0.00} s  {done.Lufs,6:0.0} LUFS  {done.PeakDb,5:0.0} dBFS  {bytes.Length / 1024.0,7:0.0} KB{shortfall}");
+                    CommercialUseConfirmed: backend.Name == PlaceholderBackend.BackendName, Key: request.Key);
+                WriteTake(request.Key, id, done, record, log);
             }
             catch (SoundGenException e)
             {
@@ -88,6 +87,51 @@ public sealed class Workspace
             }
         }
         return failures;
+    }
+
+    /// <summary>
+    /// Brings in a recording made elsewhere (T-1049: a free CC0 music loop) as a new take of <paramref name="key"/>, named <c>import-N</c>: read from a WAV file,
+    /// brought to the sheet's rate, channels and loudness under the peak ceiling and encoded within the kind's size. A loop keeps its own length (it was made to
+    /// repeat at its end, so nothing is trimmed, cut or cross-faded); a one-shot is finished as a generated one is. The record names the source, and commercial
+    /// use stays unconfirmed until the owner chooses it with their words. Returns the take's id.
+    /// </summary>
+    public string Import(string key, string wavPath, ImportSource source, DateTime today, Action<string> log)
+    {
+        var sound = Sheet.Sound(key);
+        foreach (var (field, value) in new[] { ("--title", source.Title), ("--author", source.Author), ("--licence", source.Licence) })
+            if (string.IsNullOrWhiteSpace(value)) throw new SoundGenException($"name the recording's {field[2..]}: {field} \"...\"");
+        if (!Uri.TryCreate(source.PageUrl, UriKind.Absolute, out var page) || page.Scheme is not ("https" or "http"))
+            throw new SoundGenException("--source must be the web address of the page the recording and its licence were taken from");
+        if (!File.Exists(wavPath)) throw new SoundGenException($"there is no file {wavPath}");
+        var bytes = File.ReadAllBytes(wavPath);
+        if (!bytes.AsSpan().StartsWith("RIFF"u8))
+            throw new SoundGenException($"{System.IO.Path.GetFileName(wavPath)} is not a WAV file. The tool reads WAV only: it has an OGG Vorbis encoder but no decoder of OGG, MP3 or FLAC (docs/THEMES.md §5.5)");
+
+        var next = Takes(key).Where(t => t.Record.Backend == ImportSource.BackendName).Select(t => int.Parse(t.Id[(t.Id.LastIndexOf('-') + 1)..])).DefaultIfEmpty(0).Max() + 1;
+        var id = $"{ImportSource.BackendName}-{next}";
+        var target = Sheet.Target(key);
+        var audio = Pcm.FromWav(bytes);
+        var done = sound.Loop ? PostProcess.Whole(audio, target) : PostProcess.Run(audio, target);
+        var what = $"{source.Title.Trim()} by {source.Author.Trim()}: an existing recording, not generated. Chosen for: {sound.Prompt.Trim()}";
+        var record = new AudioRecord(id + ".ogg", ImportSource.BackendName, $"{source.Title.Trim()} by {source.Author.Trim()}", page.AbsoluteUri, what,
+            today.ToString("yyyy-MM-dd"), source.Licence.Trim(), CommercialUseConfirmed: false, Key: key);
+        WriteTake(key, id, done, record, log);
+        return id;
+    }
+
+    /// <summary>Encodes a finished sound within its kind's size and writes it to the takes folder with its record and what was measured.</summary>
+    private void WriteTake(string key, string id, Processed done, AudioRecord record, Action<string> log)
+    {
+        var bytes = VorbisEncoder.Encode(done.Audio, Sheet.MaxBytes(key), Sheet.Sound(key).Loop);
+        var folder = System.IO.Path.Combine(TakesDir, key);
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(System.IO.Path.Combine(folder, id + ".ogg"), bytes);
+        record = record with { Sha256 = AudioLicences.Hash(bytes) };
+        var sidecar = new Sidecar(AudioLicences.Line(record), done.Audio.Seconds, done.Audio.Channels.Length, done.Lufs, done.PeakDb);
+        File.WriteAllText(System.IO.Path.Combine(folder, id + ".json"), JsonSerializer.Serialize(sidecar, JsonSerializerOptions.Web) + "\n");
+        var wanted = Sheet.Target(key).LoudnessLufs;
+        var shortfall = Math.Abs(done.Lufs - wanted) > 1 ? $"  (target {wanted:0.#} LUFS not reached under the peak ceiling)" : "";
+        log($"  {key,-30} {id,-16} {done.Audio.Seconds,6:0.00} s  {done.Lufs,6:0.0} LUFS  {done.PeakDb,5:0.0} dBFS  {bytes.Length / 1024.0,7:0.0} KB{shortfall}");
     }
 
     public IReadOnlyList<Take> Takes(string key)
@@ -171,7 +215,7 @@ public sealed class Workspace
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(InTheme(AudioLicences.RelativePath))!);
         File.WriteAllText(InTheme(AudioLicences.RelativePath), AudioLicences.Format(records));
 
-        if (manifest[key] is not JsonObject entry) manifest[key] = entry = new JsonObject();
+        if (manifest[key] is not JsonObject entry) manifest = WithNewEntry(manifest, key, entry = new JsonObject());
         if (files.Count == 1)
         {
             entry.Remove("files");
@@ -186,6 +230,28 @@ public sealed class Workspace
         else entry.Remove("loop");
         File.WriteAllBytes(ManifestPath, Pack.ManifestJson(manifest));
         return files;
+    }
+
+    /// <summary>
+    /// The manifest with a new entry placed before the first key that sorts after it (the tables <c>audio</c> and <c>fallbacks</c> stay last), so a manifest kept in
+    /// key order, as <c>tools/themegen</c> writes the game theme's, stays in key order and the generator's check stays clean (T-1049).
+    /// </summary>
+    private static JsonObject WithNewEntry(JsonObject manifest, string key, JsonObject entry)
+    {
+        var result = new JsonObject();
+        var placed = false;
+        foreach (var (name, node) in manifest.ToList())
+        {
+            if (!placed && (name is "audio" or "fallbacks" || string.CompareOrdinal(name, key) > 0))
+            {
+                result[key] = entry;
+                placed = true;
+            }
+            manifest.Remove(name);
+            result[name] = node;
+        }
+        if (!placed) result[key] = entry;
+        return result;
     }
 
     /// <summary>The size of all audio files in the theme.</summary>

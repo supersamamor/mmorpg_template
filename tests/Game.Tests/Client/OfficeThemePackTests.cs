@@ -41,8 +41,17 @@ public class OfficeThemePackTests
         return ((bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19], (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]);
     }
 
+    /// <summary>
+    /// The generator's files: everything but the engine's <c>.import</c> files (gitignored) and the sounds in <c>audio/</c>, which <c>tools/soundgen</c> chooses into
+    /// the theme with their licence record and which have their own budget, the sound sheet's (T-1049, <see cref="Game.Tests.Tools.MusicTrackTests"/>).
+    /// </summary>
     private static IEnumerable<string> ShippedFiles() =>
-        Directory.EnumerateFiles(Office, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".import", StringComparison.Ordinal)); // .import: the engine's, gitignored
+        Directory.EnumerateFiles(Office, "*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(".import", StringComparison.Ordinal) && !Path.GetRelativePath(Office, f).Replace('\\', '/').StartsWith(AudioFolder, StringComparison.Ordinal));
+
+    private const string AudioFolder = "audio/";
+
+    private const string MusicPrefix = "music.";
 
     /// <summary>The files of the UI art: everything but the icon pages, which have their own budget (T-1061, <see cref="OfficeIconTests"/>).</summary>
     private static IEnumerable<string> UiFiles() =>
@@ -91,8 +100,8 @@ public class OfficeThemePackTests
     public void The_manifest_holds_only_ui_keys_that_the_kit_declares_and_no_piece_overlaps_another()
     {
         var manifest = Manifest(UiPack.Theme);
-        // T-1061: besides the UI pieces the manifest holds the game's icons (icon.*), checked by OfficeIconTests.
-        var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal)).ToList();
+        // T-1061: besides the UI pieces the manifest holds the game's icons (icon.*), checked by OfficeIconTests; T-1049: and its music (music.*), checked by MusicTrackTests.
+        var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal) && !k.StartsWith(MusicPrefix, StringComparison.Ordinal)).ToList();
         uiKeys.OrderBy(k => k, StringComparer.Ordinal).ShouldBe(UiKeys.All.OrderBy(k => k, StringComparer.Ordinal),
             "a piece nobody draws is dead weight in the atlas, and a key the kit draws must be there: the two lists are the same");
         var pieces = uiKeys.Select(k => { manifest.TryGet(k, out var a); return (Key: k, R: a.Region!); }).ToList();

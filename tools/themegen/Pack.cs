@@ -64,7 +64,8 @@ public static class Pack
 
     private const string SilentSound = "audio/silence.ogg";
 
-    private static bool IsSound(string key) =>
+    /// <summary>True for a sound key (<c>sfx.</c>, <c>music.</c>, <c>ambience.</c>).</summary>
+    internal static bool IsSound(string key) =>
         key.StartsWith("sfx.", StringComparison.Ordinal) || key.StartsWith("music.", StringComparison.Ordinal) || key.StartsWith("ambience.", StringComparison.Ordinal);
 
     /// <summary>True for a sound entry that names a file of its own that is there. The generator only ever makes the silent placeholder.</summary>

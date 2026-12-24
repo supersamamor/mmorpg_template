@@ -378,8 +378,8 @@ reads the sheet. **The tool installs and downloads nothing**, and the repository
   It asks for raw PCM, `pcm_24000` by default (the API's reference page says 44.1 kHz PCM needs the Pro tier; it says nothing about lower rates on lower tiers). With a plan that has it, add
   `--output-format pcm_44100`. One sound is at most 30 s. Each take is a request your plan pays for. The tool was built from the API's reference page and **has never called it**.
 - **Music.** Neither AI back-end makes music: both refuse the `music.*` keys, and a run over the whole sheet leaves them out. Music needs another tool (a music generator, a composer, a licensed
-  library), which the owner chooses; until then the keys stay silent, or take placeholder takes for trying the loop and the volume. A file made another way goes into the theme by hand: OGG Vorbis
-  under `audio/`, the manifest entry (with `"loop": true`), and a line in the licence record (§5.4). It gets none of the post-processing of §5.2.
+  library), which the owner chooses; until then the keys stay silent, or take placeholder takes for trying the loop and the volume. A recording made another way comes in
+  with `soundgen import` as a take (§5.5: WAV only, a loop keeps its length) and is chosen like any other.
 
 ### 5.2 Generating, listening, choosing
 
@@ -414,9 +414,11 @@ dotnet run --project src/Game.Tools -- validate
   | `sfx` (combat, skills, creatures, items, fanfares) | -16 LUFS | 64 KB | 1 |
   | `ui` (taps, panels, pickups) | -20 LUFS | 32 KB | 1 |
   | `ambience` (loop) | -26 LUFS | 768 KB | up to 2 |
-  | `music` (loop) | -18 LUFS | 1536 KB | up to 2 |
+  | `music` (loop) | -18 LUFS | 600 KB (T-1049; was 1536) | up to 2 |
 
-  All of a theme's audio together is at most **8 MB** (`format.theme_budget_kb`), 4 % of the 200 MB install budget (ARCHITECTURE §9); `choose` refuses to pass it. Effects decoded in memory stay far
+  All of a theme's audio together is at most **8 MB** (`format.theme_budget_kb`), 4 % of the 200 MB install budget (ARCHITECTURE §9); `choose` refuses to pass it. With the eight
+  music tracks of §5.5 at 600 KB each (4.7 MB) and every effect and ambience of the sheet at its limit (3.2 MB), the sheet fills 7.9 MB of the 8; at 1536 KB a track the
+  music alone would be 12 MB. Effects decoded in memory stay far
   under §9's 48 MB. The encoder is the tool's own (C#, no ffmpeg): it is simpler than libvorbis, so at the same size it sounds somewhat worse. Listen to the take: it is the file that ships.
 - **Review.** `review` writes `soundgen-out/<theme>/review.html`; `review --serve` serves the same page on 127.0.0.1 only. For each key: the prompt, what the theme plays now and every take, each
   with a player, its numbers, its licence record and the command that keeps it. The page changes nothing.
@@ -451,6 +453,66 @@ dotnet run --project tools/soundgen -- review --serve
 
 `validate` **fails** a theme when an audio file in its folder has no record, a record leaves one of `backend`, `service`, `version`, `prompt`, `date` or `licence` empty or names a hash the file does
 not have, or the record file cannot be read. It checks that a record is there, not that what it says is true. `themeimport` copies a pack's sounds but writes no records: add them by hand.
+
+### 5.5 The game's music: one track for each kind of map (T-1049)
+
+Maps share music by kind: a map's `music_asset_key` names one of eight tracks, and the sound sheet's music section is the track list, each with its brief as its
+prompt. Replacing a track replaces its file in the theme; no content changes.
+
+| Key | Kind of map | Maps |
+|---|---|---|
+| `music.map.plaza` | plaza and hub | Sinag Plaza |
+| `music.map.office` | office floors | Sinag Tower 12F |
+| `music.map.commute` | commute | Sinag Skywalk |
+| `music.map.field` | field | Basement Parking |
+| `music.map.dungeon` | party dungeons | After-Hours Floor, Dagsa Underpass |
+| `music.map.boss_room` | boss room | none yet: a boss stands in a room of a dungeon map, and music that changes during a fight is a later task |
+| `music.map.war` | guild war | The Boardroom Floor |
+| `music.map.break_room` | rest area | Coffee Break (the duo trial) |
+
+- **Where they play from.** `default` lists every key with its silent placeholder, so content validates and the client plays silence until a track arrives. The
+  game's tracks go into `themes/office` (`--theme office`), which the client looks up first; a key the game theme has no file for still plays `default`'s.
+  `tools/themegen` keeps the game theme's sound entries when it rewrites that manifest, and its pack test leaves `audio/` to this section.
+- **Free CC0 loops first.** A recording made elsewhere comes in as a take and is chosen like a generated one (every download is the owner's to approve first):
+
+  ```powershell
+  dotnet run --project tools/soundgen -- import --theme office --key music.map.plaza --file <loop.wav> --title "<title>" --author "<author>" --source <page URL> --licence "<the page's licence line>"
+  ```
+  ```powershell
+  dotnet run --project tools/soundgen -- choose --theme office --key music.map.plaza --take import-1 --commercial-use-confirmed "CC0 1.0 on <page URL>, read <date>"
+  ```
+
+  A loop keeps its own length (its end already runs into its start, so nothing is trimmed, cut or cross-faded); it is brought to 44.1 kHz, at most 2 channels and
+  -18 LUFS under the -1.5 dBFS ceiling, and encoded within 600 KB by the tool's own encoder (a long loop is encoded at a lower quality; one that cannot fit is refused:
+  112 s of stereo did not fit, 80 s did).
+  The record is `backend: import`, `service`: title by author, `version`: the page's address, `prompt`: what it is and the brief it was chosen for, `licence`: the
+  page's licence line, then the owner's words.
+- **WAV only.** The tool has an OGG Vorbis encoder and no decoder: it reads WAV (16 or 24 bit, or 32 bit float) and refuses OGG, MP3 and FLAC with that reason.
+- **Checked.** `soundgen check --theme office --kind music` checks each chosen file: OGG Vorbis with every page's checksum, 44.1 kHz, at most 2 channels, 15 to 180 s
+  (`min_seconds` of the kind), within 600 KB, a looping entry on the `music` bus, a complete licence record that matches the file and confirms commercial use, and the
+  theme within its budget. `--complete` also fails a key still played from `default`, except the keys `--allow-waiting` names (a mistyped one is refused). Loudness is
+  set when the take is made and shown with it; the check does not measure it again (no decoder). `MusicTrackTests` holds the track list, the maps, the chain, the
+  records and the check. `choose` puts a new manifest entry in key order, so the game theme's manifest stays as `themegen` writes it.
+
+  ```powershell
+  dotnet run --project tools/soundgen -- check --theme office --kind music --complete --allow-waiting music.map.boss_room
+  ```
+
+**The game's tracks** (T-1049, chosen 2026-12-24 with the owner's approval of each download; all CC0 from OpenGameArt, recorded in `themes/office/audio/licences.json`
+with the page's licence line). The boss room alone waits on `default`'s silence. All seven together: **3,939 KB of the theme's 8,192 KB**.
+
+| Key | Track, author | Source WAV | Length | File |
+|---|---|---|---|---|
+| `music.map.plaza` | Happy Clappy Loop, OwlishMedia | 32-bit float, 44.1 kHz | 17.4 s | 517 KB |
+| `music.map.office` | Two Simple Game Music Loops (menu tune), qubodup | 16-bit, 44.1 kHz | 51.6 s | 468 KB |
+| `music.map.commute` | Wacky Workings, Fupi | 16-bit, 48 kHz (resampled) | 39.6 s | 590 KB |
+| `music.map.field` | Sneaky Music Pack: Sneaking into the Robot Factory, Umplix | 16-bit, 44.1 kHz | 61.2 s | 590 KB |
+| `music.map.dungeon` | Zelda-like Dungeon theme, ursacascadia | 16-bit, 44.1 kHz | 32.4 s | 587 KB |
+| `music.map.war` | The Battlefield, Umplix: its first 80.00 s, where the piece returns to its opening (the whole 112 s does not fit 600 KB) | 24-bit, 44.1 kHz | 80.0 s | 599 KB |
+| `music.map.break_room` | Somewhere in the Elevator, Peachtea | 16-bit, 44.1 kHz | 61.4 s | 588 KB |
+
+The plaza loop is short (17 s) and repeats often: that is why the music kind's `min_seconds` is 15. The field track starts with 0.3 s of silence and ends with 0.05 s,
+so its seam has a short pause; the war track starts with 0.06 s of silence. Listen before release (`soundgen review --serve --theme office`).
 
 ## 6. The game's theme `office` and the UI atlas (T-1046)
 

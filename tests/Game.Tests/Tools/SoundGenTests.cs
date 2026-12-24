@@ -656,7 +656,7 @@ public class SoundBackendTests : IDisposable
         var python = new FakePython(null);
         var http = NoNetwork();
 
-        (await Run(Hosted(Secret, http), python, "generate", "--backend", backend, "--key", "music.map.starter_meadow")).ShouldBe(2);
+        (await Run(Hosted(Secret, http), python, "generate", "--backend", backend, "--key", "music.map.plaza")).ShouldBe(2);
 
         Log.ShouldContain("not music");
         python.Runs.ShouldBeEmpty();

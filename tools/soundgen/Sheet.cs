@@ -10,6 +10,9 @@ public sealed class Sheet
 {
     public const string RelativePath = "audio/sounds.yaml";
 
+    /// <summary>The longest sound a sheet may ask for, and the longest file the track check passes.</summary>
+    public const double MaxSeconds = 180;
+
     public int Version { get; set; }
     public SheetFormat Format { get; set; } = new();
     public Dictionary<string, SheetKind> Kinds { get; set; } = new(StringComparer.Ordinal);
@@ -43,6 +46,7 @@ public sealed class Sheet
             if (kind.Channels is < 1 or > 2) yield return $"kinds.{name}.channels must be 1 or 2";
             if (kind.MaxKb < 4) yield return $"kinds.{name}.max_kb must be at least 4";
             if (kind.LoudnessLufs is > -6 or < -40) yield return $"kinds.{name}.loudness_lufs {kind.LoudnessLufs} is outside -40 to -6";
+            if (kind.MinSeconds is < 0 or > MaxSeconds) yield return $"kinds.{name}.min_seconds {kind.MinSeconds} is outside 0 to {MaxSeconds}";
         }
         foreach (var (key, sound) in Sounds)
         {
@@ -50,7 +54,7 @@ public sealed class Sheet
             if (!Kinds.ContainsKey(sound.Kind)) yield return $"{key}: kind '{sound.Kind}' is not in 'kinds'";
             var prefix = key[..(key.IndexOf('.') is var dot and > 0 ? dot : key.Length)];
             if (prefix == "sfx" ? sound.Kind is "ambience" or "music" : sound.Kind != prefix) yield return $"{key}: a '{prefix}.' key cannot be of kind '{sound.Kind}'";
-            if (sound.Seconds is < 0.05 or > 180) yield return $"{key}: seconds {sound.Seconds} is outside 0.05 to 180";
+            if (sound.Seconds is < 0.05 or > MaxSeconds) yield return $"{key}: seconds {sound.Seconds} is outside 0.05 to {MaxSeconds}";
             if (string.IsNullOrWhiteSpace(sound.Prompt)) yield return $"{key}: has no prompt";
         }
     }
@@ -82,6 +86,9 @@ public sealed class SheetKind
     public double LoudnessLufs { get; set; }
     public int MaxKb { get; set; }
     public int Channels { get; set; } = 1;
+
+    /// <summary>The shortest file of this kind the track check passes (T-1049: a music loop shorter than this repeats too soon). 0: no lower limit.</summary>
+    public double MinSeconds { get; set; }
 }
 
 public sealed class SheetSound

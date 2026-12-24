@@ -46,8 +46,10 @@ public static class UiPack
     /// <summary>
     /// Every file of the theme, keyed by path relative to the themes directory (forward slashes): the UI atlas, the icon pages (T-1061, <see cref="IconPack"/>)
     /// and the one manifest of both. <paramref name="icons"/> are the packed icons; left out, they are drawn from the repository's content and drawings.
+    /// The manifest keeps the sound entries and the <c>audio</c> table already in the theme's manifest under <paramref name="themesDir"/> (the repository's
+    /// <c>themes</c> when left out): sounds are chosen into the theme by <c>tools/soundgen</c> (T-1049, the game's music), never drawn here.
     /// </summary>
-    public static SortedDictionary<string, byte[]> Generate(IconPack.Result? icons = null)
+    public static SortedDictionary<string, byte[]> Generate(IconPack.Result? icons = null, string? themesDir = null)
     {
         icons ??= IconPack.Generate(Path.Combine(RepoRoot(), "content"), Path.Combine(RepoRoot(), IconPack.SourceFolder));
         var pieces = Pieces();
@@ -79,8 +81,11 @@ public static class UiPack
 
         var rgba = new byte[MaxSize * height * 4];
         for (var i = 0; i < rgba.Length; i += 4) rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
-        var manifest = new JsonObject();
-        foreach (var (key, entry) in icons.Entries) manifest[key] = entry.DeepClone(); // icon.* sorts before ui.*: the manifest stays in key order
+        // Every key in key order (ambience.* and icon.* before music.* and sfx.*, those before ui.*), then the audio table, as soundgen leaves it.
+        var entries = new SortedDictionary<string, JsonNode>(StringComparer.Ordinal);
+        var kept = KeptSounds(themesDir ?? Path.Combine(RepoRoot(), "themes"));
+        foreach (var (key, entry) in kept.Where(p => p.Key != AudioTable)) entries[key] = entry;
+        foreach (var (key, entry) in icons.Entries) entries[key] = entry.DeepClone();
         foreach (var piece in pieces.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var (px, py) = placed[piece.Key];
@@ -94,14 +99,31 @@ public static class UiPack
             if (piece.Expand.Any(m => m != 0)) entry["expand"] = new JsonArray(piece.Expand.Select(m => (JsonNode)m).ToArray());
             entry["density"] = piece.Canvas.Density == Density ? Density : (JsonNode)(double)piece.Canvas.Density;
             if (piece.Tile) entry["tile"] = true;
-            manifest[piece.Key] = entry;
+            entries[piece.Key] = entry;
         }
+        var manifest = new JsonObject();
+        foreach (var (key, entry) in entries) manifest[key] = entry;
+        if (kept.TryGetValue(AudioTable, out var audio)) manifest[AudioTable] = audio;
         var files = new SortedDictionary<string, byte[]>(icons.Files, StringComparer.Ordinal)
         {
             [Theme + "/" + AtlasFile] = UiPng.Write(rgba, MaxSize, height),
             [Theme + "/asset-manifest.json"] = Pack.ManifestJson(manifest),
         };
         return files;
+    }
+
+    /// <summary>The manifest's table of sound defaults and events (ARCHITECTURE §8); not an asset key.</summary>
+    private const string AudioTable = "audio";
+
+    /// <summary>The sound entries (and the audio table) of the theme's manifest on disk, which soundgen owns; empty when there is no manifest yet.</summary>
+    private static Dictionary<string, JsonNode> KeptSounds(string themesDir)
+    {
+        var kept = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+        var path = Path.Combine(themesDir, Theme, "asset-manifest.json");
+        if (!File.Exists(path)) return kept;
+        foreach (var (key, node) in JsonNode.Parse(File.ReadAllText(path))!.AsObject())
+            if (node is not null && (key == AudioTable || Pack.IsSound(key))) kept[key] = node.DeepClone();
+        return kept;
     }
 
     /// <summary>The repository: the first folder above the running program that holds <c>Game.sln</c>.</summary>

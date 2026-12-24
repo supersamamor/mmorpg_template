@@ -93,8 +93,10 @@ public class SkywalkMapTests
         new GridCell(map.Respawn!.X, map.Respawn.Y).ShouldBe(Skywalk.Respawn);
         InZone(Grid, Skywalk.Respawn, ZoneKinds.Safe).ShouldBeTrue();
         Grid.Npcs.ShouldBeEmpty();
-        // It shares the plaza's sounds (the theme's sound budget has no room for another loop), so the stairs from the plaza change no sound.
-        (map.MusicAssetKey, map.AmbienceAssetKey).ShouldBe((Db.Maps.Get(Skywalk.Plaza).MusicAssetKey, Db.Maps.Get(Skywalk.Plaza).AmbienceAssetKey));
+        // It shares the plaza's ambience (the theme's sound budget has no room for another loop); its music is the commute track of the track list (T-1049),
+        // so the stairs from the plaza crossfade the music only.
+        map.AmbienceAssetKey.ShouldBe(Db.Maps.Get(Skywalk.Plaza).AmbienceAssetKey);
+        map.MusicAssetKey.ShouldBe("music.map.commute");
     }
 
     [Fact]

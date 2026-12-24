@@ -1163,10 +1163,28 @@
   "model.missing": {
     "file": "models/missing.glb"
   },
-  "music.map.starter_meadow": {
+  "music.map.plaza": {
     "file": "audio/silence.ogg"
   },
-  "music.map.thistle_hollow": {
+  "music.map.office": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.commute": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.field": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.dungeon": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.boss_room": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.war": {
+    "file": "audio/silence.ogg"
+  },
+  "music.map.break_room": {
     "file": "audio/silence.ogg"
   },
   "portrait.npc.guide": {

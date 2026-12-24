@@ -11,11 +11,12 @@ format:
   theme_budget_kb: 8192   # all audio of the theme together: 4 % of the 200 MB install budget (ARCHITECTURE §9)
 
 # loudness_lufs: integrated loudness after ITU-R BS.1770. max_kb: the most one file may weigh. channels: at most this many (a mono source stays mono).
+# min_seconds: the shortest file of the kind 'soundgen check' passes (a music loop shorter than this repeats too soon).
 kinds:
   sfx:      { loudness_lufs: -16, max_kb: 64,   channels: 1 }
   ui:       { loudness_lufs: -20, max_kb: 32,   channels: 1 }
   ambience: { loudness_lufs: -26, max_kb: 768,  channels: 2 }
-  music:    { loudness_lufs: -18, max_kb: 1536, channels: 2 }
+  music:    { loudness_lufs: -18, max_kb: 600,  channels: 2, min_seconds: 15 }   # 8 tracks x 600 KB fit the theme budget beside every effect and ambience (T-1049)
 
 sounds:
   # ---- interface ----
@@ -162,16 +163,56 @@ sounds:
     loop: true
     prompt: A shaded wooded hollow, slow wind through dry thistles and leaves, distant insects, an occasional drip and one far bird. Quiet and a little uneasy, no voices, no music.
 
-  # ---- music (loops) ----
-  # Neither AI sound-effect back-end makes music: soundgen refuses these two with audiogen and elevenlabs. They are for a music tool the owner picks
-  # (docs/THEMES.md §5); until then the placeholder back-end can fill them.
-  music.map.starter_meadow:
+  # ---- music (loops), one track for each kind of map (T-1049) ----
+  # Maps share tracks by kind (content/maps/*.yaml name them); replacing a track is replacing its file in the theme, never a content change. Neither AI sound-effect
+  # back-end makes music: soundgen refuses these with audiogen and elevenlabs. The game theme's tracks are free CC0 loops brought in with 'soundgen import'
+  # (docs/THEMES.md §5.5); the placeholder back-end can fill them for trying the loop and the volume. 'seconds' is the length a generated take is cut to; an
+  # imported loop keeps its own length.
+  # The plaza and hub: Sinag Plaza.
+  music.map.plaza:
     kind: music
     seconds: 48
     loop: true
-    prompt: Original gentle adventure music for a sunny meadow. Wooden flute, plucked strings and soft hand percussion, a major key, relaxed walking pace, hopeful, made to repeat for a long time without tiring.
-  music.map.thistle_hollow:
+    prompt: Original bright, bouncy music for a busy business-district plaza at lunch hour. Ukulele and nylon guitar strums, light marimba, hand claps and a walking bass, a major key, easygoing mid tempo, cheerful and a little cheeky, made to repeat for a long time without tiring.
+  # The office floors: Sinag Tower 12F.
+  music.map.office:
     kind: music
     seconds: 48
     loop: true
-    prompt: Original quiet exploring music for a shady hollow. Low whistle, mallets and bowed strings, a minor key, slow pace, curious and slightly tense but not dark, made to repeat for a long time without tiring.
+    prompt: Original light music for an open-plan office floor where everyone pretends to be busy. Pizzicato strings, soft electric piano, a woodblock ticking the time of a wall clock and a hummable clarinet melody, a major key, moderate pace, polite and quietly comic, made to repeat for a long time without tiring.
+  # The commute: the Sinag Skywalk.
+  music.map.commute:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original upbeat music for a crowded skywalk at rush hour. A busy shuffle beat, muted funk guitar, short horn stabs and a hurried bass line, a major key, brisk walking pace, playful and slightly frantic, made to repeat for a long time without tiring.
+  # The field: the basement car park where monsters roam.
+  music.map.field:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original adventurous exploring music for a dim basement car park where trouble wanders between the cars. Plucked bass, marimba, brushed drums and a sneaky clarinet tune, a minor-leaning key, moderate pace, curious and mischievous but never dark, made to repeat for a long time without tiring.
+  # The party dungeons: the After-Hours Floor and the Dagsa Underpass.
+  music.map.dungeon:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original tense dungeon music for an office after hours, lights half off and deadlines lurking. Low synth pads, a slow pulsing bass, muted bells and a quiet ticking rhythm, a minor key, slow to moderate pace, suspenseful with a wink of comedy, never scary, made to repeat for a long time without tiring.
+  # A boss room. No map plays it yet: a boss stands in a room of a dungeon map, and music that changes during a fight is a later task.
+  music.map.boss_room:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original boss battle music for a showdown with a dreaded manager. Driving drums, gritty bass, brass hits and fast strings, a minor key, fast pace, dramatic and over the top in a comic way, made to repeat for a long time without tiring.
+  # The guild war: the Boardroom Floor.
+  music.map.war:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original marching battle music for a boardroom takeover between rival guilds. Snare rolls, big toms, bold brass and staccato strings, a minor key, a steady fast march, heroic and pompous at once, made to repeat for a long time without tiring.
+  # The rest area: the Coffee Break duo trial in the pantry's back rooms.
+  music.map.break_room:
+    kind: music
+    seconds: 48
+    loop: true
+    prompt: Original relaxed music for a ten-minute coffee break. Lazy bossa nova guitar, soft vibraphone, brushed drums and an upright bass, a major key, slow and swaying, warm and content, made to repeat for a long time without tiring.

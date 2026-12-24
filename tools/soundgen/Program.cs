@@ -20,6 +20,12 @@ namespace Game.SoundGen
               review [--serve] [--port 7891]                        write the review page, or serve it on 127.0.0.1 until Ctrl+C
               choose --key k --take id[,id...]                      keep takes: copy into the theme, record the licence, point the manifest at them
                      [--commercial-use-confirmed "<plan or terms you checked>"]
+              import --key k --file <recording.wav>                 bring in a recording made elsewhere as a take (T-1049: a CC0 music loop);
+                     --title "..." --author "..." --source <page URL> --licence "<the page's licence line>"
+                                                                    a loop keeps its own length; then listen and choose it
+              check [--kind music] [--complete]                     the theme's chosen sounds against the sheet: format, length, size, loop,
+                    [--allow-waiting a,b]                           licence, budget; --complete also fails a key still played from default,
+                                                                    except the keys --allow-waiting names (each must be in the sheet)
 
             Everywhere: [--theme default] [--themes <dir>] [--out <dir>]
             The elevenlabs key is read from the environment variable ELEVENLABS_API_KEY only.
@@ -41,6 +47,8 @@ namespace Game.SoundGen
                     "generate" => new[] { "backend", "key", "kind", "variations", "python", "output-format" },
                     "review" => new[] { "serve", "port" },
                     "choose" => new[] { "key", "take", "commercial-use-confirmed" },
+                    "import" => new[] { "key", "file", "title", "author", "source", "licence" },
+                    "check" => new[] { "kind", "complete", "allow-waiting" },
                     _ => throw new SoundGenException($"unknown command '{command}'; run with --help"),
                 };
                 var options = Options(args, allowed.Concat(new[] { "theme", "themes", "out" }).ToHashSet());
@@ -86,6 +94,32 @@ namespace Game.SoundGen
                             await app.WaitForShutdownAsync();
                         }
                         return 0;
+
+                    case "import":
+                        var importKey = options.GetValueOrDefault("key") ?? throw new SoundGenException("name the key: --key music.map.plaza");
+                        var file = options.GetValueOrDefault("file") ?? throw new SoundGenException("name the recording: --file <path to a WAV file>");
+                        var source = new ImportSource(options.GetValueOrDefault("title") ?? "", options.GetValueOrDefault("author") ?? "",
+                            options.GetValueOrDefault("source") ?? "", options.GetValueOrDefault("licence") ?? "");
+                        var id = workspace.Import(importKey, file, source, DateTime.UtcNow, log);
+                        log($"done: take {id} of {importKey} is in {workspace.TakesDir}; listen with 'review --serve', then 'choose --key {importKey} --take {id}'");
+                        return 0;
+
+                    case "check":
+                        var complete = options.ContainsKey("complete");
+                        var waiting = List(options.GetValueOrDefault("allow-waiting"));
+                        foreach (var key in waiting) workspace.Sheet.Sound(key); // a mistyped key is refused, not silently allowed
+                        var reports = TrackCheck.Run(workspace, List(options.GetValueOrDefault("kind")));
+                        bool Fails(TrackReport r) => r.Problems.Count > 0 || (complete && r.Pending && !waiting.Contains(r.Key));
+                        foreach (var report in reports)
+                        {
+                            var failed = Fails(report);
+                            log($"  {(failed ? "FAIL" : report.Pending ? "wait" : "ok  ")} {report.Key,-30} plays from {report.PlaysFrom}");
+                            foreach (var note in report.Notes) log("         " + note);
+                            foreach (var problem in report.Problems) log("         problem: " + problem);
+                        }
+                        var failing = reports.Count(Fails);
+                        log(failing == 0 ? $"check passed: {reports.Count} key(s), {reports.Count(r => r.Pending)} still from default" : $"check FAILED: {failing} key(s)");
+                        return failing == 0 ? 0 : 1;
 
                     default:
                         var chosen = options.GetValueOrDefault("key") ?? throw new SoundGenException("name the key: --key sfx.ui.tap");
@@ -136,7 +170,7 @@ namespace Game.SoundGen
                 var name = args[i].StartsWith("--", StringComparison.Ordinal) ? args[i][2..] : "";
                 // The argument itself is not repeated: it could be a key pasted where it does not belong.
                 if (!allowed.Contains(name)) throw new SoundGenException($"argument {i + 1} is not an option of '{args[0]}'; run with --help");
-                if (name == "serve") { options[name] = ""; continue; }
+                if (name is "serve" or "complete") { options[name] = ""; continue; }
                 if (i + 1 >= args.Length) throw new SoundGenException($"--{name} needs a value");
                 options[name] = args[++i];
             }

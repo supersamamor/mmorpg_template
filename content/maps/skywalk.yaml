@@ -2,9 +2,9 @@
 id: map.skywalk
 name: Sinag Skywalk
 scene_asset_key: scene.map.skywalk
-# The plaza's music and ambience (a map names its sounds by key, and maps may share one): the theme's sound budget has no room for another loop (T-1032), so the
-# stairs up from the plaza change no sound. The stairs down to the basement crossfade to the basement's.
-music_asset_key: music.map.starter_meadow
+# Music by map kind (T-1049): the commute track, so the stairs up from the plaza crossfade to it. The ambience is the plaza's (the theme's sound budget has no
+# room for another loop); the stairs down to the basement crossfade to the basement's.
+music_asset_key: music.map.commute
 ambience_asset_key: ambience.map.starter_meadow
 # Generated logic grid; source: themes/default/maps/skywalk.authoring.tscn, written by tools/mapgen/skywalk.py (docs/MAP_AUTHORING.md).
 grid_file: skywalk.grid.json

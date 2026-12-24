@@ -68,7 +68,7 @@ lower-case letters, digits and underscores after the prefix, 40 characters in al
 | `ui.`       | Other UI art                                       |
 | `portrait.` | Dialogue portrait                                  |
 | `sfx.`      | Sound effect                                       |
-| `music.`    | Music track                                        |
+| `music.`    | Music track. A map's track is named by the **kind of map**, not the map (T-1049): `music.map.plaza`, `music.map.office`, `music.map.commute`, `music.map.field`, `music.map.dungeon`, `music.map.boss_room`, `music.map.war`, `music.map.break_room`; maps of one kind share it |
 | `font.`     | Font                                               |
 | `ambience.` | Ambience loop (a map's background sound)           |
 | `minimap.`  | A map's minimap picture (T-812): `minimap.` + the map's id (`minimap.map.starter_meadow`), drawn by the map export; never named in content |

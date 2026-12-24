@@ -2,8 +2,9 @@
 id: map.after_hours_floor
 name: After-Hours Floor
 scene_asset_key: scene.map.after_hours_floor
-# The plaza's music and ambience, as on the office floor it is entered from (a map names its sounds by key; the theme's sound budget has no room for another loop).
-music_asset_key: music.map.starter_meadow
+# Music by map kind (T-1049): the dungeon track. The ambience is the plaza's, as on the office floor it is entered from (the theme's sound budget has no room
+# for another ambience loop).
+music_asset_key: music.map.dungeon
 ambience_asset_key: ambience.map.starter_meadow
 # Generated logic grid; source: themes/default/maps/after_hours_floor.authoring.tscn, written by tools/mapgen/dungeons.py (docs/MAP_AUTHORING.md).
 grid_file: after_hours_floor.grid.json
