@@ -334,6 +334,13 @@ float). Code added to the generator uses `PortableMath` for any trig, power, exp
 `tests/Game.Tests/Client/PortableMathTests.cs` pins the helper's bits and the SHA-256 of a few generated files; if a hash test fails and nothing was changed on
 purpose, something platform-dependent got into the generator.
 
+**The placeholder pictures are compressed (T-1073).** The icons and portraits of `default` (`Media.Png`: 64 x 64, four colours) were written with a stored,
+uncompressed deflate block, 1,180 bytes each, and 230 of them were most of the free room in the 3 MB test budget. They now go through the generator's own deflate
+(`UiPng.Zlib` in `UiRaster.cs`, integer code only, no compression library, so the bytes are the same on every OS): 209 to 313 bytes each, 61.7 KB for 230 instead of
+271.4 KB, the same header, palette and pixels. `tests/Game.Tests/Client/PlaceholderPngTests.cs` checks that the runtime's standard inflate reads each one back to
+the generator's own scanlines, that sample files decode to what their uncompressed versions did, and pins one file's bytes. Map scenes, minimap pictures (written by
+`tools/mapgen`, stored by design) and models are not touched by this.
+
 ## 5. Sounds: generating them, and their licences (T-813)
 
 > **Before publishing, you must check the licence of the service or model each sound came from, for your own plan, and that it allows commercial use.** The tool records what applied; it cannot

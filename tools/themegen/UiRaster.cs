@@ -497,7 +497,8 @@ internal static class UiPng
         return ~crc;
     }
 
-    private static byte[] Zlib(byte[] data)
+    /// <summary>A zlib stream of <paramref name="data"/> with this file's deflate: integer code only, so the same bytes on every OS (T-1073: Media's placeholders use it too).</summary>
+    internal static byte[] Zlib(byte[] data)
     {
         var output = new BitWriter();
         output.Byte(0x78);

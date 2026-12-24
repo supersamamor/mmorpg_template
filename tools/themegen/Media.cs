@@ -6,15 +6,23 @@ namespace Game.ThemeGen;
 /// <summary>Tiny, dependency-free writers for the non-model files of the pack. Output is deterministic (no compression library, no timestamps).</summary>
 internal static class Media
 {
-    // ---------------- PNG: 64x64, 2 bits per pixel, palette, stored (uncompressed) deflate ----------------
+    // ---------------- PNG: 64x64, 2 bits per pixel, palette, deflate-compressed ----------------
+    // T-1073: the image data was a stored (uncompressed) deflate block, about 1.2 KB a file; it is now compressed with UiPng's own deflate (integer code, no
+    // library, so the bytes are the same on every OS). The pixels are unchanged: the same palette and the same scanlines, only packed smaller.
 
-    public static byte[] Png(Vector4 baseColor, uint hash)
+    /// <summary>The size of a placeholder picture, in pixels on each side.</summary>
+    public const int PngSize = 64;
+
+    /// <summary>The four colours of a placeholder picture for <paramref name="baseColor"/>: the base, the dark border, white stripes and a swapped-channel corner.</summary>
+    public static Vector4[] PngPalette(Vector4 baseColor) => new[]
     {
-        const int size = 64;
-        var palette = new[]
-        {
-            baseColor, new Vector4(0.1f, 0.1f, 0.12f, 1), new Vector4(1, 1, 1, 1), new Vector4(baseColor.Z, baseColor.X, baseColor.Y, 1),
-        };
+        baseColor, new Vector4(0.1f, 0.1f, 0.12f, 1), new Vector4(1, 1, 1, 1), new Vector4(baseColor.Z, baseColor.X, baseColor.Y, 1),
+    };
+
+    /// <summary>The decoded image data of a placeholder picture: per row a filter byte (none) and 64 palette indices of 2 bits, four to a byte.</summary>
+    public static byte[] PngScanlines(uint hash)
+    {
+        const int size = PngSize;
         var stripe = 8 + (int)(hash % 9);
         var raw = new List<byte>();
         for (var y = 0; y < size; y++)
@@ -33,13 +41,15 @@ internal static class Media
                 raw.Add(packed);
             }
         }
+        return raw.ToArray();
+    }
 
-        var idat = new List<byte> { 0x78, 0x01 };
-        idat.Add(1); // final stored block
-        idat.AddRange(BitConverter.GetBytes((ushort)raw.Count));
-        idat.AddRange(BitConverter.GetBytes((ushort)~raw.Count));
-        idat.AddRange(raw);
-        idat.AddRange(BigEndian(Adler32(raw)));
+    /// <summary>A placeholder picture (icons, portraits, the textured test theme's atlas): <see cref="PngScanlines"/> in <see cref="PngPalette"/>, compressed.</summary>
+    public static byte[] Png(Vector4 baseColor, uint hash)
+    {
+        const int size = PngSize;
+        var palette = PngPalette(baseColor);
+        var idat = UiPng.Zlib(PngScanlines(hash));
 
         var png = new List<byte> { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
         var header = new List<byte>();
@@ -48,7 +58,7 @@ internal static class Media
         header.AddRange(new byte[] { 2, 3, 0, 0, 0 }); // bit depth 2, colour type 3 (palette)
         Chunk(png, "IHDR", header.ToArray());
         Chunk(png, "PLTE", palette.SelectMany(c => new[] { Byte(c.X), Byte(c.Y), Byte(c.Z) }).ToArray());
-        Chunk(png, "IDAT", idat.ToArray());
+        Chunk(png, "IDAT", idat);
         Chunk(png, "IEND", Array.Empty<byte>());
         return png.ToArray();
     }
@@ -76,17 +86,6 @@ internal static class Media
             for (var k = 0; k < 8; k++) crc = (crc & 1) != 0 ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
         }
         return ~crc;
-    }
-
-    private static uint Adler32(List<byte> data)
-    {
-        uint a = 1, b = 0;
-        foreach (var v in data)
-        {
-            a = (a + v) % 65521;
-            b = (b + a) % 65521;
-        }
-        return (b << 16) | a;
     }
 
     // ---------------- OGG Vorbis: about 0.1 s of silence, written bit by bit ----------------
