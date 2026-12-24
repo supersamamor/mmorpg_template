@@ -81,6 +81,12 @@ public sealed class ClientConfig
     /// <summary>Speed of a correction that glides when the entity has no speed of its own, in cells per second.</summary>
     public double GlideCellsPerSecond { get; set; } = 6;
 
+    /// <summary>
+    /// T-1062: how far before and after a corner cell a walk is drawn as a curve, in cells (0 draws sharp corners; at most
+    /// <see cref="World.CornerTurn.MaxRadius"/>, which keeps the curve inside the corner's cell). Presentation only.
+    /// </summary>
+    public double CornerRadiusCells { get; set; } = 0.35;
+
     // ---- theme and entity visuals (§7.7, §8, §9) ----
 
     /// <summary>The active theme: the folder under <c>themes/</c> the client draws from. Anything it leaves out comes from <c>default</c>.</summary>
@@ -375,6 +381,7 @@ public sealed class ClientConfig
             case "turn_degrees_per_second": TurnDegreesPerSecond = Number(value); break;
             case "snap_distance_cells": SnapDistanceCells = Number(value); break;
             case "glide_cells_per_second": GlideCellsPerSecond = Number(value); break;
+            case "corner_radius_cells": CornerRadiusCells = Math.Max(0, Math.Min(World.CornerTurn.MaxRadius, Number(value))); break;
             case "theme": Theme = value; break;
             case "lod0_count": Lod0Count = (int)Number(value); break;
             case "full_rate_animated_count": FullRateAnimatedCount = (int)Number(value); break;

@@ -2200,6 +2200,18 @@ after a step follows on with no gap, at its length over `speed`, so a diagonal t
 time, never jump. A step behind schedule is shortened, down to half its time, so a burst catches up. A new order mid-step turns from where the entity is drawn; a correction
 glides, and snaps beyond `snap_distance_cells`. Nothing is predicted. A frame with nothing new allocates nothing, and only what changed touches a node.
 
+**Smoothed paths (T-1062).** The server's path is 8-direction and turns only on cell centres; drawn as it is, every turn is a 45° or 90° kink. Where two walked steps
+follow on with no gap, the corner between them is drawn as a curve (`CornerTurn`): a quadratic Bézier from `corner_radius_cells` (0.35) before the corner's centre along the
+way in to as far after it along the way out, the centre as its control point, timed so the speed and the direction carry on through it. The radius is at most half a cell
+(and half of a shorter step), so the whole curve stays inside the corner's cell: it never enters a cell the path does not cross, so it never cuts a wall's corner. The drawn
+point is at most about 0.12 cells off the corner's centre and back on the server's line after it; a stop, the last step, still ends on the cell's centre. A turn is rounded
+only when the next step is known before render time reaches the curve (normally it is 200 ms ahead); a late step, a U-turn sharper than 135°, a new order and a correction stay
+as before. While it walks, an entity faces the way it is drawn moving (the turn rate smoothing what is left of a sharp turn) and takes the server's facing once it stands; a
+correction's glide (knock-back, pull) keeps its facing. `CornerTurn` takes cell centres from any source, so a predicted path (T-1063) can be drawn the same way.
+Measured (`run-e2e.ps1 -Run tour`'s steps by hand on Linux, 1280x720 windowed, an integrated desktop GPU, the drawn position logged each frame around the plaza's wall): with
+the curve the drawn direction changes by at most 15° a frame at 30 fps, against 41° to 45° at each kink with `corner_radius_cells=0`; frame time 33.3 ms at the cap and 16.7 ms
+(vsync) uncapped either way, and the curve allocates nothing (`PathSmoothingTests`).
+
 ### 7.1 Platforms & rendering
 - Android 8.0+ (API 26), arm64-v8a. iOS 15+, arm64. Landscape only.
 - Godot **Mobile** renderer (Vulkan / Metal). The **Compatibility** renderer (OpenGL ES 3) is

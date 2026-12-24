@@ -8,6 +8,8 @@ namespace Game.Client.Core.World;
 /// <summary>
 /// One entity as the client knows it (the last record and changes the server sent), plus where it is drawn now. Walking is a short
 /// queue of timed steps in a fixed array, so advancing allocates nothing. Nothing here predicts: every step comes from the server.
+/// Where two walked steps follow on with no gap the corner between them is drawn as a curve (<see cref="CornerTurn"/>, T-1062), and a walker faces the way
+/// it is drawn moving, so a path through the grid looks like one continuous walk instead of a zig-zag. A stop still lands on the cell's centre.
 /// </summary>
 public sealed class EntityView
 {
@@ -16,6 +18,7 @@ public sealed class EntityView
     private readonly Step[] _steps = new Step[StepCapacity];
     private int _stepCount;
     private double _targetYaw;
+    private double _facingYaw;
     private double _deathAt = double.NaN;
 
     /// <summary>Entity id.</summary>
@@ -177,16 +180,17 @@ public sealed class EntityView
         SetStatuses(record.Statuses, now, announce: false);
         X = Center(record.Cell.X);
         Z = Center(record.Cell.Y);
-        Yaw = _targetYaw = YawOf(record.Facing, 0);
+        Yaw = _targetYaw = _facingYaw = YawOf(record.Facing, 0);
         PoseDirty = LookDirty = true;
         // A snapshot catches it somewhere inside the step: start moving right away instead of holding back the render delay.
         if (record.Next is { } next && record.Speed > 0) QueueStep(Center(record.Cell.X), Center(record.Cell.Y), next, record.Speed, now - delay);
     }
 
-    internal void Apply(ChangeRecord change, double now, double delay, double snapDistance, double glideSpeed)
+    internal void Apply(ChangeRecord change, double now, double delay, double snapDistance, double glideSpeed, double cornerRadius = 0)
     {
         var fields = change.Fields;
-        if ((fields & ChangedFields.Facing) != 0 && change.Facing is not null) _targetYaw = YawOf(change.Facing, _targetYaw);
+        // The server's facing; a walker turns to it once it is drawn standing (while it walks it faces the way it is drawn moving, see Advance).
+        if ((fields & ChangedFields.Facing) != 0 && change.Facing is not null) _facingYaw = YawOf(change.Facing, _facingYaw);
         if ((fields & ChangedFields.DisplayKey) != 0) { DisplayKey = change.DisplayKey; LookDirty = true; }
         if ((fields & ChangedFields.Hp) != 0)
         {
@@ -241,7 +245,7 @@ public sealed class EntityView
         if ((fields & ChangedFields.Cell) != 0) Cell = change.Cell;
         if ((fields & ChangedFields.Next) != 0) Next = change.Next;
 
-        if (Next is { } next && Speed > 0) StartStep(next, now, delay, snapDistance, wasWalking);
+        if (Next is { } next && Speed > 0) StartStep(next, now, delay, snapDistance, wasWalking, cornerRadius);
         else Settle(now, delay, snapDistance, glideSpeed);
     }
 
@@ -293,6 +297,7 @@ public sealed class EntityView
             _deathAt = double.NaN;
         }
         if (_stepCount > 0) AdvanceSteps(renderTime);
+        if (_stepCount == 0 || !_steps[0].Walk) _targetYaw = _facingYaw;
         if (Yaw != _targetYaw)
         {
             var difference = Math.IEEERemainder(_targetYaw - Yaw, 2 * Math.PI); // the shortest way round
@@ -303,7 +308,7 @@ public sealed class EntityView
     }
 
     /// <summary>A new step from <see cref="Cell"/> to <paramref name="next"/> began on the server.</summary>
-    private void StartStep(GridCell next, double now, double delay, double snapDistance, bool wasWalking)
+    private void StartStep(GridCell next, double now, double delay, double snapDistance, bool wasWalking, double cornerRadius)
     {
         var fromX = Center(Cell.X);
         var fromZ = Center(Cell.Y);
@@ -315,6 +320,7 @@ public sealed class EntityView
             var lastEnd = _steps[_stepCount - 1].End;
             var start = Math.Max(lastEnd, wasWalking ? renderTime : now);
             QueueStep(fromX, fromZ, next, Speed, start, Math.Max(0, start - now));
+            RoundLastCorner(renderTime, cornerRadius);
             return;
         }
 
@@ -357,7 +363,7 @@ public sealed class EntityView
         }
         _stepCount = 0;
         var speed = Speed > 0 ? Speed : glideSpeed;
-        _steps[0] = new Step(X, Z, x, z, now - delay, distance / speed);
+        _steps[0] = new Step(X, Z, x, z, now - delay, distance / speed, walk: false); // a correction (knock-back, pull): it keeps its facing
         _stepCount = 1;
     }
 
@@ -383,7 +389,27 @@ public sealed class EntityView
             Array.Copy(_steps, 1, _steps, 0, StepCapacity - 1);
             _stepCount--;
         }
-        _steps[_stepCount++] = new Step(fromX, fromZ, toX, toZ, start, duration);
+        _steps[_stepCount++] = new Step(fromX, fromZ, toX, toZ, start, duration, walk: true);
+    }
+
+    /// <summary>
+    /// Rounds the corner between the last two queued steps when they are walked one straight after the other and render time has not reached the part of
+    /// the first step the curve replaces (so the drawn point never jumps onto the curve). A late step, which starts after a wait at the cell, stays sharp.
+    /// </summary>
+    private void RoundLastCorner(double renderTime, double radius)
+    {
+        if (radius <= 0 || _stepCount < 2) return;
+        ref readonly var before = ref _steps[_stepCount - 2];
+        ref readonly var after = ref _steps[_stepCount - 1];
+        if (!before.Walk || !after.Walk || before.TurnOut.Set || after.Start != before.End) return;
+        if (!CornerTurn.TryCreate(before.FromX, before.FromZ, before.ToX, before.ToZ, after.ToX, after.ToZ, radius, out var turn)) return;
+        var turnStart = before.End - turn.InFraction * before.Duration;
+        var turnEnd = after.Start + turn.OutFraction * after.Duration;
+        if (renderTime > turnStart || turnEnd <= turnStart) return;
+        if (before.TurnIn.Set && turnStart < before.TurnIn.End) return; // a step shortened to catch up: its two turns would overlap
+        var timed = new TimedTurn(turn, turnStart, turnEnd);
+        _steps[_stepCount - 2] = before.WithTurnOut(timed);
+        _steps[_stepCount - 1] = after.WithTurnIn(timed);
     }
 
     private void AdvanceSteps(double renderTime)
@@ -398,7 +424,16 @@ public sealed class EntityView
 
         ref readonly var step = ref _steps[0];
         double x, z;
-        if (renderTime <= step.Start)
+        double headingX = step.ToX - step.FromX, headingZ = step.ToZ - step.FromZ;
+        if (step.TurnIn.Set && renderTime >= step.TurnIn.Start && renderTime < step.TurnIn.End)
+        {
+            step.TurnIn.Sample(renderTime, out x, out z, out headingX, out headingZ);
+        }
+        else if (step.TurnOut.Set && _stepCount > 1 && renderTime >= step.TurnOut.Start)
+        {
+            step.TurnOut.Sample(renderTime, out x, out z, out headingX, out headingZ);
+        }
+        else if (renderTime <= step.Start)
         {
             x = step.FromX;
             z = step.FromZ;
@@ -420,6 +455,7 @@ public sealed class EntityView
             X = x;
             Z = z;
             PoseDirty = true;
+            if (step.Walk && (headingX != 0 || headingZ != 0)) _targetYaw = Math.Atan2(-headingX, -headingZ); // north (−z) is 0, east is −π/2
         }
     }
 
@@ -434,7 +470,12 @@ public sealed class EntityView
 
     private readonly struct Step
     {
-        public Step(double fromX, double fromZ, double toX, double toZ, double start, double duration)
+        public Step(double fromX, double fromZ, double toX, double toZ, double start, double duration, bool walk)
+            : this(fromX, fromZ, toX, toZ, start, duration, walk, default, default)
+        {
+        }
+
+        private Step(double fromX, double fromZ, double toX, double toZ, double start, double duration, bool walk, TimedTurn turnIn, TimedTurn turnOut)
         {
             FromX = fromX;
             FromZ = fromZ;
@@ -442,11 +483,46 @@ public sealed class EntityView
             ToZ = toZ;
             Start = start;
             Duration = duration;
+            Walk = walk;
+            TurnIn = turnIn;
+            TurnOut = turnOut;
         }
 
         public readonly double FromX, FromZ, ToX, ToZ, Start, Duration;
 
+        /// <summary>A walked step (it faces the way it moves); false for a correction's glide.</summary>
+        public readonly bool Walk;
+
+        /// <summary>The rounded corner at this step's start, shared with the step before; <see cref="TimedTurn.Set"/> false for none.</summary>
+        public readonly TimedTurn TurnIn;
+
+        /// <summary>The rounded corner at this step's end, shared with the step after.</summary>
+        public readonly TimedTurn TurnOut;
+
         public double End => Start + Duration;
+
+        public Step WithTurnOut(TimedTurn turn) => new Step(FromX, FromZ, ToX, ToZ, Start, Duration, Walk, TurnIn, turn);
+
+        public Step WithTurnIn(TimedTurn turn) => new Step(FromX, FromZ, ToX, ToZ, Start, Duration, Walk, turn, TurnOut);
+    }
+
+    /// <summary>A <see cref="CornerTurn"/> and the render times the drawn point spends on it.</summary>
+    private readonly struct TimedTurn
+    {
+        public TimedTurn(CornerTurn curve, double start, double end)
+        {
+            Curve = curve;
+            Start = start;
+            End = end;
+            Set = true;
+        }
+
+        public readonly CornerTurn Curve;
+        public readonly double Start, End;
+        public readonly bool Set;
+
+        public void Sample(double renderTime, out double x, out double z, out double headingX, out double headingZ) =>
+            Curve.Sample((renderTime - Start) / (End - Start), out x, out z, out headingX, out headingZ);
     }
 }
 

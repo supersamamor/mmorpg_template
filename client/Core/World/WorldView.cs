@@ -112,7 +112,7 @@ public sealed class WorldView
             var change = delta.Changed[i];
             if (_byId.TryGetValue(change.Id, out var entity))
             {
-                entity.Apply(change, now, _renderDelay, _config.SnapDistanceCells, _config.GlideCellsPerSecond);
+                entity.Apply(change, now, _renderDelay, _config.SnapDistanceCells, _config.GlideCellsPerSecond, _config.CornerRadiusCells);
                 if ((change.Fields & ChangedFields.Dead) != 0 && entity.Dead) CloseCast(change.Id);
                 if ((change.Fields & ChangedFields.Dead) != 0 && entity.Dead) entity.DelayDeath(Combat.LatestImpactOn(entity.Id, 0)); // the death waits for the killing blow
             }
