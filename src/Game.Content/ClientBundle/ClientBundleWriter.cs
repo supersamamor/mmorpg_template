@@ -53,6 +53,7 @@ public static class ClientBundleWriter
             w.WriteNumber("format_version", bundle.FormatVersion);
             if (hash is not null) w.WriteString("content_hash", hash);
             w.WriteString("currency_name", bundle.CurrencyName);
+            if (bundle.UnarmedAttackRange > 0) w.WriteNumber("unarmed_attack_range", bundle.UnarmedAttackRange);   // T-1063
             Strings(w, "elements", bundle.Elements);
             Strings(w, "stats", bundle.Stats);
             Array(w, "items", bundle.Items, Item);
@@ -126,6 +127,7 @@ public static class ClientBundleWriter
         if (i.MinLevel > 0) w.WriteNumber("min_level", i.MinLevel);
         if (i.JobIds is { Count: > 0 } jobs) Strings(w, "jobs", jobs);
         if (i.WeaponAttack > 0) w.WriteNumber("weapon_attack", i.WeaponAttack);
+        if (i.AttackRange > 0) w.WriteNumber("attack_range", i.AttackRange);   // T-1063
         if (i.Modifiers is { Count: > 0 } modifiers)
             Array(w, "modifiers", modifiers, (mw, m) =>
             {

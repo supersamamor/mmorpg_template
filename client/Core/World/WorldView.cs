@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Client.Core.Combat;
 using Game.Shared.Protocol;
+using Game.Shared.World;
 
 namespace Game.Client.Core.World;
 
@@ -20,6 +21,12 @@ public sealed class WorldView
     private readonly List<CastBar> _casts = new List<CastBar>();
     private double _renderDelay;
     private double _lastAdvance = double.NaN;
+    private readonly MovePrediction _prediction = new MovePrediction();
+    private double _predictedSpeed;
+    private long _predictedTarget;
+
+    // T-1063: the predicted walk keeps this many steps queued ahead, so the corner between two of them is known before it is drawn (T-1062).
+    private const int PredictedStepsAhead = 3;
 
     /// <summary>Creates an empty view. The render delay is 0 until <c>welcome</c> gives the tick rate.</summary>
     public WorldView(ClientConfig config)
@@ -67,6 +74,64 @@ public sealed class WorldView
     /// <summary>The client's own entity, or null if not in view yet.</summary>
     public EntityView? Own => _byId.TryGetValue(OwnId, out var own) ? own : null;
 
+    /// <summary>T-1063: true while the own character is drawn walking a predicted route (see <see cref="PredictWalk"/>).</summary>
+    public bool Predicting => _prediction.Active;
+
+    /// <summary>T-1063: the predicted route (the cell it starts from, then each cell), empty when nothing is predicted. For tests and measuring.</summary>
+    public System.Collections.Generic.IReadOnlyList<GridCell> PredictedRoute => _prediction.Route;
+
+    /// <summary>T-1063: predicted walks that ended in a correction (the server did something else), for measuring.</summary>
+    public int PredictionCorrections { get; private set; }
+
+    /// <summary>
+    /// T-1063: draws the own character walking to <paramref name="goal"/> at once, at <paramref name="speed"/> cells per second, on the path the server's own
+    /// search finds on <paramref name="grid"/> (the client's copy of the map's walkable cells), instead of waiting for the server's steps. With
+    /// <paramref name="reach"/> above 0 (an attack on <paramref name="target"/>) the walk ends within that many cells of the goal. The server's steps then
+    /// confirm it, or it heads for the server's position (glide, snap beyond <c>snap_distance_cells</c>). False when nothing is predicted (no own character, dead,
+    /// no speed, another map, no path or already in reach); a walk predicted before is then handed back to the server's steps. Nothing is sent: the caller
+    /// sent the order.
+    /// </summary>
+    public bool PredictWalk(MapGrid grid, GridCell goal, double speed, PathLimits limits, double now, int reach = 0, long target = 0)
+    {
+        if (Own is not { } own) return false;
+        if (own.Dead || !(speed > 0) || grid.MapId != MapId
+            || _prediction.Start(grid, own.DrawnCell, goal, limits, now, reach) != PathStatus.Found || !_prediction.Active)
+        {
+            _prediction.Cancel();
+            if (own.Predicting) EndPrediction(own, now, correct: true);
+            return false;
+        }
+        _prediction.KnowServerCell(own.Cell, own.Next);
+        _predictedSpeed = speed;
+        _predictedTarget = target;
+        own.BeginPrediction(now, speed);
+        FeedPrediction(own, now);
+        return true;
+    }
+
+    /// <summary>T-1063: the server refused a move to <paramref name="cell"/>: a predicted walk to that cell heads back to the server's position.</summary>
+    public void RefusedMove(GridCell? cell, double now)
+    {
+        if (_prediction.OnRefused(cell) == PredictionVerdict.Differs && Own is { } own) EndPrediction(own, now, correct: true);
+    }
+
+    /// <summary>T-1063: the server refused or ended the attack on <paramref name="target"/>: a predicted walk toward it heads back to the server's position.</summary>
+    public void RefusedAttack(long target, double now)
+    {
+        if (_prediction.Active && _predictedTarget != 0 && _predictedTarget == target && Own is { } own) EndPrediction(own, now, correct: true);
+    }
+
+    /// <summary>
+    /// T-1063: the own character swings at <paramref name="target"/> now (a tap on a monster within reach; look only). The server's first swing at it within
+    /// <c>predicted_swing_seconds</c> is not played again; its hit and numbers land as the server says.
+    /// </summary>
+    public void PredictSwing(long target, double now)
+    {
+        if (Own is not { } own || own.Dead) return;
+        own.MarkAttack();
+        Combat.ExpectSwing(own.Id, target, now + _config.PredictedSwingSeconds);
+    }
+
     /// <summary>One entity in view, or null.</summary>
     public EntityView? Find(long id) => _byId.TryGetValue(id, out var entity) ? entity : null;
 
@@ -85,6 +150,7 @@ public sealed class WorldView
         OwnId = snapshot.Id;
         MapId = snapshot.MapId;
         Combat.Clear(snapshot.Tick); // a snapshot is state, not history (ADR-002 row 101): pending hits are not replayed after it
+        _prediction.Cancel();        // T-1063: and the own character stands where it says (the entity is placed anew below)
         _seen.Clear();
         for (var i = 0; i < snapshot.Entities.Count; i++)
         {
@@ -113,6 +179,7 @@ public sealed class WorldView
             if (_byId.TryGetValue(change.Id, out var entity))
             {
                 entity.Apply(change, now, _renderDelay, _config.SnapDistanceCells, _config.GlideCellsPerSecond, _config.CornerRadiusCells);
+                if (entity.Predicting) Compare(entity, change, now);
                 if ((change.Fields & ChangedFields.Dead) != 0 && entity.Dead) CloseCast(change.Id);
                 if ((change.Fields & ChangedFields.Dead) != 0 && entity.Dead) entity.DelayDeath(Combat.LatestImpactOn(entity.Id, 0)); // the death waits for the killing blow
             }
@@ -147,14 +214,62 @@ public sealed class WorldView
         var renderTime = now - _renderDelay;
         var turnRate = _config.TurnDegreesPerSecond * Math.PI / 180;
         var moved = false;
+        if (_prediction.Active) GuardPrediction(now);
         for (var i = 0; i < _entities.Count; i++)
         {
             var entity = _entities[i];
-            entity.Advance(now, renderTime, dt, turnRate);
+            entity.Advance(now, entity.Predicting ? now : renderTime, dt, turnRate);   // T-1063: a predicted walk is drawn with no render delay
             moved |= entity.PoseDirty;
+        }
+        if (_prediction.Active && Own is { Predicting: true } own && _prediction.ServerArrived && _prediction.AllTaken && !own.IsWalking)
+        {
+            EndPrediction(own, now, correct: false);   // drawn on the cell the server stopped on: back to the server's steps
         }
         Combat.Advance(now);
         return moved;
+    }
+
+    /// <summary>T-1063: a server change of the own character while its walk is predicted: does it agree?</summary>
+    private void Compare(EntityView own, ChangeRecord change, double now)
+    {
+        if ((change.Fields & ChangedFields.Speed) != 0 && change.Speed > 0) _predictedSpeed = change.Speed;   // the server's walk speed, from now on
+        if ((change.Fields & ChangedFields.Dead) != 0 && own.Dead)
+        {
+            EndPrediction(own, now, correct: true);
+            return;
+        }
+        if ((change.Fields & (ChangedFields.Cell | ChangedFields.Next)) == 0) return;
+        if (_prediction.OnServerMove(own.Cell, own.Next) == PredictionVerdict.Differs) EndPrediction(own, now, correct: true);
+    }
+
+    /// <summary>T-1063: ends a prediction the server never took, or whose character is gone, and keeps the predicted steps queued ahead.</summary>
+    private void GuardPrediction(double now)
+    {
+        if (Own is not { Predicting: true } own)
+        {
+            _prediction.Cancel();
+            return;
+        }
+        if (_prediction.Expired(now, _config.PredictionConfirmSeconds))
+        {
+            EndPrediction(own, now, correct: true);
+            return;
+        }
+        FeedPrediction(own, now);
+    }
+
+    private void FeedPrediction(EntityView own, double now)
+    {
+        while (own.QueuedSteps < PredictedStepsAhead && _prediction.TryTakeNext(out var cell))
+            own.QueuePredicted(cell, _predictedSpeed, now, _config.CornerRadiusCells);
+    }
+
+    private void EndPrediction(EntityView own, double now, bool correct)
+    {
+        _prediction.Cancel();
+        _predictedTarget = 0;
+        if (correct) PredictionCorrections++;
+        own.EndPrediction(now, _renderDelay, _config.SnapDistanceCells, _config.GlideCellsPerSecond, _config.CornerRadiusCells, correct);
     }
 
     /// <summary>Hands the removed entities back to the pool once the presenter has released their visuals.</summary>
@@ -171,6 +286,7 @@ public sealed class WorldView
     /// <summary>Forgets everything (a new login).</summary>
     public void Reset()
     {
+        _prediction.Cancel();
         for (var i = _entities.Count - 1; i >= 0; i--) Remove(_entities[i].Id);
         _casts.Clear();
         CastVersion++;

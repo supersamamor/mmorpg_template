@@ -6,6 +6,7 @@
   "fps_cap": 30,
   "render_delay_ticks": 2,
   "corner_radius_cells": 0.35,
+  "predict_own_movement": true,
 
   "camera_pitch_degrees": 50,
   "camera_fov_degrees": 30,

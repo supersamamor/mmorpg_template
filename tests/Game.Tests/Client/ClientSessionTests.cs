@@ -594,4 +594,43 @@ public class ClientSessionTests
         foreach (var frame in socket.Frames)
             InboundParser.Parse(Encoding.UTF8.GetBytes(frame)).Kind.ShouldBe(SocketEventKind.Message, frame);
     }
+
+    [Fact]
+    public async Task A_predicted_walk_against_the_real_gateway_ends_on_the_servers_cell_without_a_correction()
+    {
+        // T-1063: the first walk teaches the client its walk speed (the server's steps carry it); the second is predicted from the tap, and the real server's
+        // own search and steps agree with it to the end.
+        await using var rig = await GatewayRig.StartAsync();
+        using var socket = new LoopbackSocket();
+        var config = new ClientConfig { ServerUrl = rig.Endpoint.ToString(), AllowCleartext = true, PredictionConfirmSeconds = 5 };
+        DisplayBundle.TryRead(ClientBundleExporter.Export(rig.Content).FileBytes, out var bundle, out _).ShouldBe(BundleStatus.Ok);
+        var session = new ClientSession(config, bundle!, socket, new Pcg32Random(1));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double Now() => clock.Elapsed.TotalSeconds;
+
+        async Task Until(Func<bool> condition, string what)
+        {
+            await Poll.UntilAsync(() =>
+            {
+                session.Update(Now(), Now());
+                return condition();
+            }, done => done, what, 15_000);
+        }
+
+        session.Login("Predictor", Now());
+        await Until(() => session.Connection.Phase == ConnectionPhase.Online && session.World.Own is not null, "welcome and snapshot");
+        var start = session.World.Own!.Cell;
+        var away = rig.NearStart((3, 0), (0, 3), (-3, 0));
+        session.TapGround(away, Now());
+        await Until(() => session.World.Own!.Cell.Equals(away) && !session.World.Own!.IsWalking, "the first walk");
+
+        session.TapGround(start, Now());
+        session.World.Predicting.ShouldBeTrue();
+        session.World.PredictedRoute[^1].ShouldBe(start);
+        await Until(() => !session.World.Predicting && !session.World.Own!.IsWalking, "the predicted walk");
+        var own = session.World.Own!;
+        own.Cell.ShouldBe(start);
+        (own.X, own.Z).ShouldBe((start.X + 0.5, start.Y + 0.5));
+        session.World.PredictionCorrections.ShouldBe(0);
+    }
 }

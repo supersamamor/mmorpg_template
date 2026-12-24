@@ -87,6 +87,27 @@ public sealed class ClientConfig
     /// </summary>
     public double CornerRadiusCells { get; set; } = 0.35;
 
+    /// <summary>
+    /// T-1063: the own character starts walking on a tap, on a path the client searches the way the server does, and the server's steps confirm or correct it.
+    /// Off (0) draws the own character like everyone else, a render delay behind the server. Presentation only: the server decides where it is either way.
+    /// </summary>
+    public bool PredictOwnMovement { get; set; } = true;
+
+    /// <summary>T-1063: a predicted walk the server has not confirmed within this many seconds (it did not take the order) glides back to the server's position.</summary>
+    public double PredictionConfirmSeconds { get; set; } = 1;
+
+    /// <summary>
+    /// T-1063: the longest walk the client predicts, in cells; a longer one is drawn from the server's steps. Below the server's own limit
+    /// (<c>balance.yaml</c> <c>movement.max_path_length</c>), so a predicted walk is never one the server refuses for its length.
+    /// </summary>
+    public int PredictMaxPathCells { get; set; } = 32;
+
+    /// <summary>
+    /// T-1063: a tap on a monster within reach swings the own character at once (look only); the server's first swing at that target within this many seconds
+    /// is then not played again. Its hit numbers still come from the server.
+    /// </summary>
+    public double PredictedSwingSeconds { get; set; } = 1;
+
     // ---- theme and entity visuals (§7.7, §8, §9) ----
 
     /// <summary>The active theme: the folder under <c>themes/</c> the client draws from. Anything it leaves out comes from <c>default</c>.</summary>
@@ -382,6 +403,10 @@ public sealed class ClientConfig
             case "snap_distance_cells": SnapDistanceCells = Number(value); break;
             case "glide_cells_per_second": GlideCellsPerSecond = Number(value); break;
             case "corner_radius_cells": CornerRadiusCells = Math.Max(0, Math.Min(World.CornerTurn.MaxRadius, Number(value))); break;
+            case "predict_own_movement": PredictOwnMovement = Number(value) != 0; break;
+            case "prediction_confirm_seconds": PredictionConfirmSeconds = Math.Max(0.1, Number(value)); break;
+            case "predict_max_path_cells": PredictMaxPathCells = Math.Max(1, (int)Number(value)); break;
+            case "predicted_swing_seconds": PredictedSwingSeconds = Math.Max(0, Number(value)); break;
             case "theme": Theme = value; break;
             case "lod0_count": Lod0Count = (int)Number(value); break;
             case "full_rate_animated_count": FullRateAnimatedCount = (int)Number(value); break;

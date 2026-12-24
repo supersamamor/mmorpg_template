@@ -244,6 +244,7 @@ public sealed class ClientSession
             foreach (var character in Accounts.Characters)
                 if (character.Id == characterId) OwnName = character.Name;
         World.Reset();
+        _ownWalkSpeed = 0;   // T-1063: another character's speed is not this one's
         Ui.Reset();
         Inventory.Reset();
         Dialogue.Reset();
@@ -333,6 +334,74 @@ public sealed class ClientSession
         }
         Send(new MoveMessage(cell));
         Ui.OnMoveSent(cell, viewNow);
+        PredictWalk(cell, viewNow, 0, 0);   // T-1063: the own character starts walking now; the server's steps confirm or correct it
+    }
+
+    // ---- T-1063: the own character's predicted walk (ARCHITECTURE §7). Presentation only: the order above is what the server acts on. ----
+
+    private MapGrid? _predictionGrid;
+    private double _ownWalkSpeed;
+
+    /// <summary>
+    /// Draws the own character walking toward <paramref name="goal"/> at once (<see cref="WorldView.PredictWalk"/>), on this map's walkable cells from the
+    /// bundle, at the speed the server last walked it at (else the stats panel's move speed). Does nothing when prediction is off or the speed is not known yet.
+    /// </summary>
+    private bool PredictWalk(GridCell goal, double viewNow, int reach, long target)
+    {
+        if (!_config.PredictOwnMovement || PredictionGrid() is not { } grid) return false;
+        var speed = OwnWalkSpeed();
+        if (!(speed > 0)) return false;
+        return World.PredictWalk(grid, goal, speed, new PathLimits(_config.PredictMaxPathCells, grid.Width * grid.Height), viewNow, reach, target);
+    }
+
+    /// <summary>
+    /// An attack order on a monster (T-1063): out of reach, the own character starts walking toward it at once, to the first cell within the weapon's range;
+    /// within reach and standing, it swings at once (look only; the hit and its number are the server's). Nothing when the reach is not known.
+    /// </summary>
+    private void PredictAttack(long id, double viewNow)
+    {
+        if (!_config.PredictOwnMovement || World.Own is not { } own || World.Find(id) is not { Kind: EntityKinds.Monster, Dead: false } target) return;
+        var reach = OwnAttackRange();
+        if (reach <= 0) return;
+        if (PredictWalk(target.Cell, viewNow, reach, id)) return;
+        if (!own.IsWalking && GridDistance.Chebyshev(own.Cell, target.Cell) <= reach && !InSafeZone(own.Cell)) World.PredictSwing(id, viewNow);
+    }
+
+    /// <summary>The own weapon's range, else the unarmed range, from the bundle; 0 when it does not say.</summary>
+    private int OwnAttackRange()
+    {
+        if (Inventory.InSlot(Game.Shared.Vocabulary.EquipSlots.Weapon) is { } weapon) return _bundle.Item(weapon.Item)?.AttackRange ?? 0;
+        return _bundle.UnarmedAttackRange;
+    }
+
+    private double OwnWalkSpeed()
+    {
+        if (World.Own is { Speed: > 0 } own) return own.Speed;
+        if (_ownWalkSpeed > 0) return _ownWalkSpeed;
+        foreach (var derived in Stats.Derived)
+            if (derived.Stat == Game.Shared.Vocabulary.DerivedStats.MoveSpeed) return derived.Value;   // floored by the server; the first walk's own speed replaces it
+        return 0;
+    }
+
+    private bool InSafeZone(GridCell cell)
+    {
+        if (World.MapId is not { } id || !_bundle.TryGetMap(id, out var map) || map is null) return false;
+        foreach (var zone in map.Zones)
+        {
+            var area = zone.Area;
+            if (zone.Kind == Game.Shared.Vocabulary.ZoneKinds.Safe && cell.X >= area.X && cell.Y >= area.Y && cell.X < area.X + area.W && cell.Y < area.Y + area.H) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The current map's walkable cells as a grid for the shared path search, made once per map from the bundle's cell flags.</summary>
+    private MapGrid? PredictionGrid()
+    {
+        if (World.MapId is not { } id) return null;
+        if (_predictionGrid is { } grid && grid.MapId == id) return grid;
+        if (!_bundle.TryGetMap(id, out var map) || map is null) return null;
+        _predictionGrid = MapGrid.Create(new MapGridFile { MapId = id, Width = map.Width, Height = map.Height, Cells = Convert.ToBase64String(map.Cells) });
+        return _predictionGrid;
     }
 
     /// <summary>
@@ -358,6 +427,7 @@ public sealed class ClientSession
         }
         Send(new AttackMessage(id));
         Ui.OnAttackSent(id);
+        PredictAttack(id, _lastViewNow);   // T-1063
     }
 
     /// <summary>
@@ -370,6 +440,7 @@ public sealed class ClientSession
         if (Ui.PendingSkill is not null) Ui.ClearPending();
         Send(new AttackMessage(id));
         Ui.OnAttackSent(id);
+        PredictAttack(id, _lastViewNow);   // T-1063
     }
 
     /// <summary>The name of the character being played (T-1046: the HUD's ID card): the account's character, or the dev login's name. Empty before a login.</summary>
@@ -590,6 +661,7 @@ public sealed class ClientSession
                     World.ApplyHits(hits, viewNow, delta.Tick);
                 }
                 World.ApplyDelta(delta, viewNow);
+                if (World.Own is { Speed: > 0 } walker) _ownWalkSpeed = walker.Speed;   // T-1063: the speed a predicted walk starts at
                 if (delta.Appeared.Count > 0) Ui.OnAppeared(delta.Appeared, viewNow);
                 if (delta.Vitals is { } vitals) Ui.OnVitals(vitals);
                 break;
@@ -695,9 +767,12 @@ public sealed class ClientSession
                     Dialogue.ServiceClosed();   // T-818: no storage is open or in reach: the window closes
                     Storage.Close();
                 }
+                if (rejected.Intent == MessageTypes.Move) World.RefusedMove(rejected.Cell, viewNow);   // T-1063: a predicted walk the server refused goes back
+                if (rejected.Intent == MessageTypes.Attack && rejected.Target is { } refusedTarget) World.RefusedAttack(refusedTarget, viewNow);
                 Ui.OnRejected(rejected, viewNow);
                 break;
             case AttackStoppedMessage stopped:
+                World.RefusedAttack(stopped.Target, viewNow);   // T-1063
                 Ui.OnAttackStopped(stopped);
                 break;
             case YouDiedMessage:

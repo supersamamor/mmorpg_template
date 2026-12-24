@@ -20,6 +20,9 @@ public sealed class CombatTimeline
     private readonly ClientConfig _config;
     private readonly List<Pending> _pending = new List<Pending>(64);
     private long _lastTick = long.MinValue;
+    private long _expectedAttacker;
+    private long _expectedTarget;
+    private double _expectedUntil = double.NegativeInfinity;
 
     internal CombatTimeline(WorldView world, ClientConfig config)
     {
@@ -81,6 +84,17 @@ public sealed class CombatTimeline
         }
     }
 
+    /// <summary>
+    /// T-1063: <paramref name="attacker"/> was already shown swinging at <paramref name="target"/> (a predicted swing): its first hit on that target whose swing
+    /// comes before <paramref name="until"/> lands without a second swing.
+    /// </summary>
+    internal void ExpectSwing(long attacker, long target, double until)
+    {
+        _expectedAttacker = attacker;
+        _expectedTarget = target;
+        _expectedUntil = until;
+    }
+
     /// <summary>The latest moment a pending hit lands on <paramref name="target"/>, or <paramref name="fallback"/> if none is later (a death waits for its killing blow).</summary>
     internal double LatestImpactOn(long target, double fallback)
     {
@@ -95,6 +109,7 @@ public sealed class CombatTimeline
     {
         _pending.Clear();
         _lastTick = tick;
+        _expectedUntil = double.NegativeInfinity;
     }
 
     /// <summary>Plays what is due at view time <paramref name="now"/>. Costs one comparison when nothing is pending.</summary>
@@ -110,7 +125,9 @@ public sealed class CombatTimeline
             {
                 pending.Swung = true;
                 _pending[i] = pending;
-                if (now - pending.SwingAt <= stale && pending.Kind != HitKind.Status) _world.Find(pending.Attacker)?.MarkAttack();
+                if (pending.Attacker == _expectedAttacker && pending.Target == _expectedTarget && pending.SwingAt <= _expectedUntil && pending.Kind != HitKind.Status)
+                    _expectedUntil = double.NegativeInfinity;   // T-1063: this swing was shown at the tap
+                else if (now - pending.SwingAt <= stale && pending.Kind != HitKind.Status) _world.Find(pending.Attacker)?.MarkAttack();
             }
             if (now < pending.ImpactAt) continue;
 

@@ -34,7 +34,8 @@ public static class ClientBundleBuilder
         content.Balance.CurrencyName,
         content.Outfits.All.Select(o => new ClientOutfit(o.Id, o.Name, o.Description, o.IconAssetKey, o.TakesColors.ToList(),
             o.Pieces.Select(p => new ClientOutfitPiece(p.Slot, p.ModelAssetKey, p.Gender)).ToList())).ToList(),
-        content.Balance.Guild.Emblems.ToList());
+        content.Balance.Guild.Emblems.ToList(),
+        Math.Max(0, content.Balance.Combat.PlayerAttackRange));   // T-1063: the reach a predicted walk toward a monster stops at
 
     private static ClientAppearance Appearance(AppearanceDef a, string startJobId) => new(
         Genders.All.Where(a.Genders.ContainsKey).Select(g =>
@@ -68,7 +69,8 @@ public static class ClientBundleBuilder
             // T-1046: what the item sheet prints. Weight, the limits, and the stat lines as numbers.
             Math.Max(0, item.Weight), Math.Max(0, item.Equip?.MinBaseLevel ?? 0), item.Equip?.JobIds.ToList(),
             Modifiers(item.Equip?.Modifiers ?? item.Card?.Modifiers, item.Equip is { Refinable: true } ? Math.Max(0, maxRefine) : 0),
-            Math.Max(0, item.Equip?.WeaponAtk ?? 0));
+            Math.Max(0, item.Equip?.WeaponAtk ?? 0),
+            item.Equip is { WeaponType: not null } weapon ? Math.Max(0, weapon.AttackRange) : 0);   // T-1063
     }
 
     private static readonly string[] LevelOnly = [FormulaVariables.SkillLevel];

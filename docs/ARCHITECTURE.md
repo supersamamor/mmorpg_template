@@ -595,7 +595,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 
 | Definition | In the bundle | Never in the bundle |
 |------------|---------------|---------------------|
-| Items | id, name, description, kind, icon, ground visual, equip slots (card slots for cards), weapon type, worn visual, use and equip sound keys, card slot count and `refinable` (T-402); what the item sheet prints (T-1046): `weight`, `min_level` and `jobs` (equipment's limits), `weapon_attack` (a weapon's own number), `modifiers` of equipment and cards as `{stat, op, amounts}` (see below) | prices, stack size, consumable effects and cooldown, attack range, element, a modifier's formula |
+| Items | id, name, description, kind, icon, ground visual, equip slots (card slots for cards), weapon type, worn visual, use and equip sound keys, card slot count and `refinable` (T-402); what the item sheet prints (T-1046): `weight`, `min_level` and `jobs` (equipment's limits), `weapon_attack` (a weapon's own number), `modifiers` of equipment and cards as `{stat, op, amounts}` (see below); a weapon's `attack_range` (T-1063: where the own character's predicted walk toward a monster stops) | prices, stack size, consumable effects and cooldown, element, a modifier's formula |
 | Refine (`refine.yaml`) | `max_level`, per level: `success_percent`, material item and quantity, failure outcome (all of it: it is what a player decides on) | — |
 | Skills | id, name, description, max level, passive, target range / ground / friendly, area shape (`square`) and radius, cast time **only if a plain number**, animation id, icon, vfx, sfx; by level, as numbers (T-1046, see below): `sp_cost`, `currency_cost`, `cooldown_ms`, and `cast_times_ms` when the cast time changes with the level | every formula as text, effects and their numbers, passive modifiers, triggers, auras, weapon requirement |
 | Jobs | id, name, description, parent job, usable weapon types, model, icon, skill tree (skill, max level, required skills), look: cloth colour and pieces (model, gender, slot; T-706) | stat bonuses, change requirements, EXP table id |
@@ -608,7 +608,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Outfits (T-708) | id, name, description, icon, the colour roles it takes, pieces (slot, model, gender) | — (an outfit has nothing else: no stats, effects, requirements, prices or drops) |
 | Appearance | genders (body model, faces, hairstyles, defaults), skin tones and hair colours: ids, names, asset keys, colours; the job a new character starts in (the creation preview wears its look, T-706) | — (cosmetic only) |
 | Elements, stats | element ids and stat ids, for labels | element multipliers, derived-stat formulas |
-| Balance | `currency_name` (the bag shows the balance with it, T-602) | every other number of `balance.yaml` |
+| Balance | `currency_name` (the bag shows the balance with it, T-602); `unarmed_attack_range` (`combat.player_attack_range`, T-1063) | every other number of `balance.yaml` |
 | Schedules (T-1014) | — | all of it: ids, names, windows; and the calendar's time zone and reset times |
 | Live events (T-1015) | — (the name, description and end time of the events that are on arrive in the `events` message, §6.13) | all of it: ids, schedules, bonus kinds and percents, the cap, announcements |
 | Daily tracks (T-1016) | — (names, today's numbers and marks arrive in the owner's `track` message, §6.14) | all of it: ids, entries and points, milestones and their rewards, the voucher numbers; a quest's `reset` |
@@ -2198,7 +2198,8 @@ stops at a refusal screen, before any connection. The client is not in `Game.sln
 **Interpolation.** Each entity keeps a short queue of timed steps from `cell` to `next`, drawn `render_delay_ticks / tick_rate` behind arrival (200 ms at 10 Hz). A step
 after a step follows on with no gap, at its length over `speed`, so a diagonal takes √2 as long. A late delta makes the walker wait at the cell and pick up from the render
 time, never jump. A step behind schedule is shortened, down to half its time, so a burst catches up. A new order mid-step turns from where the entity is drawn; a correction
-glides, and snaps beyond `snap_distance_cells`. Nothing is predicted. A frame with nothing new allocates nothing, and only what changed touches a node.
+glides, and snaps beyond `snap_distance_cells`. Only the own character's walk is predicted (below); everyone else is drawn this way. A frame with nothing new allocates
+nothing, and only what changed touches a node.
 
 **Smoothed paths (T-1062).** The server's path is 8-direction and turns only on cell centres; drawn as it is, every turn is a 45° or 90° kink. Where two walked steps
 follow on with no gap, the corner between them is drawn as a curve (`CornerTurn`): a quadratic Bézier from `corner_radius_cells` (0.35) before the corner's centre along the
@@ -2211,6 +2212,35 @@ correction's glide (knock-back, pull) keeps its facing. `CornerTurn` takes cell 
 Measured (`run-e2e.ps1 -Run tour`'s steps by hand on Linux, 1280x720 windowed, an integrated desktop GPU, the drawn position logged each frame around the plaza's wall): with
 the curve the drawn direction changes by at most 15° a frame at 30 fps, against 41° to 45° at each kink with `corner_radius_cells=0`; frame time 33.3 ms at the cap and 16.7 ms
 (vsync) uncapped either way, and the curve allocates nothing (`PathSmoothingTests`).
+
+**Predicted own walk (T-1063).** A tap still sends one `move` with the cell, and the server still decides where the character is. What changed is when the own
+character starts moving: before, a tap waited a round trip, up to a tick and the 200 ms render delay before anything moved. Now the client also searches the path
+itself, with the same `Pathfinder` (`Game.Shared`, deterministic) on the map's walkable cells from the bundle (`MapData.Cells`, which the bundle always had), and
+draws the own character walking it at once, at the view clock with **no render delay**, its corners rounded as in T-1062 (`EntityView.QueuePredicted` keeps three
+steps queued ahead). A tap while walking keeps the step being walked and turns at its cell. `MovePrediction` (`Game.Shared/World`, pure, no clock) compares each
+server step with the drawing:
+- a step of the predicted route, or a step of the route the server's own search gives from a cell the walk knows (the route it replaced, a cell the server
+  reported since the tap: the server took a second tap from a cell behind the drawing) **agrees**, and nothing drawn changes; the server's speed is taken
+  for the steps not yet drawn;
+- before the server's first agreeing step, what it reports about the order the tap replaced is ignored;
+- a stop on the predicted end cell **arrives**: once the drawing stands there too the own character goes back to the server's steps with the render delay
+  (standing, so nothing moves);
+- anything else **differs**: a `rejected` move to that cell, an attack refused or stopped, a stop on another cell (stun, root, the order cancelled), a step to
+  a cell the walk does not know (knock-back, pull, a re-path of a chase), death, or no agreeing step within `prediction_confirm_seconds` (1). The predicted
+  steps are dropped and it heads for the server's position from where it is drawn: a glide, a snap beyond `snap_distance_cells`. A snapshot (a warp, a resume)
+  places it anew.
+A tap on a monster out of reach walks the path toward the monster's cell to the first cell within the weapon's `attack_range` (or the unarmed range; both in the
+bundle since T-1063); within reach and standing it swings at once (look only, not in a safe zone), and the server's first swing at that target within
+`predicted_swing_seconds` (1) is not played again; the hit, its number and the damage are the server's. Not predicted: the first walk after a login (the walk
+speed is only known once the server walked it: standing entities carry no speed, and `move_speed` is not in the stats message), a walk longer than
+`predict_max_path_cells` (32, below the server's 64), NPC talks, pick-ups, skills and other players. `predict_own_movement` (on) turns it off.
+Known differences that end in a correction: a monster with a hit radius (server only, §4) is reached a cell or two earlier than drawn; a monster that moves
+during the walk; a weapon whose range changes the server's way. Measured (2026-12-24, Linux, 1280x720 windowed, integrated GPU, a local server on loopback, the
+`fps_cap` of 30; a temporary probe in `Main` tapped a cell 2 to 4 away through the real input path 12 times and logged the time from the finger's release to the
+first frame the own character's drawn position changed): **before** (`predict_own_movement=0`) 235 to 334 ms, about 300 ms, 7 to 10 frames (a tick's wait
+plus the 200 ms delay; a phone network adds its round trip); **after** 0.2 to 4 ms, the same frame as the tap, 0 corrections in 18 predicted walks, each ending on
+the server's cell. Frame time 33.3 ms on average at the cap either way (max 34.7 ms after, 37.8 before); advancing a predicted walk allocates nothing
+(`PredictedWalkTests`, `MovePredictionTests`).
 
 ### 7.1 Platforms & rendering
 - Android 8.0+ (API 26), arm64-v8a. iOS 15+, arm64. Landscape only.
@@ -3513,7 +3543,7 @@ phone is not these figures. The game's theme pack gets a size budget of its own 
   flag (a dead monster stays in view until the spawner removes it). A ground item says only whether this client may pick it up now
   (`mine`): the priority holder and the loot timers stay on the server. The owner alone gets `exp` (after every snapshot and on every change),
   `level_up`, `you_died`, `respawned` and `attack_stopped`; a refused attack comes back as `rejected` with an "Attack reasons" term.
-- **Latency:** the client renders ~2 ticks behind the newest snapshot and interpolates.
+- **Latency:** the client renders ~2 ticks behind the newest snapshot and interpolates; the own character's walk is predicted from the tap with no delay (T-1063, §7).
   It tolerates cellular jitter and does not predict combat.
 - **Bandwidth:** JSON first. Switch to MessagePack if measured traffic exceeds the §9 budget. Measured (T-205): 50 loopback
   clients walking in each other's view receive 8.1 KB/s each on the wire (payload + WebSocket header). With combat (T-307: 20 of
@@ -4056,7 +4086,7 @@ Endpoints: **docs/ADMIN_API.md**; pages: **docs/ADMIN_PANEL.md** §4. Code: `Adm
 - **Not built:** tracing past sales (needs a sales table and a migration), closing a whole channel.
 
 ## 13. Non-goals for v1
-Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation,
+Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond the own character's walk (T-1063, §7: skills, other players and combat outcomes are never predicted),
 open-world PvP (by zone, on shared maps), cash shop / in-app purchases, multi-floor maps / jumping / flying,
 downloading content or themes after install, web client, tablets-first layout, controller support.
 

@@ -176,6 +176,9 @@ public sealed class DisplayBundle
     /// <summary>The currency's display name (T-602, <c>balance.yaml</c> <c>currency_name</c>).</summary>
     public string CurrencyName { get; private set; } = string.Empty;
 
+    /// <summary>The auto-attack range with no weapon, in cells (T-1063, <c>balance.yaml</c> <c>combat.player_attack_range</c>); 0 when the bundle does not say.</summary>
+    public int UnarmedAttackRange { get; private set; }
+
     /// <summary>A quest's name, description, giver and step texts (T-602), or null for an id the bundle does not have.</summary>
     public QuestDisplay? Quest(string? questId) => questId is not null && _quests.TryGetValue(questId, out var quest) ? quest : null;
 
@@ -342,6 +345,7 @@ public sealed class DisplayBundle
                     if (emblem.GetString() is { Length: > 0 } key) result._guildEmblems.Add(key);
             result.Appearance = ReadAppearance(root);
             result.CurrencyName = OptionalText(root, "currency_name") ?? string.Empty;
+            result.UnarmedAttackRange = Math.Max(0, Int(root, "unarmed_attack_range", 0));   // T-1063
             bundle = result;
             return BundleStatus.Ok;
         }
@@ -398,6 +402,7 @@ public sealed class DisplayBundle
             MinLevel = Math.Max(0, Int(entry, "min_level", 0)),
             Jobs = Texts(entry, "jobs"),
             WeaponAttack = Math.Max(0, Int(entry, "weapon_attack", 0)),
+            AttackRange = Math.Max(0, Int(entry, "attack_range", 0)),
             Modifiers = ReadModifiers(entry),
         };
     }
@@ -595,6 +600,12 @@ public sealed record ItemDisplay(string Id, string Name, string Kind, string? Ic
 
     /// <summary>A weapon's own attack number (T-1046), for the item sheet's ATK line; 0 for none. The damage it makes is the server's to work out.</summary>
     public int WeaponAttack { get; init; }
+
+    /// <summary>
+    /// A weapon's auto-attack range in cells (T-1063), so the own character's predicted walk toward a tapped monster stops where the server's would; 0 for
+    /// other kinds and in a bundle without it. A hint: the server decides when it is in range.
+    /// </summary>
+    public int AttackRange { get; init; }
 
     /// <summary>The stat lines of equipment or of a card (T-1046), in content order; empty for none.</summary>
     public IReadOnlyList<ItemModifierLine> Modifiers { get; init; } = Array.Empty<ItemModifierLine>();

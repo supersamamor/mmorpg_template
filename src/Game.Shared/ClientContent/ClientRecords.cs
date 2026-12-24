@@ -28,10 +28,12 @@ namespace Game.Shared.ClientContent
     /// <param name="JobIds">The jobs that may wear the equipment (T-1046); null or empty for all and for other kinds.</param>
     /// <param name="Modifiers">The stat lines of equipment or of a card (T-1046), in content order; null or empty for none.</param>
     /// <param name="WeaponAttack">A weapon's own attack number (T-1046: the item sheet's ATK line and its comparison with the worn piece); 0 for none and for other kinds.</param>
+    /// <param name="AttackRange">A weapon's auto-attack range in cells (T-1063: how far the own character's predicted walk toward a tapped monster goes); 0 for other kinds.</param>
     public sealed record ClientItem(
         string Id, string Name, string? Description, string Kind, string? IconAssetKey, string? GroundAssetKey,
         IReadOnlyList<string> Slots, string? WeaponType, string? VisualAssetKey, string? UseSfx, string? EquipSfx, int CardSlots = 0, bool Refinable = false, bool ConfirmUse = false,
-        bool Tradeable = true, int Weight = 0, int MinLevel = 0, IReadOnlyList<string>? JobIds = null, IReadOnlyList<ClientItemModifier>? Modifiers = null, int WeaponAttack = 0);
+        bool Tradeable = true, int Weight = 0, int MinLevel = 0, IReadOnlyList<string>? JobIds = null, IReadOnlyList<ClientItemModifier>? Modifiers = null, int WeaponAttack = 0,
+        int AttackRange = 0);
 
     /// <summary>
     /// One stat line of an item (T-1046): display data, worked out when the bundle is built so the client gets numbers and never a formula. The server
@@ -267,13 +269,14 @@ namespace Game.Shared.ClientContent
     /// <param name="Refine">The refine steps (chance, material, failure outcome); null is written as no levels.</param>
     /// <param name="CurrencyName">The currency's display name (<c>balance.yaml</c> <c>currency_name</c>, T-602): the bag shows the balance with it.</param>
     /// <param name="Outfits">Outfits, by id (T-708); null is written as none.</param>
+    /// <param name="UnarmedAttackRange">The auto-attack range of a character with no weapon, in cells (<c>balance.yaml</c> <c>combat.player_attack_range</c>, T-1063); 0 is written as none.</param>
     /// <param name="GuildEmblems">The emblems a guild founder picks from (T-904, <c>balance.yaml</c> <c>guild.emblems</c>): asset keys of the theme, in content order; null is written as none.</param>
     public sealed record ClientBundle(
         int FormatVersion, IReadOnlyList<string> Elements, IReadOnlyList<string> Stats, IReadOnlyList<ClientItem> Items,
         IReadOnlyList<ClientSkill> Skills, IReadOnlyList<ClientJob> Jobs, IReadOnlyList<ClientStatus> Statuses,
         IReadOnlyList<ClientMonster> Monsters, IReadOnlyList<ClientNpc> Npcs,
         IReadOnlyList<ClientQuest> Quests, IReadOnlyList<ClientMap> Maps, ClientAppearance Appearance, ClientRefine? Refine = null, string CurrencyName = "",
-        IReadOnlyList<ClientOutfit>? Outfits = null, IReadOnlyList<string>? GuildEmblems = null)
+        IReadOnlyList<ClientOutfit>? Outfits = null, IReadOnlyList<string>? GuildEmblems = null, int UnarmedAttackRange = 0)
     {
         /// <summary>
         /// The format this build writes and reads (7: the looks of jobs and the start job, T-706; 6: the currency's display name, T-602; 5: no dialogue graphs, they are server-run since T-601; 4: item card slots and

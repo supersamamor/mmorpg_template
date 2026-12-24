@@ -96,10 +96,10 @@ public class ClientBundleTests
         [
             "ClientAppearance: Genders,SkinTones,DefaultSkinToneId,HairColors,DefaultHairColorId,StartJobId",
             "ClientAppearanceOption: Id,Name,ModelAssetKey",
-            "ClientBundle: FormatVersion,Elements,Stats,Items,Skills,Jobs,Statuses,Monsters,Npcs,Quests,Maps,Appearance,Refine,CurrencyName,Outfits,GuildEmblems",
+            "ClientBundle: FormatVersion,Elements,Stats,Items,Skills,Jobs,Statuses,Monsters,Npcs,Quests,Maps,Appearance,Refine,CurrencyName,Outfits,GuildEmblems,UnarmedAttackRange",   // T-1063: the unarmed reach
             "ClientColorOption: Id,Name,Color",
             "ClientGender: Gender,Name,BodyModelAssetKey,Faces,Hairstyles,DefaultFaceId,DefaultHairstyleId",
-            "ClientItem: Id,Name,Description,Kind,IconAssetKey,GroundAssetKey,Slots,WeaponType,VisualAssetKey,UseSfx,EquipSfx,CardSlots,Refinable,ConfirmUse,Tradeable,Weight,MinLevel,JobIds,Modifiers,WeaponAttack",   // T-1046: what the item sheet prints, as numbers
+            "ClientItem: Id,Name,Description,Kind,IconAssetKey,GroundAssetKey,Slots,WeaponType,VisualAssetKey,UseSfx,EquipSfx,CardSlots,Refinable,ConfirmUse,Tradeable,Weight,MinLevel,JobIds,Modifiers,WeaponAttack,AttackRange",   // T-1046: what the item sheet prints, as numbers; T-1063: a weapon's reach
             "ClientItemModifier: Stat,Op,Amounts",   // T-1046
             "ClientJob: Id,Name,Description,ParentJobId,WeaponTypes,ModelAssetKey,IconAssetKey,Skills,ClothColor,Pieces",
             "ClientJobPiece: ModelAssetKey,Gender,Slot",
@@ -267,7 +267,8 @@ public class ClientBundleTests
             drops: new Registry<DropTableDef>(Content.Drops.All.Select(d => d with { Entries = [new DropEntryDef { ItemId = "item.antidote", Chance = 0.123456 }] })),
             expTables: Registry<ExpTableDef>.Empty(),
             formulas: new FormulaSetDef { PhysicalDamage = secret },
-            balance: new BalanceDef { CurrencyName = Content.Balance.CurrencyName, NewCharacter = new NewCharacterBalanceDef { StartJobId = Content.Balance.NewCharacter.StartJobId }, Guild = Content.Balance.Guild with { MaxMembers = 2, FoundCost = new GuildCostDef { Currency = 424_242 } } }); // the currency name and the start job are display data (T-706: the creation preview wears its look), and so are the guild emblems (T-904); the rest of the guild rules are not
+            balance: new BalanceDef { CurrencyName = Content.Balance.CurrencyName, NewCharacter = new NewCharacterBalanceDef { StartJobId = Content.Balance.NewCharacter.StartJobId }, Guild = Content.Balance.Guild with { MaxMembers = 2, FoundCost = new GuildCostDef { Currency = 424_242 } },
+                Combat = new CombatBalanceDef { PlayerAttackRange = Content.Balance.Combat.PlayerAttackRange } }); // the currency name and the start job are display data (T-706: the creation preview wears its look), and so are the guild emblems (T-904) and the unarmed attack range (T-1063); the rest of the guild and combat rules are not
 
         var after = Export(changed);
 
@@ -341,8 +342,9 @@ public class ClientBundleTests
         var sentinel = "ZZ-LEAK-9f2c";
         var probed = Rebuild(Content,
             // Card slots and refinable are display data since T-402 (the bag shows sockets and offers refining), so they are not probed here; nor are the
-            // weapon attack, the level and job limits and the modifiers, which the item sheet prints since T-1046.
-            items: Replace(Content.Items, "item.bone_dirk", i => i with { Equip = i.Equip! with { AttackRange = 88, Element = "fire" } }),
+            // weapon attack, the level and job limits and the modifiers, which the item sheet prints since T-1046, nor a weapon's attack range, which the own
+            // character's predicted walk toward a monster stops at since T-1063.
+            items: Replace(Content.Items, "item.bone_dirk", i => i with { Equip = i.Equip! with { Element = "fire" } }),
             jobs: Replace(Content.Jobs, "job.warden", j => j with { JobExpTableId = sentinel, Requirements = new JobChangeRequirementsDef { MinBaseLevel = 888_002 } }),
             statuses: Replace(Content.Statuses, "status.stun", s => s with { Tags = [sentinel], MaxStacks = 888_003, TickIntervalMs = 888_004 }),
             npcs: Content.Npcs,
@@ -481,7 +483,7 @@ public class ClientBundleTests
         antidote.EnumerateObject().Select(p => p.Name).ShouldNotContain(n => n == "min_level" || n == "jobs" || n == "modifiers" || n == "weapon_attack");
         foreach (var item in root.GetProperty("items").EnumerateArray())
             item.EnumerateObject().Select(p => p.Name).ShouldBeSubsetOf(["id", "name", "description", "kind", "icon", "ground", "slots", "weapon_type", "visual", "use_sfx", "equip_sfx",
-                "card_slots", "refinable", "confirm_use", "untradeable", "weight", "min_level", "jobs", "weapon_attack", "modifiers"]);
+                "card_slots", "refinable", "confirm_use", "untradeable", "weight", "min_level", "jobs", "weapon_attack", "attack_range", "modifiers"]);
 
         // A line the client could not print as a number (it reads a stat, or is not whole) is left out, and its formula with it.
         var probed = Rebuild(Content, items: Replace(Content.Items, "item.rubber_stamp_hammer", i => i with

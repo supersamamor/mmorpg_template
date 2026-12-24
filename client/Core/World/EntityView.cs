@@ -7,7 +7,8 @@ namespace Game.Client.Core.World;
 
 /// <summary>
 /// One entity as the client knows it (the last record and changes the server sent), plus where it is drawn now. Walking is a short
-/// queue of timed steps in a fixed array, so advancing allocates nothing. Nothing here predicts: every step comes from the server.
+/// queue of timed steps in a fixed array, so advancing allocates nothing. Every step comes from the server, except the own character's predicted walk (T-1063):
+/// while <see cref="Predicting"/>, <c>WorldView</c> queues the predicted cells with no render delay and the server's steps only move <see cref="Cell"/> and <see cref="Next"/>.
 /// Where two walked steps follow on with no gap the corner between them is drawn as a curve (<see cref="CornerTurn"/>, T-1062), and a walker faces the way
 /// it is drawn moving, so a path through the grid looks like one continuous walk instead of a zig-zag. A stop still lands on the cell's centre.
 /// </summary>
@@ -149,11 +150,26 @@ public sealed class EntityView
     /// <summary>True while a step is queued or being walked.</summary>
     public bool IsWalking => _stepCount > 0;
 
+    /// <summary>
+    /// T-1063: true while this (the own character) is drawn walking a predicted route, at the view clock with no render delay, instead of the server's steps.
+    /// <see cref="Cell"/> and <see cref="Next"/> still say what the server last said.
+    /// </summary>
+    public bool Predicting { get; private set; }
+
+    /// <summary>Steps queued now, the one being walked included.</summary>
+    internal int QueuedSteps => _stepCount;
+
+    /// <summary>T-1063: the cell the drawn walk is heading to, or the cell it is drawn on when it stands: where a predicted walk starts from.</summary>
+    internal GridCell DrawnCell => _stepCount > 0
+        ? new GridCell((int)Math.Floor(_steps[0].ToX), (int)Math.Floor(_steps[0].ToZ))
+        : new GridCell((int)Math.Floor(X), (int)Math.Floor(Z));
+
     internal void Reset(EntityRecord record, double now, double delay)
     {
         DisplayHeight = DisplayRadius = SeeThrough = 0;
         Id = record.Id;
         _stepCount = 0;
+        Predicting = false;
         AttackCount = HitCount = 0;
         _deathAt = double.NaN;
         DeathFxPending = false;
@@ -190,7 +206,7 @@ public sealed class EntityView
     {
         var fields = change.Fields;
         // The server's facing; a walker turns to it once it is drawn standing (while it walks it faces the way it is drawn moving, see Advance).
-        if ((fields & ChangedFields.Facing) != 0 && change.Facing is not null) _facingYaw = YawOf(change.Facing, _facingYaw);
+        if ((fields & ChangedFields.Facing) != 0 && change.Facing is not null && !Predicting) _facingYaw = YawOf(change.Facing, _facingYaw);
         if ((fields & ChangedFields.DisplayKey) != 0) { DisplayKey = change.DisplayKey; LookDirty = true; }
         if ((fields & ChangedFields.Hp) != 0)
         {
@@ -244,6 +260,7 @@ public sealed class EntityView
         var wasWalking = Next.HasValue;
         if ((fields & ChangedFields.Cell) != 0) Cell = change.Cell;
         if ((fields & ChangedFields.Next) != 0) Next = change.Next;
+        if (Predicting) return;   // T-1063: the drawing walks the prediction; WorldView compares the server's step with it
 
         if (Next is { } next && Speed > 0) StartStep(next, now, delay, snapDistance, wasWalking, cornerRadius);
         else Settle(now, delay, snapDistance, glideSpeed);
@@ -297,6 +314,7 @@ public sealed class EntityView
             _deathAt = double.NaN;
         }
         if (_stepCount > 0) AdvanceSteps(renderTime);
+        if (Predicting && _stepCount > 0 && _steps[0].Walk) _facingYaw = _targetYaw;   // T-1063: it stops facing the way it walked
         if (_stepCount == 0 || !_steps[0].Walk) _targetYaw = _facingYaw;
         if (Yaw != _targetYaw)
         {
@@ -305,6 +323,59 @@ public sealed class EntityView
             Yaw = Math.Abs(difference) <= turn ? _targetYaw : Yaw + Math.Sign(difference) * turn;
             PoseDirty = true;
         }
+    }
+
+    /// <summary>
+    /// T-1063: starts drawing a predicted walk at view time <paramref name="now"/>, with no render delay. A step being walked is kept (from where it is drawn to
+    /// its cell, at <paramref name="speed"/>), so the walk turns at the next cell instead of in the middle of a step; the steps queued after it are dropped.
+    /// </summary>
+    internal void BeginPrediction(double now, double speed)
+    {
+        Predicting = true;
+        if (_stepCount == 0) return;
+        var toX = _steps[0].ToX;
+        var toZ = _steps[0].ToZ;
+        var dx = toX - X;
+        var dz = toZ - Z;
+        var distance = Math.Sqrt(dx * dx + dz * dz);
+        if (distance < 1e-9 || !(speed > 0))
+        {
+            _stepCount = 0;
+            return;
+        }
+        _steps[0] = new Step(X, Z, toX, toZ, now, distance / speed, walk: true);
+        _stepCount = 1;
+    }
+
+    /// <summary>
+    /// T-1063: queues the predicted walk's next cell after the last queued step (with no gap, so the corner between them is rounded as the server's are), or
+    /// from where it is drawn when nothing is queued.
+    /// </summary>
+    internal void QueuePredicted(GridCell to, double speed, double now, double cornerRadius)
+    {
+        if (!(speed > 0)) return;
+        if (_stepCount > 0)
+        {
+            ref readonly var last = ref _steps[_stepCount - 1];
+            QueueStep(last.ToX, last.ToZ, to, speed, Math.Max(last.End, now));
+            RoundLastCorner(now, cornerRadius);
+            return;
+        }
+        QueueStep(X, Z, to, speed, now);
+    }
+
+    /// <summary>
+    /// T-1063: the prediction ends. When it agreed and arrived (<paramref name="correct"/> false) the drawing already stands on the server's cell; otherwise
+    /// the predicted steps are dropped and it heads for the server's position from where it is drawn, as any correction does (glide, or snap beyond
+    /// <paramref name="snapDistance"/>), and follows the server's steps again with the render delay.
+    /// </summary>
+    internal void EndPrediction(double now, double delay, double snapDistance, double glideSpeed, double cornerRadius, bool correct)
+    {
+        if (!Predicting) return;
+        Predicting = false;
+        if (correct) _stepCount = 0;
+        if (Next is { } next && Speed > 0) StartStep(next, now, delay, snapDistance, wasWalking: true, cornerRadius);
+        else Settle(now, delay, snapDistance, glideSpeed);
     }
 
     /// <summary>A new step from <see cref="Cell"/> to <paramref name="next"/> began on the server.</summary>
