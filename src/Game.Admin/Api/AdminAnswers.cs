@@ -20,8 +20,8 @@ public sealed record AccountDetailAnswer(AccountAnswer Account, IReadOnlyList<Ch
 /// <summary>A character as staff see it.</summary>
 public sealed record CharacterAnswer(Guid Id, Guid AccountId, int Slot, string Name, string JobId, DateTime CreatedAt, DateTime? DeletedAt, bool Online, string? World = null);
 
-/// <summary>One character and its saved state (null when never saved).</summary>
-public sealed record CharacterDetailAnswer(CharacterAnswer Character, StateAnswer? State);
+/// <summary>One character and its saved state (null when never saved); <see cref="Place"/> (T-1050) where it plays in the picked world now, or null when it is not there.</summary>
+public sealed record CharacterDetailAnswer(CharacterAnswer Character, StateAnswer? State, Game.Shared.Protocol.AdminCharacterPlace? Place = null);
 
 /// <summary>A saved state. The parts whose shape is the server's own are passed on as JSON and shown as they are.</summary>
 public sealed record StateAnswer(long Version, DateTime? SavedAt, long Claim, long? HeldBy, string MapId, int CellX, int CellY, string Facing, int Hp, int Sp,

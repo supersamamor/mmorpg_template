@@ -103,6 +103,14 @@ public sealed class AdminApiClient(HttpClient http, PanelCredential credential, 
             AdminPaths.ChatReports + Query(("status", status), ("before", before), ("limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             a => a.Items is not null, cancel);
 
+    /// <summary>T-1050: a page of the stalls open in the picked world now, by stall number; <paramref name="after"/> is the previous page's <c>next</c>.</summary>
+    public Task<ApiResult<AdminStallPage>> FindStallsAsync(Staff staff, string? after, CancellationToken cancel = default) =>
+        ReadAsync<AdminStallPage>(staff, AdminPaths.Stalls + Query(("after", after)), a => a.Items is not null, cancel);
+
+    /// <summary>T-1050: one open stall, with its listings and held proceeds, by its owner's character id.</summary>
+    public Task<ApiResult<AdminStallDetail>> GetStallAsync(Staff staff, Guid character, CancellationToken cancel = default) =>
+        ReadAsync<AdminStallDetail>(staff, $"{AdminPaths.Stalls}/{character:D}", a => a.Stall is not null && a.Listings is not null, cancel);
+
     /// <summary>True when <paramref name="action"/> can be part of a command's path: <c>a-z 0-9 _</c>.</summary>
     public static bool IsActionName(string? action) => action is { Length: > 0 and <= 64 } && action.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
 

@@ -292,17 +292,21 @@ public static class AdminCommandTable
         [AdminActions.CloseLogins] = new(StaffRoles.Admin, AdminScopeTarget.World),
         [AdminActions.OpenNewCharacters] = new(StaffRoles.Admin, AdminScopeTarget.World),
         [AdminActions.CloseNewCharacters] = new(StaffRoles.Admin, AdminScopeTarget.World),
+        // T-1050: a stall or a character's channel is a fix to one character in this world, as unstick is.
+        [AdminActions.CloseStall] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        [AdminActions.MoveCharacterChannel] = new(StaffRoles.Gm, AdminScopeTarget.Character),
     };
 
     /// <summary>The lowest role for each "Admin actions" term (from <see cref="Rules"/>).</summary>
     public static readonly IReadOnlyDictionary<string, string> LowestRole = Rules.ToDictionary(r => r.Key, r => r.Value.LowestRole, StringComparer.Ordinal);
 
-    /// <summary>Every command the server runs (T-804, T-806, T-821), one of each.</summary>
+    /// <summary>Every command the server runs (T-804, T-806, T-821, T-1050), one of each.</summary>
     public static IReadOnlyList<IAdminCommand> AllCommands() =>
     [
         new KickCommand(), new BanCommand(), new UnbanCommand(), new MuteCommand(), new UnmuteCommand(), new GiveItemCommand(), new RemoveItemCommand(), new ChangeCurrencyCommand(),
         new UnstickCommand(), new AnnounceCommand(), new StartMaintenanceCommand(), new EndMaintenanceCommand(), new OpenRequestCommand(), new CompleteRequestCommand(), new CancelRequestCommand(),
         new CloseReportCommand(), new SetPlayerLimitCommand(), new OpenLoginsCommand(), new CloseLoginsCommand(), new OpenNewCharactersCommand(), new CloseNewCharactersCommand(),
+        new CloseStallCommand(), new MoveCharacterChannelCommand(),
     ];
 
     /// <summary>The lowest role for reads (status, lookups, the audit log).</summary>

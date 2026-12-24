@@ -28,6 +28,9 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
     /// <summary>The longest search text (a name prefix, a target or a cursor).</summary>
     public const int MaxQueryLength = 128;
 
+    /// <summary>T-1050: the name of the read step that looks at a stall on its tick (for the tick's log; it changes nothing and is not audited).</summary>
+    public const string ReadStallStep = "read_stall";
+
     internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -204,6 +207,18 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                     await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(ReportJson), next = page.Next }).ConfigureAwait(false);
                     return;
                 }
+                case "/stalls":
+                {
+                    // T-1050: the stalls open in this world now, from each instance's board (memory only: nothing is loaded from the database), by stall number.
+                    var after = Number(query, "after");
+                    var limit = Limit(query);
+                    var rows = StallRows().Where(r => after is null || r.Row.Stall > after).Take(limit + 1).Select(r => r.Row).ToList();
+                    var more = rows.Count > limit;
+                    if (more) rows.RemoveAt(limit);
+                    await WriteAsync(context, StatusCodes.Status200OK,
+                        new AdminStallPage(rows, more ? rows[^1].Stall.ToString(CultureInfo.InvariantCulture) : null)).ConfigureAwait(false);
+                    return;
+                }
                 case "/audit":
                 {
                     var action = Text(query, "action");
@@ -262,6 +277,18 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                 await WriteAsync(context, StatusCodes.Status200OK, new { items = page.Items.Select(AuditJson), next = page.Next }).ConfigureAwait(false);
                 return;
             }
+            if (rest.StartsWith("/stalls/", StringComparison.Ordinal) && Guid.TryParseExact(rest["/stalls/".Length..], "D", out var stallOwner))
+            {
+                // T-1050: one stall with its listings and held proceeds, read on its owner's tick (the board says where; the tick says what it holds now).
+                var detail = StallRows().FirstOrDefault(r => r.Row.CharacterId == stallOwner) is { Row: not null } found ? await StallDetailAsync(found.Row, found.Owner, cancel).ConfigureAwait(false) : null;
+                if (detail is null)
+                {
+                    await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
+                    return;
+                }
+                await WriteAsync(context, StatusCodes.Status200OK, detail).ConfigureAwait(false);
+                return;
+            }
             if (rest.StartsWith("/accounts/", StringComparison.Ordinal) && Guid.TryParseExact(rest["/accounts/".Length..], "D", out var accountId))
             {
                 if (await store.GetAccountAsync(accountId, cancel).ConfigureAwait(false) is not { } found)
@@ -282,7 +309,8 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                     await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
                     return;
                 }
-                await WriteAsync(context, StatusCodes.Status200OK, new { character = WithPresence(found.Character), state = StateJson(found.State) }).ConfigureAwait(false);
+                await WriteAsync(context, StatusCodes.Status200OK, new { character = WithPresence(found.Character), state = StateJson(found.State), place = PlaceOf(characterId) })
+                    .ConfigureAwait(false);
                 return;
             }
             await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.NotFound, requestId).ConfigureAwait(false);
@@ -296,6 +324,47 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
             log.Warn($"[admin] read {Shape(rest)} not answered: {e.Message} (request {requestId})");
             await FailAsync(context, StatusCodes.Status503ServiceUnavailable, AdminErrors.Unavailable, requestId).ConfigureAwait(false);
         }
+        catch (AdminStepTimeoutException)
+        {
+            log.Warn($"[admin] read {Shape(rest)} not answered: the world did not answer in time (request {requestId})");
+            await FailAsync(context, StatusCodes.Status504GatewayTimeout, AdminErrors.Timeout, requestId).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// T-1050: every stall open in this world now, by stall number, with the owner's entity: from each instance's board (<see cref="Game.Server.World.Vending.InstanceStalls.Board"/>), made on its
+    /// tick and read here without asking it; the owner's permanent id and name are the gateway's. A development login's stall (no permanent id) is left out: no command can name it.
+    /// </summary>
+    private IEnumerable<(AdminStallRow Row, EntityId Owner)> StallRows() =>
+        commands.Road.World.Instances.SelectMany(i => i.Stalls.Board.Select(b => (Board: b, Link: gateway.LinkOf(b.Owner)))
+                .Where(o => o.Link?.CharacterId is not null)
+                .Select(o => (new AdminStallRow(o.Link!.CharacterId!.Value, o.Link.DisplayName, i.MapId, i.Channel?.Number ?? 0, o.Board.Stall, o.Board.Sign, o.Board.Listings, !o.Board.Away),
+                    o.Board.Owner)))
+            .OrderBy(r => r.Item1.Stall);
+
+    /// <summary>T-1050: the stall's listings and held proceeds, read on its owner's tick; null when it closed meanwhile.</summary>
+    private async Task<AdminStallDetail?> StallDetailAsync(AdminStallRow row, EntityId owner, CancellationToken cancel)
+    {
+        if (commands.Road.World.LocationOf(owner) is null) return null;   // it left the world since the board was made: no stall to read
+        List<AdminStallItem>? listings = null;
+        long proceeds = 0;
+        var seen = await commands.Road.OnTickAsync(owner, ReadStallStep, (_, entity) =>
+        {
+            if (entity.Stall is not { Open: true } stall || stall.Id != row.Stall) return Game.Server.World.Admin.AdminStepResult.Refused(AdminErrors.UnknownTarget);
+            listings = stall.Listings.Select(l => new AdminStallItem(l.Entry.Id, l.Entry.ItemId, l.Quantity, l.Price, l.Entry.Refine, l.Entry.Cards.ToList())).ToList();
+            proceeds = stall.Proceeds;
+            return Game.Server.World.Admin.AdminStepResult.Ok(new Dictionary<string, object?>());
+        }, cancel).ConfigureAwait(false);
+        return seen.Error is null && listings is not null ? new AdminStallDetail(row with { Items = listings.Count }, listings, proceeds) : null;
+    }
+
+    /// <summary>T-1050: where the character plays in this world now (map, channel, stall), from memory; null when it is not here.</summary>
+    private AdminCharacterPlace? PlaceOf(Guid character)
+    {
+        var world = commands.Road.World;
+        return gateway.LinkOfCharacter(character) is { } link && world.LocationOf(link.Character) is { } map
+            ? new AdminCharacterPlace(map, world.ChannelOf(link.Character), link.Vending, link.OfflineStall)
+            : null;
     }
 
     private object WithPresence(AdminAccount a) => new

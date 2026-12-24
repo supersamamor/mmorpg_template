@@ -1,0 +1,70 @@
+@page "/stalls/{Id:guid}"
+@inherits PanelPage
+
+@* T-1050: one open stall, read on its owner's tick: what it lists at what price, and the currency it holds for its owner. Close is for a role that may run close_stall. *@
+<PageTitle>Stall · Staff panel</PageTitle>
+<h1>Stall</h1>
+
+<FailureBox Failure="_stall?.Failure" />
+@if (_stall?.Value is { } detail && _me is not null)
+{
+    var stall = detail.Stall;
+    <dl class="facts">
+        <dt>Stall</dt><dd data-fact="stall">@stall.Stall</dd>
+        <dt>Owner</dt><dd><a href="/characters/@stall.CharacterId">@(stall.Name ?? stall.CharacterId.ToString())</a></dd>
+        <dt>Place</dt><dd>@Names.Describe(stall.MapId)@(stall.Channel > 0 ? $", channel {stall.Channel}" : "")</dd>
+        <dt>Sign</dt><dd>@stall.Sign</dd>
+        <dt>Owner status</dt><dd data-fact="owner">@(stall.OwnerOnline ? "playing" : "away: nobody plays the owner")</dd>
+        <dt>Held for the owner</dt><dd data-fact="proceeds">@detail.Proceeds</dd>
+    </dl>
+
+    <h2>Listings</h2>
+    @if (detail.Listings.Count == 0)
+    {
+        <p>None.</p>
+    }
+    else
+    {
+        <div class="scroll">
+            <table data-listings>
+                <thead><tr><th>Item</th><th>For sale</th><th>Price of one</th><th>Refine</th><th>Cards</th><th>Entry</th></tr></thead>
+                <tbody>
+                    @foreach (var line in detail.Listings)
+                    {
+                        <tr>
+                            <td>@Names.Describe(line.ItemId)</td><td>@line.Quantity</td><td>@line.Price</td><td>@line.Refine</td>
+                            <td>@(line.Cards.Count == 0 ? "—" : string.Join(", ", line.Cards.Select(Names.Describe)))</td><td>@line.EntryId</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <FailureBox Failure="_commands?.Failure" />
+    @if (_commands is not null)
+    {
+        <h2>Close it</h2>
+        <p>Nothing is deleted: the listed items never left the owner's bag, and what the stall holds goes to the owner.</p>
+        <p class="actions"><ActionLink List="_commands" Me="_me" Action="@AdminActions.CloseStall" Text="Close this stall" Query="@([(AdminCommandFields.CharacterId, stall.CharacterId.ToString())])" /></p>
+        <p class="small">You see the commands your role (@_me.Role) may run.</p>
+    }
+}
+<p><a href="/stalls">All open stalls</a></p>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private Staff? _me;
+    private ApiResult<AdminStallDetail>? _stall;
+    private ApiResult<CommandListAnswer>? _commands;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _me = await StaffAsync();
+        if (_me is null) return;
+        _stall = await Api.GetStallAsync(_me, Id);
+        if (_stall.Value is null) return;
+        _commands = await Api.GetCommandsAsync(_me);
+    }
+}

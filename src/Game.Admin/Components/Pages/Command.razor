@@ -287,6 +287,13 @@
             _context.Add($"Character {detail.Character.Name} ({detail.Character.Id}), {(detail.Character.Online ? "playing now" : "not playing")}.");
             if (CommandName == AdminActions.RemoveItem && detail.State?.Items.FirstOrDefault(i => i.Id.ToString() == ValueOf(AdminCommandFields.EntryId).Trim()) is { } entry)
                 _context.Add($"Entry {entry.Id}: {Names.Describe(entry.ItemId)}, quantity {entry.Quantity} at the last save.");
+            // T-1050: where it stands now, and its stall, read from the world (memory) as the confirmation is made.
+            if (CommandName is AdminActions.CloseStall or AdminActions.MoveCharacterChannel)
+                _context.Add(detail.Place is { } place
+                    ? $"Now on {Names.Describe(place.MapId)}{(place.Channel > 0 ? $", channel {place.Channel}" : ", a map without channels")}{(place.Away ? ", standing as its stall with nobody playing it" : "")}."
+                    : "Not in this world now: the server will refuse.");
+            if (CommandName == AdminActions.CloseStall && (await Api.GetStallAsync(me, characterId)).Value is { } stall)
+                _context.Add($"Stall {stall.Stall.Stall} ({stall.Stall.Sign}): {stall.Listings.Count} listings, {stall.Proceeds} held for the owner.");
         }
         if (CommandName == AdminActions.GiveItem) _context.Add("Item: " + Names.Describe(ValueOf(AdminCommandFields.ItemId).Trim()) + ".");
         // A support request has no read of its own: it is described when the link said whose it is. What it says comes from the server, not from the address.
@@ -328,6 +335,10 @@
         AdminActions.OpenLogins => "Sign-ins open again on this world (unless maintenance is on).",
         AdminActions.CloseNewCharacters => "Nobody can make a new character on this world; existing characters still play.",
         AdminActions.OpenNewCharacters => "New characters can be made on this world again.",
+        AdminActions.CloseStall => "The stall closes now. Nothing is deleted: the listed items never left the owner's bag, and what the stall holds goes to the owner, at once or at its next sign-in. " +
+            "A stall whose owner is away leaves the world with it, saved.",
+        AdminActions.MoveCharacterChannel => "The character moves to that channel of its map, to the same spot, as by its own switch, and its wait before the next switch starts. " +
+            "A fight, a trade, an open stall, that wait or a full channel refuse it, and then nothing changes.",
         _ => null,
     };
 

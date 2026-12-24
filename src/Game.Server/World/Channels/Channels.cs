@@ -200,7 +200,7 @@ public sealed class InstanceChannels
 /// </remarks>
 public sealed class ChannelSystem : ITickSystem
 {
-    private static readonly IReadOnlyCollection<Type> Owned = [typeof(SwitchChannel), typeof(LookChannels)];
+    private static readonly IReadOnlyCollection<Type> Owned = [typeof(SwitchChannel), typeof(LookChannels), typeof(Admin.StaffChannelMove)];   // T-1050: staff's move
     private readonly ChannelContent _content;
     private readonly PartyRoster _parties;
     private readonly DuoRoster _duos;
@@ -236,14 +236,26 @@ public sealed class ChannelSystem : ITickSystem
         if (instance.Channel is not { } channel)
         {
             for (var i = 0; i < intents.Count; i++)
+            {
+                if (intents[i] is Admin.StaffChannelMove staff)
+                {
+                    if (staff.TryStart()) staff.Complete(Admin.AdminStepResult.Refused(AdminErrors.NotChanneled));
+                    continue;
+                }
                 context.Publish(new ChannelRefused(intents[i].Entity, intents[i] is SwitchChannel ? MessageTypes.ChannelSwitch : MessageTypes.ChannelList, ChannelReasons.NotChanneled));
+            }
             return;
         }
 
         for (var i = 0; i < intents.Count; i++)
         {
-            if (!instance.TryGetEntity(intents[i].Entity, out var player) || player.Kind != EntityKind.Player) continue;
-            if (intents[i] is SwitchChannel ask) Switch(context, player, ask.Channel);
+            if (!instance.TryGetEntity(intents[i].Entity, out var player) || player.Kind != EntityKind.Player)
+            {
+                if (intents[i] is Admin.StaffChannelMove gone && gone.TryStart()) gone.Complete(Admin.AdminStepResult.Refused(AdminErrors.UnknownTarget));
+                continue;
+            }
+            if (intents[i] is Admin.StaffChannelMove move) StaffMove(context, player, move);
+            else if (intents[i] is SwitchChannel ask) Switch(context, player, ask.Channel);
             else if (MessageFor(player.Id) is { } list) context.Publish(new ChannelsShown(player.Id, list));
         }
 
@@ -257,14 +269,47 @@ public sealed class ChannelSystem : ITickSystem
         if (context.TickNumber - _emptySince >= _content.EmptyCloseTicks) instance.World.CloseChannel(instance);
     }
 
+    /// <summary>What of a switch is the player's own, in the order the player is told: a "Channel reasons" term, or null when it may go to the world.</summary>
+    private string? OwnRefusal(TickContext context, Entity player) =>
+        player.Dead ? ChannelReasons.Dead
+        : player.InCombatUntilMs > context.SimTimeMs ? ChannelReasons.InCombat
+        : _instance!.Trades.Open(player.Id) ? ChannelReasons.Trading
+        : player.IsVending ? ChannelReasons.StallOpen
+        : _clock.NowMilliseconds < player.ChannelReadyAtMs ? ChannelReasons.OnCooldown
+        : null;
+
+    /// <summary>
+    /// T-1050: staff's move goes by the player's own rules; what the player's side refuses answers here, the rest is the world's in phase 3 (<see cref="TickContext.SwitchChannel(EntityId, int, long, Admin.StaffChannelMove)"/>).
+    /// The player is told of a move that goes through (as of its own), not of a refusal: it did not ask.
+    /// </summary>
+    private void StaffMove(TickContext context, Entity player, Admin.StaffChannelMove move)
+    {
+        if (!move.TryStart()) return;   // the caller gave up: nothing changes
+        if (OwnRefusal(context, player) is { } reason)
+        {
+            move.Complete(Admin.AdminStepResult.Refused(AdminErrorOf(reason)));
+            return;
+        }
+        context.SwitchChannel(player.Id, move.Channel, _clock.NowMilliseconds + _content.SwitchCooldownMs, move);
+    }
+
+    /// <summary>The "Admin errors" term of a "Channel reasons" term (T-1050: the same words).</summary>
+    internal static string AdminErrorOf(string reason) => reason switch
+    {
+        ChannelReasons.Dead => AdminErrors.Dead,
+        ChannelReasons.InCombat => AdminErrors.InCombat,
+        ChannelReasons.Trading => AdminErrors.Trading,
+        ChannelReasons.StallOpen => AdminErrors.StallOpen,
+        ChannelReasons.OnCooldown => AdminErrors.OnCooldown,
+        ChannelReasons.NotChanneled => AdminErrors.NotChanneled,
+        ChannelReasons.SameChannel => AdminErrors.SameChannel,
+        ChannelReasons.ChannelFull => AdminErrors.ChannelFull,
+        _ => AdminErrors.UnknownChannel,
+    };
+
     private void Switch(TickContext context, Entity player, int number)
     {
-        var reason = player.Dead ? ChannelReasons.Dead
-            : player.InCombatUntilMs > context.SimTimeMs ? ChannelReasons.InCombat
-            : _instance!.Trades.Open(player.Id) ? ChannelReasons.Trading
-            : player.IsVending ? ChannelReasons.StallOpen
-            : _clock.NowMilliseconds < player.ChannelReadyAtMs ? ChannelReasons.OnCooldown
-            : null;
+        var reason = OwnRefusal(context, player);
         if (reason is null)
         {
             context.SwitchChannel(player.Id, number, _clock.NowMilliseconds + _content.SwitchCooldownMs);

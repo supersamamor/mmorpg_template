@@ -25,7 +25,8 @@ public class GatewayStallTests
     private const string Draught = "item.healing_draught";
 
     /// <summary>The character at the level the stall needs, knowing the skill, with coins, walks into the stall zone, casts the skill and opens a stall with its draughts.</summary>
-    private static async Task<(StallMessage Stall, long Entry)> OpenAsync(GatewayRig rig, TestClient seller, long price = 40, int quantity = 2)
+    /// <remarks>Also T-1050's admin tests; <paramref name="cell"/> is another cell of the stall zone for a second stall.</remarks>
+    internal static async Task<(StallMessage Stall, long Entry)> OpenAsync(GatewayRig rig, TestClient seller, long price = 40, int quantity = 2, GridCell? cell = null)
     {
         var id = new EntityId(seller.Id);
         var limits = rig.Content.Balance.Vending;
@@ -35,9 +36,9 @@ public class GatewayStallTests
         progress.Skills[Skill] = 1;
         rig.Inventories.TryGet(id, out var bag).ShouldBeTrue();
         bag!.Currency += 1_000;
-        var (cell, _) = StallKit.Cells(rig.Content);
-        await seller.SendAsync(new MoveMessage(cell));
-        Poll.Until(() => rig.World.TryGetInstanceOf(id, out var instance) && instance.TryGetEntity(id, out var e) && e.Cell.Equals(cell) ? 1 : 0, at => at == 1, "the walk into the stall zone");
+        cell ??= StallKit.Cells(rig.Content).Stall;
+        await seller.SendAsync(new MoveMessage(cell.Value));
+        Poll.Until(() => rig.World.TryGetInstanceOf(id, out var instance) && instance.TryGetEntity(id, out var e) && e.Cell.Equals(cell.Value) ? 1 : 0, at => at == 1, "the walk into the stall zone");
         await seller.SendAsync(new UseSkillMessage(Skill));
         (await seller.WaitForAsync<ServiceOpenedMessage>(s => s.Service == ServiceIds.Vending)).Npc.ShouldBe(0, "the skill opened it: no NPC");
         var entry = bag.Entries.First(e => e.ItemId == Draught && e.Slot is null).Id;

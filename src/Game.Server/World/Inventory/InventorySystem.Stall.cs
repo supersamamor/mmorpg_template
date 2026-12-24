@@ -19,6 +19,7 @@ public sealed partial class InventorySystem
     private readonly List<(EntityId Player, long Stall)> _stallsGone = new();   // owners that left the instance with a stall open: said on the next tick
     private readonly List<long> _stallArrivals = new();                         // players that arrived with something of a stall to settle
     private int _openStalls;
+    private bool _stallBoardDirty;   // T-1050: a stall opened, closed, sold or its owner went or came back: the board is made again at the end of the tick
 
     /// <summary>Open stalls on this instance.</summary>
     public int StallCount => _openStalls;
@@ -103,6 +104,7 @@ public sealed partial class InventorySystem
         stall.AwaySinceMs = -1;
         entity.StallLook = null;
         _openStalls = Math.Max(0, _openStalls - 1);
+        _stallBoardDirty = true;
     }
 
     /// <summary>The owner is here to be told: the held proceeds go to its bag (what the bag's currency can hold; the rest stays held) and it hears how its stall ended, if it did.</summary>
@@ -172,6 +174,7 @@ public sealed partial class InventorySystem
         stall.SeenRevision = holder.State.Revision;
         player.StallLook = new StallLook(stall.Id, stall.Sign);
         _openStalls++;
+        _stallBoardDirty = true;
         context.Publish(new StallOpened(player.Id, stall.Id, player.Cell));
         context.Publish(new StallChanged(player.Id, SnapshotOf(stall), StallNotices.Opened, null, limits.OpenFee));
     }
@@ -210,9 +213,53 @@ public sealed partial class InventorySystem
         context.Publish(new StallChanged(holder.Entity.Id, SnapshotOf(stall), StallNotices.Closed, reason, moved));
     }
 
+    /// <summary>
+    /// T-1050: staff close the stall (<see cref="Admin.StaffStallClose"/>), in turn with this tick's purchases, exactly as its owner's own close: nothing moves but the held
+    /// proceeds, paid now to an owner who plays, kept for one who is away (with the news of the close) until it is back. The step answers what the stall was and where its
+    /// proceeds went (ids and numbers only: it goes into the audit row).
+    /// </summary>
+    private void StaffCloseStall(TickContext context, Holder holder, Admin.StaffStallClose staff)
+    {
+        if (!staff.TryStart()) return;   // the caller gave up: nothing changes
+        try
+        {
+            if (holder.Entity.Stall is not { Open: true } stall)
+            {
+                staff.Complete(Admin.AdminStepResult.Refused(AdminErrors.NoStall));
+                return;
+            }
+            var (id, sign, listings, held, online) = (stall.Id, stall.Sign, stall.Listings.Count, stall.Proceeds, stall.AwaySinceMs < 0);
+            EndStall(context, holder, stall, StallEnds.Closed);
+            staff.Complete(Admin.AdminStepResult.Ok(new Dictionary<string, object?>
+            {
+                ["stall"] = id, ["sign"] = sign, ["listings"] = listings, ["owner_online"] = online, ["map"] = _instance!.MapId, ["channel"] = _instance.Channel?.Number ?? 0,
+                ["proceeds_paid"] = held - stall.Proceeds, ["proceeds_held"] = stall.Proceeds,
+            }));
+        }
+        catch (Exception e)
+        {
+            staff.Fail(e);
+            throw;
+        }
+    }
+
+    /// <summary>T-1050: the open stalls of this instance, by stall number, for <see cref="InstanceStalls.Board"/>.</summary>
+    private void PublishStallBoard()
+    {
+        _stallBoardDirty = false;
+        var rows = new List<StallBoardRow>(_openStalls);
+        if (_openStalls > 0)
+            foreach (var holder in _holders.Values)
+                if (holder.Entity.Stall is { Open: true } stall)
+                    rows.Add(new StallBoardRow(holder.Entity.Id, stall.Id, stall.Sign, stall.Listings.Count, stall.AwaySinceMs >= 0));
+        rows.Sort((a, b) => a.Stall.CompareTo(b.Stall));
+        _instance!.Stalls.Board = rows;
+    }
+
     private void SetStallPresence(TickContext context, Holder holder, bool away)
     {
         if (holder.Entity.Stall is not { } stall) return;
+        _stallBoardDirty |= stall.Open;
         if (away)
         {
             if (stall.Open && stall.AwaySinceMs < 0) stall.AwaySinceMs = _clock.NowMilliseconds;
@@ -238,6 +285,7 @@ public sealed partial class InventorySystem
             stall.SeenRevision = holder.State.Revision;
             var before = stall.Listings.Count;
             stall.Listings.RemoveAll(l => !StallRules.Backed(_rules, holder.State, l));
+            _stallBoardDirty |= stall.Listings.Count != before;
             if (stall.Listings.Count == 0) end = StallEnds.SoldOut;
             else if (stall.Listings.Count != before && stall.AwaySinceMs < 0) context.Publish(new StallChanged(player.Id, SnapshotOf(stall)));
         }
@@ -324,6 +372,7 @@ public sealed partial class InventorySystem
         Changed(context, holder, InventoryChanges.StallBought, itemId);
         stall!.SeenRevision = seller.State.Revision;
         if (listing.Quantity <= 0) stall.Listings.Remove(listing);
+        _stallBoardDirty = true;
 
         var sold = new StallSold(stall.Id, seller.Entity.Id, buyer.Id, seller.Entity.Save?.CharacterId, buyer.Save?.CharacterId, buy.EntryId, sale.ToEntryId, itemId,
             buy.Quantity, listing.Price, sale.Total, sale.Tax, _clock.NowMilliseconds);

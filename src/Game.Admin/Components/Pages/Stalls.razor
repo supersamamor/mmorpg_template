@@ -1,0 +1,59 @@
+@page "/stalls"
+@inherits PanelPage
+
+@* T-1050: the vending stalls open in the picked world now, from the world's memory (nothing is read from the database), by stall number. A stall's sign is a fixed term:
+   no player-written text is shown. Closing one is on its own page. *@
+<PageTitle>Stalls · Staff panel</PageTitle>
+<h1>Stalls</h1>
+<p>The vending stalls open in the picked world now (@(_me?.World)), oldest first. A stall stays open after its owner logs out; "away" means nobody plays the owner.</p>
+
+<FailureBox Failure="_page?.Failure" />
+@if (_page?.Value is { } page)
+{
+    @if (page.Items.Count == 0)
+    {
+        <p data-empty>No stall is open@(After is null ? "" : " after this point").</p>
+    }
+    else
+    {
+        <div class="scroll">
+            <table data-stalls>
+                <thead><tr><th>Stall</th><th>Owner</th><th>Map</th><th>Channel</th><th>Sign</th><th>Listings</th><th>Owner</th></tr></thead>
+                <tbody>
+                    @foreach (var stall in page.Items)
+                    {
+                        <tr data-stall-row="@stall.CharacterId">
+                            <td><a href="/stalls/@stall.CharacterId">@stall.Stall</a></td>
+                            <td><a href="/characters/@stall.CharacterId">@(stall.Name ?? stall.CharacterId.ToString())</a></td>
+                            <td>@Names.Describe(stall.MapId)</td><td>@(stall.Channel > 0 ? stall.Channel.ToString() : "—")</td><td>@stall.Sign</td><td>@stall.Items</td>
+                            <td>@(stall.OwnerOnline ? "playing" : "away")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="pages">
+        @if (After is not null)
+        {
+            <a href="/stalls">First page</a>
+        }
+        @if (page.Next is { } next)
+        {
+            <a href="@Paging.Link("/stalls", ("after", next))" rel="next">Next page</a>
+        }
+    </p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "after")] public string? After { get; set; }
+
+    private Staff? _me;
+    private ApiResult<AdminStallPage>? _page;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _me = await StaffAsync();
+        if (_me is not null) _page = await Api.FindStallsAsync(_me, Clean(After));
+    }
+}

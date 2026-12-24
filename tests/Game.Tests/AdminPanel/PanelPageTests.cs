@@ -63,7 +63,7 @@ public class PanelPageTests
     [
         "/", "/status", "/accounts", "/accounts?name=ad", $"/accounts/{AccountId}", "/characters", $"/characters?account={AccountId}", $"/characters/{CharacterId}", "/audit",
         $"/audit?target={AccountId}&staff=oidc%7Ckim&action=kick", "/commands", $"/commands/kick?account_id={AccountId}", $"/commands/test_gm?account_id={AccountId}", "/signin", "/server", "/chat-reports",
-        $"/commands/ban?account_id={AccountId}", "/commands/announce",
+        $"/commands/ban?account_id={AccountId}", "/commands/announce", "/stalls", $"/stalls/{CharacterId}", $"/commands/close_stall?character_id={CharacterId}",
     ];
 
     [Theory]

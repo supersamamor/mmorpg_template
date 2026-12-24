@@ -65,3 +65,21 @@ public sealed class StaffItemChange(EntityId entity, string action, Func<IReadOn
 
 /// <summary>A stuck character goes to its save point (T-806), run by the combat system, which knows where that is (as when it respawns); a dead one respawns there.</summary>
 public sealed class StaffUnstick(EntityId entity, string action) : StaffIntent(entity, action);
+
+/// <summary>
+/// T-1050: staff close a character's open vending stall, run by the inventory system (which owns stalls) on the tick of the instance that holds it, in turn with any purchase
+/// of that tick (hard rule 10: a buy before it is whole, a buy after it finds the stall closed). It ends as the owner's own close does: nothing moves but the held proceeds, paid
+/// now to an owner who plays, or kept for one who is away until its next login. Refused <c>no_stall</c> when none is open.
+/// </summary>
+public sealed class StaffStallClose(EntityId entity, string action) : StaffIntent(entity, action);
+
+/// <summary>
+/// T-1050: staff move a playing character to channel <see cref="Channel"/> of the map it is on, run by the channel system with the rules a player's own switch has (dead,
+/// in combat, trading, a stall open, the cooldown; then, under the world's lock, a channel that is open, another one and not full). Refusals come back as "Admin errors" terms;
+/// the player is told nothing of a refusal. A move that goes through is the player's switch: same cell, a fresh view, the cooldown starts.
+/// </summary>
+public sealed class StaffChannelMove(EntityId entity, string action, int channel) : StaffIntent(entity, action)
+{
+    /// <summary>The channel's number.</summary>
+    public int Channel { get; } = channel;
+}

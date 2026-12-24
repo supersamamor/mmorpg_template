@@ -40,6 +40,12 @@ namespace Game.Shared.Protocol
 
         /// <summary><c>GET</c> (T-821): the worlds of the staff member's scope from the shared world list: status term, players and limit (<see cref="AdminWorldsAnswer"/>).</summary>
         public const string Worlds = Root + "/worlds";
+
+        /// <summary>
+        /// <c>GET</c> <c>?after=&amp;limit=</c> (T-1050): the vending stalls open in this world now, from memory, by stall number (<see cref="AdminStallPage"/>). <c>GET</c> <c>/{character id}</c>: one
+        /// stall with its listings and the proceeds it holds (<see cref="AdminStallDetail"/>).
+        /// </summary>
+        public const string Stalls = Root + "/stalls";
     }
 
     /// <summary>The headers of an admin request.</summary>
@@ -129,6 +135,12 @@ namespace Game.Shared.Protocol
 
         /// <summary>The largest player limit staff may set.</summary>
         public const int MaxPlayerLimit = 100_000;
+
+        /// <summary>A channel's number, from 1 (T-1050, <c>move_character_channel</c>).</summary>
+        public const string Channel = "channel";
+
+        /// <summary>The largest channel number a command may name (the server refuses one that is not open anyway).</summary>
+        public const int MaxChannel = 1_000;
     }
 
     /// <summary>The body of <c>POST /admin/v1/commands/kick</c>.</summary>
@@ -154,8 +166,46 @@ namespace Game.Shared.Protocol
     /// <param name="Errors">Error and warning counts.</param>
     /// <param name="Maintenance">Maintenance mode on this server (T-806).</param>
     /// <param name="World">The world this server is and its live settings (T-821).</param>
+    /// <param name="Channels">Every open channel of every channeled map (T-1050), by map and number.</param>
     public sealed record AdminStatusAnswer(string ContentHash, string StartedAt, int PlayersOnline, int Sessions, IReadOnlyList<AdminInstanceStatus> Instances,
-        AdminSaveStatus? Saves, AdminErrorCounts Errors, AdminMaintenanceStatus? Maintenance = null, AdminWorldStatus? World = null);
+        AdminSaveStatus? Saves, AdminErrorCounts Errors, AdminMaintenanceStatus? Maintenance = null, AdminWorldStatus? World = null, IReadOnlyList<AdminChannelStatus>? Channels = null);
+
+    /// <summary>One open channel of a channeled map (T-1050): its load against the map's limit, and its tick times in microseconds.</summary>
+    /// <param name="MapId">The map.</param>
+    /// <param name="Channel">The channel's number, from 1.</param>
+    /// <param name="Players">Characters inside or on their way in (a stall whose owner is away counts).</param>
+    /// <param name="Limit">Characters a channel holds before arrivals go to another (<c>MapDef.channels.players</c>).</param>
+    /// <param name="MaxChannels">The most channels of the map open at once.</param>
+    /// <param name="TickP50Micros">The median tick time.</param>
+    /// <param name="TickP99Micros">The 99th percentile tick time.</param>
+    public sealed record AdminChannelStatus(string MapId, int Channel, int Players, int Limit, int MaxChannels, long TickP50Micros, long TickP99Micros);
+
+    /// <summary>One open vending stall (T-1050), as the world holds it now. The sign is a "Stall signs" term: there is no player-written text.</summary>
+    /// <param name="CharacterId">The owner's permanent id.</param>
+    /// <param name="Name">The owner's character name.</param>
+    /// <param name="MapId">The map it stands on.</param>
+    /// <param name="Channel">The channel it stands on, or 0 on a map without channels.</param>
+    /// <param name="Stall">The stall's number: new each time a stall opens, on this server run.</param>
+    /// <param name="Sign">Its "Stall signs" term.</param>
+    /// <param name="Items">How many listings it has.</param>
+    /// <param name="OwnerOnline">False while it stands with nobody playing its owner.</param>
+    public sealed record AdminStallRow(System.Guid CharacterId, string? Name, string MapId, int Channel, long Stall, string Sign, int Items, bool OwnerOnline);
+
+    /// <summary>A page of <see cref="AdminPaths.Stalls"/>: pass <see cref="Next"/> as <c>after</c>.</summary>
+    public sealed record AdminStallPage(IReadOnlyList<AdminStallRow> Items, string? Next);
+
+    /// <summary>One listing of a stall (T-1050): the owner's inventory entry, the units for sale and the price of one.</summary>
+    public sealed record AdminStallItem(long EntryId, string ItemId, int Quantity, long Price, int Refine, IReadOnlyList<string> Cards);
+
+    /// <summary>One open stall with its listings and the currency it holds for its owner (T-1050), read on its tick.</summary>
+    public sealed record AdminStallDetail(AdminStallRow Stall, IReadOnlyList<AdminStallItem> Listings, long Proceeds);
+
+    /// <summary>Where a character playing in this world is now (T-1050), from memory: its map, its channel (0 on a map without channels), and its stall.</summary>
+    /// <param name="MapId">The map.</param>
+    /// <param name="Channel">The channel, or 0.</param>
+    /// <param name="StallOpen">Its vending stall is open.</param>
+    /// <param name="Away">It stands as its stall with nobody playing it.</param>
+    public sealed record AdminCharacterPlace(string MapId, int Channel, bool StallOpen, bool Away);
 
     /// <summary>The world a server is and its live settings (T-821).</summary>
     /// <param name="Id">The world id.</param>
@@ -185,8 +235,9 @@ namespace Game.Shared.Protocol
     public sealed record AdminMaintenanceStatus(bool On, string? Since, string? GamesEndAt);
 
     /// <summary>One map instance's figures; times in microseconds.</summary>
+    /// <remarks><c>Channel</c> (T-1050): the channel's number for an instance of a channeled map, else null.</remarks>
     public sealed record AdminInstanceStatus(string MapId, long Tick, long TickP50Micros, long TickP99Micros, long TickMaxMicros, long TickLifetimeMaxMicros,
-        long SystemErrors, long HandlerErrors, long IntentsDropped);
+        long SystemErrors, long HandlerErrors, long IntentsDropped, int? Channel = null);
 
     /// <summary>Saving since the start.</summary>
     public sealed record AdminSaveStatus(long Saves, long Transactions, long Failures, long Lost, int Held, int Waiting, int AtRisk);

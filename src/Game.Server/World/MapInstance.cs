@@ -555,22 +555,49 @@ public sealed class MapInstance
     /// </summary>
     private void ApplySwitch(StructuralChange.Switch move)
     {
+        if (move.Staff is not { } staff)
+        {
+            Switch(move);
+            return;
+        }
+        // T-1050: staff's move is answered whatever happens here, so the command never waits for nothing; it is told it moved only once the move is made.
+        try
+        {
+            var moved = Switch(move);
+            staff.Complete(moved.Values is { } values ? Admin.AdminStepResult.Ok(values) : Admin.AdminStepResult.Refused(moved.Error!));
+        }
+        catch (Exception e)
+        {
+            staff.Fail(e);
+            throw;
+        }
+    }
+
+    /// <summary>The switch itself: the values staff are answered with when it went through, else the "Admin errors" term of why not (the player is told only of its own).</summary>
+    private (Dictionary<string, object?>? Values, string? Error) Switch(StructuralChange.Switch move)
+    {
         if (!_entities.TryGetValue(move.Id, out var entity) || Channel is null)
         {
             Counters.StructuralIgnored++;
-            return;
+            return (null, Game.Shared.Vocabulary.AdminErrors.UnknownTarget);   // T-1050: it left before the move
         }
         var target = World.SwitchTo(entity, this, move.Channel, out var refusal);
         if (target is null)
         {
-            Events.Publish(new Channels.ChannelRefused(move.Id, Game.Shared.Protocol.MessageTypes.ChannelSwitch, refusal ?? Game.Shared.Vocabulary.ChannelReasons.UnknownChannel));
-            if (ChannelView.MessageFor(move.Id) is { } list) Events.Publish(new Channels.ChannelsShown(move.Id, list));
-            return;
+            var reason = refusal ?? Game.Shared.Vocabulary.ChannelReasons.UnknownChannel;
+            if (move.Staff is null)
+            {
+                Events.Publish(new Channels.ChannelRefused(move.Id, Game.Shared.Protocol.MessageTypes.ChannelSwitch, reason));
+                if (ChannelView.MessageFor(move.Id) is { } list) Events.Publish(new Channels.ChannelsShown(move.Id, list));
+            }
+            return (null, Channels.ChannelSystem.AdminErrorOf(reason));   // T-1050: staff are answered in their words; the player did not ask, so it is told nothing
         }
         entity.ChannelReadyAtMs = move.ReadyAtMs;
-        Events.Publish(new Channels.ChannelSwitched(entity.Id, MapId, Channel.Number, target.Channel!.Number));
+        var from = Channel.Number;
+        Events.Publish(new Channels.ChannelSwitched(entity.Id, MapId, from, target.Channel!.Number));
         Events.Publish(new EntityLeftMap(entity.Id, entity.Kind, MapId, entity.Cell, MapChangeReason.Warp));
         Transfer(entity, target, entity.Cell);
+        return (new Dictionary<string, object?> { ["map"] = MapId, ["from_channel"] = from, ["to_channel"] = target.Channel.Number }, null);
     }
 
     /// <summary>The entity leaves this instance for <paramref name="target"/>, which the world has let it into; it arrives on that instance's next tick.</summary>

@@ -18,6 +18,11 @@
         <dt>Created</dt><dd>@Time(character.CreatedAt)</dd>
         <dt>Deleted</dt><dd>@Time(character.DeletedAt)</dd>
         <dt>Online</dt><dd>@(character.Online ? "yes" : "no")</dd>
+        @* T-1050: where it plays in the picked world now, from the world's memory. *@
+        <dt>In this world now</dt>
+        <dd data-fact="place">@(detail.Place is { } place
+            ? $"{Names.Describe(place.MapId)}{(place.Channel > 0 ? $", channel {place.Channel}" : "")}{(place.StallOpen ? ", stall open" : "")}{(place.Away ? ", nobody plays it" : "")}"
+            : "no")</dd>
     </dl>
 
     <h2>Commands</h2>
@@ -31,7 +36,17 @@
         <ActionLink List="_commands" Me="_me" Action="@AdminActions.GiveItem" Query="Target(character)" />
         <ActionLink List="_commands" Me="_me" Action="@AdminActions.ChangeCurrency" Text="Give or take currency" Query="Target(character)" />
         <ActionLink List="_commands" Me="_me" Action="@AdminActions.Unstick" Query="Target(character)" />
+        @if (detail.Place is { Channel: > 0 })
+        {
+            <ActionLink List="_commands" Me="_me" Action="@AdminActions.MoveCharacterChannel" Text="Move to another channel" Query="Target(character)" />
+        }
     </p>
+    @if (detail.Place is { StallOpen: true })
+    {
+        <h2>Stall</h2>
+        <p><a href="/stalls/@character.Id">Its open stall: listings, prices and what it holds</a></p>
+        <p class="actions"><ActionLink List="_commands" Me="_me" Action="@AdminActions.CloseStall" Text="Close its stall" Query="Target(character)" /></p>
+    }
 
     <h2>Saved state</h2>
     @if (detail.State is not { } state)

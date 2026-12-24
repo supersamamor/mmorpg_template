@@ -51,7 +51,8 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
 {
     private static readonly IReadOnlyCollection<Type> Owned =
         [typeof(PickUp), typeof(UseItem), typeof(Equip), typeof(Unequip), typeof(DropItem), typeof(InsertCard), typeof(RefineItem), typeof(ShopBuy), typeof(ShopSell), typeof(Admin.StaffItemChange), typeof(Guild.GuildFoundingPayment), typeof(Guild.GuildStorageTransfer), typeof(Storage.StorageTransfer),
-         typeof(Vending.OpenStall), typeof(Vending.CloseStall), typeof(Vending.ViewStall), typeof(Vending.BuyFromStall), typeof(Vending.StallOwnerPresence)];   // T-1024
+         typeof(Vending.OpenStall), typeof(Vending.CloseStall), typeof(Vending.ViewStall), typeof(Vending.BuyFromStall), typeof(Vending.StallOwnerPresence),   // T-1024
+         typeof(Admin.StaffStallClose)];   // T-1050
     private static readonly int WeightLimitStat = StatIndex.IndexOf(DerivedStats.WeightLimit);
     private static readonly int ShopBuyModStat = StatIndex.IndexOf(DerivedStats.ShopBuyMod);
     private static readonly int RefineBonusStat = StatIndex.IndexOf(DerivedStats.RefineBonus);
@@ -145,6 +146,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
             if (!_instance!.TryGetEntity(intents[i].Entity, out var entity) || !_holders.TryGetValue(entity.Id.Value, out var holder))
             {
                 if (intents[i] is Admin.StaffItemChange lost && lost.TryStart()) lost.Complete(Admin.AdminStepResult.Refused(AdminErrors.UnknownTarget));   // T-806: say so at once
+                if (intents[i] is Admin.StaffStallClose missing && missing.TryStart()) missing.Complete(Admin.AdminStepResult.Refused(AdminErrors.UnknownTarget));   // T-1050
                 if (intents[i] is Guild.GuildFoundingPayment gone && gone.TryStart()) gone.Refuse(GuildReasons.Unavailable);   // T-904
                 if (intents[i] is Guild.GuildStorageTransfer away && away.TryStart()) away.Refuse(GuildReasons.Unavailable);   // T-905
                 if (intents[i] is Storage.StorageTransfer left && left.TryStart()) left.Refuse(StorageReasons.ServiceRequired);   // T-818: not here, so not at the NPC
@@ -158,6 +160,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
                 case Vending.ViewStall view: ShowStall(context, holder, view); break;
                 case Vending.BuyFromStall buy: BuyAtStall(context, holder, buy); break;
                 case Vending.StallOwnerPresence presence: SetStallPresence(context, holder, presence.Away); break;
+                case Admin.StaffStallClose staffClose: StaffCloseStall(context, holder, staffClose); break;   // T-1050
                 case Admin.StaffItemChange staff: StaffChange(context, holder, staff); break;
                 case PickUp pick: StartPickup(context, holder, pick.Target); break;
                 case UseItem use: Use(context, holder, use.EntryId); break;
@@ -192,6 +195,7 @@ public sealed partial class InventorySystem : ITickSystem, Reload.IContentReload
             _stallsToKeep.Clear();
         }
         ExpireDropped(context);
+        if (_stallBoardDirty) PublishStallBoard();   // T-1050: what staff list, as this tick left it
     }
 
     // ---- setup and tracking --------------------------------------------------------------------------------------------------------------

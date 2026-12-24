@@ -25,6 +25,27 @@
         }
     </dl>
 }
+@if (_status?.Value is { Channels: { Count: > 0 } channels })
+{
+    @* T-1050: each open channel's load against its map's limit, and its tick times. Moving a character is on the character's page. *@
+    <h2>Channels</h2>
+    <p class="small">Players counts the characters inside or on their way in; a stall whose owner is away counts. Move a character from its own page.</p>
+    <div class="scroll">
+        <table data-channels>
+            <thead><tr><th>Map</th><th>Channel</th><th>Players</th><th>Limit</th><th>p50 ms</th><th>p99 ms</th></tr></thead>
+            <tbody>
+                @foreach (var channel in channels)
+                {
+                    <tr data-channel-row="@($"{channel.MapId}:{channel.Channel}")">
+                        <td>@Names.Describe(channel.MapId)</td><td>@channel.Channel of at most @channel.MaxChannels</td>
+                        <td>@channel.Players@(channel.Players >= channel.Limit ? " · full" : "")</td><td>@channel.Limit</td>
+                        <td>@Millis(channel.TickP50Micros)</td><td>@Millis(channel.TickP99Micros)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 <FailureBox Failure="_commands?.Failure" />
 @if (_commands is not null && _me is not null)
 {
@@ -85,4 +106,6 @@
         _status = await Api.GetStatusAsync(_me);
         _commands = await Api.GetCommandsAsync(_me);
     }
+
+    private static string Millis(long micros) => (micros / 1000.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 }

@@ -66,7 +66,7 @@ script, an older panel) had no scope, and the server takes the scope from the pa
 | Scope needed (`scope` in `/commands`) | Commands | A world-scoped role also needs |
 |------|----------|---------------------|
 | `world` | `announce`, `start_maintenance`, `end_maintenance`, `set_player_limit`, `open_logins`, `close_logins`, `open_new_characters`, `close_new_characters` | the world answering |
-| `world` | `give_item`, `remove_item`, `change_currency`, `unstick` | the world answering and the character's world (`characters.world_id`) |
+| `world` | `give_item`, `remove_item`, `change_currency`, `unstick`, `close_stall`, `move_character_channel` (T-1050) | the world answering and the character's world (`characters.world_id`) |
 | `world` | `kick` | the world answering, where the account plays **now** (a kick ends the account's sessions, which every world shares) |
 | `every_world` | `ban`, `unban`, `mute`, `unmute`, `open_request`, `complete_request`, `cancel_request`, `close_report` | refused: account-wide, they follow the person into every world |
 
@@ -97,12 +97,16 @@ $h["X-Staff-Worlds"] = "east"          # a GM of world east only
 | `GET /admin/v1/accounts/{id}/moderation` (T-806) | `account_id`, `banned`, `muted` (in force now), `bans[]` and `mutes[]` newest first (`id`, `kind`, `from`, `until` (null: no end), `in_force`, `audit_id`, `lifted_at`, `lifted_audit_id`), `requests[]` (as below) |
 | `GET /admin/v1/characters/{id}/staff-changes?before=&limit=` (T-806) | The item, currency and place changes staff made to the character: its audit rows (as `/audit`), newest first, and `next` |
 | `GET /admin/v1/requests?status=&account=&before=&limit=` (T-806) | The support queue, newest first: `items[]` (`id`, `account_id`, `kind`, `status`, `opened_at`, `opened_audit_id`, `closed_at`, `closed_audit_id`) and `next` (pass it as `before`). `status` is a "Support request statuses" term |
+| `GET /admin/v1/stalls?after=&limit=` (T-1050) | The vending stalls open in this world **now**, oldest first: `items[]` (`character_id`, `name`, `map_id`, `channel` (0 on a map without channels), `stall` (its number, new at each opening on this server run), `sign` (a "Stall signs" term: there is no player-written text), `items` (listings), `owner_online` (false: it stands with nobody playing its owner)) and `next` (pass it as `after`). From memory only: each map instance keeps a board of its open stalls, made again at the end of a tick that changed one; nothing is read from the database. A development login's stall is left out |
+| `GET /admin/v1/stalls/{character id}` (T-1050) | One open stall read on its owner's tick: `stall` (as above), `listings[]` (`entry_id`, `item_id`, `quantity` for sale, `price` of one, `refine`, `cards`), `proceeds` (currency it holds for the owner). 404 `unknown_target` when that character has no open stall here; 504 `timeout` when the world does not answer |
 | `GET /admin/v1/chat-reports?status=&account=&before=&limit=` (T-901) | Players' reports of chat lines, newest first: `items[]` (`id`, `reported_at`, `reporter_account_id`, `reporter_character_id`, `sender_account_id`, `sender_character_id`, `channel`, `text` (what was said: the server's copy, never the reporter's), `said_at`, `status` (a "Chat report statuses" term), `closed_at`, `closed_audit_id`) and `next` (pass it as `before`). `account` matches the sender or the reporter |
 
 `/status` (T-806) also has `maintenance`: `on`, `since`, `games_end_at` (null once the games have ended), and (T-821) `world`: `id`, `name`, `players` (as the player limit counts them),
-`player_limit`, `open_for_logins`, `logins_closed` (staff's `close_logins`, maintenance apart), `open_for_characters`, and (T-824) `row_lost`: true once another process took this world's
+`player_limit`, `open_for_logins`, `logins_closed` (staff's `close_logins`, maintenance apart), `open_for_characters`, (T-1050) `channels[]`: each open channel of each channeled map (`map_id`, `channel`, `players` inside or on their way in (a stall whose owner is away counts), `limit`
+(the map's `channels.players`), `max_channels`, `tick_p50_micros`, `tick_p99_micros`), and each of `instances[]` has `channel` (its number, or null on a map without channels), and (T-824) `row_lost`: true once another process took this world's
 row (this one was silent for `worlds.offline_after_ms` or more). This process then keeps its games and takes no new login (`bye maintenance` at `hello`; a resume still gets back in); stop it.
-`/worlds` shows the row, which is then the other process's. Characters (`/characters`, `/accounts/{id}`, `/characters/{id}`) have `world`;
+`/worlds` shows the row, which is then the other process's. `/characters/{id}` has (T-1050) `place`: where the character is in this world now, from memory (`map_id`, `channel`, `stall_open`,
+`away`: it stands as its stall with nobody playing it), or null when it is not here. Characters (`/characters`, `/accounts/{id}`, `/characters/{id}`) have `world`;
 audit rows have `world` (whose admin API ran the command), and `/audit` takes `world=`.
 
 No answer ever holds a password hash, a session token or its hash. A query parameter that is malformed, given twice, or over 128 characters is `invalid_request`; `limit` is 1 to `max-page-size`.
@@ -154,6 +158,17 @@ world's row shows it at its next heartbeat (`--world-heartbeat-ms`, 5 s), so the
 | `open_logins` | `admin` | `reason` | Logins open again, unless maintenance is on. Refused: `row_lost` (T-824: another process took this world's row; stop this one) |
 | `close_new_characters` | `admin` | `reason` | No new character on this world (`world_closed` at creation, also from another world's gateway once the row says so); existing ones play on |
 | `open_new_characters` | `admin` | `reason` | New characters may be made here again |
+
+T-1050's commands: stalls and channels. Both act on a character the world answering holds **now** (playing, in its grace period, or standing as its stall), found in memory; else
+`not_in_world`. Each runs as a step on the tick of the character's instance, then writes its row before it answers (the change is not in the database); `result` and the row hold ids, numbers
+and terms only (a stall's sign is a term).
+
+| Action | Lowest role | Body | What it does |
+|--------|-------------|------|--------------|
+| `close_stall` | `gm` | `character_id`, `reason` | Closes the character's open vending stall, its owner playing or away, as the owner's own close does (the player is told `closed`): in turn with that tick's purchases (a purchase before it is whole, one after it finds the stall closed). **Nothing is deleted**: the listed items never left the owner's bag; the proceeds it held are paid to an owner who plays, or kept (saved with the character) for one who is away until its next login. A stall without its owner leaves nothing to stand for, so that character leaves the world, saved. `result`: `stall`, `sign`, `listings`, `owner_online`, `proceeds_paid`, `proceeds_held`. Refused: `not_in_world`, `no_stall` |
+| `move_character_channel` | `gm` | `character_id`, `channel` (1 to 1,000), `reason` | Moves the character to that channel of the map it is on, by a player's own switch rules: refused `dead`, `in_combat`, `trading`, `stall_open` (close the stall first), `on_cooldown` (the switch cooldown holds for staff too), then under the world's lock `unknown_channel`, `same_channel`, `channel_full`; `not_channeled` on a map without channels. A refusal changes nothing and the player is told nothing; a move is the player's switch (same cell, a fresh view, its cooldown starts). `result`: `map`, `from_channel`, `to_channel` |
+
+Not built (T-1050, the owner's call): a record of past stall sales to trace a trade (it needs a table of its own; the server log has one `[stall]` line a sale), and closing a whole channel.
 
 Maintenance, announcements and the live settings are this server process's only (ADR-002 row 320); bans and mutes are the database's.
 

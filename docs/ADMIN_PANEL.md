@@ -211,7 +211,7 @@ has a world filter.
 | Role | May |
 |------|-----|
 | `support` | Every page; kick, mute and unmute, the support requests, close a chat report |
-| `gm` | What `support` may, and ban and unban, item, currency and unstick fixes, announce |
+| `gm` | What `support` may, and ban and unban, item, currency and unstick fixes, announce, close a stall and move a character to another channel (T-1050) |
 | `admin` | Everything, maintenance too |
 
 Which command needs which role is the **server's** table (`GET /admin/v1/commands`), and the **server checks every command anyway**: its refusal is shown in words. A button
@@ -224,8 +224,10 @@ target's "Commands" row with Kick and anything the panel has no page for) grey o
 | Accounts | Search by name prefix or id, a page at a time | |
 | An account | The account, whether it is banned or muted now, its bans, mutes and support requests, its characters | Kick (`support`); Ban or Unban (`gm`), whichever fits; Mute or Unmute (`support`); open a deletion or export request, and Complete or Cancel an open one (`support`) |
 | Characters | Search by name prefix or id | |
-| A character | Its saved state (items, skills, quests, outfits, what was set aside) with names from content, and the item, currency and place changes staff made to it, a page at a time | Give item, give or take currency, unstick (`gm`); Remove beside each saved item entry (`gm`) |
-| Server | The picked world: players online, player limit, logins, new characters, maintenance (on or off, since when, when games end) | Announce (`gm`); start or end maintenance, change the player limit, close or open logins and new characters (`admin`), whichever fits |
+| A character | Its saved state (items, skills, quests, outfits, what was set aside) with names from content, and the item, currency and place changes staff made to it, a page at a time; (T-1050) where it is in the picked world now: map, channel, whether its stall is open and whether anybody plays it, with a link to its stall | Give item, give or take currency, unstick (`gm`); Remove beside each saved item entry (`gm`); Move to another channel when it is on a channeled map, Close its stall when one is open (`gm`) |
+| Stalls (T-1050) | The vending stalls open in the picked world now, oldest first, a page at a time: number, owner (linked to the character), map, channel, sign, listings, whether the owner plays or is away. From the world's memory, never the database | |
+| A stall (T-1050) | Its listings (item, units for sale, price of one, refine, cards, entry), what it holds for its owner, its owner and place | Close this stall (`gm`) |
+| Server | The picked world: players online, player limit, logins, new characters, maintenance (on or off, since when, when games end), and (T-1050) each open channel of each channeled map: players against the map's limit (full ones marked), the most channels, tick times | Announce (`gm`); start or end maintenance, change the player limit, close or open logins and new characters (`admin`), whichever fits |
 | Chat reports | Open reports first, then closed, six of each a page: the reported line, channel, when said and when reported, sender and reporter by name, linked to their character and account | Close (`support`, open ones), Mute sender (`support`), Ban sender (`gm`) |
 | Audit log | Search by target, staff, action and time (UTC); older pages | |
 | Commands | What the server offers, each command's lowest role and whether it is account-wide | Every command (an account-wide one greyed out for a role on some worlds) |
@@ -255,6 +257,11 @@ against the credential's rate limit (§6), which all staff share; when a name ca
 or true/false, and the reason. It is safe in that it decides nothing: the confirmation shows the exact JSON, and the server checks the role, each field and the reason, and audits
 it. It cannot send lists or nested objects, and it explains nothing about the fields, so give a command staff use often a page of its own: its fields in `CommandForms.Known`, a
 button (`ActionLink`) beside what it is about, and a test. The form's checks are only what a field needs to be sent as typed and the limits `Game.Shared` states.
+
+**Stalls and channels** (T-1050). A stall has no player-written text: its sign is one of the game's fixed terms, so the pages show nothing a player typed. Closing a stall deletes
+nothing: the listed items never left the owner's bag, and what the stall holds goes to the owner (at once, or at its next sign-in when it is away; a stall whose owner is away leaves the
+world with it). Moving a character goes by the rules of a player's own switch, the cooldown included: the confirmation says where the character is now, and a refusal (a fight, a trade,
+an open stall, the cooldown, a full or closed channel) is shown in words. Sales are not traced here (no record of past sales is kept: a later task), and a whole channel cannot be closed.
 
 **Reasons hold no personal data.** The warning beside every reason box says to describe what happened and never to write a name, an e-mail address or anything else about a person,
 or what someone said in chat: reasons are kept in the audit log, which nothing can change, also after an account is erased ([STORE_COMPLIANCE.md](STORE_COMPLIANCE.md) §6).

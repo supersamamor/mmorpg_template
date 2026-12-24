@@ -102,9 +102,19 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>close_new_characters</c> (T-821): no new character may be made on this world; existing ones still play.</summary>
         public const string CloseNewCharacters = "close_new_characters";
 
+        /// <summary>
+        /// <c>close_stall</c> (T-1050): closes a character's open vending stall, its owner playing or away. Nothing is deleted: the listed items never left the owner's bag, and the
+        /// held proceeds go to the owner (now, or at its next login).
+        /// </summary>
+        public const string CloseStall = "close_stall";
+
+        /// <summary><c>move_character_channel</c> (T-1050): moves a playing character to another channel of the map it is on, by the switch rules players have.</summary>
+        public const string MoveCharacterChannel = "move_character_channel";
+
         /// <summary>Every action.</summary>
         public static readonly VocabularySet All = new VocabularySet(Kick, Ban, Unban, Mute, Unmute, GiveItem, RemoveItem, ChangeCurrency, Unstick, Announce, StartMaintenance,
-            EndMaintenance, OpenRequest, CompleteRequest, CancelRequest, CloseReport, SetPlayerLimit, OpenLogins, CloseLogins, OpenNewCharacters, CloseNewCharacters);
+            EndMaintenance, OpenRequest, CompleteRequest, CancelRequest, CloseReport, SetPlayerLimit, OpenLogins, CloseLogins, OpenNewCharacters, CloseNewCharacters, CloseStall,
+            MoveCharacterChannel);
     }
 
     /// <summary>What an admin command or an audit row is about (VOCABULARY.md "Admin target kinds").</summary>
@@ -225,11 +235,45 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>open_logins</c> on a process whose world row another one took (T-824, ADR-002 row 651): it takes no new login again; stop it.</summary>
         public const string RowLost = "row_lost";
 
+        /// <summary>The character is not in this world now (T-1050: <c>close_stall</c>, <c>move_character_channel</c>): it is not playing here, and has no stall standing here.</summary>
+        public const string NotInWorld = "not_in_world";
+
+        /// <summary>The character has no open vending stall (T-1050).</summary>
+        public const string NoStall = "no_stall";
+
+        /// <summary>The character's map has no channels (T-1050; the "Channel reasons" term of the same name).</summary>
+        public const string NotChanneled = "not_channeled";
+
+        /// <summary>The map has no open channel with that number (T-1050).</summary>
+        public const string UnknownChannel = "unknown_channel";
+
+        /// <summary>The character is on that channel already (T-1050).</summary>
+        public const string SameChannel = "same_channel";
+
+        /// <summary>The channel holds as many players as the map allows (T-1050).</summary>
+        public const string ChannelFull = "channel_full";
+
+        /// <summary>The character is knocked out (T-1050: a switch's rule).</summary>
+        public const string Dead = "dead";
+
+        /// <summary>The character is in a fight (T-1050: a switch's rule).</summary>
+        public const string InCombat = "in_combat";
+
+        /// <summary>The character has a trade open (T-1050: a switch's rule).</summary>
+        public const string Trading = "trading";
+
+        /// <summary>The character's stall is open: a stall belongs to its channel (T-1050: a switch's rule; <c>close_stall</c> first).</summary>
+        public const string StallOpen = "stall_open";
+
+        /// <summary>The character switched channels a short while ago (T-1050: a switch's rule, <c>channels.switch_cooldown_seconds</c>).</summary>
+        public const string OnCooldown = "on_cooldown";
+
         /// <summary>Every admin error.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             InvalidRequest, Unauthorized, InvalidStaff, UnknownRole, Forbidden, ReasonRequired, NotFound, UnknownTarget, RateLimited, Timeout, Unavailable,
             AlreadyBanned, NotBanned, AlreadyMuted, NotMuted, CharacterBusy, NeverSaved, UnknownItem, ItemGone, NotEnough, InventoryFull, CurrencyLimit, MaintenanceOn, MaintenanceOff,
-            RequestClosed, AccountDeleting, ReportClosed, OutOfScope, RowLost);
+            RequestClosed, AccountDeleting, ReportClosed, OutOfScope, RowLost, NotInWorld, NoStall, NotChanneled, UnknownChannel, SameChannel, ChannelFull, Dead, InCombat, Trading,
+            StallOpen, OnCooldown);
     }
 
     /// <summary>Kinds of support request (VOCABULARY.md "Support request kinds", T-806).</summary>

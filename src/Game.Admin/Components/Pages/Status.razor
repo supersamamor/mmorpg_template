@@ -55,7 +55,7 @@ else
                     @foreach (var instance in status.Instances)
                     {
                         <tr>
-                            <td>@Names.Describe(instance.MapId)</td><td>@instance.Tick</td><td>@Millis(instance.TickP50Micros)</td><td>@Millis(instance.TickP99Micros)</td>
+                            <td>@Names.Describe(instance.MapId)@(instance.Channel is { } channel ? $", channel {channel}" : "")</td><td>@instance.Tick</td><td>@Millis(instance.TickP50Micros)</td><td>@Millis(instance.TickP99Micros)</td>
                             <td>@Millis(instance.TickMaxMicros)</td><td>@Millis(instance.TickLifetimeMaxMicros)</td><td>@instance.SystemErrors</td>
                             <td>@instance.HandlerErrors</td><td>@instance.IntentsDropped</td>
                         </tr>

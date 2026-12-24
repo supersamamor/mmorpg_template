@@ -382,6 +382,9 @@ public sealed class Gateway : IChatDirectory
     /// <summary>True while the gateway holds the account's character with this permanent id: played, or in its grace period. Any thread.</summary>
     public bool HoldsCharacter(Guid characterId) => _links.Values.Any(l => l.CharacterId == characterId);
 
+    /// <summary>T-1050: the gateway's link for the character with this permanent id (played, in its grace period, or standing as its stall), or null. Any thread.</summary>
+    public CharacterLink? LinkOfCharacter(Guid characterId) => _links.Values.FirstOrDefault(l => l.CharacterId == characterId);
+
     /// <summary>The gateway's link for <paramref name="character"/>, or null when it does not hold it.</summary>
     public CharacterLink? LinkOf(EntityId character) => _links.TryGetValue(character, out var link) ? link : null;
 

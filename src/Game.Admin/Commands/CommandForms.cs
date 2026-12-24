@@ -114,6 +114,13 @@ public static class CommandForms
         [AdminActions.CloseLogins] = [],
         [AdminActions.OpenNewCharacters] = [],
         [AdminActions.CloseNewCharacters] = [],
+        // T-1050: stalls and channels.
+        [AdminActions.CloseStall] = [Character],
+        [AdminActions.MoveCharacterChannel] =
+        [
+            Character, new(AdminCommandFields.Channel, FieldInput.Number, "Channel", "An open channel of the map the character is on (the Server page lists them).",
+                Max: AdminCommandFields.MaxChannel),
+        ],
     };
 
     /// <summary>A command's name on a button or a heading; a command without a page keeps the server's.</summary>

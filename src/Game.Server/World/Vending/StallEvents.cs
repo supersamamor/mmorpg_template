@@ -132,13 +132,32 @@ public sealed record StallSold(long Stall, EntityId Seller, EntityId Buyer, Guid
     public string Name => EventNames.StallSold;
 }
 
+/// <summary>
+/// One open stall as staff list it (T-1050): made on the tick, read on any thread. <c>Listings</c> is how many lines it has; <c>Away</c> true while it stands with
+/// nobody playing its owner. Who the owner is (its permanent id and name) is the gateway's.
+/// </summary>
+public sealed record StallBoardRow(EntityId Owner, long Stall, string Sign, int Listings, bool Away);
+
 /// <summary>What an instance answers about its players' stalls outside a tick system (T-1024): the gateway's <c>stall</c> message with every fresh view. Set by the inventory.</summary>
 public sealed class InstanceStalls
 {
+    private static readonly IReadOnlyList<StallBoardRow> NoStalls = [];
+    private IReadOnlyList<StallBoardRow> _board = NoStalls;
+
     internal Func<EntityId, StallSnapshot?>? Source { get; set; }
 
     /// <summary>The player's stall as it stands, or null when the player is not here.</summary>
     public StallSnapshot? For(EntityId player) => Source?.Invoke(player);
+
+    /// <summary>
+    /// T-1050: the stalls open on this instance, by stall number, as of the end of its last tick that changed one (an opening, a close, a sale, an owner gone or back). A
+    /// copy that never changes under its reader: any thread. What staff list, without asking the tick or the database.
+    /// </summary>
+    public IReadOnlyList<StallBoardRow> Board
+    {
+        get => Volatile.Read(ref _board);
+        internal set => Volatile.Write(ref _board, value.Count == 0 ? NoStalls : value);
+    }
 }
 
 /// <summary>Turns a <see cref="StallSnapshot"/> into the wire's records (T-1024): display data only; the crafter's name as a trade shows it.</summary>

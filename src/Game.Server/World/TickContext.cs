@@ -99,6 +99,10 @@ public sealed class TickContext
     public void SwitchChannel(EntityId id, int number, long readyAtMs) =>
         _instance.Defer(new StructuralChange.Switch(id, number, readyAtMs));
 
+    /// <summary>T-1050: the same for staff's move (<paramref name="staff"/>), which phase 3 answers instead of telling the player of a refusal.</summary>
+    internal void SwitchChannel(EntityId id, int number, long readyAtMs, Admin.StaffChannelMove staff) =>
+        _instance.Defer(new StructuralChange.Switch(id, number, readyAtMs) { Staff = staff });
+
     internal static void CheckFacing(string facing)
     {
         if (facing is null || !Directions.All.Contains(facing))
@@ -127,5 +131,9 @@ internal abstract record StructuralChange
     }
 
     /// <summary>T-1025: the entity moves to another channel of the map it is on, keeping its cell.</summary>
-    public sealed record Switch(EntityId Id, int Channel, long ReadyAtMs) : StructuralChange;
+    public sealed record Switch(EntityId Id, int Channel, long ReadyAtMs) : StructuralChange
+    {
+        /// <summary>T-1050: staff's move this switch answers, or null for the player's own.</summary>
+        public Admin.StaffChannelMove? Staff { get; init; }
+    }
 }

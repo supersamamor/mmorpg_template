@@ -4034,6 +4034,15 @@ Decided in ADR-004 points 9 and 10; details in ADR-002 rows 640-654. Endpoints: 
   and a row per world (status term, players, limit) from the shared list; the Server page has the live settings; an account-wide command says so and is greyed out for a world scope; a
   confirmation goes to the world it was made for.
 
+### 12.11 Stalls and channels for staff as built (T-1050)
+Endpoints: **docs/ADMIN_API.md**; pages: **docs/ADMIN_PANEL.md** §4. Code: `Admin/StallChannelCommands.cs`, the `/stalls` reads in `AdminApi`, `AdminStatusSource` (channels).
+- **Reads from memory.** Each map instance keeps a board of its open stalls (`InstanceStalls.Board`, made by the inventory at the end of a tick that opened, closed, sold from or changed the
+  presence of a stall; immutable, read on any thread); the gateway names the owners. A stall's listings and held proceeds are read on its owner's tick. Nothing is loaded from the database.
+- **Commands on the tick.** `close_stall` (`gm`) is a `StaffStallClose` the inventory runs in turn with the tick's purchases and ends as the owner's own close (hard rule 10: nothing is lost
+  or doubled; nothing is deleted). `move_character_channel` (`gm`) is a `StaffChannelMove` the channel system runs with a player's switch rules; phase 3 decides the channel under the world's
+  lock and answers staff instead of telling the player of a refusal. Both are world-scoped by the character, as unstick is, and write their row after the step, before the answer.
+- **Not built:** tracing past sales (needs a sales table and a migration), closing a whole channel.
+
 ## 13. Non-goals for v1
 Sharding one world across processes and transfers between worlds (separate worlds, each one process, are in v1: ADR-004), client prediction beyond movement interpolation,
 open-world PvP (by zone, on shared maps), cash shop / in-app purchases, multi-floor maps / jumping / flying,
