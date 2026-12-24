@@ -163,6 +163,12 @@ carpet("AfterHoursMat", 30, 1, 30, 1, "violet", 0.02)
 box("CoffeeBreakDoor", 46.96, 0.7, 32.5, 0.08, 1.4, 0.9, "navy")
 box("CoffeeBreakHandle", 46.91, 0.7, 32.18, 0.04, 0.16, 0.08, "sun")
 carpet("CoffeeBreakMat", 46, 32, 46, 32, "violet", 0.02)
+# T-1065: the fire exit in the server corner's north-east nook, beside the racks: the stairs up to the roof (Sinag Tower Rooftop, the hunting map for levels
+# 22 to 35). A green door with a white bar, and the warp's colour on the cell in front of it. Look only: the cell is a warp in the grid (FIRE_DOOR below).
+box("FireExitDoor", 46.5, 0.7, 1.04, 0.9, 1.4, 0.08, "leaf")
+box("FireExitBar", 46.5, 0.62, 1.09, 0.6, 0.08, 0.04, "white")
+box("FireExitSign", 46.5, 1.5, 1.04, 0.6, 0.18, 0.06, "leaf")
+carpet("FireExitMat", 46, 1, 46, 1, "violet", 0.02)
 
 NPCS = [   # id, x, y, facing
     ("npc.receptionist", 20, 28, "s"),
@@ -193,6 +199,9 @@ TRIAL_DOOR = (46, 32)                            # T-1021: in the pantry's south
 COFFEE_BREAK = ("map.coffee_break", 3, 2)        # the trial's entry room
 TRIAL_ARRIVAL = (44, 31)                         # where the trial's way out arrives: in the pantry, two steps from the door
 TIME_CLOCK = (21, 29)
+FIRE_DOOR = (46, 1)                              # T-1065: in the server corner's north-east nook, a dead end beside the racks: nobody crosses it on the way to anything
+ROOFTOP = ("map.tower_rooftop", 3, 26)           # where the stairs let out: the landing at the top of them
+ROOF_ARRIVAL = (45, 3)                           # where the stairs down arrive: in the server corner, two steps from the door
 
 # ---- the grid this plan bakes to, for the sketch and the checks (the real grid is the export's) ----
 grid = [["." for _ in range(W)] for _ in range(H)]
@@ -224,7 +233,7 @@ while queue:
             queue.append(n)
 for (npc, x, y, _) in NPCS:
     assert (x, y) in seen, npc
-for cell in WARPS + [TIME_CLOCK, ARRIVAL, DUNGEON_DOOR, DUNGEON_ARRIVAL, TRIAL_DOOR, TRIAL_ARRIVAL]:
+for cell in WARPS + [TIME_CLOCK, ARRIVAL, DUNGEON_DOOR, DUNGEON_ARRIVAL, TRIAL_DOOR, TRIAL_ARRIVAL, FIRE_DOOR, ROOF_ARRIVAL]:
     assert cell in seen, cell
 for y in range(CHECKPOINT[1], CHECKPOINT[1] + CHECKPOINT[3]):
     for x in range(CHECKPOINT[0], CHECKPOINT[0] + CHECKPOINT[2]):
@@ -350,6 +359,8 @@ a.append('[node name="Warp_after_hours_floor" type="Marker3D" parent="Markers"]\
          % (t3(DUNGEON_DOOR[0] + 0.5, 0, DUNGEON_DOOR[1] + 0.5), AFTER_HOURS[0], AFTER_HOURS[1], AFTER_HOURS[2]))
 a.append('[node name="Warp_coffee_break" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
          % (t3(TRIAL_DOOR[0] + 0.5, 0, TRIAL_DOOR[1] + 0.5), COFFEE_BREAK[0], COFFEE_BREAK[1], COFFEE_BREAK[2]))
+a.append('[node name="Warp_tower_rooftop" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
+         % (t3(FIRE_DOOR[0] + 0.5, 0, FIRE_DOOR[1] + 0.5), ROOFTOP[0], ROOFTOP[1], ROOFTOP[2]))
 for (npc, x, y, facing) in NPCS:
     a.append('[node name="Npc_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "npc"\nmetadata/map_npc_id = "%s"\nmetadata/map_facing = "%s"'
              % (npc.split(".")[1], t3(x + 0.5, 0, y + 0.5), npc, facing))

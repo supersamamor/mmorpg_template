@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.aircon_compressor
+name: Runaway Compressor
+level: 27
+race: formless
+size: medium
+element: water
+# T-1065: an aircon compressor that shook itself off its pad. It attacks on sight; Cold Surge winds up, blinks it to the far side of its target, rams the
+# target two cells on and chills it (Cold Draft, tag `slow`). An interrupt ends the wind-up; Clear Blocker the chill.
+stats: { str: 30, agi: 16, vit: 24, int: 6, dex: 28, luk: 6, max_hp: 600, atk: 39, def: 14, mdef: 8, move_speed: 3 }
+attack_range: 1
+base_exp: 7350
+job_exp: 4780
+drop_table_ids: [drop.aircon_compressor, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.compressor_surge
+      level: 1
+      chance: 0.4
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.aircon_compressor
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

@@ -105,7 +105,8 @@ public class BossRosterTests
         var inaanak = Db.Monsters.Get(Bosses.Inaanak);
         (inaanak.Name, inaanak.Level, inaanak.Boss, inaanak.Race, inaanak.ScheduleId, inaanak.Phases.Count).ShouldBe(("Christmas Inaanak", 15, true, MonsterRaces.Humanoid, "schedule.december", 0));
         (Db.Monsters.Get(Bosses.Micromanager).Ai.TauntResist, Db.Monsters.Get(Bosses.Leviathan).Immovable).ShouldBe((0.85, true));
-        Db.Monsters.All.Where(m => m.Immovable).Select(m => m.Id).ShouldBe(["monster.broken_turnstile", "monster.stuck_escalator", Bosses.Leviathan], ignoreOrder: true);
+        Db.Monsters.All.Where(m => m.Immovable).Select(m => m.Id)
+            .ShouldBe(["monster.broken_turnstile", "monster.stuck_escalator", Bosses.Leviathan, "monster.server_rack", "monster.ups_battery"], ignoreOrder: true);   // T-1065: the rack and the bank
 
         // Thirteen new monsters: the nine, the inaanak, and three that are only ever summoned in a boss fight.
         Db.Monsters.All.Where(m => m.Boss).Select(m => m.Id).ShouldBe([.. Bosses.Roster.Select(r => r.Id), Bosses.Inaanak, Bosses.Manager], ignoreOrder: true);

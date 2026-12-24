@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.auto_assign
+name: New Ticket
+description: Monster skill. The queue opens. Each hit it lands files a ticket on its target.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "800"
+cooldown_ms: "30000"
+effects:
+  - type: apply_status
+    status_id: status.ticket_intake
+    duration_ms: "40000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

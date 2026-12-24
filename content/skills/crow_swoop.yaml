@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.crow_swoop
+name: Swoop
+description: Monster skill. The crow drops in behind its target and pecks where it cannot see.
+max_level: 1
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+# T-1065: a relative blink (T-1005 `behind_target`), then a peck. Two or three crows doing it turn a fight round: stand with your back to a wall.
+cast_time_ms: "1000"
+cooldown_ms: "8000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.4"
+animation_id: attack
+vfx_asset_key: vfx.skill.slash
+sfx_asset_key: sfx.skill.slash

@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.server_rack
+name: Overheating Server Rack
+level: 31
+race: formless
+size: large
+element: fire
+# T-1065: bolted to the floor (`immovable`: no pull or push moves it) and plated. While it Overheats (a T-1007 aura) everyone within two cells stands in
+# the Hot Aisle and gathers Thermal Buildup, a burn that stacks every second they stay (Gamot Bless). Hit it from range, or step out and back in.
+immovable: true
+stats: { str: 34, agi: 2, vit: 46, int: 10, dex: 24, luk: 4, max_hp: 760, atk: 36, def: 28, mdef: 14, move_speed: 1 }
+attack_range: 1
+base_exp: 10100
+job_exp: 6565
+drop_table_ids: [drop.server_rack, drop.tier4_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 5
+  skills:
+    - skill_id: skill.thermal_runaway
+      level: 1
+      chance: 1
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.server_rack
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

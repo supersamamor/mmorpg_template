@@ -287,6 +287,21 @@
   "icon.item.desk_tsinelas": {
     "file": "icons/item/desk_tsinelas.png"
   },
+  "icon.item.rooftop_feather": {
+    "file": "icons/item/rooftop_feather.png"
+  },
+  "icon.item.compressor_coil": {
+    "file": "icons/item/compressor_coil.png"
+  },
+  "icon.item.copper_patch_cord": {
+    "file": "icons/item/copper_patch_cord.png"
+  },
+  "icon.item.thermal_paste": {
+    "file": "icons/item/thermal_paste.png"
+  },
+  "icon.item.burnt_capacitor": {
+    "file": "icons/item/burnt_capacitor.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },
@@ -754,6 +769,9 @@
   "minimap.map.skywalk": {
     "file": "maps/skywalk.minimap.png"
   },
+  "minimap.map.tower_rooftop": {
+    "file": "maps/tower_rooftop.minimap.png"
+  },
   "minimap.map.after_hours_floor": {
     "file": "maps/after_hours_floor.minimap.png"
   },
@@ -1029,6 +1047,72 @@
     "scale": 1.4,
     "outline": "#3e4a5c"
   },
+  "model.monster.rooftop_crow": {
+    "variant_of": "model.monster.duskwing_moth",
+    "tint": "#3a3a4a",
+    "scale": 1.1,
+    "outline": "#d8d8e6"
+  },
+  "model.monster.drip_tray": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#a8d0f0",
+    "scale": 1.1,
+    "outline": "#2f4f6f"
+  },
+  "model.monster.satellite_dish": {
+    "variant_of": "model.monster.thistle_burr",
+    "tint": "#d0d4dc",
+    "scale": 1.3,
+    "outline": "#3e4a5c"
+  },
+  "model.monster.aircon_compressor": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#c8d4e0",
+    "scale": 1.2,
+    "outline": "#2f6fa8"
+  },
+  "model.monster.tank_overflow": {
+    "variant_of": "model.monster.thistle_burr",
+    "tint": "#6aa8e8",
+    "scale": 1.9,
+    "outline": "#1e3a5a"
+  },
+  "model.monster.feral_lan_cable": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#78a8e8",
+    "scale": 1.2,
+    "outline": "#203050"
+  },
+  "model.monster.server_rack": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#4a5468",
+    "scale": 1.6,
+    "outline": "#e0913a"
+  },
+  "model.monster.ticket_queue": {
+    "variant_of": "model.monster.dewhare",
+    "tint": "#f2c94c",
+    "scale": 1.2,
+    "outline": "#5a4020"
+  },
+  "model.monster.blue_screen_bot": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#4f8fd8",
+    "scale": 1.2,
+    "outline": "#f0f4ff"
+  },
+  "model.monster.ups_battery": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#3a3a3a",
+    "scale": 2.0,
+    "outline": "#7fbf5a"
+  },
+  "model.monster.legacy_mainframe": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#d8d0b0",
+    "scale": 2.0,
+    "outline": "#3e4a5c"
+  },
   "model.monster.stuck_escalator": {
     "variant_of": "model.monster.dewhare",
     "tint": "#6b7c99",
@@ -1208,6 +1292,9 @@
   },
   "scene.map.skywalk": {
     "file": "maps/skywalk.tscn"
+  },
+  "scene.map.tower_rooftop": {
+    "file": "maps/tower_rooftop.tscn"
   },
   "scene.map.after_hours_floor": {
     "file": "maps/after_hours_floor.tscn"

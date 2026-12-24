@@ -131,7 +131,7 @@ public class RefineTests : IDisposable
     [Fact]
     public void A_material_used_only_by_refining_is_not_an_unused_item()
     {
-        foreach (var tier in new[] { "tier1_supplies", "tier2_supplies", "tier3_supplies" })
+        foreach (var tier in new[] { "tier1_supplies", "tier2_supplies", "tier3_supplies", "tier4_supplies" })
             Edit("  - { item_id: item.temper_shard", "  - { item_id: item.healing_draught", Path.Combine("drops", tier + ".yaml"));
         Validate().Issues.ShouldNotContain(i => i.Code == ValidationCodes.WarnUnusedItem && i.Message.Contains("item.temper_shard"));
     }

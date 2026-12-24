@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.not_responding
+name: Not Responding
+description: Frozen on a blue screen. The first hit that lands wakes you up.
+debuff: true
+# T-1065: the Blue Screen Bot's Fatal Error. A stun (tags `control`, `stun`) that ends the moment its bearer loses HP (T-1003 `breaks_on_damage`): a
+# party member's hit does not wake it, the next hit on it does. Blue Screen (the Software Developer's own stun) is left as it is; this one shares its picture.
+tags: [control, stun]
+max_stacks: 1
+breaks_on_damage: true
+prevents_move: true
+prevents_attack: true
+prevents_skills: true
+icon_asset_key: icon.status.blue_screen
+vfx_asset_key: vfx.status.stun

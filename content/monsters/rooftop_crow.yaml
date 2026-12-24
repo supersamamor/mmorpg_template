@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.rooftop_crow
+name: Rooftop Crow
+level: 22
+race: insect
+size: small
+element: wind
+# T-1065: it owns the helipad. Two or three to a corner and they attack on sight; Swoop blinks it behind its target (T-1005 `behind_target`), so a pack
+# surrounds whoever it picks. Area skills and a wall at one's back answer it.
+stats: { str: 26, agi: 30, vit: 14, int: 4, dex: 30, luk: 12, max_hp: 330, atk: 36, def: 6, mdef: 6, move_speed: 4 }
+attack_range: 1
+base_exp: 4700
+job_exp: 3055
+drop_table_ids: [drop.rooftop_crow, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.crow_swoop
+      level: 1
+      chance: 0.35
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.rooftop_crow
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

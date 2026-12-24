@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.technical_debt
+name: Technical Debt
+description: Years of shortcuts, due at once. Each stack takes more damage.
+debuff: true
+# T-1065: the Legacy Mainframe's Legacy Lock-In puts a stack on whoever it fights (the one holding its threat): up to five, each +8% damage taken, for 15 s. A
+# tank that keeps it too long pays for it: swap who holds it, or wait it out (tag `mark`: no party cleanse takes it; a self cleanse of every debuff, Go AWOL
+# or Hard Reboot, does).
+tags: [mark]
+max_stacks: 5
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_taken, op: flat, value: "8" }
+icon_asset_key: icon.status.past_due
+vfx_asset_key: vfx.status.poison

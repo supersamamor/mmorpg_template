@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.cable_lasso
+name: Cable Lasso
+description: Monster skill. A cable lasso from afar. It drags the target in, holds it, scratches.
+max_level: 2
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1065: a hook (T-1005 `pull`) with the root of Cable Snag (Packet Loss, tag `root`) and its bleed (Paper Cut, tag `bleed`): pulled out of the back line and
+# held there. Clear Blocker and Gamot Bless answer it; an interrupt stops the throw.
+cast_time_ms: "1100"
+cooldown_ms: "10000"
+effects:
+  - type: pull
+    cells: 4
+  - type: damage
+    multiplier: "1.1"
+  - type: apply_status
+    status_id: status.packet_loss
+    duration_ms: "2000"
+  - type: apply_status
+    status_id: status.paper_cut
+    chance: "0.7"
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.sting
+sfx_asset_key: sfx.skill.slash

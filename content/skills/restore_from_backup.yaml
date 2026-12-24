@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.restore_from_backup
+name: Restore Point
+description: Monster skill. The mainframe keeps a backup. It will come back from it once.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "120000"
+effects:
+  - type: apply_status
+    status_id: status.backup_tape
+    duration_ms: "300000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

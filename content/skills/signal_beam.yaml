@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.signal_beam
+name: Signal Beam
+description: Monster skill. A beam that bounces from its target to two more close by.
+max_level: 2
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1065: a chain (T-1008): the target and up to two more within three cells of the one hit last, each 80% of the hit before. A party that bunches up shares it.
+cast_time_ms: "1100"
+cooldown_ms: "7000"
+effects:
+  - type: chain
+    jumps: 2
+    range: 3
+    falloff: "0.8"
+    effects:
+      - type: damage
+        magic: true
+        multiplier: 1.1 + level * 0.2
+        element: wind
+animation_id: cast
+vfx_asset_key: vfx.skill.ember_bolt
+sfx_asset_key: sfx.skill.fire

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.ticket_intake
+name: Ticket Intake
+description: The queue is open. Each hit it lands files a ticket on its target.
+debuff: false
+# T-1065: the Sentient Ticket Queue's own buff (T-1006 trigger): each of its hits that takes HP adds a stack of Micromanaged (the existing stacking slow, tag
+# `slow`) to whoever it hit. Clear Blocker ends the stacks; a buff strip closes the intake until it is cast again.
+tags: [buff]
+max_stacks: 1
+triggers:
+  - on: hit
+    target: other
+    effects:
+      - type: apply_status
+        status_id: status.micromanaged
+        duration_ms: "10000"
+icon_asset_key: icon.status.uat_link
+vfx_asset_key: vfx.status.swift

@@ -486,3 +486,76 @@ same attack. Level gaps: nothing brackets a match by level, so a guild of level 
 only. None of it was played by people. The scale is a first value: lower it if fights end before a healer can act, raise it if nobody dies on a point.
 
 **Not measured.** 20 against 20 with real players, on a phone or anywhere: the scripted run is 2 against 2 (ARCHITECTURE §9 "Guild war").
+
+## 15. Sinag Tower Rooftop and Server Room (T-1065, the game's branch)
+
+The hunting map for levels 22 to 35 (`map.tower_rooftop`, ADR-005), above the office floor: nine monsters and two rare elites, tuned through the seeded duel of
+sections 7 and 8 (2,000 fights, seed 1) and pinned by `tests/Game.Tests/Golden/RooftopBalanceTests.cs`. **Five on-level characters**, one per archetype, each in its
+job's real kit (job level = base level - 6, skill points down the job's list five at a time, the job's own weapon +3), dressed in what the earlier maps drop and
+the shops sell (Aircon Jacket +3, Company Cap, the job's level-10 off-hand or accessory) **and the four pieces of the empty slots (T-1041)**, since no gear tier
+above that exists yet: the tank (Customer Service, `str=2,vit=1`), melee (Sales and Marketing, `str=2,agi=1,vit=1`), ranged (Procurement with the
+Purchase-Order Cannon, `dex=2,str=1,vit=1`), caster (Software Developer with the Loud Keyboard, Hotfix then Infinite Loop then Hotspot, `int=2,dex=1,vit=2`) and
+healer (Company Nurse, `int=2,vit=1`). With the four empty-slot pieces an L22 tank beats the skywalk's Broken Turnstile 98% of the time: the step up is real.
+
+**The stand-ins.** A duel runs no aura, trigger, zone, pull or blink. Three mechanics are numbers, so they are put in: a character within two cells of the Water
+Tank Overflow is Soaked the whole fight (`damage_taken` +15; a bow shoots from four cells and is left dry), whoever the Ticket Queue hits fights with five stacks
+of Micromanaged (aspd -30%), and the Server Rack's Hot Aisle takes, before the fight starts, what its stacking burn would take over the fight's length (1, 2,
+3, 4, then 5 HP a second; the bow again stays out of it). Everything else (the crow's blink, the puddle, the chain's second and third target, the charge's
+throw, the lasso's pull, the stun the next hit breaks) is run by `RooftopMapTests` on the server, not counted here.
+
+| Monster | Lv | HP / ATK / DEF | EXP | Tank: win, HP left, seconds of blows | Melee: win, HP left | Mechanic, and the answer |
+|---|---|---|---|---|---|---|
+| Rooftop Crow | 22 | 330 / 36 / 6 (AGI 30) | 4,700 | 83.7%, 32%, 11.2 s | 55.5%, 29% | Packs of 2-3 on the helipad, attack on sight; Swoop blinks behind the target: back to a wall, area skills |
+| Drip Tray | 24 | 620 / 43 / 14 | 6,000 | 83.9%, 20%, 15.4 s | 51.2%, 16% | Passive; Drip leaves a puddle (zone) with Sticky Floor and a sting a second: step out, Clear Blocker |
+| Loose Satellite Dish | 25 | 400 / 52 / 8 | 6,200 | 83.5%, 23%, 10.3 s | 44.1%, 20% | Ranged (4), attacks on sight; Signal Beam chains to two more within 3 cells: spread out |
+| Runaway Compressor | 27 | 600 / 39 / 14 | 7,350 | 74.4%, 24%, 16.2 s | 45.1%, 15% | Cold Surge: wind-up, blink through, a 2-cell ram, Cold Draft (slow): interrupt, Clear Blocker |
+| Water Tank Overflow | 28 | 870 / 30 / 22 | 8,550 | 84.9%, 16%, 22.5 s | 47.5%, 12% | Passive, tanky; Overflow aura: Soaked (+15% damage taken) within 2 cells: fight from range, pull it apart, strip the buff |
+| Feral LAN Cable | 29 | 560 / 48 / 10 | 8,050 | 82.2%, 25%, 12.9 s | 50.4%, 14% | Cable Lasso pulls from 5 cells, roots and bleeds: Clear Blocker, Gamot Bless, an interrupt |
+| Overheating Server Rack | 31 | 760 / 36 / 28 | 10,100 | 84.6%, 17%, 20.7 s | 44.4%, 8% | `immovable`; Hot Aisle aura, a burn stacking a second up to five: range, step out and back, Gamot Bless |
+| Sentient Ticket Queue | 32 | 600 / 44 / 14 | 9,900 | 83.8%, 23%, 19.9 s | 48.8%, 17% | New Ticket (a trigger): each hit adds a Micromanaged stack: Clear Blocker, strip the buff |
+| Blue Screen Bot | 34 | 600 / 62 / 16 | 11,150 | 84.1%, 20%, 15.3 s | 42.1%, 10% | Fatal Error: 1.3 s wind-up, then a stun the next HP-taking hit breaks: interrupt, step out |
+| UPS Battery Bank (elite) | 33 | 2,400 / 44 / 22 | 24,000 | alone 0% | alone 0% | `immovable`; a shield of 10% HP topped up every 2.5 s unless hit without pause; a blast on its last HP |
+| The Legacy Mainframe (elite) | 35 | 3,000 / 40 / 24 | 36,000 | alone 0% | alone 0% | Lock-In pulls the one holding its threat and adds Technical Debt (+8% damage taken, 5 stacks); Batch Job; cheats death once |
+
+Targets as on the skywalk: the tank wins 60 to 85% of on-level fights and a won fight costs it more than 40% of its HP; the melee job wins 40 to 65% and always
+fewer than the tank; the tank's blows take 10 to 25 seconds. All nine are inside them.
+
+**The archetypes at 22, 28 and 35** (win rates against the monsters of each level window; the healer is 0 everywhere):
+
+| Level | Monster | Tank | Melee | Ranged | Caster |
+|---|---|---|---|---|---|
+| 22 | Rooftop Crow | 83.7% | 55.5% | 67.2% | 100% |
+| 28 | Loose Satellite Dish | 95.9% | 69.4% | 67.5% | 98.4% |
+| 28 | Runaway Compressor | 88.0% | 55.9% | 29.3% | 0% |
+| 28 | Water Tank Overflow | 84.9% | 47.5% | 0.3% | 0% |
+| 35 | Blue Screen Bot | 93.7% | 61.9% | 39.6% | 0% |
+| 35 | Sentient Ticket Queue | 95.4% | 83.8% | 72.4% | 45.4% |
+
+What is asserted: the tank (60%+) and melee (40%+) win against everything of their level; the blows of the tank, melee and ranged take 25 s at most; the ranged
+job and the caster each have a fight of 40% or better at every level (the soft and the evasive for the bow; the ones its fire suits for the caster); the
+healer wins none alone. **This is the duel's measure, and it is harsh on three archetypes**: it stands every character next to its monster from the first second,
+never steps back and never regenerates SP. So the bow loses to the plated monsters (DEF 22 and 28 bounce its shots), the caster runs dry after five to seven
+casts and its fire does little to water and shadow, and the healer (heals below half HP, a thermometer for a weapon) is a party job, as it was on the skywalk
+(sections 7 and 8). None of the three can kite in the duel; a real player can. A duel model for range and SP is a follow-up.
+
+**Elites.** No on-level character of any archetype wins either alone (0 of 2,000). The stand-in for a party (sections 7, 8): the tank against a copy with its share
+of the HP, taking every hit. The UPS Battery Bank is a fight for three (the tank wins 85.5% against a third, 3.6% against a half), the Legacy Mainframe one for
+four (74.1% against a quarter, 12.3% against a third). The bank's recharging shield, its failsafe blast and the mainframe's debt and backup do run in the duel;
+its pull, the debt staying on a tank that does not hand it over, and the slam on everyone within two cells need a second player. Each is one spawn, back after 10
+and 15 minutes.
+
+**EXP per minute** by the T-404 cost of a kill (section 5), the tank at the monster's level: 1,934 (crow) rising at every step to 3,399 (bot). From the skywalk the
+step pays at once: at level 22 the skywalk's best for the same tank is 1,825 a minute. A level takes 12.1 minutes at 22 and 17.6 at 34, a little longer each
+time (the skywalk's last took 12.6). At **level 25** the dish gives 133,000 EXP an hour (13.9 minutes a level); at **level 32** the queue gives 187,000
+(16.8 minutes). The elites give 10 and 12 EXP per HP, shared by their party; one kill is less than the level they stand at needs.
+
+**Cast times.** Every skill to react to is at least 800 ms as the monster casts it (`cast_time_mod` from its DEX): Swoop 800, Drip 924, Signal Beam 865, Cold
+Surge 1,138, Cable Lasso 880, Fatal Error 1,292, Legacy Lock-In 850, Batch Job 1,701. The buffs on themselves (Overflow, Overheat, New Ticket, Trickle Charge,
+Arm Failsafe, Restore Point) are not answered during the cast.
+
+**Drops.** Five materials in no shop (180 to 480 pesos, rising the farther in they drop: Rooftop Feather, Compressor Coil, Copper Patch Cord, Thermal Paste,
+Burnt Capacitor), each monster's own table first, the Upgrade Chip as a small extra on six of them and more on the elites, and the shared `drop.tier4_supplies`:
+tier 3's four entries a step up (pandesal 15% for one or two, coffee 8%, energy drink 3%, the Upgrade Chip 10%). No equipment: a gear tier for 22 to 35 is its
+own task, and when it comes these numbers move.
+
+No change to `formulas.yaml`, `balance.yaml`, jobs, player skills, any earlier monster or status; sections 5 to 14 and their tests are as they were.

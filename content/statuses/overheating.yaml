@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.overheating
+name: Overheating
+description: Fans at full tilt and still too hot. The air around it burns.
+debuff: false
+# T-1065: the Overheating Server Rack's presence is this aura (T-1007): every player within two cells stands in the Hot Aisle, which adds a stack of Thermal
+# Buildup every second. The longer one stays close, the more it burns: fight it from range, or step out and back.
+tags: [buff]
+max_stacks: 1
+auras:
+  - side: enemies
+    radius: 2
+    status_id: status.hot_aisle
+icon_asset_key: icon.status.deadline_fury
+vfx_asset_key: vfx.status.swift

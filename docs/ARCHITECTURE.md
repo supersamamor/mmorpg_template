@@ -3322,6 +3322,25 @@ where a crowd of players will cost: not measured with one. The scene is 94 KB of
 (146 KB left): `ThemePackTests` no longer counts Godot's `.import` sidecars, which are the editor's and are not in the repository (the 40 KB above was with
 about 300 KB of them counted). Ground heights: 633 rays in under 3 ms. Not run on a phone (ADR-002 row 112).
 
+**Sinag Tower Rooftop (T-1065, §5.3), measured** on this Linux laptop (Intel UHD), windowed 1280x720 in view, one second at each stop: a local server on the
+real content with every monster's ATK set to 1 and the start cell on the landing, and the client started by hand with the tour's flags
+(`godot --path client --resolution 1280x720 --print-fps -- --e2e-tour "<stops>" --server ws://127.0.0.1:<port>/ws --screenshot <file>`; `run-e2e.ps1` needs
+PowerShell). Draw calls and triangles are the tour's own lines (`RenderCostAsync`), the frame time Godot's `--print-fps`. The map is **2 draw calls** (the city
+plane twelve floors down and one vertex-coloured mesh, `tools/mapgen/rooftop.py`); its own meshes are **645 triangles**.
+
+| Stop (cell) | Draw calls avg (entities on screen) | Triangles peak | Frame time |
+|---|---|---|---|
+| Landing (4,24) | 22.0 (1) | 11.5k | 33.3 ms (the 30 fps cap) |
+| Helipad, five crows on the player (11,18) | 38.7 (9) | 20.9k | 33.3 ms |
+| Among the condensers (5,6) | 42.4, peak 47 (9) | 17.6k | 33.3 ms |
+| Water tanks (17,6), dishes (19,13), the wing's door (22,12) | 26 to 36 (5 to 13) | 16.0k to 19.9k | not timed (below) |
+| Cable corridor (27,12), helpdesk hall (36,13), rack aisle (33,5), south aisle (34,20), core room (39,24) | 24 to 32 (3 to 10) | 15.4k to 21.7k | not timed |
+
+Every stop is inside the 100 draw calls and the 150k triangles, and lower than the skywalk's (the HUD of T-1046 draws from one atlas since that table was made). The
+frame held the 30 fps cap at every stop timed with the window in view (33.3 ms each second, one second of 34.5 ms while the scene loaded); in a second run the
+window was behind another and Godot drew one frame a second, so the frame time of the later stops is not measured. Not run on a phone (ADR-002 row 112), not with a
+crowd of players.
+
 **The skywalk's loading bay and annex (T-1018), measured** the same way on the same machine (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`, 1280x720,
 the weak-monster copy, the server on the real clock in December, so the horde and two event marks were there), one second at each stop. The map is still **2 draw
 calls**; its own meshes are **1,882 triangles** (1,712 before: the bay, its two ramps, the annex and their edges and railings).

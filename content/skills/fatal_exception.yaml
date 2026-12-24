@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.fatal_exception
+name: Fatal Error
+description: Monster skill. A long beep, a blue screen. The target freezes until hit.
+max_level: 1
+target: { range: 3, ground: false, friendly: false }
+sp_cost: "0"
+# T-1065: a hit, then Not Responding (a stun that breaks when its bearer loses HP, T-1003). The wind-up (1.3 s with the bot's DEX) is the warning: interrupt it or step out of reach.
+cast_time_ms: "1700"
+cooldown_ms: "12000"
+effects:
+  - type: damage
+    multiplier: "1.2"
+  - type: apply_status
+    status_id: status.not_responding
+    duration_ms: "4000"
+animation_id: cast
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

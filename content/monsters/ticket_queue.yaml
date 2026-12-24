@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.ticket_queue
+name: Sentient Ticket Queue
+level: 32
+race: formless
+size: medium
+element: neutral
+# T-1065: the helpdesk queue, grown a mind of its own. It attacks on sight and opens its intake (New Ticket, a T-1006 trigger on itself): every hit it
+# lands adds a stack of Micromanaged (aspd and steps 6% slower a stack, up to five). Clear Blocker clears the stacks; a buff strip closes the intake.
+stats: { str: 32, agi: 12, vit: 26, int: 10, dex: 34, luk: 8, max_hp: 600, atk: 44, def: 14, mdef: 12, move_speed: 2.5 }
+attack_range: 1
+base_exp: 9900
+job_exp: 6435
+drop_table_ids: [drop.ticket_queue, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.auto_assign
+      level: 1
+      chance: 1
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.ticket_queue
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

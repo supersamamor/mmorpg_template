@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.trickle_charge
+name: Trickle Charge
+description: Monster skill. The bank starts charging again. Leave it alone and its shield is back.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "6000"
+effects:
+  - type: apply_status
+    status_id: status.ups_recharging
+    duration_ms: "20000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

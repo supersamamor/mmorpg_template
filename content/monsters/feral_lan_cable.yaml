@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.feral_lan_cable
+name: Feral LAN Cable
+level: 29
+race: formless
+size: medium
+element: neutral
+# T-1065: a patch cable that went wild in the cable tray. It attacks on sight; Cable Lasso pulls its target in from five cells (T-1005 `pull`), roots it
+# (Packet Loss, Clear Blocker) and scratches (Paper Cut, Gamot Bless): it picks the back line off.
+stats: { str: 30, agi: 14, vit: 20, int: 6, dex: 30, luk: 8, max_hp: 560, atk: 48, def: 10, mdef: 8, move_speed: 3 }
+attack_range: 1
+base_exp: 8050
+job_exp: 5230
+drop_table_ids: [drop.feral_lan_cable, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 12
+  skills:
+    - skill_id: skill.cable_lasso
+      level: 2
+      chance: 0.35
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.feral_lan_cable
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

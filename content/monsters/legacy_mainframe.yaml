@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.legacy_mainframe
+name: The Legacy Mainframe
+level: 35
+race: formless
+size: large
+element: earth
+# T-1065: the server room's other elite (`boss: false`, rare), a party fight at the back of the room. Legacy Lock-In pulls whoever it fights back to it
+# and adds Technical Debt (+8% damage taken a stack, up to five): the one holding its threat pays, so a party hands it over. Batch Job hits everyone within
+# two cells after a long wind-up (an interrupt, or two steps back). It cheats death once (Backup Tape, T-1002 `on_lethal`): back to a tenth of its HP.
+boss: false
+stats: { str: 40, agi: 10, vit: 60, int: 20, dex: 34, luk: 8, max_hp: 3000, atk: 40, def: 24, mdef: 20, move_speed: 2 }
+attack_range: 1
+base_exp: 36000
+job_exp: 23400
+drop_table_ids: [drop.legacy_mainframe, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 4
+  chase_range: 8
+  taunt_resist: 0.5
+  skills:
+    - skill_id: skill.restore_from_backup
+      level: 1
+      chance: 1
+    - skill_id: skill.legacy_lock_in
+      level: 1
+      chance: 0.4
+    - skill_id: skill.batch_job
+      level: 1
+      chance: 0.4
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.legacy_mainframe
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

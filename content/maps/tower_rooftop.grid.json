@@ -1,0 +1,178 @@
+{
+  "format_version": 1,
+  "map_id": "map.tower_rooftop",
+  "width": 44,
+  "height": 29,
+  "cells": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAQEBAQEBAQEBAQEBAQICAgECAgIBAQECAgICAgICAQIBAQIBAQIBAQECAgABAQEBAQEBAQEBAQEBAgICAQICAgEBAQICAgICAgIBAgEBAgEBAgEBAQICAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgECAQECAQECAQEBAgIAAQAAAAEAAAABAAABAQEBAQEBAQEBAQECAgICAgICAQIBAQIBAQIBAQECAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgIBAgEBAgEBAgEBAQICAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgECAQECAQECAQEBAgIAAQAAAQAAAAABAAABAQEBAQEBAQEBAQECAgICAgICAQIBAQIBAQIBAQECAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgIBAgEBAgEBAgEBAQICAAEBAQEBAQEBAQEBAQEBAQEBAAEBAQEBAgICAgICAgECAQECAQECAQEBAgIAAQAAAAEAAAABAAABAQEBAQEBAQEBAQECAgICAgICAQEBAQEBAQEBAgICAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQEBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAQEBAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQIAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQIBAQEBAQEBAQEBAQEBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAAEBAQEBAgICAgICAgEBAQEBAQEBAQEBAQIAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAQEBAQEBAQEBAQEBAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEAAQICAgICAgIBAgEBAgIBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgECAQECAgEBAQEBAQIAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAQIBAQICAQEBAQEBAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgIBAgEBAgIBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgECAQECAgEBAQEBAQIAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAQIBAQIBAQEBAQEBAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgIBAgEBAgEBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgECAQECAQEBAQEBAQIAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgICAgICAQIBAQIBAQEBAQEBAgABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgIBAgEBAgEBAQEBAQECAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgEBAQEBAQEAAAAAAAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAACAgICAgICAgICAgICAgICAgICAg==",
+  "source_scene_hash": "a222fd62fd328c5b716347f5873a33907463f7d811db05ee21a0c6b9bba877e9",
+  "spawns": [
+    {
+      "monster_id": "monster.aircon_compressor",
+      "area": {
+        "x": 1,
+        "y": 2,
+        "w": 6,
+        "h": 10
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.blue_screen_bot",
+      "area": {
+        "x": 31,
+        "y": 16,
+        "w": 5,
+        "h": 12
+      },
+      "count": 4,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.drip_tray",
+      "area": {
+        "x": 6,
+        "y": 2,
+        "w": 7,
+        "h": 9
+      },
+      "count": 5,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.feral_lan_cable",
+      "area": {
+        "x": 25,
+        "y": 11,
+        "w": 6,
+        "h": 4
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.legacy_mainframe",
+      "area": {
+        "x": 38,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "count": 1,
+      "respawn_seconds": 900
+    },
+    {
+      "monster_id": "monster.rooftop_crow",
+      "area": {
+        "x": 13,
+        "y": 12,
+        "w": 4,
+        "h": 3
+      },
+      "count": 2,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.rooftop_crow",
+      "area": {
+        "x": 8,
+        "y": 15,
+        "w": 4,
+        "h": 3
+      },
+      "count": 3,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.rooftop_crow",
+      "area": {
+        "x": 13,
+        "y": 20,
+        "w": 4,
+        "h": 3
+      },
+      "count": 3,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.satellite_dish",
+      "area": {
+        "x": 17,
+        "y": 8,
+        "w": 7,
+        "h": 12
+      },
+      "count": 5,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.server_rack",
+      "area": {
+        "x": 33,
+        "y": 1,
+        "w": 5,
+        "h": 9
+      },
+      "count": 4,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.tank_overflow",
+      "area": {
+        "x": 13,
+        "y": 3,
+        "w": 9,
+        "h": 4
+      },
+      "count": 3,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.ticket_queue",
+      "area": {
+        "x": 31,
+        "y": 11,
+        "w": 12,
+        "h": 5
+      },
+      "count": 4,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.ups_battery",
+      "area": {
+        "x": 40,
+        "y": 2,
+        "w": 2,
+        "h": 3
+      },
+      "count": 1,
+      "respawn_seconds": 600
+    }
+  ],
+  "warps": [
+    {
+      "cell": {
+        "x": 3,
+        "y": 28
+      },
+      "target_map_id": "map.office_floor",
+      "target_cell": {
+        "x": 45,
+        "y": 3
+      }
+    }
+  ],
+  "npcs": [],
+  "zones": [
+    {
+      "kind": "safe",
+      "area": {
+        "x": 1,
+        "y": 22,
+        "w": 6,
+        "h": 6
+      }
+    }
+  ]
+}

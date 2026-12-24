@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.satellite_dish
+name: Loose Satellite Dish
+level: 25
+race: formless
+size: medium
+element: wind
+# T-1065: off its mount and still receiving. It attacks on sight from four cells away; its Signal Beam chains from its target to two more within three
+# cells (T-1008 `chain`). Spread out, or close in.
+stats: { str: 16, agi: 16, vit: 16, int: 30, dex: 32, luk: 8, max_hp: 400, atk: 52, def: 8, mdef: 16, move_speed: 2 }
+attack_range: 4
+base_exp: 6200
+job_exp: 4030
+drop_table_ids: [drop.satellite_dish, drop.tier4_supplies]
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 10
+  skills:
+    - skill_id: skill.signal_beam
+      level: 2
+      chance: 0.4
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.satellite_dish
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

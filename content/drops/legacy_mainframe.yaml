@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.legacy_mainframe
+name: The Legacy Mainframe drops
+entries:
+  - { item_id: item.burnt_capacitor, chance: 1, min: 2, max: 3 }
+  - { item_id: item.thermal_paste, chance: 0.6, min: 1, max: 2 }
+  - { item_id: item.temper_shard, chance: 0.4, min: 1, max: 2 }
+  - { item_id: item.healing_draught, chance: 0.5, min: 2, max: 4 }

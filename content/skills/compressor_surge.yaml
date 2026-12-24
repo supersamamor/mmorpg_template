@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.compressor_surge
+name: Cold Surge
+description: Monster skill. A wind-up, then it shoots through its target, rams it on, chills it.
+max_level: 1
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+# T-1065: the line charge, built from what exists (T-1005): a blink to the far side of the target (`behind_target`), a ram that throws the target two cells on
+# along the line it came, and Cold Draft (tag `slow`). A 1.4 s wind-up (1.1 s with the compressor's DEX) that an interrupt ends.
+cast_time_ms: "1400"
+cooldown_ms: "9000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.6"
+    element: water
+  - type: knockback
+    cells: 2
+  - type: apply_status
+    status_id: status.cold_draft
+    duration_ms: "5000"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

@@ -646,6 +646,35 @@ each has one small flat modifier, no card slot and no refining (BALANCING §12).
 | `item.office_blanket` | Cubicle Kumot | `garment` | The fleece blanket ("kumot") kept at the desk against the aircon, worn as a shawl. Suki Corner sells it |
 | `item.desk_tsinelas` | Under-Desk Tsinelas | `footgear` | The slippers kept under the desk. The Basement Rat drops them |
 
+### The rooftop and the server room (T-1065)
+
+The hunting map for levels 22 to 35 (the owner, 2026-12-24: "add a task for a level 22-35 map", then "rooftop, roster as proposed"): before it nothing above
+the skywalk's 22 could be hunted alone. `map.tower_rooftop` ("Sinag Tower Rooftop", 44 x 29) is the tower's roof (aircon condensers in rows, two water tanks,
+antenna masts, a helipad) with the chilled server-room wing on its east side (a cable corridor, racks in rows, the helpdesk's hall, the UPS bay, the core room).
+It is reached by the office floor's fire stairs (a door in the server corner, cell 46,1) and comes out of a hatch on the roof's south parapet beside a safe
+landing, where a character is sent back to (4,24). What is fought is what breaks on a roof and in a server room: things and pests, never staff.
+
+| Id | Name on this branch | Level | What it is |
+|----|---------------------|-------|------------|
+| `monster.rooftop_crow` | Rooftop Crow | 22 | Packs of two or three on the helipad; Swoop blinks it behind its target |
+| `monster.drip_tray` | Drip Tray | 24 | The condensate tray under the units; its Drip leaves a puddle that slows (Sticky Floor) and stings |
+| `monster.satellite_dish` | Loose Satellite Dish | 25 | Ranged; its Signal Beam chains to two more people within three cells |
+| `monster.aircon_compressor` | Runaway Compressor | 27 | Cold Surge: a wind-up, a blink through its target, a two-cell ram and Cold Draft (a slow). The brief's "Runaway Aircon Compressor" is 25 letters |
+| `monster.tank_overflow` | Water Tank Overflow | 28 | Tanky and passive; while it Overflows everyone within two cells is Soaked (+15% damage taken) |
+| `monster.feral_lan_cable` | Feral LAN Cable | 29 | Cable Lasso pulls from five cells, roots (Packet Loss) and bleeds (Paper Cut) |
+| `monster.server_rack` | Overheating Server Rack | 31 | `immovable`; its Hot Aisle (an aura) stacks a burn, Thermal Buildup, every second one stays within two cells |
+| `monster.ticket_queue` | Sentient Ticket Queue | 32 | New Ticket: each hit it lands adds a stack of Micromanaged (the existing stacking slow) |
+| `monster.blue_screen_bot` | Blue Screen Bot | 34 | Fatal Error: a stun, Not Responding, that the next hit taking HP breaks |
+| `monster.ups_battery` | UPS Battery Bank | 33 | Elite, rare, a fight for three: a shield topped up every 2.5 s unless hit without pause; a blast on its last HP |
+| `monster.legacy_mainframe` | The Legacy Mainframe | 35 | Elite, rare, a fight for four: Lock-In pulls the one holding its threat and adds Technical Debt; Batch Job; cheats death once |
+| `item.rooftop_feather`, `item.compressor_coil`, `item.copper_patch_cord`, `item.thermal_paste`, `item.burnt_capacitor` | Rooftop Feather, Compressor Coil, Copper Patch Cord, Thermal Paste, Burnt Capacitor | | The five materials (in no shop), shared by the monsters; `drop.tier4_supplies` is the shared table |
+
+Every mechanic is built from what the engine had (T-1002 to T-1008, `immovable`): no new effect type, status rule or vocabulary term. Two of the brief's
+words needed a reading: a monster cannot **taunt** (a taunt acts on monsters only, T-1004), so the mainframe's "taunt" is a pull of the one it fights, who is the
+one holding its threat, with a stacking debt on them; and Blue Screen (the Software Developer's own stun) does not break on damage and is left so: the bot's
+stun is its own status, Not Responding, with the player's picture. The new statuses borrow pictures of existing ones of the same kind, so the map adds five icons
+(the materials) and no other. Models are recoloured, rescaled existing rigs until D-1066 and T-1036. Music by kind (T-1049): `music.map.field`.
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse

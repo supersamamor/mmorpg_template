@@ -142,6 +142,24 @@ that showed about changing a scripted map that has tests:
 T-1020 took the loading bay and the nine bosses off this map again (it is 64 x 22 as T-1033 made it, with the annex and its December horde) and added one cell:
 a third stair head at 58,15, off the east landing, the door of the Dagsa Underpass.
 
+## A rooftop and a server room (T-1065)
+
+`python tools/mapgen/rooftop.py <repo root> <godot console exe>` writes Sinag Tower Rooftop's two scenes (`tower_rooftop.tscn`, `tower_rooftop.authoring.tscn`)
+with the skywalk's writer and `redress.py`'s pieces and check. What it adds for the next map of this kind:
+- **Two looks in one map.** The roof (a membrane, low parapet, condensers 0.8 high in rows, two water tanks against the north edge) and an indoor wing drawn as a
+  cutaway (no roof over it, as the office floor has none). The wing's walls and racks are one box per run of cells, 1.2 high, except the first row of a run that
+  has a walkable cell north of it: that row is a sill of 0.45, so the camera sees over every wall it looks across (`TALL`, `SILL` in the script).
+- **Racks run north to south.** A row of racks is a line of cells along the camera's look, so a rack only hides more rack; the north block's rows touch the north
+  wall, so their aisles are dead ends where the rack's aura fills the aisle from wall to wall.
+- **The tiled plane is the city, twelve floors down** (`CITY`), with a few lower roofs beside the tower: what is outside the map is worth drawing.
+- **A warp one step off the landing** as on the skywalk: the hatch is in the parapet's row. The office floor's door to it is a nook in the north-east corner of the
+  server corner (46,1), walled on three sides; it sorts second in that grid's warps (by row), after the After-Hours door, before the trial door and the lift.
+- **Bytes.** 44 x 29 cells and about 150 pieces are 40 KB of scene, 5 KB of authoring scene and 5 KB of picture: a box gets only the sides a floor is beside.
+- Order of work: run the script, export the map (its warp names the office floor, which exists), write its YAML and the manifest's two keys, build the client,
+  run `office_floor.py` for the door and export the office floor. `client/export-maps.ps1` is the PowerShell wrapper of these steps; without PowerShell the same
+  is `dotnet build client/GameClient.csproj`, `godot --headless --path client --import`, then
+  `godot --headless --path client res://addons/map_authoring/ExportRunner.tscn -- --map <name>` (and `-- --all --content <dir> --pictures <dir>` to compare).
+
 ## A hub with channels (T-1025)
 
 A shared map that fills up can run as several full copies of itself, its channels (ARCHITECTURE §5.3.3, VOCABULARY "Map channels"). Nothing in the scene or the

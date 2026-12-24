@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.feral_lan_cable
+name: Feral LAN Cable drops
+entries:
+  - { item_id: item.copper_patch_cord, chance: 0.5 }

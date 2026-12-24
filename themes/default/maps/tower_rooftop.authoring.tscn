@@ -1,0 +1,144 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://themes/default/maps/tower_rooftop.tscn" id="1_visual"]
+
+[node name="TowerRooftopAuthoring" type="Node3D"]
+metadata/map_id = "map.tower_rooftop"
+metadata/map_width = 44
+metadata/map_height = 29
+metadata/map_slope_limit_degrees = 40.0
+
+[node name="Visual" parent="." instance=ExtResource("1_visual")]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Spawn_crow_pad_west" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 15.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.rooftop_crow"
+metadata/map_w = 4
+metadata/map_h = 3
+metadata/map_count = 3
+metadata/map_respawn_seconds = 15.0
+
+[node name="Spawn_crow_pad_east" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 20.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.rooftop_crow"
+metadata/map_w = 4
+metadata/map_h = 3
+metadata/map_count = 3
+metadata/map_respawn_seconds = 15.0
+
+[node name="Spawn_crow_pad_north" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 12.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.rooftop_crow"
+metadata/map_w = 4
+metadata/map_h = 3
+metadata/map_count = 2
+metadata/map_respawn_seconds = 15.0
+
+[node name="Spawn_drip_aircon" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.drip_tray"
+metadata/map_w = 7
+metadata/map_h = 9
+metadata/map_count = 5
+metadata/map_respawn_seconds = 15.0
+
+[node name="Spawn_compressor_aircon" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.aircon_compressor"
+metadata/map_w = 6
+metadata/map_h = 10
+metadata/map_count = 4
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_dish_east" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 8.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.satellite_dish"
+metadata/map_w = 7
+metadata/map_h = 12
+metadata/map_count = 5
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_tank_north" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 3.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.tank_overflow"
+metadata/map_w = 9
+metadata/map_h = 4
+metadata/map_count = 3
+metadata/map_respawn_seconds = 20.0
+
+[node name="Spawn_cable_corridor" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 11.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.feral_lan_cable"
+metadata/map_w = 6
+metadata/map_h = 4
+metadata/map_count = 4
+metadata/map_respawn_seconds = 18.0
+
+[node name="Spawn_rack_aisles" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 0, 1.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.server_rack"
+metadata/map_w = 5
+metadata/map_h = 9
+metadata/map_count = 4
+metadata/map_respawn_seconds = 20.0
+
+[node name="Spawn_queue_hall" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 11.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.ticket_queue"
+metadata/map_w = 12
+metadata/map_h = 5
+metadata/map_count = 4
+metadata/map_respawn_seconds = 20.0
+
+[node name="Spawn_bot_aisles" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 16.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.blue_screen_bot"
+metadata/map_w = 5
+metadata/map_h = 12
+metadata/map_count = 4
+metadata/map_respawn_seconds = 20.0
+
+[node name="Spawn_ups_bay" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.5, 0, 2.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.ups_battery"
+metadata/map_w = 2
+metadata/map_h = 3
+metadata/map_count = 1
+metadata/map_respawn_seconds = 600.0
+
+[node name="Spawn_mainframe_core" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0, 20.5)
+metadata/map_marker = "spawn"
+metadata/map_monster_id = "monster.legacy_mainframe"
+metadata/map_w = 4
+metadata/map_h = 4
+metadata/map_count = 1
+metadata/map_respawn_seconds = 900.0
+
+[node name="Warp_office_floor" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 28.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.office_floor"
+metadata/map_target_x = 45
+metadata/map_target_y = 3
+
+[node name="Zone_safe_landing" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 22.5)
+metadata/map_marker = "zone"
+metadata/map_zone_kind = "safe"
+metadata/map_w = 6
+metadata/map_h = 6

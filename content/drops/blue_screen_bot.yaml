@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.blue_screen_bot
+name: Blue Screen Bot drops
+entries:
+  - { item_id: item.thermal_paste, chance: 0.5 }
+  - { item_id: item.burnt_capacitor, chance: 0.08 }
+  - { item_id: item.temper_shard, chance: 0.08 }

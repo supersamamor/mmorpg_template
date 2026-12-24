@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.copper_patch_cord
+name: Copper Patch Cord
+description: Three metres of cable with one good end. Worth its weight in copper.
+kind: material
+weight: 3
+sell_price: 270
+max_stack: 999
+icon_asset_key: icon.item.copper_patch_cord
+ground_asset_key: model.prop.loot_bag

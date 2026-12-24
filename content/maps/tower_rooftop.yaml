@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.tower_rooftop
+name: Sinag Tower Rooftop
+scene_asset_key: scene.map.tower_rooftop
+# Music by map kind (T-1049): a hunting ground, so the field track; the ambience is the plaza's outdoor one (the theme's sound budget has no room for another
+# loop), and the server-room wing has no sound of its own.
+music_asset_key: music.map.field
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/tower_rooftop.authoring.tscn, written by tools/mapgen/rooftop.py (docs/MAP_AUTHORING.md).
+grid_file: tower_rooftop.grid.json
+# A player who dies here comes back on the landing at the top of the fire stairs, a safe zone.
+respawn:
+  x: 4
+  y: 24

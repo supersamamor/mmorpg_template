@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.thermal_paste
+name: Thermal Paste
+description: Half a tube, still runny. Every IT closet is short of it.
+kind: material
+weight: 2
+sell_price: 320
+max_stack: 999
+icon_asset_key: icon.item.thermal_paste
+ground_asset_key: model.prop.loot_bag

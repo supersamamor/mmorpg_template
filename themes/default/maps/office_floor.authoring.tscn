@@ -40,6 +40,13 @@ metadata/map_target_map_id = "map.coffee_break"
 metadata/map_target_x = 3
 metadata/map_target_y = 2
 
+[node name="Warp_tower_rooftop" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.5, 0, 1.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.tower_rooftop"
+metadata/map_target_x = 3
+metadata/map_target_y = 26
+
 [node name="Npc_receptionist" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 28.5)
 metadata/map_marker = "npc"

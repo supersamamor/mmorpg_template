@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.compressor_coil
+name: Compressor Coil
+description: Copper tubing still cold to the touch. Scrap dealers love it.
+kind: material
+weight: 6
+sell_price: 240
+max_stack: 999
+icon_asset_key: icon.item.compressor_coil
+ground_asset_key: model.prop.loot_bag

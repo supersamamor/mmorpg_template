@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.thermal_runaway
+name: Overheat
+description: Monster skill. The rack's fans give up. The air around it starts to burn.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "800"
+cooldown_ms: "25000"
+effects:
+  - type: apply_status
+    status_id: status.overheating
+    duration_ms: "30000"
+animation_id: cast
+vfx_asset_key: vfx.skill.buff
+sfx_asset_key: sfx.skill.buff

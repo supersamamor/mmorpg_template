@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.drip_tray
+name: Drip Tray
+level: 24
+race: formless
+size: medium
+element: water
+# T-1065: the condensate tray under the aircon units, slow and full. It only hits back; its Drip leaves a puddle under its target (a T-1008 zone) that
+# slows with Sticky Floor (Clear Blocker) and stings a little each second. Step out of it.
+stats: { str: 24, agi: 6, vit: 30, int: 10, dex: 24, luk: 6, max_hp: 620, atk: 43, def: 14, mdef: 10, move_speed: 1.5 }
+attack_range: 1
+base_exp: 6000
+job_exp: 3900
+drop_table_ids: [drop.drip_tray, drop.tier4_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  skills:
+    - skill_id: skill.drip_puddle
+      level: 2
+      chance: 0.4
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.drip_tray
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.slime
+  die: sfx.monster.die.slime

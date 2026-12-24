@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.ups_battery
+name: UPS Battery Bank
+level: 33
+race: formless
+size: large
+element: neutral
+# T-1065: one of the server room's two elites (`boss: false`, rare: one spawn, a long respawn), a party fight. `immovable`. Its Battery Charge (an
+# `absorb` pool of a tenth of its HP) is topped up every 2.5 s while it Recharges, and the Recharge breaks only on a hit that takes HP (T-1003): empty the
+# pool and keep hitting. Its Failsafe (T-1002 `on_lethal`) blasts everyone within two cells when its last HP goes, and the next hit finishes it.
+boss: false
+immovable: true
+stats: { str: 36, agi: 4, vit: 60, int: 10, dex: 30, luk: 6, max_hp: 2400, atk: 44, def: 22, mdef: 18, move_speed: 1 }
+attack_range: 1
+base_exp: 24000
+job_exp: 15600
+drop_table_ids: [drop.ups_battery, drop.tier4_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  taunt_resist: 0.2
+  skills:
+    - skill_id: skill.failsafe_arm
+      level: 1
+      chance: 1
+    - skill_id: skill.trickle_charge
+      level: 1
+      chance: 1
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.ups_battery
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

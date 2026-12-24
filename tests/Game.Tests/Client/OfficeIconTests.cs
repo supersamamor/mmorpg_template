@@ -53,7 +53,7 @@ public class OfficeIconTests
         var warnings = new List<string>();
         var catalog = new ThemeCatalog(new[] { Manifest(UiPack.Theme), Manifest("default") }, path => File.Exists(Disk(path)), warnings.Add);
         var keys = IconPack.IconKeys(Content.Value).Where(k => FinishedCategories.Contains(IconPack.Category(k))).OrderBy(k => k, StringComparer.Ordinal).ToList();
-        keys.Count.ShouldBe(223, "the four batches: 74 items, 64 skills, 64 statuses, 14 jobs, 4 emblems, 3 outfits (D-1047's production list)");
+        keys.Count.ShouldBe(228, "the four batches: 74 items, 64 skills, 64 statuses, 14 jobs, 4 emblems, 3 outfits (D-1047's production list), and T-1065's five materials");
         var missing = new List<string>();
         foreach (var key in keys)
         {
@@ -74,7 +74,7 @@ public class OfficeIconTests
         var warnings = new List<string>();
         var catalog = new ThemeCatalog(new[] { Manifest(UiPack.Theme), Manifest("default") }, path => File.Exists(Disk(path)), warnings.Add);
         var keys = IconPack.IconKeys(Content.Value);
-        keys.Count.ShouldBe(223, "the production list of D-1047: 74 items, 64 skills, 64 statuses, 14 jobs, 4 emblems, 3 outfits");
+        keys.Count.ShouldBe(228, "the production list of D-1047: 74 items, 64 skills, 64 statuses, 14 jobs, 4 emblems, 3 outfits; T-1065: five materials more");
         foreach (var key in keys)
         {
             catalog.TryFind(key, out var path, out _).ShouldBeTrue($"{key} has no picture in office or default");

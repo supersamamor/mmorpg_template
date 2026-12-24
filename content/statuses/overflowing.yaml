@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.overflowing
+name: Overflowing
+description: Water everywhere. Everyone close by is Soaked.
+debuff: false
+# T-1065: the Water Tank Overflow's presence is this aura (T-1007): every player within two cells is Soaked and takes more damage from everything. Step out of
+# the puddle, or strip the buff (it is one, tag `buff`).
+tags: [buff]
+max_stacks: 1
+auras:
+  - side: enemies
+    radius: 2
+    status_id: status.soaked
+icon_asset_key: icon.status.hovering
+vfx_asset_key: vfx.status.swift

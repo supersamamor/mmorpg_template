@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.burnt_capacitor
+name: Burnt Capacitor
+description: Bulged, scorched and smelling of a bad afternoon. Collectors pay well.
+kind: material
+weight: 4
+sell_price: 480
+max_stack: 999
+icon_asset_key: icon.item.burnt_capacitor
+ground_asset_key: model.prop.loot_bag

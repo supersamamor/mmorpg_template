@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.ticket_queue
+name: Sentient Ticket Queue drops
+entries:
+  - { item_id: item.copper_patch_cord, chance: 0.4, min: 1, max: 2 }
+  - { item_id: item.temper_shard, chance: 0.06 }

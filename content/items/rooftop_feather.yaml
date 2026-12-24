@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rooftop_feather
+name: Rooftop Feather
+description: Glossy, black and somehow always on the helipad. A dealer in the plaza buys them.
+kind: material
+weight: 1
+sell_price: 180
+max_stack: 999
+icon_asset_key: icon.item.rooftop_feather
+ground_asset_key: model.prop.loot_bag

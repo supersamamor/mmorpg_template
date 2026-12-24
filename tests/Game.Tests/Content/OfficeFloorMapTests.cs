@@ -184,7 +184,7 @@ public class OfficeFloorMapTests
         var lifts = Floor.Warps.Where(w => w.TargetMapId == OfficeFloor.Plaza).ToList();
         lifts.Select(w => w.Cell).ShouldBe(OfficeFloor.Lifts, ignoreOrder: true);
         lifts.ShouldAllBe(w => w.TargetCell.Equals(OfficeFloor.PlazaArrival));
-        Floor.Warps.Count.ShouldBe(4);   // T-1021: and the pantry's service door into Coffee Break, the duo trial (QueueContentTests)
+        Floor.Warps.Count.ShouldBe(5);   // T-1021: and the pantry's service door into Coffee Break, the duo trial (QueueContentTests); T-1065: the fire door to the rooftop (RooftopMapTests)
 
         foreach (var (grid, arrival) in new[] { (Floor, OfficeFloor.Arrival), (plaza, OfficeFloor.PlazaArrival) })
         {

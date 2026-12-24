@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.tank_overflow
+name: Water Tank Overflow drops
+entries:
+  - { item_id: item.compressor_coil, chance: 0.45, min: 1, max: 2 }
+  - { item_id: item.temper_shard, chance: 0.06 }

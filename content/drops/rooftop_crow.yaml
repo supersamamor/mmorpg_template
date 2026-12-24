@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.rooftop_crow
+name: Rooftop Crow drops
+entries:
+  - { item_id: item.rooftop_feather, chance: 0.55, min: 1, max: 2 }

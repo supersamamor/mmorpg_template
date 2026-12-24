@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.backup_tape
+name: Backup Tape
+description: Restored from last night's backup. Once.
+debuff: false
+# T-1065: the Legacy Mainframe cheats death once (T-1002 `on_lethal`): the blow that would finish it leaves 1 HP, then it heals to a tenth of its HP. The cooldown
+# belongs to the mainframe and outlasts the status, so a fight sees it once; a buff strip before the end takes it off.
+tags: [buff]
+max_stacks: 1
+on_lethal:
+  - type: heal
+    amount: max_hp * 0.1
+lethal_cooldown_ms: 600000
+icon_asset_key: icon.status.failover
+vfx_asset_key: vfx.status.iron_skin

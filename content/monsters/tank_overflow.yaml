@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.tank_overflow
+name: Water Tank Overflow
+level: 28
+race: formless
+size: large
+element: water
+# T-1065: the roof tank's float valve stuck open. Slow, tanky and passive; while it Overflows (a T-1007 aura), everyone within two cells is Soaked and
+# takes more damage from everything, other monsters' hits too. Pull it away from the others, fight it from range, or strip the buff.
+stats: { str: 28, agi: 4, vit: 44, int: 8, dex: 22, luk: 4, max_hp: 870, atk: 30, def: 22, mdef: 14, move_speed: 1.5 }
+attack_range: 1
+base_exp: 8550
+job_exp: 5560
+drop_table_ids: [drop.tank_overflow, drop.tier4_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  skills:
+    - skill_id: skill.overflow
+      level: 1
+      chance: 1
+# Placeholder: a variant of an existing rig in the theme's manifest (real models: D-1066, T-1036).
+model_asset_key: model.monster.tank_overflow
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.slime
+  die: sfx.monster.die.slime

@@ -1,0 +1,274 @@
+[gd_scene format=4]
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(44, 1, 29)
+
+[sub_resource type="Shader" id="checker"]
+code = "shader_type spatial;
+#include \"../render/toon_light.gdshaderinc\"
+uniform vec3 a : source_color = vec3(0.24, 0.26, 0.3);
+uniform vec3 b : source_color = vec3(0.23, 0.25, 0.29);
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	ALBEDO = mod(floor(world.x) + floor(world.z), 2.0) < 0.5 ? a : b;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ground_mat"]
+render_priority = 0
+shader = SubResource("checker")
+shader_parameter/a = null
+shader_parameter/b = null
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector2(84, 65)
+
+[sub_resource type="StandardMaterial3D" id="look_mat"]
+vertex_color_use_as_albedo = true
+metallic_specular = 0.0
+
+[sub_resource type="ArrayMesh" id="look_mesh"]
+_surfaces = [{
+"aabb": AABB(-20, -12, -10, 84, 14.809999, 60),
+"attribute_data": PackedByteArray("cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9ybmT/cm5k/3JuZP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/2VyhP9lcoT/ZXKE/xs7a/8bO2v/Gztr/xs7a/8bO2v/Gztr/xs7a/8bO2v/Gztr/xs7a/8bO2v/Gztr/xs7a/8bO2v/Gztr/xs7a/8bO2v/Gztr/xs7a/8bO2v/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/kZmi/5GZov+RmaL/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/ND5N/zQ+Tf80Pk3/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/Q0tX/0NLV/9DS1f/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP9FUWT/RVFk/0VRZP8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//CAoP/wgKD/8ICg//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K3niACt54gAreeIAK3niABscIf8bHCH/Gxwh/xscIf8bHCH/Gxwh/xscIf8bHCH/QxKZAEMSmQBDEpkAQxKZACFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8hV5H/IVeR/yFXkf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf8WGyH/S1FL/0tRS/9LUUv/S1FL/0tRS/9LUUv/S1FL/0tRS/9LUUv/S1FL/0tRS/9LUUv/S1FL/xYbIf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf8WGyH/Fhsh/xYbIf/ilBL/4pQS/+KUEv/ilBL/4pQS/+KUEv/ilBL/4pQS/+KUEv/ilBL/4pQS/+KUEv/ilBL/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/EhYc/xIWHP8SFhz/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/p2MO/6djDv+nYw7/tbm1/7W5tf+1ubX/a2dd/2tnXf9rZ13/a2dd/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf+1ubX/tbm1/7W5tf8="),
+"format": 34896613391,
+"material": SubResource("look_mat"),
+"index_count": 1929,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAGAAZABoAGAAaABsAHAAdAB4AHAAeAB8AIAAhACIAIAAiACMAJAAlACYAJAAmACcAKAApACoAKAAqACsALAAtAC4ALAAuAC8AMAAxADIAMAAyADMANAA1ADYANAA2ADcAOAA5ADoAOAA6ADsAPAA9AD4APAA+AD8AQABBAEIAQABCAEMARABFAEYARABGAEcASABJAEoASABKAEsATABNAE4ATABOAE8AUABRAFIAUABSAFMAVABVAFYAVABWAFcAWABZAFoAWABaAFsAXABdAF4AXABeAF8AYABhAGIAYABiAGMAZABlAGYAZABmAGcAaABpAGoAaABqAGsAbABtAG4AbABuAG8AcABxAHIAcAByAHMAdAB1AHYAdAB2AHcAeAB5AHoAeAB6AHsAfAB9AH4AfAB+AH8AgACBAIIAgACCAIMAhACFAIYAhACGAIcAiACJAIoAiACKAIsAjACNAI4AjACOAI8AkACRAJIAkACSAJMAlACVAJYAlACWAJcAmACZAJoAmACaAJsAnACdAJ4AnACeAJ8AoAChAKIAoACiAKMApAClAKYApACmAKcAqACpAKoAqACqAKsArACtAK4ArACuAK8AsACxALIAsACyALMAtAC1ALYAtAC2ALcAuAC5ALoAuAC6ALsAvAC9AL4AvAC+AL8AwADBAMIAwADCAMMAxADFAMYAxADGAMcAyADJAMoAyADKAMsAzADNAM4AzADOAM8A0ADRANIA0ADSANMA1ADVANYA1ADWANcA2ADZANoA2ADaANsA3ADdAN4A3ADeAN8A4ADhAOIA4ADiAOMA5ADlAOYA5ADmAOcA6ADpAOoA6ADqAOsA7ADtAO4A7ADuAO8A8ADxAPIA8ADyAPMA9AD1APYA9AD2APcA+AD5APoA+AD6APsA/AD9AP4A/AD+AP8AAAEBAQIBAAECAQMBBAEFAQYBBAEGAQcBCAEJAQoBCAEKAQsBDAENAQ4BDAEOAQ8BEAERARIBEAESARMBFAEVARYBFAEWARcBGAEZARoBGAEaARsBHAEdAR4BHAEeAR8BIAEhASIBIAEiASMBJAElASYBJAEmAScBKAEpASoBKAEqASsBLAEtAS4BLAEuAS8BMAExATIBMAEyATMBNAE1ATYBNAE2ATcBOAE5AToBOAE6ATsBPAE9AT4BPAE+AT8BQAFBAUIBQAFCAUMBRAFFAUYBRAFGAUcBSAFJAUoBSAFKAUsBTAFNAU4BTAFOAU8BUAFRAVIBUAFSAVMBVAFVAVYBVAFWAVcBWAFZAVoBWAFaAVsBXAFdAV4BXAFeAV8BYAFhAWIBYAFiAWMBZAFlAWYBZAFmAWcBaAFpAWoBaAFqAWsBbAFtAW4BbAFuAW8BcAFxAXIBcAFyAXMBdAF1AXYBdAF2AXcBeAF5AXoBeAF6AXsBfAF9AX4BfAF+AX8BgAGBAYIBgAGCAYMBhAGFAYYBhAGGAYcBiAGJAYoBiAGKAYsBjAGNAY4BjAGOAY8BkAGRAZIBkAGSAZMBlAGVAZYBlAGWAZcBmAGZAZoBmAGaAZsBnAGdAZ4BnAGeAZ8BoAGhAaIBoAGiAaMBpAGlAaYBpAGmAacBqAGpAaoBqAGqAasBrAGtAa4BrAGuAa8BsAGxAbIBsAGyAbMBtAG1AbYBtAG2AbcBuAG5AboBuAG6AbsBvAG9Ab4BvAG+Ab8BwAHBAcIBwAHCAcMBxAHFAcYBxAHGAccByAHJAcoByAHKAcsBzAHNAc4BzAHOAc8B0AHRAdIB0AHSAdMB1AHVAdYB1AHWAdcB2AHZAdoB2AHaAdsB3AHdAd4B3AHeAd8B4AHhAeIB4AHiAeMB5AHlAeYB5AHmAecB6AHpAeoB6AHqAesB7AHtAe4B7AHuAe8B8AHxAfIB8AHyAfMB9AH1AfYB9AH2AfcB+AH5AfoB+AH6AfsB/AH9Af4B/AH+Af8BAAIBAgICAAICAgMCBAIFAgYCBAIGAgcCCAIJAgoCCAIKAgsCDAINAg4CDAIOAg8CEAIRAhICEAISAhMCFAIVAhYCFAIWAhcCGAIZAhoCGAIaAhsCHAIdAh4CHAIeAh8CIAIhAiICIAIiAiMCJAIlAiYCJAImAicCKAIpAioCKAIqAisCLAItAi4CLAIuAi8CMAIxAjICMAIyAjMCNAI1AjYCNAI2AjcCOAI5AjoCOAI6AjsCPAI9Aj4CPAI+Aj8CQAJBAkICQAJCAkMCRAJFAkYCRAJGAkcCSAJJAkoCSAJKAksCTAJNAk4CTAJOAk8CUAJRAlICUAJSAlMCVAJVAlYCVAJWAlcCWAJZAloCWAJaAlsCXAJdAl4CXAJeAl8CYAJhAmICYAJiAmMCZAJlAmYCZAJmAmcCaAJpAmoCaAJqAmsCbAJtAm4CbAJuAm8CcAJxAnICcAJyAnMCdAJ1AnYCdAJ2AncCeAJ5AnoCeAJ6AnsCfAJ9An4CfAJ+An8CgAKBAoICgAKCAoMChAKFAoYChAKGAocCiAKJAooCiAKKAosCjAKNAo4CjAKOAo8CkAKRApICkAKSApMClAKVApYClAKWApcCmAKZApoCmAKaApsCnAKdAp4CnAKeAp8CoAKhAqICoAKiAqMCpAKlAqYCpAKmAqcCqAKpAqoCqAKqAqsCrAKtAq4CrAKuAq8CsAKxArICsAKyArMCtAK1ArYCtAK2ArcCuAK5AroCuAK6ArsCvAK9Ar4CvAK+Ar8CwALBAsICwALCAsMCxALFAsYCxALGAscCyALJAsoCyALKAssCzALNAs4CzALOAs8C0ALRAtIC0ALSAtMC1ALVAtYC1ALWAtcC2ALZAtoC2ALaAtsC3ALdAt4C3ALeAt8C4ALhAuIC4ALiAuMC5ALlAuYC5ALmAucC6ALpAuoC6ALqAusC7ALtAu4C7ALuAu8C8ALxAvIC8ALyAvMC9AL1AvYC9AL2AvcC+AL5AvoC+AL6AvsC/AL9Av4C/AL+Av8CAAMBAwIDAAMCAwMDBAMFAwYDBAMGAwcDCAMJAwoDCAMKAwsDDAMNAw4DDAMOAw8DEAMRAxIDEAMSAxMDFAMVAxYDFAMWAxcDGAMZAxoDGAMaAxsDHAMdAx4DHAMeAx8DIAMhAyIDIAMiAyMDJAMlAyYDJAMmAycDKAMpAyoDKAMqAysDLAMtAy4DLAMuAy8DMAMxAzIDMAMyAzMDNAM1AzYDNAM2AzcDOAM5AzoDOAM6AzsDPAM9Az4DPAM+Az8DQANBA0IDQANCA0MDRANFA0YDRANGA0cDSANJA0oDSANKA0sDTANNA04DTANOA08DUANRA1IDUANSA1MDVANVA1YDVANWA1cDWANZA1oDWANaA1sDXANdA14DXANeA18DYANhA2IDYANiA2MDZANlA2YDZANmA2cDaANpA2oDaANqA2sDbANtA24DbANuA28DcANxA3IDcANyA3MDdAN1A3YDdAN2A3cDeAN5A3oDeAN6A3sDfAN9A34DfAN+A38DgAOBA4IDgAOCA4MDhAOFA4YDhAOGA4cDiAOJA4oDiAOKA4sDjAONA44DjAOOA48DkAORA5IDkAOSA5MDlAOVA5YDlAOWA5cDmAOZA5oDmwOcA50DmwOdA54DnwOgA6EDogOjA6QDogOkA6UDpgOnA6gDqQOqA6sDqQOrA6wDrQOuA68DsAOxA7IDsAOyA7MDtAO1A7YDtwO4A7kDtwO5A7oDuwO8A70DvgO/A8ADvgPAA8EDwgPDA8QDxQPGA8cDxQPHA8gDyQPKA8sDzAPNA84DzAPOA88D0APRA9ID0wPUA9UD0wPVA9YD1wPYA9kD2gPbA9wD2gPcA90D3gPfA+AD4QPiA+MD4QPjA+QD5QPmA+cD6APpA+oD6APqA+sD7APtA+4D7wPwA/ED7wPxA/ID8wP0A/UD9gP3A/gD9gP4A/kD+gP7A/wD/QP+A/8D/QP/AwAEAQQCBAMEBAQFBAYEBAQGBAcEBAQHBAgEBAQIBAkEBAQJBAoEBAQKBAsEBAQLBAwEBAQMBA0EBAQNBA4EBAQOBA8EBAQPBBAEBAQQBAUEEQQSBBMEEQQTBBQEEQQUBBUEEQQVBBYEEQQWBBcEEQQXBBgEEQQYBBkEEQQZBBoEEQQaBBsEEQQbBBwEEQQcBB0EEQQdBBIEHgQfBCAEHgQgBCEEHgQhBCIEHgQiBCMEHgQjBCQEHgQkBCUEHgQlBCYEHgQmBCcEHgQnBCgEHgQoBCkEHgQpBCoEHgQqBB8EKwQsBC0EKwQtBC4EKwQuBC8EKwQvBDAEKwQwBDEEKwQxBDIEKwQyBDMEKwQzBDQEKwQ0BDUEKwQ1BDYEKwQ2BDcEKwQ3BCwEOAQ5BDoEOAQ6BDsEOAQ7BDwEOAQ8BD0EOAQ9BD4EOAQ+BDkEPwRABEEEPwRBBEIEPwRCBEMEPwRDBEQEPwREBEUEPwRFBEAERgRHBEgERgRIBEkERgRJBEoERgRKBEsERgRLBEwERgRMBEcETQROBE8ETQRPBFAETQRQBFEETQRRBFIETQRSBFMETQRTBE4EVARVBFYEVARWBFcEVARXBFgEVARYBFkEVARZBFoEVARaBFUEWwRcBF0EWwRdBF4EWwReBF8EWwRfBGAEWwRgBGEEWwRhBFwEYgRjBGQEYgRkBGUEYgRlBGYEYgRmBGcEYgRnBGgEYgRoBGMEaQRqBGsEaQRrBGwEaQRsBG0EaQRtBG4EaQRuBG8EaQRvBGoEcARxBHIEcARyBHMEcARzBHQEcAR0BHUEcAR1BHYEcAR2BHEEdwR4BHkEdwR5BHoEdwR6BHsEdwR7BHwEdwR8BH0EdwR9BH4EdwR+BH8EdwR/BHgEgASBBIIEgASCBIMEgASDBIQEgASEBIUEgASFBIYEgASGBIcEgASHBIgEgASIBIEEiQSKBIsEjASNBI4EjwSQBJEEkgSTBJQElQSWBJcEmASZBJoEmwScBJ0EngSfBKAEoQSiBKMEpASlBKYEpASmBKcEqASpBKoEqASqBKsErAStBK4ErASuBK8EsASxBLIEsASyBLMEtAS1BLYEtAS2BLcE"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 1208,
+"vertex_data": PackedByteArray("8zzu2Koq//8Xhu7Yqir//xeG7tjuLv//8zzu2O4u///zPGzP7i7/v/M87tjuLv+/F4bu2O4u/78XhmzP7i7/v/M87tjuLv///z/u2O4u////P+7YIaL///M87tghov///z9sz+4u////P2zPIaL///8/7tghov///z/u2O4u///zPO7YIaL//xhG7tghov//GEbu2GWm///zPO7YZab///M8bM9lpv+/8zzu2GWm/78YRu7YZab/vxhGbM9lpv+/JEnu2CGi//8Xhu7YIaL//xeG7thlpv//JEnu2GWm//8kSWzPZab/vyRJ7thlpv+/F4bu2GWm/78XhmzPZab/v+lFy9khov//GEbL2SGi//8YRsvZZab//+lFy9llpv//6UVsz2Wm/7/pRcvZZab/vxhGy9llpv+/GEZsz2Wm/78YRmzPIaL//xhGbM9lpv//GEbL2WWm//8YRsvZIaL//+lFbM8hov+/6UXL2SGi/7/pRcvZZab/v+lFbM9lpv+/JEnL2SGi//9TScvZIaL//1NJy9llpv//JEnL2WWm//8kSWzPZab/vyRJy9llpv+/U0nL2WWm/79TSWzPZab/v1NJbM8hov//U0lsz2Wm//9TScvZZab//1NJy9khov//JElszyGi/78kScvZIaL/vyRJy9llpv+/JElsz2Wm/7/PMw3FZab//xeGDcVlpv//F4YNxfWo///PMw3F9aj//88zAAD1qP+/zzMNxfWo/78Xhg3F9aj/vxeGAAD1qP+/zzOc1IgI///zPJzUiAj///M8nNT1qP//zzOc1PWo///PMwAA9aj/v88znNT1qP+/8zyc1PWo/7/zPAAA9aj/v/M8AACICP//8zwAAPWo///zPJzU9aj///M8nNSICP//OkNA3Sg8//8BTEDdKDz//wFMQN2SP///OkNA3ZI///86Q2zPkj//vzpDQN2SP/+/AUxA3ZI//78BTGzPkj//vwFMbM8oPP//AUxsz5I///8BTEDdkj///wFMQN0oPP//OkNszyg8/786Q0DdKDz/vzpDQN2SP/+/OkNsz5I//79rT0DdKDz//zJYQN0oPP//MlhA3ZI///9rT0Ddkj///2tPbM+SP/+/a09A3ZI//78yWEDdkj//vzJYbM+SP/+/Mlhszyg8//8yWGzPkj///zJYQN2SP///MlhA3Sg8//9rT2zPKDz/v2tPQN0oPP+/a09A3ZI//79rT2zPkj//v5xbQN0oPP//VmFA3Sg8//9WYUDdkj///5xbQN2SP///nFtsz5I//7+cW0Ddkj//v1ZhQN2SP/+/VmFsz5I//79WYWzPKDz//1ZhbM+SP///VmFA3ZI///9WYUDdKDz//5xbbM8oPP+/nFtA3Sg8/7+cW0Ddkj//v5xbbM+SP/+/OkNA3fVI///1SEDd9Uj///VIQN1fTP//OkNA3V9M//86Q2zPX0z/vzpDQN1fTP+/9UhA3V9M/7/1SGzPX0z/v/VIbM/1SP//9Uhsz19M///1SEDdX0z///VIQN31SP//OkNsz/VI/786Q0Dd9Uj/vzpDQN1fTP+/OkNsz19M/79fTEDd9Uj//zJYQN31SP//MlhA3V9M//9fTEDdX0z//19MbM9fTP+/X0xA3V9M/78yWEDdX0z/vzJYbM9fTP+/Mlhsz/VI//8yWGzPX0z//zJYQN1fTP//MlhA3fVI//9fTGzP9Uj/v19MQN31SP+/X0xA3V9M/79fTGzPX0z/v5xbQN31SP//VmFA3fVI//9WYUDdX0z//5xbQN1fTP//nFtsz19M/7+cW0DdX0z/v1ZhQN1fTP+/VmFsz19M/79WYWzP9Uj//1ZhbM9fTP//VmFA3V9M//9WYUDd9Uj//5xbbM/1SP+/nFtA3fVI/7+cW0DdX0z/v5xbbM9fTP+/OkNA3cJV//8BTEDdwlX//wFMQN0sWf//OkNA3SxZ//86Q2zPLFn/vzpDQN0sWf+/AUxA3SxZ/78BTGzPLFn/vwFMbM/CVf//AUxszyxZ//8BTEDdLFn//wFMQN3CVf//OkNsz8JV/786Q0DdwlX/vzpDQN0sWf+/OkNszyxZ/79rT0DdwlX//zJYQN3CVf//MlhA3SxZ//9rT0DdLFn//2tPbM8sWf+/a09A3SxZ/78yWEDdLFn/vzJYbM8sWf+/Mlhsz8JV//8yWGzPLFn//zJYQN0sWf//MlhA3cJV//9rT2zPwlX/v2tPQN3CVf+/a09A3SxZ/79rT2zPLFn/v5xbQN3CVf//VmFA3cJV//9WYUDdLFn//5xbQN0sWf//nFtszyxZ/7+cW0DdLFn/v1ZhQN0sWf+/VmFszyxZ/79WYWzPwlX//1ZhbM8sWf//VmFA3SxZ//9WYUDdwlX//5xbbM/CVf+/nFtA3cJV/7+cW0DdLFn/v5xbbM8sWf+/7Gdszwo3/7/sZxHYCjf/v3RwEdgKN/+/dHBszwo3/790cGzPWy///3RwbM8KN///dHAR2Ao3//90cBHYWy///+xnbM9bL/+/7GcR2Fsv/7/sZxHYCjf/v+xnbM8KN/+/HHRszwo3/78cdBHYCjf/v6V8EdgKN/+/pXxszwo3/7+lfGzPWy///6V8bM8KN///pXwR2Ao3//+lfBHYWy///xx0bM9bL/+/HHQR2Fsv/78cdBHYCjf/vxx0bM8KN/+/LXVsz2lT/78tdf7xaVP/v3t1/vFpU/+/e3Vsz2lT/797dWzP/FL//3t1bM9pU///e3X+8WlT//97df7x/FL//y11bM/8Uv+/LXX+8fxS/78tdf7xaVP/vy11bM9pU/+/Un5szzZg/79Sfv7xNmD/v6B+/vE2YP+/oH5szzZg/7+gfmzPyV///6B+bM82YP//oH7+8TZg//+gfv7xyV///1J+bM/JX/+/Un7+8clf/79Sfv7xNmD/v1J+bM82YP+/LXVszwJt/78tdf7xAm3/v3t1/vECbf+/e3VszwJt/797dWzPlWz//3t1bM8Cbf//e3X+8QJt//97df7xlWz//y11bM+VbP+/LXX+8ZVs/78tdf7xAm3/vy11bM8Cbf+/XoFsz4t1/79egf7xi3X/v6yB/vGLdf+/rIFsz4t1/7+sgWzPHnX//6yBbM+Ldf//rIH+8Yt1//+sgf7xHnX//16BbM8edf+/XoH+8R51/79egf7xi3X/v16BbM+Ldf+/F4ZE8Koq//8Lw0Twqir//wvDRPDuLv//F4ZE8O4u//8XhmzP7i7/vxeGRPDuLv+/C8NE8O4u/78Lw2zP7i7/vxeGKuTuLv//bZsq5O4u//9tmyrkmVn//xeGKuSZWf//F4Zsz5lZ/78XhirkmVn/v22bKuSZWf+/bZtsz5lZ/79tm2zP7i7//22bbM+ZWf//bZsq5JlZ//9tmyrk7i7//xeGbM/uLv+/F4Yq5O4u/78XhirkmVn/vxeGbM+ZWf+/F4Yq5JlZ//8kiSrkmVn//ySJKuTdXf//F4Yq5N1d//8XhmzP3V3/vxeGKuTdXf+/JIkq5N1d/78kiWzP3V3/vySJbM+ZWf//JIlsz91d//8kiSrk3V3//ySJKuSZWf//F4Zsz5lZ/78XhirkmVn/vxeGKuTdXf+/F4Zsz91d/78XhjPXZmb//ySJM9dmZv//JIkz16pq//8XhjPXqmr//xeGbM+qav+/F4Yz16pq/78kiTPXqmr/vySJbM+qav+/JIlsz2Zm//8kiWzPqmr//ySJM9eqav//JIkz12Zm//8XhmzPZmb/vxeGM9dmZv+/F4Yz16pq/78XhmzPqmr/vxeGM9eqav//bZsz16pq//9tmzPX7m7//xeGM9fubv//bZtsz6pq//9tm2zP7m7//22bM9fubv//bZsz16pq//8XhmzPqmr/vxeGM9eqav+/F4Yz1+5u/78XhmzP7m7/vxeGKuTubv//bZsq5O5u//9tmyrkIaL//xeGKuQhov//F4ZszyGi/78XhirkIaL/v22bKuQhov+/bZtszyGi/79tm2zP7m7//22bbM8hov//bZsq5CGi//9tmyrk7m7//xeGbM/ubv+/F4Yq5O5u/78XhirkIaL/vxeGbM8hov+/F4Yz1yGi//8LwzPXIaL//wvDM9dlpv//F4Yz12Wm//8XhmzPZab/vxeGM9dlpv+/C8Mz12Wm/78Lw2zPZab/v3meKuTuLv//haEq5O4u//+FoSrkVVX//3meKuRVVf//eZ5sz1VV/795nirkVVX/v4WhKuRVVf+/haFsz1VV/7+FoWzP7i7//4WhbM9VVf//haEq5FVV//+FoSrk7i7//3mebM/uLv+/eZ4q5O4u/795nirkVVX/v3mebM9VVf+/eZ4z1zJz//+FoTPXMnP//4WhM9d3d///eZ4z13d3//+FoWzPMnP//4WhbM93d///haEz13d3//+FoTPXMnP//3mebM8yc/+/eZ4z1zJz/795njPXd3f/v3mebM93d/+/eZ4q5Hd3//+FoSrkd3f//4WhKuTdnf//eZ4q5N2d//95nmzP3Z3/v3meKuTdnf+/haEq5N2d/7+FoWzP3Z3/v4WhbM93d///haFsz92d//+FoSrk3Z3//4WhKuR3d///eZ5sz3d3/795nirkd3f/v3meKuTdnf+/eZ5sz92d/7+dpyrk7i7//6qqKuTuLv//qqoq5FVV//+dpyrkVVX//52nbM9VVf+/nacq5FVV/7+qqirkVVX/v6qqbM9VVf+/qqpsz+4u//+qqmzPVVX//6qqKuRVVf//qqoq5O4u//+dp2zP7i7/v52nKuTuLv+/nacq5FVV/7+dp2zPVVX/v52nM9cyc///tq0z1zJz//+2rTPXd3f//52nM9d3d///tq1szzJz//+2rWzPd3f//7atM9d3d///tq0z1zJz//+dp2zPMnP/v52nM9cyc/+/nacz13d3/7+dp2zPd3f/v52nKuR3d///tq0q5Hd3//+2rSrkiIj//52nKuSIiP//nadsz4iI/7+dpyrkiIj/v7atKuSIiP+/tq1sz4iI/7+2rWzPd3f//7atbM+IiP//tq0q5IiI//+2rSrkd3f//52nbM93d/+/nacq5Hd3/7+dpyrkiIj/v52nbM+IiP+/nacq5IiI//+qqirkiIj//6qqKuTdnf//nacq5N2d//+dp2zP3Z3/v52nKuTdnf+/qqoq5N2d/7+qqmzP3Z3/v6qqbM+IiP//qqpsz92d//+qqirk3Z3//6qqKuSIiP//nadsz4iI/7+dpyrkiIj/v52nKuTdnf+/nadsz92d/7/CsCrk7i7//86zKuTuLv//zrMq5FVV///CsCrkVVX//8KwbM9VVf+/wrAq5FVV/7/OsyrkVVX/v86zbM9VVf+/zrNsz+4u///Os2zPVVX//86zKuRVVf//zrMq5O4u///CsGzP7i7/v8KwKuTuLv+/wrAq5FVV/7/CsGzPVVX/v9q2M9dVVf//C8Mz11VV//8LwzPXmVn//9q2M9eZWf//2rZsz5lZ/7/atjPXmVn/vwvDM9eZWf+/C8Nsz5lZ/7/atmzPVVX/v9q2M9dVVf+/2rYz15lZ/7/atmzPmVn/v/O8KuTuLv//C8Mq5O4u//8LwyrkVVX///O8KuRVVf//87xsz1VV/7/zvCrkVVX/vwvDKuRVVf+/C8Nsz1VV/7/zvGzP7i7/v/O8KuTuLv+/87wq5FVV/7/zvGzPVVX/v/+/KuSZWf//C8Mq5JlZ//8LwyrkIaL///+/KuQhov///79szyGi/7//vyrkIaL/vwvDKuQhov+/C8NszyGi/7//v2zPmVn/v/+/KuSZWf+//78q5CGi/7//v2zPIaL/v2meQN0NNP+/aZ6i3g00/79pnqLeelT/v2meQN16VP+/laFA3Q00//+VoUDdelT//5Whot56VP//laGi3g00//+Op0DdDTT/v46not4NNP+/jqei3npU/7+Op0DdelT/v7mqQN0NNP//uapA3XpU//+5qqLeelT//7mqot4NNP//srBA3Q00/7+ysKLeDTT/v7Kwot56VP+/srBA3XpU/7/es0DdDTT//96zQN16VP//3rOi3npU///es6LeDTT//2meQN1ReP+/aZ6i3lF4/79pnqLeAp3/v2meQN0Cnf+/laFA3VF4//+VoUDdAp3//5Whot4Cnf//laGi3lF4//+Op0DdUXj/v46not5ReP+/jqei3gKd/7+Op0DdAp3/v7mqQN1ReP//uapA3QKd//+5qqLeAp3//7mqot5ReP//47yG2zYw/7/jvEDdNjD/v+O8QN3rMf+/47yG2+sx/7/jvIbbvjj/v+O8QN2+OP+/47xA3XM6/7/jvIbbczr/v+O8httHQf+/47xA3UdB/7/jvEDd/EL/v+O8htv8Qv+/47yG289J/7/jvEDdz0n/v+O8QN2ES/+/47yG24RL/7/jvIbbWFL/v+O8QN1YUv+/47xA3Q1U/7/jvIbbDVT/vxCxr9ZKnv//sb+v1kqe//+xv6/WtKH//xCxr9a0of//ELFsz7Sh/78Qsa/WtKH/v7G/r9a0of+/sb9sz7Sh/7+xv2zPSp7//7G/bM+0of//sb+v1rSh//+xv6/WSp7//xCxbM9Knv+/ELGv1kqe/78Qsa/WtKH/vxCxbM+0of+/SRIkRe6u///CMCRF7q7//8IwJEVU1f//SRIkRVTV//9JEgAAVNX/v0kSJEVU1f+/wjAkRVTV/7/CMAAAVNX/vzxPNit2t///tm02K3a3//+2bTYr3d3//zxPNivd3f//PE8AAN3d/788TzYr3d3/v7ZtNivd3f+/tm0AAN3d/78wjG1W7q7//8KwbVburv//wrBtVlTV//8wjG1WVNX//zCMAABU1f+/MIxtVlTV/7/CsG1WVNX/v8KwAABU1f+/I8nbM7s7//+d59szuzv//53n2zPubv//I8nbM+5u//8jyQAA7m7/vyPJ2zPubv+/nefbM+5u/7+d5wAA7m7/vyPJtmf/f///nee2Z/9///+d57Znu7v//yPJtme7u///I8kAALu7/78jybZnu7v/v53ntme7u/+/necAALu7/7//P2zP7i7//xeGbM/uLv//F4ZszyGi////P2zPIaL//wxJfs/uLv//O0l+z+4u//87SX7PIaL//wxJfs8hov//PVV+z+4u//9sVX7P7i7//2xVfs8hov//PVV+zyGi//9uYX7P7i7//51hfs/uLv//nWF+zyGi//9uYX7PIaL//59tfs/uLv//zW1+z+4u///NbX7PIaL//59tfs8hov//z3l+z+4u///+eX7P7i7///55fs8hov//z3l+zyGi////P37P3j///xeGfs/eP///F4Z+zyBA////P37PIED///8/fs94Wf//F4Z+z3hZ//8Xhn7Puln///8/fs+6Wf///z9+zxFz//8Xhn7PEXP//xeGfs9Tc////z9+z1Nz////P37Pq4z//xeGfs+rjP//F4Z+z+2M////P37P7Yz//xhGkM/8Yv//JEmQz/xi//8kSZDP3Z3//xhGkM/dnf//GEaQz7de//8XhpDPt17//xeGkM/8Yv//GEaQz/xi//8fW7PPwnX///Ncs8/Cdf//81yzz7SB//8fW7PPtIH///9fs8/Cdf//02Gzz8J1///TYbPPtIH///9fs8+0gf//81yzz6p6////X7PPqnr///9fs8/MfP//81yzz8x8//9aabzPY3v//9dpvM9je///12m8zxJ8//9aabzPEnz//xhmvM9mhv//lWa8z2aG//+VZrzPFYf//xhmvM8Vh///O168z/aK//+3XrzP9or//7devM+li///O168z6WL//9dVrzPZob//9pWvM9mhv//2la8zxWH//9dVrzPFYf//xtTvM9je///mFO8z2N7//+YU7zPEnz//xtTvM8SfP//XVa8z2Bw///aVrzPYHD//9pWvM8Pcf//XVa8zw9x//87XrzP0Wv//7devM/Ra///t168z39s//87XrzPf2z//xhmvM9gcP//lWa8z2Bw//+VZrzPD3H//xhmvM8Pcf//F4Z+z+4u////v37P7i7///+/fs8hov//F4Z+zyGi//+9opDP7i7//1mjkM/uLv//WaOQz1VV//+9opDPVVX//72ikM8yc///WaOQzzJz//9Zo5DP3Z3//72ikM/dnf//4quQz+4u//9+rJDP7i7//36skM9VVf//4quQz1VV///iq5DPMnP//36skM8yc///fqyQz92d///iq5DP3Z3//ySJkM+0Yf//bZuQz7Rh//9tm5DPjmL//ySJkM+OYv//XZuHz5lZ//98m4fPmVn//3ybh8/ubv//XZuHz+5u//+CpIfPmVn//6Gkh8+ZWf//oaSHz+5u//+CpIfP7m7//6ath8+ZWf//xa2Hz5lZ///FrYfP7m7//6ath8/ubv//y7aHz5lZ///qtofPmVn//+q2h8/ubv//y7aHz+5u//+2rYfPMnP///+/h88yc////7+HzyGi//+2rYfPIaL//86zh8/uLv///7+Hz+4u////v4fPVVX//86zh89VVf///z+hz4iI//9IUqHPiIj//0hSoc8hov///z+hzyGi////P7PPiIj//0hSs8+IiP//SFKzzyCJ////P7PPIIn///8/s8+Iof//SFKzz4ih//9IUrPPIaL///8/s88hov///z+zz4iI//9sQLPPiIj//2xAs88hov///z+zzyGi///bUbPPiIj//0hSs8+IiP//SFKzzyGi///bUbPPIaL//xhGxc/dnf//JEnFz92d//8kScXPIaL//xhGxc8hov//8zzy2Koq//8XhvLYqir//xeG8tjuLv//8zzy2O4u///zPPLY7i7///8/8tjuLv///z/y2CGi///zPPLYIaL///M88tghov//GEby2CGi//8YRvLYZab///M88thlpv//JEny2CGi//8XhvLYIaL//xeG8thlpv//JEny2GWm//86Q4fPyT///wFMh8/JP///AUyHz6NA//86Q4fPo0D//2tPh8/JP///MliHz8k///8yWIfPo0D//2tPh8+jQP//nFuHz8k///9WYYfPyT///1Zhh8+jQP//nFuHz6NA//86Q4fPlUz///VIh8+VTP//9UiHz3BN//86Q4fPcE3//19Mh8+VTP//MliHz5VM//8yWIfPcE3//19Mh89wTf//nFuHz5VM//9WYYfPlUz//1Zhh89wTf//nFuHz3BN//86Q4fPYln//wFMh89iWf//AUyHzz1a//86Q4fPPVr//2tPh89iWf//MliHz2JZ//8yWIfPPVr//2tPh889Wv//nFuHz2JZ//9WYYfPYln//1Zhh889Wv//nFuHzz1a//+ssdvWJJ///+Sy29Ykn///5LLb1v+f//+ssdvW/5///7i029Ykn///8LXb1iSf///wtdvW/5///7i029b/n///xLfb1iSf///8uNvWJJ////y429b/n///xLfb1v+f///QutvWJJ///wm829Ykn///Cbzb1v+f///QutvW/5///92929Ykn///Fb/b1iSf//8Vv9vW/5///92929b/n///Q4TFz91d//8XhsXP3V3//xeGxc9mZv//Q4TFz2Zm//8AAFgAZeb/////WABl5v////9YAO7u//8AAFgA7u7//7XtWAAAAP//zvNYAAAA///O81gA/////7XtWAD/////RkYH0GOi///1SAfQY6L///VIB9Akpv//RkYH0CSm//8VbxHYMzOs+jxuEdgQNqz6PG7S/xA2rPoVb9L/MzOs+jBs0v8zM///FW/S/zMz//88btL/EDb//zxuEdgQNi3SMGwR2EA3LdIwbNL/QDct0jxu0v8QNi3SMGzS/zMz//88btL/EDb//zBs0v9AN///MGwR2EA3MLEkahHYEDYwsSRq0v8QNjCxMGzS/0A3MLEwbNL/MzP//zBs0v9AN///JGrS/xA2//8kahHYEDZfsEtpEdgzM1+wS2nS/zMzX7AkatL/EDZfsDBs0v8zM///JGrS/xA2//9LadL/MzP//0tpEdgzMyrQJGoR2FUwKtAkatL/VTAq0Etp0v8zMyrQMGzS/zMz//9LadL/MzP//yRq0v9VMP//JGoR2FUwl/IwbBHYJS+X8jBs0v8lL5fyJGrS/1Uwl/IwbNL/MzP//yRq0v9VMP//MGzS/yUv//8wbBHYJS9W9zxuEdhVMFb3PG7S/1UwVvcwbNL/JS9W9zBs0v8zM///MGzS/yUv//88btL/VTD//zxuEdhVMHD8FW8R2DMzcPwVb9L/MzNw/Dxu0v9VMHD8MGzS/zMz//88btL/VTD//xVv0v8zM///RnsR2DMzrPptehHYEDas+m160v8QNqz6RnvS/zMzrPpheNL/MzP//0Z70v8zM///bXrS/xA2//9tehHYEDYt0mF4EdhANy3SYXjS/0A3LdJtetL/EDYt0mF40v8zM///bXrS/xA2//9heNL/QDf//2F4EdhANzCxVHYR2BA2MLFUdtL/EDYwsWF40v9ANzCxYXjS/zMz//9heNL/QDf//1R20v8QNv//VHYR2BA2X7B7dRHYMzNfsHt10v8zM1+wVHbS/xA2X7BheNL/MzP//1R20v8QNv//e3XS/zMz//97dRHYMzMq0FR2EdhVMCrQVHbS/1UwKtB7ddL/MzMq0GF40v8zM///e3XS/zMz//9UdtL/VTD//1R2EdhVMJfyYXgR2CUvl/JheNL/JS+X8lR20v9VMJfyYXjS/zMz//9UdtL/VTD//2F40v8lL///YXgR2CUvVvdtehHYVTBW92160v9VMFb3YXjS/yUvVvdheNL/MzP//2F40v8lL///bXrS/1Uw//9tehHYVTBw/EZ7EdgzM3D8RnvS/zMzcPxtetL/VTBw/GF40v8zM///bXrS/1Uw//9Ge9L/MzP//3lemM+7e///wWqYz7t7//8caZjPVIT//51kmM+fiv//eV6Yz+2M//9VWJjPn4r//9ZTmM9UhP//MVKYz7t7///WU5jPInP//1VYmM/XbP//eV6Yz4lq//+dZJjP12z//xxpmM8ic///eV6hz7t7//9haKHPu3v//w1noc+qgv//bWOhz72H//95XqHPmYn//4VZoc+9h///5VWhz6qC//+RVKHPu3v//+VVoc/MdP//hVmhz7lv//95XqHP3W3//21joc+5b///DWehz8x0//95XqrPu3v//5Znqs+7e///XWaqzxyC//8HY6rPx4b//3leqs99iP//61mqz8eG//+VVqrPHIL//1xVqs+7e///lVaqz1p1///rWarPrnD//3leqs/5bv//B2Oqz65w//9dZqrPWnX//6pKzc8yk///CUzNzzKT///aS83PKJT//1lLzc/clP//qkrNzx6V///6Sc3P3JT//3pJzc8olP//S0nNzzKT//96Sc3PPJL///pJzc+Ikf//qkrNz0eR//9ZS83PiJH//9pLzc88kv//nkds3d09//+nSGzd3T3//yJIbN0fP///GUds3R8///+URmzd3T3//xlHbN2cPP//Ikhs3Zw8///OU2zd3T3//9hUbN3dPf//U1Rs3R8///9KU2zdHz///8VSbN3dPf//SlNs3Zw8//9TVGzdnDz//3lebN3dPf//gl9s3d09///+XmzdHz////RdbN0fP///cF1s3d09///0XWzdnDz///5ebN2cPP//GEZs3apK//8hR2zdqkr//5xGbN3rS///k0Vs3etL//8ORWzdqkr//5NFbN1oSf//nEZs3WhJ//9IUmzdqkr//1JTbN2qSv//zVJs3etL///EUWzd60v//z9RbN2qSv//xFFs3WhJ///NUmzdaEn//3lebN2qSv//gl9s3apK///+Xmzd60v///RdbN3rS///cF1s3apK///0XWzdaEn///5ebN1oSf//nkds3XdX//+nSGzdd1f//yJIbN24WP//GUds3bhY//+URmzdd1f//xlHbN01Vv//Ikhs3TVW///OU2zdd1f//9hUbN13V///U1Rs3bhY//9KU2zduFj//8VSbN13V///SlNs3TVW//9TVGzdNVb//3lebN13V///gl9s3XdX///+XmzduFj///RdbN24WP//cF1s3XdX///0XWzdNVb///5ebN01Vv//MGz//zMz//8Vb///MzP//zxu//8QNv//MGz//0A3//8kav//EDb//0tp//8zM///JGr//1Uw//8wbP//JS///zxu//9VMP//YXj//zMz//9Ge///MzP//216//8QNv//YXj//0A3//9Udv//EDb//3t1//8zM///VHb//1Uw//9heP//JS///216//9VMP//U0zFz62S//9oTcXPMpP//1NMxc+3k///GUzFz3mU//+aTMXP6ZX//5NLxc81lf//CUvFz4WV//+qSsXPCZf//0tKxc+Flf//wUnFzzWV//+5SMXP6ZX//zpJxc95lP//AUnFz7eT///sR8XPMpP//wFJxc+tkv//OknFz+yR//+5SMXPe5D//8FJxc8wkf//S0rFz9+Q//+qSsXPW4///wlLxc/fkP//k0vFzzCR//+aTMXPe5D//xlMxc/skf//tEbNz+6e//+ISM3P7p7//55Hzc/ZoP//GEZsz2WmwuEkSWzPZabC4SRJkZvBtcLhGEaRm8G1wuEcdFrpxVI4w2p0ufNpUzjDPna582lTOMOMdlrpxVI4w0F9WumSXzjDj3258zZgOMNjf7nzNmA4w7F/WumSXzjDHHRa6V9sOMNqdLnzAm04wz52ufMCbTjDjHZa6V9sOMNNgFrp53Q4w5uAufOLdTjDb4K584t1OMO9glrp53Q4w/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/+//3//v/9//7//f/+//3//f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9/////f////3////9/////f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//f////3////9/////f////3////9/////f////3////+//3//v/9//7//f/+//3//f////3////9/////f////7//f/+//3//v/9//7//f/9/////f////3////9/////v/9//7//f/+//3//v/9//3////9/////f////3////+//3//v/9//7//f/+//3//f////3////9/////f////7//f/+//3//v/9//7//f/9/////f////3////9/////f////3////9/////f////3////9/////f////3////9/////f////3////9/////f////3////9/////f////3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3////9/////f////3////9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//f/9//3//f/9//3//f/9//7//f/+//3//v/9//7//f/9//3//f/9//3//f/9//3//v/9//7//f/+//3//v/9//3//f/9//3//f/9//3//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7+ysRV8srEVfLKxFXyysRV8/3//v/9//7//f/+/LJOUcyyTlHMsk5RzLJOUc/9//7//f/+//3//vxdvGpoXbxqaF28amhdvGpr/f/+//3//v/9//7+Sd/bqknf26pJ39uqSd/bq/3//v/9//7//f/+/Fnch8RZ3IfEWdyHxFnch8f9//7//f/+//3//v1ZRDchWUQ3IVlENyFZRDcj/f/+//3//v/9//79RxRtTUcUbU1HFG1NRxRtT/3//v/9//7//f/+/RMk6ekTJOnpEyTp6RMk6ev9//7//f/+//3//v7KxFXyysRV8srEVfLKxFXz/f/+//3//v/9//78sk5RzLJOUcyyTlHMsk5Rz/3//v/9//7//f/+/F28amhdvGpoXbxqaF28amv9//7//f/+//3//v5J39uqSd/bqknf26pJ39ur/f/+//3//v/9//78WdyHxFnch8RZ3IfEWdyHx/3//v/9//7//f/+/VlENyFZRDchWUQ3IVlENyP9//7//f/+//3//v1HFG1NRxRtTUcUbU1HFG1P/f/+//3//v/9//79EyTp6RMk6ekTJOnpEyTp6/3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v/9//7//f/+//3//v62P3aOtj92jrY/do62P3aM3jAaNN4wGjTeMBo03jAaNN4wGjTeMBo03jAaNN4wGjTeMBo03jAaNN4wGjTeMBo03jAaNN4wGjTeMBo03jAaN")
+}]
+
+[sub_resource type="BoxShape3D" id="box_0"]
+size = Vector3(3, 2.2, 2)
+
+[sub_resource type="BoxShape3D" id="box_1"]
+size = Vector3(20, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_2"]
+size = Vector3(7, 2.2, 10)
+
+[sub_resource type="BoxShape3D" id="box_3"]
+size = Vector3(1, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_4"]
+size = Vector3(7, 2.2, 13)
+
+[sub_resource type="BoxShape3D" id="box_5"]
+size = Vector3(1, 2.2, 9)
+
+[sub_resource type="BoxShape3D" id="box_6"]
+size = Vector3(1, 2.2, 10)
+
+[sub_resource type="BoxShape3D" id="box_7"]
+size = Vector3(2, 2.2, 5)
+
+[sub_resource type="BoxShape3D" id="box_8"]
+size = Vector3(1, 2.2, 5)
+
+[sub_resource type="BoxShape3D" id="box_9"]
+size = Vector3(4, 2.2, 1)
+
+[sub_resource type="BoxShape3D" id="box_10"]
+size = Vector3(2, 2.2, 9)
+
+[sub_resource type="BoxShape3D" id="box_11"]
+size = Vector3(1, 2.2, 17)
+
+[sub_resource type="BoxShape3D" id="box_12"]
+size = Vector3(24, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_13"]
+size = Vector3(1, 0.7, 27)
+
+[sub_resource type="BoxShape3D" id="box_14"]
+size = Vector3(3, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_15"]
+size = Vector3(2, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_16"]
+size = Vector3(20, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_17"]
+size = Vector3(4, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_18"]
+size = Vector3(1, 0.7, 1)
+
+[sub_resource type="BoxShape3D" id="box_19"]
+size = Vector3(5, 0.7, 1)
+
+[node name="TowerRooftop" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, -0.5, 14.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("ground_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -11.5, 4)
+mesh = SubResource("ground_mesh")
+
+[node name="Walls" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/map_walkable = false
+metadata/map_blocks_los = true
+
+[node name="Walls1" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0.9, 2)
+shape = SubResource("box_0")
+
+[node name="Walls2" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 0.9, 2)
+shape = SubResource("box_0")
+
+[node name="Walls3" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.9, 0.5)
+shape = SubResource("box_1")
+
+[node name="Walls4" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.9, 6)
+shape = SubResource("box_2")
+
+[node name="Walls5" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0.9, 11.5)
+shape = SubResource("box_3")
+
+[node name="Walls6" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0.9, 14.5)
+shape = SubResource("box_3")
+
+[node name="Walls7" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.9, 21.5)
+shape = SubResource("box_4")
+
+[node name="Walls8" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.9, 28.5)
+shape = SubResource("box_1")
+
+[node name="Walls9" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0.9, 5.5)
+shape = SubResource("box_5")
+
+[node name="Walls10" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0.9, 22)
+shape = SubResource("box_6")
+
+[node name="Walls11" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 0.9, 5.5)
+shape = SubResource("box_5")
+
+[node name="Walls12" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0.9, 19.5)
+shape = SubResource("box_7")
+
+[node name="Walls13" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 0.9, 24.5)
+shape = SubResource("box_8")
+
+[node name="Walls14" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0.9, 5.5)
+shape = SubResource("box_5")
+
+[node name="Walls15" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0.9, 10.5)
+shape = SubResource("box_9")
+
+[node name="Walls16" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.9, 5.5)
+shape = SubResource("box_10")
+
+[node name="Walls17" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 0.9, 19.5)
+shape = SubResource("box_11")
+
+[node name="LowObstacles" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/map_walkable = false
+
+[node name="LowObstacles1" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.15, 0.5)
+shape = SubResource("box_12")
+
+[node name="LowObstacles2" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.15, 14.5)
+shape = SubResource("box_13")
+
+[node name="LowObstacles3" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.15, 28.5)
+shape = SubResource("box_14")
+
+[node name="LowObstacles4" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.15, 4.5)
+shape = SubResource("box_14")
+
+[node name="LowObstacles5" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.15, 7.5)
+shape = SubResource("box_15")
+
+[node name="LowObstacles6" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.15, 10.5)
+shape = SubResource("box_14")
+
+[node name="LowObstacles7" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.15, 28.5)
+shape = SubResource("box_16")
+
+[node name="LowObstacles8" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.15, 7.5)
+shape = SubResource("box_17")
+
+[node name="LowObstacles9" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.15, 4.5)
+shape = SubResource("box_14")
+
+[node name="LowObstacles10" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.15, 10.5)
+shape = SubResource("box_14")
+
+[node name="LowObstacles11" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.15, 4.5)
+shape = SubResource("box_15")
+
+[node name="LowObstacles12" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.15, 7.5)
+shape = SubResource("box_15")
+
+[node name="LowObstacles13" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.15, 10.5)
+shape = SubResource("box_15")
+
+[node name="LowObstacles14" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0.15, 9.5)
+shape = SubResource("box_18")
+
+[node name="LowObstacles15" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0.15, 15.5)
+shape = SubResource("box_18")
+
+[node name="LowObstacles16" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.15, 12.5)
+shape = SubResource("box_18")
+
+[node name="LowObstacles17" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0.15, 17.5)
+shape = SubResource("box_18")
+
+[node name="LowObstacles18" type="CollisionShape3D" parent="LowObstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.5, 0.15, 27.5)
+shape = SubResource("box_19")
+
+[node name="Decoration" type="Node3D" parent="."]
+
+[node name="Look" type="MeshInstance3D" parent="Decoration"]
+mesh = SubResource("look_mesh")

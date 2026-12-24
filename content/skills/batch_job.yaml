@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.batch_job
+name: Batch Job
+description: Monster skill. The nightly batch runs at once. Everyone within two cells takes it.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+# The long wind-up is the warning: interrupt it (HR's NTE) or step two cells back.
+cast_time_ms: "2200"
+cooldown_ms: "11000"
+effects:
+  - type: area
+    radius: 2
+    effects:
+      - type: damage
+        multiplier: "2.0"
+animation_id: attack
+vfx_asset_key: vfx.skill.shockwave
+sfx_asset_key: sfx.skill.slam

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="odd">
+  <!-- Rooftop Feather (blade): a glossy black feather, quill down, a blue-green sheen along it. -->
+  <path d="M26 78Q22 46 48 24Q66 10 80 12Q84 30 70 52Q52 74 26 78z" fill="#3a3346" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M80 12Q84 30 70 52Q52 74 26 78Q52 60 64 42Q76 26 80 12z" fill="#4a3a5c" opacity=".35"/>
+  <path d="M40 44L33 41M54 58L56 65M62 34L58 28" fill="none" stroke="#7d7990" stroke-width="3"/>
+  <path d="M12 90L76 16" fill="none" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M12 90L34 66" fill="none" stroke="#fffaf0" stroke-width="2"/>
+  <path d="M42 38Q52 26 64 22" fill="none" stroke="#5fc6d8" stroke-width="3.5"/>
+  <path d="M48 62Q60 52 68 40" fill="none" stroke="#8fe3bf" stroke-width="3"/>
+</svg>

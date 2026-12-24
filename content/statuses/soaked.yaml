@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.soaked
+name: Soaked
+description: Drenched to the socks. Takes more damage from everything.
+debuff: true
+# Held by the Water Tank Overflow's aura (no timer; it ends two steps away). `damage_taken` is the bearer's: whatever hits a Soaked player hits harder.
+tags: [mark]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_taken, op: flat, value: 10 + level * 5 }
+icon_asset_key: icon.status.non_compliant
+vfx_asset_key: vfx.status.poison
