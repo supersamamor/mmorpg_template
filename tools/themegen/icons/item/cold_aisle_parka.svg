@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Cold Aisle Parka (top): a puffy blue parka with a hood, quilted twice across, a yellow zip pull. -->
+  <path d="M30 14Q48 2 66 14L86 34L75 48L70 44V86H26V44L21 48L10 34z" fill="#5f8fd6" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M34 16Q48 6 62 16L56 26H40z" fill="#a8c6ef" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M27 50H69M27 64H69M27 78H69" fill="none" stroke="#3d5ea8" stroke-width="3"/>
+  <path d="M48 26V86" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M60 44H70V86H60z" fill="#4a3a5c" opacity=".16"/>
+  <rect x="45.5" y="36" width="5" height="10" rx="2" fill="#f7bb30" stroke="#4a3a5c" stroke-width="2.2"/>
+  <path d="M20 34L32 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

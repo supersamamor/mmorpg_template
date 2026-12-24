@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.cooling_fan_mask
+name: Cooling Fan Mask
+description: A mask with a tiny cooling fan, salvaged from the Legacy Mainframe's last board. Whirs when you breathe.
+kind: equip
+weight: 8
+sell_price: 1200
+icon_asset_key: icon.item.cooling_fan_mask
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 35-50, a rare drop: the Legacy Mainframe (drop.legacy_mainframe, 3%). In no shop.
+equip:
+  slots: [head_low]
+  min_base_level: 35
+  card_slots: 0
+  modifiers:
+    - { stat: mdef, op: flat, value: "4" }
+    - { stat: def, op: flat, value: "2" }
+  visual_asset_key: model.equip.commute_mask

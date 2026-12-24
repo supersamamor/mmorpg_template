@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.req_anti_static_drape
+name: "Req: Anti-Static Drape"
+description: Kuya Rodel signs a Anti-Static Drape for the right materials.
+# T-1071, gear tier 22-35: a requisition. Repeatable, from base level 22; the materials are taken at the turn-in, in the transaction that hands over the piece.
+# No EXP and no pesos: the piece sells for less than the materials would, so a turn-in never makes money (GearTierTests).
+giver_npc_id: npc.procurement_lead
+repeatable: true
+prerequisites:
+  min_base_level: 22
+steps:
+  - description: Bring the materials, then see Kuya Rodel.
+    objectives:
+      - { type: collect, item_id: item.copper_patch_cord, count: 8, consume: true }
+      - { type: collect, item_id: item.tangled_earphones, count: 10, consume: true }
+      - { type: collect, item_id: item.umbrella_rib, count: 10, consume: true }
+      - { type: talk, npc_id: npc.procurement_lead }
+rewards:
+  - { type: item, item_id: item.anti_static_drape, count: 1 }

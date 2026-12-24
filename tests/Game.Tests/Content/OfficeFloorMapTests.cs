@@ -254,8 +254,10 @@ public class OfficeFloorMapTests
             quest.Steps[^1].Objectives.OfType<TalkObjective>().Single().NpcId.ShouldBe(lead, quest.Id + ": the last step is turned in at the same desk");
             quest.Steps.Select(s => s.Description!).ShouldNotContain(d => d.Contains("Carmela", StringComparison.Ordinal), quest.Id);
             quest.Steps[^1].Description!.ShouldContain(Db.Npcs.Get(lead).Name, customMessage: quest.Id + ": the step names who to see");
+            // T-1071: Kuya Rodel (procurement) also gives the gear requisitions, which unlock no job: only the job quests are counted here.
             Db.Dialogue.Get(Db.Npcs.Get(lead).DialogueId!).Nodes.Values.SelectMany(n => n.Choices).SelectMany(c => c.Actions).OfType<StartQuestAction>()
-                .Select(a => a.QuestId).ShouldBe([quest.Id], quest.Id + ": its lead's dialogue starts it, and only it");
+                .Select(a => a.QuestId).Where(id => Db.Quests.Get(id).Rewards.OfType<UnlockJobReward>().Any())
+                .ShouldBe([quest.Id], quest.Id + ": its lead's dialogue starts it, and it is the only job quest there");
         }
         Db.Dialogue.Get("dialogue.trainer_intro").Nodes.Values.SelectMany(n => n.Choices).SelectMany(c => c.Actions).OfType<StartQuestAction>()
             .Select(a => a.QuestId).ShouldBe(["quest.warden_trial", "quest.warden_oath"], ignoreOrder: true);

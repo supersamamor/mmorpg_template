@@ -302,6 +302,126 @@
   "icon.item.burnt_capacitor": {
     "file": "icons/item/burnt_capacitor.png"
   },
+  "icon.item.twin_box_cutters": {
+    "file": "icons/item/twin_box_cutters.png"
+  },
+  "icon.item.rack_rail_blade": {
+    "file": "icons/item/rack_rail_blade.png"
+  },
+  "icon.item.printing_calculator": {
+    "file": "icons/item/printing_calculator.png"
+  },
+  "icon.item.embosser_mace": {
+    "file": "icons/item/embosser_mace.png"
+  },
+  "icon.item.ergonomic_keyboard": {
+    "file": "icons/item/ergonomic_keyboard.png"
+  },
+  "icon.item.antenna_pike": {
+    "file": "icons/item/antenna_pike.png"
+  },
+  "icon.item.label_gun_crossbow": {
+    "file": "icons/item/label_gun_crossbow.png"
+  },
+  "icon.item.binder_clip_knuckles": {
+    "file": "icons/item/binder_clip_knuckles.png"
+  },
+  "icon.item.facilities_hard_hat": {
+    "file": "icons/item/facilities_hard_hat.png"
+  },
+  "icon.item.server_room_fleece": {
+    "file": "icons/item/server_room_fleece.png"
+  },
+  "icon.item.safety_shoes": {
+    "file": "icons/item/safety_shoes.png"
+  },
+  "icon.item.rack_panel_shield": {
+    "file": "icons/item/rack_panel_shield.png"
+  },
+  "icon.item.cold_aisle_parka": {
+    "file": "icons/item/cold_aisle_parka.png"
+  },
+  "icon.item.anti_static_drape": {
+    "file": "icons/item/anti_static_drape.png"
+  },
+  "icon.item.safety_goggles": {
+    "file": "icons/item/safety_goggles.png"
+  },
+  "icon.item.server_room_keycard": {
+    "file": "icons/item/server_room_keycard.png"
+  },
+  "icon.item.acid_proof_respirator": {
+    "file": "icons/item/acid_proof_respirator.png"
+  },
+  "icon.item.core_memory_pin": {
+    "file": "icons/item/core_memory_pin.png"
+  },
+  "icon.item.ticket_punch_daggers": {
+    "file": "icons/item/ticket_punch_daggers.png"
+  },
+  "icon.item.track_gauge_blade": {
+    "file": "icons/item/track_gauge_blade.png"
+  },
+  "icon.item.boom_gate_greatsword": {
+    "file": "icons/item/boom_gate_greatsword.png"
+  },
+  "icon.item.station_bell_mace": {
+    "file": "icons/item/station_bell_mace.png"
+  },
+  "icon.item.signal_lamp_staff": {
+    "file": "icons/item/signal_lamp_staff.png"
+  },
+  "icon.item.overhead_wire_lance": {
+    "file": "icons/item/overhead_wire_lance.png"
+  },
+  "icon.item.fare_scanner_bow": {
+    "file": "icons/item/fare_scanner_bow.png"
+  },
+  "icon.item.strap_handle_knuckles": {
+    "file": "icons/item/strap_handle_knuckles.png"
+  },
+  "icon.item.conductor_cap": {
+    "file": "icons/item/conductor_cap.png"
+  },
+  "icon.item.hi_vis_rail_vest": {
+    "file": "icons/item/hi_vis_rail_vest.png"
+  },
+  "icon.item.platform_boots": {
+    "file": "icons/item/platform_boots.png"
+  },
+  "icon.item.barrier_gate_shield": {
+    "file": "icons/item/barrier_gate_shield.png"
+  },
+  "icon.item.night_line_overcoat": {
+    "file": "icons/item/night_line_overcoat.png"
+  },
+  "icon.item.commuter_poncho": {
+    "file": "icons/item/commuter_poncho.png"
+  },
+  "icon.item.signal_lens_visor": {
+    "file": "icons/item/signal_lens_visor.png"
+  },
+  "icon.item.stored_value_card": {
+    "file": "icons/item/stored_value_card.png"
+  },
+  "icon.item.cooling_fan_mask": {
+    "file": "icons/item/cooling_fan_mask.png"
+  },
+  "icon.item.punched_ticket": {
+    "file": "icons/item/punched_ticket.png"
+  },
+  "icon.item.door_seal_rubber": {
+    "file": "icons/item/door_seal_rubber.png"
+  },
+  "icon.item.rail_grease": {
+    "file": "icons/item/rail_grease.png"
+  },
+  "icon.item.pantograph_shoe": {
+    "file": "icons/item/pantograph_shoe.png"
+  },
+  "icon.item.signal_lens": {
+    "file": "icons/item/signal_lens.png"
+  },
   "icon.job.wanderer": {
     "file": "icons/job/wanderer.png"
   },

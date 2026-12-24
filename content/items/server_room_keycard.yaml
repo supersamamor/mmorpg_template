@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.server_room_keycard
+name: Server Room Keycard
+description: The keycard that opens the server room on the first tap. Carrying it feels like tenure.
+kind: equip
+weight: 3
+sell_price: 600
+icon_asset_key: icon.item.server_room_keycard
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_server_room_keycard); in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 22
+  card_slots: 0
+  modifiers:
+    - { stat: max_hp, op: flat, value: "80" }
+    - { stat: max_sp, op: flat, value: "15" }

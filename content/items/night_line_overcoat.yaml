@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.night_line_overcoat
+name: Night Line Overcoat
+description: The long coat of the last train's crew, lined for the cold tunnel wind. Better than the vest by a whole shift.
+kind: equip
+weight: 55
+sell_price: 2400
+icon_asset_key: icon.item.night_line_overcoat
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 35-50, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_night_line_overcoat), mostly the station's materials; in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [body]
+  min_base_level: 35
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 9 + refine * 2 }
+    - { stat: mdef, op: flat, value: "3" }
+  visual_asset_key: model.equip.padded_vest

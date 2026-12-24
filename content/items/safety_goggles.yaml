@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.safety_goggles
+name: Safety Goggles
+description: Clear goggles from the hardware bench. Solder sparks, flying crows and typos all look smaller.
+kind: equip
+weight: 8
+sell_price: 450
+icon_asset_key: icon.item.safety_goggles
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_safety_goggles); in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [head_mid]
+  min_base_level: 22
+  card_slots: 0
+  modifiers:
+    - { stat: hit, op: flat, value: "4" }
+  visual_asset_key: model.equip.blue_light_glasses

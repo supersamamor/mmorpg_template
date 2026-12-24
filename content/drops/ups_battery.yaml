@@ -5,3 +5,5 @@ entries:
   - { item_id: item.burnt_capacitor, chance: 0.9, min: 1, max: 3 }
   - { item_id: item.temper_shard, chance: 0.3, min: 1, max: 2 }
   - { item_id: item.healing_draught, chance: 0.5, min: 2, max: 4 }
+  # T-1071: a rare piece of the tier 22-35 gear (head_low), only here.
+  - { item_id: item.acid_proof_respirator, chance: 0.03 }

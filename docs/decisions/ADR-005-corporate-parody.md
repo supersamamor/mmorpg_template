@@ -675,6 +675,21 @@ one holding its threat, with a stacking debt on them; and Blue Screen (the Softw
 stun is its own status, Not Responding, with the player's picture. The new statuses borrow pictures of existing ones of the same kind, so the map adds five icons
 (the materials) and no other. Models are recoloured, rescaled existing rigs until D-1066 and T-1036. Music by kind (T-1049): `music.map.field`.
 
+### The gear tiers for levels 22 to 50 (T-1071)
+
+Two tiers of gear above the level-10 job gear (the owner, 2026-12-25: "add gear tier"), named after what the rooftop, the server room and the station line
+(#1069) are made of: tools and fittings, never a person or a brand. Names follow point 6 (24 characters, no word over 15 letters); every display name is new
+in the game (the brief's example "Aircon Jacket+" was not used: the Aircon Jacket is the store's body piece, and a requisition's piece has a name of its own).
+The seller is an existing NPC, Kuya Rodel of Procurement ("three quotations, minimum"), whose catalogue and requisition forms fit his desk.
+
+| Tier | Weapons | Armour | Requisitions | Rare |
+|------|---------|--------|--------------|------|
+| 22-35 | Twin Box Cutters, Rack Rail Blade, Printing Calculator, Embosser Mace, Ergonomic Keyboard, Antenna Pike, Label-Gun Crossbow, Binder Clip Knuckles | Facilities Hard Hat, Server Room Fleece, Safety Shoes, Rack Panel Shield | Cold Aisle Parka, Anti-Static Drape, Safety Goggles, Server Room Keycard | Acid-Proof Respirator (UPS Battery Bank), Core Memory Pin (The Legacy Mainframe) |
+| 35-50 | Ticket Punch Daggers, Track Gauge Blade, Boom Gate Greatsword, Station Bell Mace, Signal Lamp Staff, Overhead Wire Lance, Fare Scanner Bow, Strap Handle Knuckles | Conductor Cap, Hi-Vis Rail Vest, Platform Boots, Barrier Gate Shield | Night Line Overcoat, Commuter Poncho, Signal Lens Visor, Stored-Value Card | Cooling Fan Mask (The Legacy Mainframe) |
+
+The station's materials take the owner-approved names of #1069: Punched Ticket, Door Seal Rubber, Rail Grease, Pantograph Shoe, Signal Lens. The shop is the
+**Procurement Catalogue**; a requisition is "Req: <piece>" in the quest log. Numbers: BALANCING §16.
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse

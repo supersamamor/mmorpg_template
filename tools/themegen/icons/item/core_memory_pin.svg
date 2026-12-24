@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="odd">
+  <!-- Core Memory Pin (badge): a square pin of woven copper wires, nine tiny dark rings on the crossings. -->
+  <path d="M20 20h56v56h-56z" fill="#3b8f6f" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M20 34H76M20 48H76M20 62H76M34 20V76M48 20V76M62 20V76" fill="none" stroke="#d98a4a" stroke-width="2.4"/>
+  <circle cx="34" cy="34" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="48" cy="34" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="62" cy="34" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="34" cy="48" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="48" cy="48" r="4" fill="#e0b34a" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="62" cy="48" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="34" cy="62" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="48" cy="62" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <circle cx="62" cy="62" r="4" fill="#353d4e" stroke="#4a3a5c" stroke-width="2"/>
+  <path d="M24 26H40" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Server Room Fleece (top): a teal fleece jacket, front view, zip to the collar, pockets. -->
+  <path d="M34 12L48 18L62 12L86 32L75 46L70 42V84H26V42L21 46L10 32z" fill="#4fb3c4" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M60 42H70V84H60z" fill="#4a3a5c" opacity=".16"/>
+  <path d="M36 12L48 20L60 12L56 24L48 22L40 24z" fill="#7fd1de" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M48 22V84" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M30 64H42M54 64H66" fill="none" stroke="#2f7f8e" stroke-width="3"/>
+  <path d="M20 32L30 22" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

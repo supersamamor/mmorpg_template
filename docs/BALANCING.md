@@ -559,3 +559,117 @@ tier 3's four entries a step up (pandesal 15% for one or two, coffee 8%, energy 
 own task, and when it comes these numbers move.
 
 No change to `formulas.yaml`, `balance.yaml`, jobs, player skills, any earlier monster or status; sections 5 to 14 and their tests are as they were.
+
+## 16. The gear tiers for levels 22 to 50 (T-1071, the game's branch)
+
+Until T-1071 the strongest gear was the level-10 job gear and the store's armour (sections 5, 12, 15), so a character past the rooftop had nothing to grow
+into, and the 35-50 station (#1069) would have been unfair: at level 42 a tank in that gear wins 63%, 26% and 2% of the three fights below. Two tiers fix that,
+with no new mechanism (no crafting: refining, T-1022, only raises a refine level):
+
+- **Tier 22-35** and **tier 35-50**, each with one weapon for every weapon type the jobs fight with (dagger, sword_1h, sword_2h, mace, staff, spear, bow,
+  knuckle; each weapon names the jobs whose level-10 weapon has its type, so every job but the Trainee has one) and a piece for every worn slot (head_top,
+  head_mid, head_low, body, garment, footgear, shield, accessory). `min_base_level` 22 or 35, card slots and refining as the level-10 gear (weapons and body
+  pieces 1 card slot and refinable, the shield refinable). Armour fits any job.
+- **Where it comes from.** Kuya Rodel at the Procurement desk of the office floor (`npc.procurement_lead`), from base level 22: his **Procurement Catalogue**
+  (`shop.procurement_catalog`) sells the plain pieces for pesos; his **requisitions** (`quest.req_*`, repeatable, existing `collect` and `talk` objectives,
+  one item reward) hand out the better ones for materials; three **rare** pieces drop from the rooftop's elites (2-3%). The station's five materials (Punched
+  Ticket, Door Seal Rubber, Rail Grease, Pantograph Shoe, Signal Lens: 520 to 950 pesos) are items now, dropped by nothing until #1069, so the 35-50
+  requisitions can name them; the 22-35 requisitions take only the skywalk's and the rooftop's materials, so that tier can be finished today, and they give
+  the skywalk's eight materials (T-1033, "no use yet") their first use.
+- **Placeholder looks** reuse the look of the level-10 piece of the same slot and weapon type (no new model; D-1072 draws them). Accessories are not drawn.
+
+| Lv | Name | Slot | Jobs | Modifiers | Buy / sell | Source |
+|----|------|------|------|-----------|-----------|--------|
+| 22 | Twin Box Cutters | weapon (dagger, ATK 44) | sales_marketing | aspd 8%; agi 1 | 3600 / 1080 | catalogue |
+| 22 | Rack Rail Blade | weapon (sword_1h, ATK 50) | warden | str 2 | 3600 / 1080 | catalogue |
+| 22 | Printing Calculator | weapon (sword_2h, ATK 44) | project_accountant | def 2; int 3 | 3800 / 1140 | catalogue |
+| 22 | Embosser Mace | weapon (mace, ATK 48) | accounts_payable, warden | str 2 | 3800 / 1140 | catalogue |
+| 22 | Ergonomic Keyboard | weapon (staff, ATK 18) | spellbinder, business_analyst, human_resources, company_nurse | matk 16 + refine * 3; heal_power 6 + refine; int 3 | 3600 / 1080 | catalogue |
+| 22 | Antenna Pike | weapon (spear, ATK 42) | network_engineer, project_manager | matk 8 + refine * 2; agi 1; dex 1 | 3600 / 1080 | catalogue |
+| 22 | Label-Gun Crossbow | weapon (bow, ATK 42) | procurement, quality_assurance | dex 2 | 3800 / 1140 | catalogue |
+| 22 | Binder Clip Knuckles | weapon (knuckle, ATK 25) | billing_collection | matk 12 + refine * 3; int 3 | 3600 / 1080 | catalogue |
+| 22 | Facilities Hard Hat | head_top | any | def 2; mdef 1 | 1200 / 360 | catalogue |
+| 22 | Server Room Fleece | body | any | def 6 + refine * 2 | 1800 / 540 | catalogue |
+| 22 | Safety Shoes | footgear | any | def 1; flee 3 | 1200 / 360 | catalogue |
+| 22 | Rack Panel Shield | shield | any | def 3 + refine; mdef 3 | 2000 / 600 | catalogue |
+| 22 | Cold Aisle Parka | body | any | def 7 + refine * 2; mdef 2 | - / 900 | requisition (10 compressor_coil, 5 thermal_paste, 10 mop_head, 10 sooty_filter) |
+| 22 | Anti-Static Drape | garment | any | def 3; flee 2 | - / 600 | requisition (8 copper_patch_cord, 10 tangled_earphones, 10 umbrella_rib) |
+| 22 | Safety Goggles | head_mid | any | hit 4 | - / 450 | requisition (6 rooftop_feather, 15 pigeon_feather, 5 escalator_step) |
+| 22 | Server Room Keycard | accessory | any | max_hp 80; max_sp 15 | - / 600 | requisition (3 burnt_capacitor, 10 turnstile_arm, 10 trolley_caster) |
+| 22 | Acid-Proof Respirator | head_low | any | mdef 3; def 1 | - / 500 | `drop.ups_battery` 3% |
+| 22 | Core Memory Pin | accessory | any | str 1; agi 1; vit 1; int 1; dex 1; luk 1 | - / 800 | `drop.legacy_mainframe` 2% |
+| 35 | Ticket Punch Daggers | weapon (dagger, ATK 72) | sales_marketing | aspd 8%; agi 2 | 9000 / 2700 | catalogue |
+| 35 | Track Gauge Blade | weapon (sword_1h, ATK 104) | warden | str 2 | 9000 / 2700 | catalogue |
+| 35 | Boom Gate Greatsword | weapon (sword_2h, ATK 78) | project_accountant | def 3; int 3 | 9500 / 2850 | catalogue |
+| 35 | Station Bell Mace | weapon (mace, ATK 90) | accounts_payable, warden | str 2 | 9500 / 2850 | catalogue |
+| 35 | Signal Lamp Staff | weapon (staff, ATK 28) | spellbinder, business_analyst, human_resources, company_nurse | matk 26 + refine * 3; heal_power 8 + refine; int 4 | 9000 / 2700 | catalogue |
+| 35 | Overhead Wire Lance | weapon (spear, ATK 72) | network_engineer, project_manager | matk 12 + refine * 2; agi 2; dex 2 | 9000 / 2700 | catalogue |
+| 35 | Fare Scanner Bow | weapon (bow, ATK 90) | procurement, quality_assurance | dex 3 | 9500 / 2850 | catalogue |
+| 35 | Strap Handle Knuckles | weapon (knuckle, ATK 40) | billing_collection | matk 18 + refine * 3; int 4 | 9000 / 2700 | catalogue |
+| 35 | Conductor Cap | head_top | any | def 3; mdef 2 | 3000 / 900 | catalogue |
+| 35 | Hi-Vis Rail Vest | body | any | def 8 + refine * 2 | 4500 / 1350 | catalogue |
+| 35 | Platform Boots | footgear | any | def 1; flee 4 | 3000 / 900 | catalogue |
+| 35 | Barrier Gate Shield | shield | any | def 4 + refine; mdef 4 | 5000 / 1500 | catalogue |
+| 35 | Night Line Overcoat | body | any | def 9 + refine * 2; mdef 3 | - / 2400 | requisition (10 door_seal_rubber, 6 pantograph_shoe, 5 burnt_capacitor) |
+| 35 | Commuter Poncho | garment | any | def 3; mdef 2; flee 3 | - / 1600 | requisition (12 punched_ticket, 8 rail_grease) |
+| 35 | Signal Lens Visor | head_mid | any | hit 6 | - / 1500 | requisition (6 signal_lens, 10 punched_ticket) |
+| 35 | Stored-Value Card | accessory | any | max_hp 150; max_sp 25 | - / 1800 | requisition (20 punched_ticket, 4 signal_lens, 5 thermal_paste) |
+| 35 | Cooling Fan Mask | head_low | any | mdef 4; def 2 | - / 1200 | `drop.legacy_mainframe` 3% |
+
+**The stat curve per tier** (weapon ATK of the level-10 weapon of the type, then the tiers; the casters' weapons are rated by MATK):
+
+| Type | Level 10 | Tier 22-35 | Tier 35-50 |
+|------|---------|-----------|-----------|
+| sword_1h (the tank) | 38 | 50 | 104 |
+| mace | 36 | 48 | 90 |
+| dagger | 30 | 44 | 72 |
+| bow | 30 | 42 | 90 |
+| spear | 30 | 42 | 72 |
+| sword_2h | 30 | 44 | 78 |
+| knuckle: ATK (MATK) | 18 (8 + 3/refine) | 25 (12 + 3/refine) | 40 (18 + 3/refine) |
+| staff: ATK (MATK) | 15 (10 + 3/refine) | 18 (16 + 3/refine) | 28 (26 + 3/refine) |
+| body DEF | 4 + 2/refine (Aircon Jacket) | 6 / 7 + 2/refine, MDEF 2 | 8 / 9 + 2/refine, MDEF 3 |
+| head_top DEF / MDEF | 1 / 1 | 2 / 1 | 3 / 2 |
+| shield DEF / MDEF | 2 + refine / 3 | 3 + refine / 3 | 4 + refine / 4 |
+
+The first tier is a modest step (about a third more weapon ATK, a few points of DEF a slot): the rooftop was tuned (section 15) with the level-10 gear and
+stays a fair map for it. The second tier doubles the weapons over the level-10 ones and keeps the armour step small, because what the 35-50 monsters bring
+(below) is HP and DEF far more than ATK: the fights get long, not deadly.
+
+**Measured** (`tests/Game.Tests/Golden/GearTierBalanceTests.cs`, the seeded duel of sections 7 and 15, 2,000 fights, seed 1, the five archetypes of section 15
+with their real kits). The tier's gear: its weapon of the job's type +3, its requisition body +3, hat, garment, head_mid, shoes and accessory, the Rush-Hour
+Mask for head_low (the tier's masks are rare), the tier's shield for the tank and the job's level-10 accessory for the others. **Level 28** fights the
+rooftop's monsters of 25 to 28 with the Water Tank's Soaked put in as in section 15. **Level 42** has no map yet, so it fights **stand-ins**: the rooftop's own
+monsters moved up 14 levels along the rooftop ladder's own curve, read from the content (HP and ATK times the ladder's growth per level, a least-squares fit of
+their logarithm against the level over its nine monsters, about 4.4% and 2.1% a level; DEF and MDEF plus the ladder's average step per level; skills,
+element, speed and mechanic kept). The dish, the compressor and the tank arrive at 39, 41 and 42 (the tank at 1,585 HP, ATK 40, DEF 35).
+
+| Level, gear | Monster | Tank: win, HP left, blows | Melee | Ranged | Caster | Healer |
+|---|---|---|---|---|---|---|
+| 28, tier 22-35 | Loose Satellite Dish (25) | 100%, 59%, 8.2 s | 99.3% | 100% | 100% | 0% |
+| 28, tier 22-35 | Runaway Compressor (27) | 99.95%, 53%, 14.1 s | 99.3% | 100% | 0% | 0% |
+| 28, tier 22-35 | Water Tank Overflow (28) | 99.95%, 52%, 19.5 s | 100% | 100% | 0% | 0% |
+| 28, level-10 kit (section 15) | the same three | 95.9%, 88.0%, 84.9% | 69.4%, 55.9%, 47.5% | 67.5%, 29.3%, 0.3% | 98.4%, 0%, 0% | 0% |
+| 42, tier 35-50 | stand-in dish (39) | 100%, 64%, 10.7 s | 99.95% | 100% | 100% | 0% |
+| 42, tier 35-50 | stand-in compressor (41) | 100%, 59%, 17.8 s | 99.95% | 100% | 0% | 0% |
+| 42, tier 35-50 | stand-in tank (42) | 100%, 59%, 23.8 s | 100% | 100% | 0% | 0% |
+| 42, tier 22-35 | the same three | 99.4%, 96.5%, 99.1% (HP left 37%, 27%, 22%) | 89.1%, 87.7%, 95.9% | 92.5%, 49.6%, 10.3% | 100%, 0%, 0% | 0% |
+| 42, level-10 kit | the same three | 63.5%, 25.8%, 1.7% | 25.2%, 6.4%, 3.4% | 0.9%, 0%, 0% | 1.2%, 0%, 0% | 0% |
+
+What is asserted: in the tier's gear the tank (60%+) and the melee job (40%+) win every fight of their window, the blows of the tank, melee and ranged take
+25 s at most (the bow against the stand-in tank: 24.05 s), the ranged job and the caster each have a fight of 40% or better, the healer wins none alone (the
+archetype bands of section 15); a won fight still costs the tank a third of its HP (it keeps 52% to 64%); each tier is at least as good as the gear below it
+for every archetype; at 42 the level-10 kit misses the tank band twice. **What this says**: the gear makes the duel comfortable for the tank, melee and
+ranged jobs (above the 85% the section 7 ladder aims an on-level tank at, which section 15's archetype table already passed with the level-10 kit against the
+softer monsters). The caster still runs dry against the plated monsters and the healer is still a party job, as in sections 7, 8 and 15: the duel neither
+kites nor regenerates SP. When #1069 adds the station's real monsters, they are tuned against the 35-50 tier (the stand-ins are only the rooftop's
+curve continued), and these numbers are the starting point.
+
+**No arbitrage** (`GearTierTests.Nothing_bought_or_turned_in_sells_for_more_than_it_cost`): a catalogue piece sells back for 30% of its price as all gear; a
+requisition pays one piece and no pesos or EXP, and the piece sells for less than half of what its materials sell for (the Cold Aisle Parka sells for 900, its
+materials for 5,170); a requisition or rare piece sells for less than the catalogue's piece of its slot costs; rare pieces have no buy price.
+
+**The golden snapshots** (section 2) changed where the snapshot's characters take the best weapon the data offers (`BalanceSimulator.PickWeapon`): the
+level 50 and 99 rows of `derived_stats.json` and `damage.json` now hold the 35-50 weapon of each job, and the rows of `monster_ttk.json` for the 17 monsters
+whose expected player level is 22 or more hold the 22-35 or 35-50 weapon. No other row moved. Sections 5 to 15 and their tests are as they were (the
+rooftop's drop test now lets its two elites drop the three rare pieces). No change to `formulas.yaml`, `balance.yaml`, jobs, skills or monsters.

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="paper">
+  <!-- Facilities Hard Hat (hat): a white hard hat, a raised ridge down the middle, a wide brim, a green cross sticker. -->
+  <path d="M10 64Q10 70 18 70H78Q86 70 86 64z" fill="#e9eef4" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M18 64Q16 22 48 20Q80 22 78 64z" fill="#fffaf0" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M42 22Q48 18 54 22V64H42z" fill="#e9eef4" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M64 26Q80 36 78 64H68Q72 42 64 26z" fill="#4a3a5c" opacity=".2"/>
+  <path d="M27 44h8M31 40v8" fill="none" stroke="#4fbf7a" stroke-width="3.5"/>
+  <path d="M24 50Q24 34 36 27" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.embosser_mace
+name: Embosser Mace
+description: The company seal on a long handle. Leaves the logo raised on whatever it approves.
+kind: equip
+weight: 100
+buy_price: 3800
+sell_price: 1140
+icon_asset_key: icon.item.embosser_mace
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+# T-1071, tier 22-35: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: mace
+  weapon_atk: 48
+  attack_range: 1
+  min_base_level: 22
+  job_ids: [job.accounts_payable, job.warden]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: str, op: flat, value: "2" }
+  visual_asset_key: model.equip.rubber_stamp_hammer

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.platform_boots
+name: Platform Boots
+description: Rubber-soled boots for wet platforms. They never slip on the yellow tiles.
+kind: equip
+weight: 20
+buy_price: 3000
+sell_price: 900
+icon_asset_key: icon.item.platform_boots
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 35-50: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [footgear]
+  min_base_level: 35
+  card_slots: 0
+  modifiers:
+    - { stat: def, op: flat, value: "1" }
+    - { stat: flee, op: flat, value: "4" }
+  visual_asset_key: model.equip.desk_tsinelas

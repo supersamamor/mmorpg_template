@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="metal">
+  <!-- Barrier Gate Shield (box): a rounded grey gate flap on a hinge, a red no-entry disc and a green arrow. -->
+  <rect x="4" y="22" width="10" height="52" rx="4" fill="#5b6770" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M14 26H76Q90 26 90 40V56Q90 70 76 70H14z" fill="#c3ccd9" stroke="#4a3a5c" stroke-width="5"/>
+  <circle cx="36" cy="48" r="11" fill="#e2495b" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M30 48H42" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  <path d="M56 48H78M70 40L78 48L70 56" fill="none" stroke="#4fbf7a" stroke-width="4.5"/>
+  <path d="M14 60H90Q88 70 76 70H14z" fill="#4a3a5c" opacity=".2"/>
+  <path d="M20 32H52" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

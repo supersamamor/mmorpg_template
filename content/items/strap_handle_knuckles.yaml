@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.strap_handle_knuckles
+name: Strap Handle Knuckles
+description: Two hanging straps from a train car, looped over the fists. Built for the rush hour, and it shows.
+kind: equip
+weight: 50
+buy_price: 9000
+sell_price: 2700
+icon_asset_key: icon.item.strap_handle_knuckles
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+# T-1071, tier 35-50: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: knuckle
+  weapon_atk: 40
+  attack_range: 1
+  min_base_level: 35
+  job_ids: [job.billing_collection]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 18 + refine * 3 }
+    - { stat: int, op: flat, value: "4" }
+  visual_asset_key: model.equip.invoice_chains

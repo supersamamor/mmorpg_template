@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.label_gun_crossbow
+name: Label-Gun Crossbow
+description: A label maker rebuilt to fire. Every target goes home with a printed name on it.
+kind: equip
+weight: 75
+buy_price: 3800
+sell_price: 1140
+icon_asset_key: icon.item.label_gun_crossbow
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: bow
+  weapon_atk: 42
+  attack_range: 4
+  min_base_level: 22
+  job_ids: [job.procurement, job.quality_assurance]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: dex, op: flat, value: "2" }
+  visual_asset_key: model.equip.laser_crossbow

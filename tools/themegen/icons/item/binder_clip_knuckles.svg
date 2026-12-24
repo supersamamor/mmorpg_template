@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="metal">
+  <!-- Binder Clip Knuckles (knuckle) (pair): two black binder clips side by side, silver handles folded up. -->
+  <g transform="translate(0 6)"><rect x="18" y="40" width="26" height="30" rx="3" fill="#353d4e" stroke="#4a3a5c" stroke-width="5"/><path d="M22 40L16 18M40 40L46 18" fill="none" stroke="#aab4c6" stroke-width="4.5"/><path d="M16 18L46 18" fill="none" stroke="#aab4c6" stroke-width="4.5"/><path d="M38 42h4v26h-4z" fill="#4a3a5c" opacity=".3"/><path d="M22 46V62" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/></g>
+  <g transform="translate(34 6)"><rect x="18" y="40" width="26" height="30" rx="3" fill="#353d4e" stroke="#4a3a5c" stroke-width="5"/><path d="M22 40L16 18M40 40L46 18" fill="none" stroke="#aab4c6" stroke-width="4.5"/><path d="M16 18L46 18" fill="none" stroke="#aab4c6" stroke-width="4.5"/><path d="M38 42h4v26h-4z" fill="#4a3a5c" opacity=".3"/><path d="M22 46V62" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/></g>
+</svg>

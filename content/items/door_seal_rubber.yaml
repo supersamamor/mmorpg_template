@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.door_seal_rubber
+name: Door Seal Rubber
+description: A strip of rubber from a train door, still squashed flat. Keeps out rain and the late.
+kind: material
+weight: 5
+sell_price: 600
+max_stack: 999
+icon_asset_key: icon.item.door_seal_rubber
+ground_asset_key: model.prop.loot_bag
+# T-1071: a material of the station map (#1069, levels 35-50), added before the map so the tier 35-50 requisitions can name it. No drop yet; in no shop.

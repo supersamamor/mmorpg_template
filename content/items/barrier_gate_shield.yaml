@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.barrier_gate_shield
+name: Barrier Gate Shield
+description: A flap from a fare gate, still on its hinge. It closes on anything that has not paid.
+kind: equip
+weight: 40
+buy_price: 5000
+sell_price: 1500
+icon_asset_key: icon.item.barrier_gate_shield
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 35-50: any job with a hand free. Sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [shield]
+  min_base_level: 35
+  card_slots: 0
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 4 + refine }
+    - { stat: mdef, op: flat, value: "4" }
+  visual_asset_key: model.equip.router_shield

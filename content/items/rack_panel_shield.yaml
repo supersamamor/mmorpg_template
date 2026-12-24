@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rack_panel_shield
+name: Rack Panel Shield
+description: A blanking panel from an empty rack, with a handle bolted on. It covers what is not there.
+kind: equip
+weight: 35
+buy_price: 2000
+sell_price: 600
+icon_asset_key: icon.item.rack_panel_shield
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35: any job with a hand free (a two-handed weapon takes the shield slot too). Sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [shield]
+  min_base_level: 22
+  card_slots: 0
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 3 + refine }
+    - { stat: mdef, op: flat, value: "3" }
+  visual_asset_key: model.equip.router_shield

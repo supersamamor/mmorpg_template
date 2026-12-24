@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.hi_vis_rail_vest
+name: Hi-Vis Rail Vest
+description: An orange vest with reflective bands over a padded shirt. Seen from the far end of the platform.
+kind: equip
+weight: 50
+buy_price: 4500
+sell_price: 1350
+icon_asset_key: icon.item.hi_vis_rail_vest
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 35-50: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [body]
+  min_base_level: 35
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 8 + refine * 2 }
+  visual_asset_key: model.equip.padded_vest

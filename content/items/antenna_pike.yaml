@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.antenna_pike
+name: Antenna Pike
+description: A rooftop antenna mast with the reception bars still on. Reaches a cell further and picks up every signal.
+kind: equip
+weight: 65
+buy_price: 3600
+sell_price: 1080
+icon_asset_key: icon.item.antenna_pike
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35: the spear of both spear jobs (Network Engineer, Project Manager); it reaches two cells like the CAT6 Cable Whip. Sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: spear
+  weapon_atk: 42
+  attack_range: 2
+  min_base_level: 22
+  job_ids: [job.network_engineer, job.project_manager]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 8 + refine * 2 }
+    - { stat: agi, op: flat, value: "1" }
+    - { stat: dex, op: flat, value: "1" }
+  visual_asset_key: model.equip.blueprint_tube

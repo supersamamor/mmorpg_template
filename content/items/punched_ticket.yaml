@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.punched_ticket
+name: Punched Ticket
+description: A paper ticket with the conductor's hole in it. Collectors pay more than the fare was.
+kind: material
+weight: 1
+sell_price: 520
+max_stack: 999
+icon_asset_key: icon.item.punched_ticket
+ground_asset_key: model.prop.loot_bag
+# T-1071: a material of the station map (#1069, levels 35-50), added before the map so the tier 35-50 requisitions can name it. No drop yet; in no shop.

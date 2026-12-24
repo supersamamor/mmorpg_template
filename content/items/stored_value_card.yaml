@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.stored_value_card
+name: Stored-Value Card
+description: A fare card loaded to the limit. Tapping it on anything feels like a small victory.
+kind: equip
+weight: 2
+sell_price: 1800
+icon_asset_key: icon.item.stored_value_card
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 35-50, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_stored_value_card), mostly the station's materials; in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 35
+  card_slots: 0
+  modifiers:
+    - { stat: max_hp, op: flat, value: "150" }
+    - { stat: max_sp, op: flat, value: "25" }

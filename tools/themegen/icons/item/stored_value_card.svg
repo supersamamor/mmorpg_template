@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="fresh">
+  <!-- Stored-Value Card (card): a green fare card with a white train stripe, and tap waves off its corner. -->
+  <rect x="10" y="26" width="64" height="44" rx="7" fill="#4fbf7a" stroke="#4a3a5c" stroke-width="5"/>
+  <rect x="10" y="50" width="64" height="8" rx="0" fill="#fffaf0" stroke="#4a3a5c" stroke-width="0"/>
+  <rect x="18" y="34" width="14" height="10" rx="3" fill="#e0b34a" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M80 22Q86 28 80 34M86 16Q96 28 86 40" fill="none" stroke="#2aa6a0" stroke-width="3.5"/>
+  <path d="M66 30h4v36h-4z" fill="#4a3a5c" opacity=".16"/>
+  <path d="M16 36V62" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

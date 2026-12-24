@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.req_server_room_keycard
+name: "Req: Server Room Keycard"
+description: Kuya Rodel signs a Server Room Keycard for the right materials.
+# T-1071, gear tier 22-35: a requisition. Repeatable, from base level 22; the materials are taken at the turn-in, in the transaction that hands over the piece.
+# No EXP and no pesos: the piece sells for less than the materials would, so a turn-in never makes money (GearTierTests).
+giver_npc_id: npc.procurement_lead
+repeatable: true
+prerequisites:
+  min_base_level: 22
+steps:
+  - description: Bring the materials, then see Kuya Rodel.
+    objectives:
+      - { type: collect, item_id: item.burnt_capacitor, count: 3, consume: true }
+      - { type: collect, item_id: item.turnstile_arm, count: 10, consume: true }
+      - { type: collect, item_id: item.trolley_caster, count: 10, consume: true }
+      - { type: talk, npc_id: npc.procurement_lead }
+rewards:
+  - { type: item, item_id: item.server_room_keycard, count: 1 }

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.signal_lens_visor
+name: Signal Lens Visor
+description: Green signal lenses in a welder's frame. Everything ahead looks like a clear track.
+kind: equip
+weight: 10
+sell_price: 1500
+icon_asset_key: icon.item.signal_lens_visor
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 35-50, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_signal_lens_visor), mostly the station's materials; in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [head_mid]
+  min_base_level: 35
+  card_slots: 0
+  modifiers:
+    - { stat: hit, op: flat, value: "6" }
+  visual_asset_key: model.equip.blue_light_glasses

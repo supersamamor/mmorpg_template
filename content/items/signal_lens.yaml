@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.signal_lens
+name: Signal Lens
+description: A thick green lens from a trackside signal. Everything looks like a go through it.
+kind: material
+weight: 8
+sell_price: 950
+max_stack: 999
+icon_asset_key: icon.item.signal_lens
+ground_asset_key: model.prop.loot_bag
+# T-1071: a material of the station map (#1069, levels 35-50), added before the map so the tier 35-50 requisitions can name it. No drop yet; in no shop.

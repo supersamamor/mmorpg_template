@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Conductor Cap (cap): a navy peaked cap, a flat round top, a black visor, a gold badge. -->
+  <path d="M16 58Q48 70 80 58L76 66Q48 78 20 66z" fill="#353d4e" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M10 30Q48 14 86 30L76 58Q48 66 20 58z" fill="#2f4170" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M22 50Q48 58 74 50V58Q48 66 22 58z" fill="#e0b34a" stroke="#4a3a5c" stroke-width="3"/>
+  <circle cx="48" cy="38" r="6" fill="#f7d27a" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M70 30Q86 30 76 58H68z" fill="#4a3a5c" opacity=".22"/>
+  <path d="M18 32Q32 24 46 23" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

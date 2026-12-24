@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rack_rail_blade
+name: Rack Rail Blade
+description: A server rack's mounting rail, filed to an edge. The holes are for the screws it no longer needs.
+kind: equip
+weight: 85
+buy_price: 3600
+sell_price: 1080
+icon_asset_key: icon.item.rack_rail_blade
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.metal
+# T-1071, tier 22-35: sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: sword_1h
+  weapon_atk: 50
+  attack_range: 1
+  min_base_level: 22
+  job_ids: [job.warden]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: str, op: flat, value: "2" }
+  visual_asset_key: model.equip.iron_blade

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cool">
+  <!-- Commuter Poncho (fold): a clear pale-blue rain poncho with its hood up, raindrops sliding off. -->
+  <path d="M48 10Q62 10 62 26L88 76H8L34 26Q34 10 48 10z" fill="#cfe9f7" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M40 22Q48 16 56 22V32H40z" fill="#a8d4ec" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M8 76H88" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M62 26L88 76H72z" fill="#4a3a5c" opacity=".14"/>
+  <path d="M20 82v6M48 82v6M76 82v6" fill="none" stroke="#5fb9ea" stroke-width="3"/>
+  <path d="M30 40L22 60" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

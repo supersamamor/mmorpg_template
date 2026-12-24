@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="fresh">
+  <!-- Acid-Proof Respirator (mask): a grey half mask, two round pink filter cartridges on its sides, a strap. -->
+  <path d="M20 40Q4 36 6 52M76 40Q92 36 90 52" fill="none" stroke="#4a3a5c" stroke-width="3.5"/>
+  <path d="M26 32Q48 22 70 32L74 52Q70 72 48 76Q26 72 22 52z" fill="#8791a6" stroke="#4a3a5c" stroke-width="5"/>
+  <circle cx="26" cy="58" r="12" fill="#ff9aa5" stroke="#4a3a5c" stroke-width="4.5"/>
+  <circle cx="70" cy="58" r="12" fill="#ff9aa5" stroke="#4a3a5c" stroke-width="4.5"/>
+  <path d="M22 58h8M66 58h8" fill="none" stroke="#c9606a" stroke-width="2.4"/>
+  <rect x="42" y="56" width="12" height="14" rx="4" fill="#5b6770" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M60 34Q72 40 70 46L56 40z" fill="#4a3a5c" opacity=".2"/>
+  <path d="M32 36Q40 30 50 30" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3"/>
+</svg>

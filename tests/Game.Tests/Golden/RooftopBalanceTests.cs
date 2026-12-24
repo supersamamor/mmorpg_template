@@ -299,7 +299,7 @@ public class RooftopBalanceTests
         }
     }
 
-    /// <summary>Every monster's own table and the shared tier 4 supplies, the five materials, their icons, and no equipment.</summary>
+    /// <summary>Every monster's own table and the shared tier 4 supplies, the five materials, their icons, and no equipment but the elites' rare pieces (T-1071).</summary>
     [Fact]
     public void Drops_resolve_to_materials_with_icons_and_the_shared_supplies()
     {
@@ -313,7 +313,10 @@ public class RooftopBalanceTests
             monster.JobExp.ShouldBe((long)Math.Round(monster.BaseExp * 0.65 / 5) * 5, id + ": job EXP keeps its ratio to base EXP (about 0.65)");
             var own = db.Drops.Get(monster.DropTableIds[0]);
             materials.ShouldContain(own.Entries[0].ItemId, id + ": its first entry is one of the five materials");
-            own.Entries.ShouldAllBe(e => db.Items.Get(e.ItemId).Kind != ItemKind.Equip, id + ": no gear tier on this map");
+            // T-1071: the two elites drop the gear tier's three rare pieces (3% at most); the ordinary monsters drop no equipment.
+            var gear = own.Entries.Where(e => db.Items.Get(e.ItemId).Kind == ItemKind.Equip).ToList();
+            if (id is "monster.ups_battery" or "monster.legacy_mainframe") gear.ShouldAllBe(e => e.Chance <= 0.03, id + ": rare pieces only");
+            else gear.ShouldBeEmpty(id + ": no equipment from the map's ordinary monsters");
         }
         foreach (var material in materials)
         {

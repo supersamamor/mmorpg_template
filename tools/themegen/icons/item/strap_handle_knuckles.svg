@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="warm">
+  <!-- Strap Handle Knuckles (knuckle) (pair): two yellow triangular hand straps from a train car on grey straps. -->
+  <g transform="translate(2 10)"><path d="M30 10V26" fill="none" stroke="#d4d9e2" stroke-width="6"/><path d="M18 30H42L36 62Q30 68 24 62z" fill="#f2c94a" stroke="#4a3a5c" stroke-width="4.5"/><path d="M24 36H36L32 56Q30 58 28 56z" fill="#fff0c4" stroke="#4a3a5c" stroke-width="3"/></g>
+  <g transform="translate(34 10)"><path d="M30 10V26" fill="none" stroke="#d4d9e2" stroke-width="6"/><path d="M18 30H42L36 62Q30 68 24 62z" fill="#f2c94a" stroke="#4a3a5c" stroke-width="4.5"/><path d="M24 36H36L32 56Q30 58 28 56z" fill="#fff0c4" stroke="#4a3a5c" stroke-width="3"/></g>
+  <path d="M24 44V54" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="2.6"/>
+</svg>

@@ -1770,9 +1770,13 @@ public class ValidatorTests : IDisposable
         var issues = Validate().Issues;
 
         issues.ShouldNotBeEmpty();
-        issues.ShouldAllBe(i => i.Code == ValidationCodes.ShopInvalid && i.File == "shops/meadow_goods.yaml" && i.Message.Contains("shop.meadow_goods"));
-        issues.Select(i => i.Path).ShouldContain("stock[3].item_id");       // 120 → 60 to buy, 36 → 61.2 → 61 to sell
-        issues.Select(i => i.Path).ShouldNotContain("stock[0].item_id");    // 40 → 20 to buy, 12 → 20.4 → 20 to sell: the rounding keeps this one even
+        // T-1071: the Procurement Catalogue's rows too: its gear sells back at 30% like every other piece.
+        issues.ShouldAllBe(i => i.Code == ValidationCodes.ShopInvalid
+            && (i.File == "shops/meadow_goods.yaml" && i.Message.Contains("shop.meadow_goods") || i.File == "shops/procurement_catalog.yaml" && i.Message.Contains("shop.procurement_catalog")));
+        issues.ShouldContain(i => i.File == "shops/meadow_goods.yaml");
+        var meadow = issues.Where(i => i.File == "shops/meadow_goods.yaml").ToList();
+        meadow.Select(i => i.Path).ShouldContain("stock[3].item_id");       // 120 → 60 to buy, 36 → 61.2 → 61 to sell
+        meadow.Select(i => i.Path).ShouldNotContain("stock[0].item_id");    // 40 → 20 to buy, 12 → 20.4 → 20 to sell: the rounding keeps this one even
         issues.ShouldNotContain(i => i.Message.Contains("item.realign_tonic"));   // sell_price 0: a shop does not take it back, so there is nothing to gain
     }
 

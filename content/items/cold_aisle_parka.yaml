@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.cold_aisle_parka
+name: Cold Aisle Parka
+description: The parka the server team keeps for the cold aisle, quilted twice. Better than the fleece, and nobody lends theirs.
+kind: equip
+weight: 50
+sell_price: 900
+icon_asset_key: icon.item.cold_aisle_parka
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 22-35, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_cold_aisle_parka); in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [body]
+  min_base_level: 22
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: def, op: flat, value: 7 + refine * 2 }
+    - { stat: mdef, op: flat, value: "2" }
+  visual_asset_key: model.equip.padded_vest

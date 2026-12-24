@@ -55,8 +55,89 @@ nodes:
             job_id: job.wanderer
           - type: job_is_not
             job_id: job.procurement
+      # T-1071: the two gear tiers above the level-10 gear, from base level 22 (the first tier's level): the catalogue (shop.procurement_catalog) and the
+      # requisitions (quest.req_*), each requisition shown only while its quest can be started (the quest's own min_base_level: 22 or 35).
+      - text: Show me the supply catalogue.
+        next: null
+        conditions:
+          - type: base_level
+            min: 22
+        actions:
+          - type: open_service
+            service: shop
+            shop_id: shop.procurement_catalog
+      - text: Any requisitions open?
+        next: requisitions
+        conditions:
+          - type: base_level
+            min: 22
       - text: Maybe later.
         next: null
+  requisitions:
+    speaker_npc_id: npc.procurement_lead
+    text: Bring me the materials on the form and I sign the piece out to you. Same form as often as you like. Turn it in here when the bag is full.
+    choices:
+      - text: "Requisition: Cold Aisle Parka"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_cold_aisle_parka, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_cold_aisle_parka
+      - text: "Requisition: Anti-Static Drape"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_anti_static_drape, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_anti_static_drape
+      - text: "Requisition: Safety Goggles"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_safety_goggles, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_safety_goggles
+      - text: "Requisition: Server Room Keycard"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_server_room_keycard, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_server_room_keycard
+      - text: "Requisition: Night Line Overcoat"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_night_line_overcoat, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_night_line_overcoat
+      - text: "Requisition: Commuter Poncho"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_commuter_poncho, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_commuter_poncho
+      - text: "Requisition: Signal Lens Visor"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_signal_lens_visor, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_signal_lens_visor
+      - text: "Requisition: Stored-Value Card"
+        next: requisition_taken
+        conditions:
+          - { type: quest_state, quest_id: quest.req_stored_value_card, state: available }
+        actions:
+          - type: start_quest
+            quest_id: quest.req_stored_value_card
+      - text: Not today.
+        next: null
+  requisition_taken:
+    text: Filed. Your quest log lists what to bring. Whatever drops it, bring it here and the piece is yours.
+    next: null
   brief:
     text: Reach level ten and bring me three 3-in-1 coffees for the pantry. Suki Corner on the plaza sells them. Then procurement takes you.
     next: null

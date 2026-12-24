@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="earth">
+  <!-- Door Seal Rubber (coil): a black rubber door seal strip in a loose curl, its flat edge showing. -->
+  <path d="M14 70Q14 24 48 24Q80 24 80 50Q80 70 58 70Q40 70 40 54Q40 42 54 42" fill="none" stroke="#4a3a5c" stroke-width="15"/>
+  <path d="M14 70Q14 24 48 24Q80 24 80 50Q80 70 58 70Q40 70 40 54Q40 42 54 42" fill="none" stroke="#353d4e" stroke-width="9"/>
+  <path d="M20 56Q22 34 44 30" fill="none" stroke="#6f7a8e" stroke-width="2.4"/>
+</svg>

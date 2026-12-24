@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" data-tint="cloth">
+  <!-- Night Line Overcoat (top): a long dark blue double-breasted coat, gold buttons, collar up. -->
+  <path d="M32 8L48 18L64 8L84 28L74 42L70 40V90H26V40L22 42L12 28z" fill="#26335a" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M32 8L48 18L64 8L60 26L48 20L36 26z" fill="#3d5288" stroke="#4a3a5c" stroke-width="3"/>
+  <path d="M48 20V90" fill="none" stroke="#4a3a5c" stroke-width="3"/>
+  <circle cx="40" cy="40" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <circle cx="56" cy="40" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <circle cx="40" cy="56" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <circle cx="56" cy="56" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <circle cx="40" cy="72" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <circle cx="56" cy="72" r="2.6" fill="#f2c94a" stroke="#4a3a5c" stroke-width="1.6"/>
+  <path d="M60 40H70V90H60z" fill="#4a3a5c" opacity=".16"/>
+  <path d="M22 28L32 18" fill="none" stroke="#fffaf0" stroke-opacity=".8" stroke-width="3.5"/>
+</svg>

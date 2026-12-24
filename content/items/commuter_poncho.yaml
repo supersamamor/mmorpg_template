@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.commuter_poncho
+name: Commuter Poncho
+description: A clear rain poncho that has seen every rainy-season rush hour. Water and elbows slide off it.
+kind: equip
+weight: 20
+sell_price: 1600
+icon_asset_key: icon.item.commuter_poncho
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 35-50, a requisition piece: the reward of a repeatable material turn-in at Kuya Rodel (quest.req_commuter_poncho), mostly the station's materials; in no shop. It sells for less than the materials it takes.
+equip:
+  slots: [garment]
+  min_base_level: 35
+  card_slots: 0
+  modifiers:
+    - { stat: def, op: flat, value: "3" }
+    - { stat: mdef, op: flat, value: "2" }
+    - { stat: flee, op: flat, value: "3" }
+  visual_asset_key: model.equip.office_blanket

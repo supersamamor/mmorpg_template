@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.core_memory_pin
+name: Core Memory Pin
+description: A ring of magnetic core memory from the Legacy Mainframe, worn as a lapel pin. Remembers everything a little.
+kind: equip
+weight: 2
+sell_price: 800
+icon_asset_key: icon.item.core_memory_pin
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35, a rare drop: the Legacy Mainframe (drop.legacy_mainframe, 2%). In no shop.
+equip:
+  slots: [accessory_1, accessory_2]
+  min_base_level: 22
+  card_slots: 0
+  modifiers:
+    - { stat: str, op: flat, value: "1" }
+    - { stat: agi, op: flat, value: "1" }
+    - { stat: vit, op: flat, value: "1" }
+    - { stat: int, op: flat, value: "1" }
+    - { stat: dex, op: flat, value: "1" }
+    - { stat: luk, op: flat, value: "1" }

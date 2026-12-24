@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.acid_proof_respirator
+name: Acid-Proof Respirator
+description: A half mask from the UPS bay's first-aid box, for when a battery bank leaks. Rare, and it smells of rubber.
+kind: equip
+weight: 6
+sell_price: 500
+icon_asset_key: icon.item.acid_proof_respirator
+ground_asset_key: model.prop.loot_bag
+equip_sfx: sfx.item.equip.cloth
+# T-1071, tier 22-35, a rare drop: the UPS Battery Bank (drop.ups_battery, 3%). In no shop.
+equip:
+  slots: [head_low]
+  min_base_level: 22
+  card_slots: 0
+  modifiers:
+    - { stat: mdef, op: flat, value: "3" }
+    - { stat: def, op: flat, value: "1" }
+  visual_asset_key: model.equip.commute_mask

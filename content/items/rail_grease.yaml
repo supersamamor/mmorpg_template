@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.rail_grease
+name: Rail Grease
+description: A tin of black grease for the switch points. It gets on everything, which is the point.
+kind: material
+weight: 6
+sell_price: 680
+max_stack: 999
+icon_asset_key: icon.item.rail_grease
+ground_asset_key: model.prop.loot_bag
+# T-1071: a material of the station map (#1069, levels 35-50), added before the map so the tier 35-50 requisitions can name it. No drop yet; in no shop.

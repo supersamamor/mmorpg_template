@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/shop.schema.json
+id: shop.procurement_catalog
+name: Procurement Catalogue
+# T-1071: the plain pieces of the two gear tiers above the level-10 gear, sold by Kuya Rodel (npc.procurement_lead) at the Procurement desk of the office
+# floor: tier 22-35 first (each weapon type's piece, then the armour), then tier 35-50. Every row uses the item's buy_price; every shop buys gear back at 30%.
+# The better pieces of each tier are his requisitions (repeatable material turn-ins, quest.req_*), and three rare ones drop from the rooftop's elites.
+stock:
+  - item_id: item.twin_box_cutters
+  - item_id: item.rack_rail_blade
+  - item_id: item.printing_calculator
+  - item_id: item.embosser_mace
+  - item_id: item.ergonomic_keyboard
+  - item_id: item.antenna_pike
+  - item_id: item.label_gun_crossbow
+  - item_id: item.binder_clip_knuckles
+  - item_id: item.facilities_hard_hat
+  - item_id: item.server_room_fleece
+  - item_id: item.safety_shoes
+  - item_id: item.rack_panel_shield
+  # Tier 35-50.
+  - item_id: item.ticket_punch_daggers
+  - item_id: item.track_gauge_blade
+  - item_id: item.boom_gate_greatsword
+  - item_id: item.station_bell_mace
+  - item_id: item.signal_lamp_staff
+  - item_id: item.overhead_wire_lance
+  - item_id: item.fare_scanner_bow
+  - item_id: item.strap_handle_knuckles
+  - item_id: item.conductor_cap
+  - item_id: item.hi_vis_rail_vest
+  - item_id: item.platform_boots
+  - item_id: item.barrier_gate_shield

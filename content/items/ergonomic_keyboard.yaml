@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/item.schema.json
+id: item.ergonomic_keyboard
+name: Ergonomic Keyboard
+description: Split in the middle, tented, wrist rest attached. Spells come out faster and with better posture.
+kind: equip
+weight: 55
+buy_price: 3600
+sell_price: 1080
+icon_asset_key: icon.item.ergonomic_keyboard
+ground_asset_key: model.prop.loot_bag
+# T-1071, tier 22-35: the staff of every job that casts (Software Developer, Business Analyst, Human Resource, Company Nurse): magic and healing both. Sold at Kuya Rodel's Procurement Catalogue on the office floor.
+equip:
+  slots: [weapon]
+  weapon_type: staff
+  weapon_atk: 18
+  attack_range: 1
+  min_base_level: 22
+  job_ids: [job.spellbinder, job.business_analyst, job.human_resources, job.company_nurse]
+  card_slots: 1
+  refinable: true
+  modifiers:
+    - { stat: matk, op: flat, value: 16 + refine * 3 }
+    - { stat: heal_power, op: flat, value: 6 + refine }
+    - { stat: int, op: flat, value: "3" }
+  visual_asset_key: model.equip.oak_staff
