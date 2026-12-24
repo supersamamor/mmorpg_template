@@ -115,6 +115,8 @@ public sealed partial class Hud
     private MinimapView? _minimap;   // T-812: the corner map inside its frame where it has room, and the full map
     private Rect2? _cornerPlaced;   // where the corner map was put last (null: hidden), in the safe area's coordinates
     private readonly Button _minimapSwitch = new();   // T-812: the corner map on or off, in the options panel
+    private readonly Button _stickSwitch = new();     // T-1064: the floating stick on or off
+    private readonly Button _stickSideSwitch = new(); // T-1064: the stick on the left or the right (the HUD mirrored)
     private Func<long, bool>? _onCornerMap;
     private WardrobePanel? _wardrobe;   // T-708
     private int _questVersion = -1;
@@ -135,6 +137,8 @@ public sealed partial class Hud
     private readonly CenterContainer _soundCenter = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private readonly PanelContainer _soundPanel = new() { MouseFilter = Control.MouseFilterEnum.Stop };
     private readonly GridContainer _soundGrid = new() { Columns = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
+    // T-1064: the Options rows scroll on a screen too short for all of them (the stick's two switches made a fifth row).
+    private readonly ScrollContainer _soundScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, MouseFilter = Control.MouseFilterEnum.Pass };
     private readonly Button _soundMute = new();
     private readonly Button _soundClose = new() { Text = UiText.Close };
     private readonly Button[] _soundBus = new Button[BusMixer.Buses.Length];
@@ -233,6 +237,7 @@ public sealed partial class Hud
         _bagButton = new HudButtonPart(_hud, UiKeys.Glyphs.Bag, UiText.Bag, () => _bag?.SetOpen(!_bag.Open));
         _strip = new ChatStripPart(_hud);
         _arc = new SkillArcPart(_hud, _hotbarModel?.SlotCount ?? 0, OnAttack);
+        _stick = new StickPart(_hud);   // T-1064
         for (var i = 0; i < _arc.Slots.Count; i++)
         {
             var index = i;
@@ -694,7 +699,8 @@ public sealed partial class Hud
     {
         _soundCenter.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         _soundCenter.AddChild(_soundPanel);
-        _soundPanel.AddChild(_soundGrid);
+        _soundPanel.AddChild(_soundScroll);
+        _soundScroll.AddChild(_soundGrid);
         UiSkin.OnPaper(_soundPanel);
         _safe.AddChild(_soundCenter);
         _soundGrid.AddChild(_soundMute);
@@ -734,6 +740,7 @@ public sealed partial class Hud
         {
             _soundGrid.AddChild(_minimapSwitch);   // T-812: the options panel's last row
             _interactive.Add(_minimapSwitch);
+            BuildStickSwitches();   // T-1064
         }
         _soundGrid.AddChild(_uiSize);   // T-1046: the UI size lives in Options (it was a button of the HUD's top right)
         _interactive.Add(_soundMute);

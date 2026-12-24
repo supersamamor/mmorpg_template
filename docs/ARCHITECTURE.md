@@ -2340,7 +2340,44 @@ One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, s
   target it picks the nearest living monster on the screen by the positions the client has (of two as near, the lower id; "on the screen" is the camera's answer for the
   entity's point, `Hud.InView`) and sends the same intent; the server decides range, sight and the rest. With nothing to pick it sends nothing and says "Nothing to attack
   here." on the message line, as a refusal. It never picks a player: in a guild war's match an enemy fighter is attacked by a tap, as before.
-- A virtual joystick is backlog.
+- **Walking by a held direction** (T-1064). Three inputs give a direction, and one `SteerController` (`client/Core/Input/Steering.cs`, pure, time as a parameter)
+  turns it into the `move` a tap sends; no new message, no server change. The direction is one of the 8 grid directions (screen up is north: the camera looks north
+  and never turns), snapped by `StickQuantizer` with a dead zone and hysteresis: a held direction stays while the thumb is within 22.5° plus
+  `joystick_hysteresis_degrees` (10) of its middle, so a thumb on the line between two does not flicker, and it lets go only below 80% of the dead zone.
+  - **The floating stick.** A touch that starts in the stick zone (and not on a control: UI first, as always) puts the ring under the thumb and the knob follows it
+    up to the ring's edge; the direction is the knob's offset over the radius (`joystick_dead_zone`, 0.25). The zone is the lower part of the safe area's left
+    third, as high as the ring and the margin under it (`HudLayout`, `HudLayoutResult.Stick`): the left column ends above it and the chat strip moved right of it
+    (centred where there is room, else beside it with the one shared line). The ring's radius is `joystick_radius_dp` (56 dp, not scaled by the UI size: it is the
+    thumb's reach); where the left column needs the room (a short phone at 150%) it gives way in 4 dp steps down to 32 dp. While no thumb holds it a faint ring rests
+    in the zone's corner. It is drawn from the kit's own pieces (`ui.slot.ring`, `ui.slot.mask` tinted plum) on the HUD's fast canvas, only when it changes
+    (`StickPart`). The stick finger never reaches the tap gestures, so a second finger elsewhere is a tap, not a pinch. **Options** has **Stick on/off** and
+    **Stick left/right** (kept on the device in `user://preferences.json` as `joystick` and `stick_right`; the build's defaults are `joystick_enabled`, on, and
+    `joystick_swap_sides`, off). Right mirrors the whole HUD (`HudLayout.Mirror`): the stick on the right third, the skill arc and Attack on the left, the ID card
+    top right, Menu, Bag and the corner map top left; mirroring keeps every rule of the layout, so the overlap checks hold either way. The two switches make a fifth row of Options; on a screen too short for it the rows scroll inside the panel.
+  - **Hold to move.** A lone finger on the ground (outside the zone, not on an entity, no skill waiting for its target tap) held for `hold_move_seconds` (0.2) or
+    dragged past the tap distance walks the character toward the finger, following it as it moves; within `hold_dead_zone_cells` (0.6) of the character it
+    stands. A finger that lifts while it is still a tap (under the long-press time, within the tap distance) is a tap, exactly as before, and its own `move`
+    replaces the walk. A second finger ends the hold (a pinch). A long-press on the ground did nothing and a drag did nothing, so taps, long-presses on
+    entities and pinches are unchanged.
+  - **WASD** in desktop development builds only: compiled only where the Godot SDK defines `GODOT_PC` (Windows, Linux, macOS; not `GODOT_ANDROID`/`GODOT_IOS`),
+    active only when `ScreenProbe.Platform` is `Desktop` and no text field has the keyboard. Opposite keys cancel. A mouse click and hold is the touch hold above.
+  - **What is sent.** `SteerAhead` picks the farthest of up to `steer_look_ahead_cells` (3) cells along the direction from where the walk is (the cell the drawn
+    walk heads to, `WorldView.SteerFrom`), each step onto a walkable cell and a diagonal cutting no corner (the server's rules), so it never asks for a wall; a
+    diagonal that cannot step slides along the wall on its free half. It sends `move` to that cell when the direction changes or the walk is within
+    `steer_retarget_cells` (1) of the last cell asked for, and the walk is predicted as a tap's is (T-1063), so it starts on the same frame and a new cell
+    continues it with no pause (the step being walked is kept and the walk turns at its cell). Let go, it sends `move` to the cell the drawn walk is heading to
+    (`WorldView.PredictStop`: the step being walked is finished and the rest dropped; `MovePrediction.StopAt` keeps the cells it knew, so the server's walk there
+    agrees), or to the cell the server walks to or stands on without a prediction: the server's mover keeps the step in progress and stops on that cell. Never
+    two orders within `steer_min_interval_seconds` (0.15; at least a tick): an order that comes sooner waits and the newest wins. No tap marker is drawn for a
+    held direction.
+  - **Rate.** The gateway allows 20 messages a second on average with a burst of 40 (`GatewayOptions`, read only; 50 drops in a row end the session). Walking
+    straight at 3.5 cells a second the stick sends one `move` every two cells, under 2 a second; a thumb swung across three directions four times a second sends
+    at most one per 0.15 s, 6 to 7 a second (`SteeringTests`). Measured (2026-12-24, Linux, 1280x720 and 1600x720 windowed, integrated Intel UHD GPU, a local
+    server on loopback with the easy content copy, a temporary probe feeding `InputEventScreenTouch`/`Drag` and key events through the real input path): a stick
+    walk east, north-east and north for 4 s moved every frame at 3.5 cells a second with no frame standing still, 9 orders; let go, it stood 0.73 to 0.79 cells
+    from where it was drawn at the release, on the server's cell, 0 corrections; the 4 s wiggle sent 6 orders in each second (24 to 26 in all); the server
+    counted 0 rate-limited messages. Frame time with `fps_cap` 30: 33.3 ms on average (max 34.1 ms outside the probe's screenshot frames); uncapped 16.7 ms
+    (vsync), max 22.7 ms. Not measured on a phone.
 
 ### 7.4 UI
 The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its rules are pure (`client/Core/Ui/`, tested). Since T-1046 it has the game's own look
@@ -2367,7 +2404,8 @@ The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its r
   live event's chip under it. **Bottom centre:** the chat strip (the Chat button with the last two lines on a plum band) and one message line above it.
   **Bottom right:** the skill arc (`SkillArcLayout`): Attack (92; 80 short) in the corner, slots 1 to 3 on a ring around it at 0, 45 and 90 degrees and 4 to 6 on a
   second ring at 15, 45 and 75 (60; 50 short); the slot count stays client config (`hotbar_slots`; up to nine are placed, only six are designed).
-  The lower left is kept empty for walking. A level-up pulses the ID card for `level_up_flash_seconds`.
+  The lower left is kept empty for walking: since T-1064 it is the floating stick's zone (§7.3), the chat strip centred right of it, the whole HUD mirrored when
+  the player puts the stick on the right. A level-up pulses the ID card for `level_up_flash_seconds`.
   **Where a screen has no room** the design's fallbacks apply, in this order, and a test checks every screen of the matrix (48 x party, risk, boss, track and map on
   or off) for parts lying over each other: the corner map is hidden (the map is in Menu); the arc grows less (on a short screen it stops at 120% and the ID card at
   125%; under the buttons it gives way down to 80%, never under the touch minimum); the tracker and the daily track share one chip (always on a short screen in a

@@ -337,6 +337,32 @@ public sealed class ClientSession
         PredictWalk(cell, viewNow, 0, 0);   // T-1063: the own character starts walking now; the server's steps confirm or correct it
     }
 
+    /// <summary>
+    /// T-1064: a held direction (the stick, a held finger, the WASD keys) walks to <paramref name="cell"/>, a few cells ahead along it: the same <c>move</c> a
+    /// tap sends, predicted the same way, without the tap's marker. A skill waiting for its target stops waiting (a walk is not its aim).
+    /// </summary>
+    public void Steer(GridCell cell, double viewNow)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || Ui.Dead) return;
+        if (Ui.PendingSkill is not null) Ui.ClearPending();
+        Send(new MoveMessage(cell));
+        Ui.OnSteered();
+        PredictWalk(cell, viewNow, 0, 0);
+    }
+
+    /// <summary>
+    /// T-1064: the held direction was let go: the walk stops within a cell. The drawn walk finishes the step it is on (<see cref="WorldView.PredictStop"/>),
+    /// and a <c>move</c> to that cell stops the server there (a <c>move</c> to the cell it stands on stops it where it is).
+    /// </summary>
+    public void StopSteer(double viewNow)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || Ui.Dead) return;
+        if (World.PredictStop(viewNow) is { } cell) Send(new MoveMessage(cell));
+    }
+
+    /// <summary>T-1064: the cells a held direction walks on (the current map's walkable cells from the bundle), or null before a map is known.</summary>
+    public MapGrid? SteerGrid => PredictionGrid();
+
     // ---- T-1063: the own character's predicted walk (ARCHITECTURE §7). Presentation only: the order above is what the server acts on. ----
 
     private MapGrid? _predictionGrid;

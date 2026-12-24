@@ -224,6 +224,38 @@ public sealed class ClientConfig
     /// <summary>How long the long-press info panel stays, in seconds.</summary>
     public double InfoPanelSeconds { get; set; } = 4;
 
+    // ---- T-1064: walking by a held direction (the virtual stick, a held finger, WASD in desktop builds); ARCHITECTURE §7.3 ----
+
+    /// <summary>The floating stick in the lower left (the player can turn it off in Options; this is the default).</summary>
+    public bool JoystickEnabled { get; set; } = true;
+
+    /// <summary>The stick on the right and the skill arc on the left: the whole HUD mirrored, for left-handed play (the player can change it in Options).</summary>
+    public bool JoystickSwapSides { get; set; }
+
+    /// <summary>How far the stick's knob travels from its middle, in dp (the ring's radius). Not scaled by the UI size: it is the thumb's reach.</summary>
+    public double JoystickRadiusDp { get; set; } = 56;
+
+    /// <summary>The share of the stick's radius the knob must leave the middle by before it walks (0 to 0.9).</summary>
+    public double JoystickDeadZone { get; set; } = 0.25;
+
+    /// <summary>How many degrees past the edge of its 45-degree slice a held direction stays, so a thumb between two directions does not flicker (0 to 22.5).</summary>
+    public double JoystickHysteresisDegrees { get; set; } = 10;
+
+    /// <summary>How many cells ahead along the held direction a walk asks for (the farthest walkable one up to this many; 2 to 3 keeps it short).</summary>
+    public int SteerLookAheadCells { get; set; } = 3;
+
+    /// <summary>The walk asks for the next cells once it is within this many cells of the last one asked for.</summary>
+    public int SteerRetargetCells { get; set; } = 1;
+
+    /// <summary>The shortest time between two orders of a held direction, in seconds: the most it sends is one per this (the gateway allows 20 a second).</summary>
+    public double SteerMinIntervalSeconds { get; set; } = 0.15;
+
+    /// <summary>A finger held still this long on the ground (or dragged past the tap distance) walks toward itself until it lifts, in seconds.</summary>
+    public double HoldMoveSeconds { get; set; } = 0.2;
+
+    /// <summary>A held finger this close to the own character, in cells, gives no direction: it stands.</summary>
+    public double HoldDeadZoneCells { get; set; } = 0.6;
+
     /// <summary>How long the ground tap marker stays when the walk does not end it, in seconds.</summary>
     public double TapMarkerSeconds { get; set; } = 6;
 
@@ -452,6 +484,16 @@ public sealed class ClientConfig
             case "long_press_seconds": LongPressSeconds = Number(value); break;
             case "pinch_dead_zone": PinchDeadZone = Number(value); break;
             case "info_panel_seconds": InfoPanelSeconds = Number(value); break;
+            case "joystick_enabled": JoystickEnabled = Number(value) != 0; break;
+            case "joystick_swap_sides": JoystickSwapSides = Number(value) != 0; break;
+            case "joystick_radius_dp": JoystickRadiusDp = Math.Max(32, Math.Min(96, Number(value))); break;
+            case "joystick_dead_zone": JoystickDeadZone = Math.Max(0, Math.Min(0.9, Number(value))); break;
+            case "joystick_hysteresis_degrees": JoystickHysteresisDegrees = Math.Max(0, Math.Min(22.5, Number(value))); break;
+            case "steer_look_ahead_cells": SteerLookAheadCells = Math.Max(1, Math.Min(8, (int)Number(value))); break;
+            case "steer_retarget_cells": SteerRetargetCells = Math.Max(0, Math.Min(4, (int)Number(value))); break;
+            case "steer_min_interval_seconds": SteerMinIntervalSeconds = Math.Max(0.1, Number(value)); break;
+            case "hold_move_seconds": HoldMoveSeconds = Math.Max(0, Number(value)); break;
+            case "hold_dead_zone_cells": HoldDeadZoneCells = Math.Max(0, Number(value)); break;
             case "ui_scale_min": UiScaleMin = Number(value); break;
             case "ui_scale_max": UiScaleMax = Number(value); break;
             case "ui_scale_default": UiScaleDefault = Number(value); break;

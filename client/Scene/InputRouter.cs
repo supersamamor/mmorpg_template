@@ -12,6 +12,8 @@ namespace Game.Client.Scene;
 /// The one input path for touch and mouse (ARCHITECTURE §7.3). A mouse arrives as touch index 0, so a click, a press-and-hold and the wheel go through the same
 /// code as fingers. A touch that begins on the UI belongs to the UI until it ends and never reaches the world. The scripted run feeds it too, so it acts exactly as
 /// a finger does. It holds no game logic: a tap asks (<see cref="ClientSession.TapGround"/>), and the server decides.
+/// T-1064: a touch that starts in the stick zone is the floating stick's; a finger held on the ground (or dragged) walks toward itself; in a desktop
+/// development build the WASD keys walk too. All three give a direction to one <see cref="SteerController"/>, which sends the same <c>move</c> a tap does.
 /// </summary>
 public sealed class InputRouter
 {
@@ -24,6 +26,18 @@ public sealed class InputRouter
     private readonly TapGestures _gestures;
     private readonly GroundHeights _ground;
     private int _uiTouches; // bit per touch index that began on the UI
+    private int _worldTouches; // bit per touch index the gestures follow
+
+    // ---- T-1064: walking by a held direction ----
+    private readonly SteerController _steer;
+    private readonly StickQuantizer _stickDirection = new();
+    private readonly StickQuantizer _holdDirection = new();
+    private int _stickIndex = -1;     // the finger holding the stick, or -1
+    private Vector2 _stickCentre, _stickThumb;
+    private int _holdIndex = -1;      // the lone finger on the ground that may become a hold, or -1
+    private bool _holding;            // that finger walks the character toward itself
+    private double _holdStart;
+    private Vector2 _holdFrom, _holdAt;
 
     /// <summary>Creates the router. <paramref name="map"/> gives the map whose ground is shown, for the "nothing there to tap" check.</summary>
     public InputRouter(ClientConfig config, ClientSession session, DisplayBundle bundle, FollowCamera camera, Hud hud, Func<MapData?> map, GroundHeights ground)
@@ -36,7 +50,14 @@ public sealed class InputRouter
         _hud = hud;
         _map = map;
         _gestures = new TapGestures(config);
+        _steer = new SteerController(config);
     }
+
+    /// <summary>T-1064: orders the held direction has sent (walks and stops), for measuring.</summary>
+    public int SteerOrdersSent => _steer.Sent;
+
+    /// <summary>T-1064: the direction held now (0 to 7, n first, clockwise), or −1.</summary>
+    public int SteerDirection { get; private set; } = -1;
 
     /// <summary>Handles one input event.</summary>
     public void Handle(InputEvent @event)
@@ -51,6 +72,24 @@ public sealed class InputRouter
                     return;
                 }
                 _hud.HideInfo();
+                if (_stickIndex < 0 && _hud.InStickZone(touch.Position))
+                {
+                    // T-1064: the stick: the ring under the thumb; this finger never reaches the gestures (a second finger elsewhere is no pinch).
+                    _stickIndex = touch.Index;
+                    _stickCentre = _hud.StickCentreFor(touch.Position);
+                    _stickThumb = touch.Position;
+                    _hud.HoldStick(_stickCentre, _stickThumb);
+                    return;
+                }
+                if (_worldTouches == 0 && _holdIndex < 0)
+                {
+                    _holdIndex = touch.Index;   // a lone finger on the ground may become a hold
+                    _holding = false;
+                    _holdStart = now;
+                    _holdFrom = _holdAt = touch.Position;
+                }
+                else EndHold();   // a second finger: a pinch, not a walk
+                _worldTouches |= Bit(touch.Index);
                 _gestures.UnitsPerDp = _hud.UnitsPerDp;
                 _gestures.Press(touch.Index, touch.Position.X, touch.Position.Y, now);
                 break;
@@ -60,18 +99,40 @@ public sealed class InputRouter
                     _uiTouches &= ~Bit(touch.Index);
                     return;
                 }
+                if (touch.Index == _stickIndex)
+                {
+                    _stickIndex = -1;   // the next frame lets go of the direction, and the walk stops within a cell
+                    _hud.ReleaseStick();
+                    return;
+                }
+                _worldTouches &= ~Bit(touch.Index);
+                var held = touch.Index == _holdIndex && _holding;
+                if (touch.Index == _holdIndex) EndHold();
                 switch (_gestures.Release(touch.Index, touch.Position.X, touch.Position.Y, now))
                 {
                     case GestureResult.Tap:
+                        if (held) _steer.Reset();   // a short hold that is still a tap: the tap's own order replaces the walk, as it always did
                         OnTap(new Vector2((float)_gestures.TapX, (float)_gestures.TapY), now);
                         break;
                     case GestureResult.LongPress:
-                        OnLongPress(new Vector2((float)_gestures.LongPressX, (float)_gestures.LongPressY));
+                        if (!held) OnLongPress(new Vector2((float)_gestures.LongPressX, (float)_gestures.LongPressY));
                         break;
                 }
                 break;
             case InputEventScreenDrag drag:
                 if ((_uiTouches & Bit(drag.Index)) != 0) return;
+                if (drag.Index == _stickIndex)
+                {
+                    _stickThumb = drag.Position;
+                    _hud.HoldStick(_stickCentre, _stickThumb);
+                    return;
+                }
+                if (drag.Index == _holdIndex)
+                {
+                    _holdAt = drag.Position;
+                    var limit = _config.TapMaxTravel * _hud.UnitsPerDp;
+                    if (!_holding && _holdAt.DistanceSquaredTo(_holdFrom) > limit * limit) BeginHold();
+                }
                 if (_gestures.Drag(drag.Index, drag.Position.X, drag.Position.Y) == GestureResult.Zoom) _camera.Zoom(_gestures.ZoomFactor);
                 break;
             case InputEventMagnifyGesture magnify:
@@ -91,9 +152,80 @@ public sealed class InputRouter
     /// </summary>
     public void Tick()
     {
-        if (!_gestures.Waiting) return;
-        if (_gestures.Tick(Clocks.View()) == GestureResult.LongPress)
+        var now = Clocks.View();
+        if (_holdIndex >= 0 && !_holding && now - _holdStart >= _config.HoldMoveSeconds) BeginHold();
+        if (_gestures.Waiting && _gestures.Tick(now) == GestureResult.LongPress && !_holding)
             OnLongPress(new Vector2((float)_gestures.LongPressX, (float)_gestures.LongPressY));
+        Steer(now);
+    }
+
+    /// <summary>
+    /// T-1064: the direction held this frame (the stick, else a held finger, else the WASD keys of a desktop development build) goes to the steering, which
+    /// sends a walk a few cells ahead when the direction changes or the walk nears its end, and a stop when it is let go. A frame with nothing held and
+    /// nothing walking does one comparison.
+    /// </summary>
+    private void Steer(double now)
+    {
+        var direction = -1;
+        if (_stickIndex >= 0)
+        {
+            var radius = Mathf.Max(1f, _hud.StickRadius);
+            var offset = _stickThumb - _stickCentre;
+            direction = _stickDirection.Update(offset.X / radius, offset.Y / radius, _config.JoystickDeadZone, _config.JoystickHysteresisDegrees);
+        }
+        else
+        {
+            _stickDirection.Reset();
+        }
+        if (direction < 0 && _holding && _session.World.Own is { } own && _camera.TryTerrain(_holdAt, _ground, out var ground))
+            direction = _holdDirection.Update(ground.X - own.X, ground.Z - own.Z, _config.HoldDeadZoneCells, _config.JoystickHysteresisDegrees);
+        if (direction < 0) direction = KeyDirection();
+        SteerDirection = direction;
+        if (direction < 0 && !_steer.Walking) return;
+        if (_session.World.SteerFrom is not { } from || _session.SteerGrid is not { } grid) return;
+        var order = _steer.Update(direction, from, grid, now);
+        if (order.Kind == SteerOrderKind.Walk) _session.Steer(order.Cell, now);
+        else if (order.Kind == SteerOrderKind.Stop) _session.StopSteer(now);
+    }
+
+    /// <summary>
+    /// T-1064: the WASD keys, in desktop development builds only (desktop is not a shipping platform). The code is compiled only for desktop targets
+    /// (<c>GODOT_PC</c>, which the Godot SDK defines for Windows, Linux and macOS and not for Android or iOS) and runs only on a desktop
+    /// (<see cref="ScreenProbe.Platform"/>), and never while a text field has the keyboard.
+    /// </summary>
+    private int KeyDirection()
+    {
+#if GODOT_PC
+        if (ScreenProbe.Platform != UiPlatform.Desktop || _hud.Typing) return -1;
+        return KeyStick.Direction(Godot.Input.IsPhysicalKeyPressed(Key.W), Godot.Input.IsPhysicalKeyPressed(Key.S),
+            Godot.Input.IsPhysicalKeyPressed(Key.A), Godot.Input.IsPhysicalKeyPressed(Key.D));
+#else
+        return -1;
+#endif
+    }
+
+    /// <summary>
+    /// T-1064: the lone finger on the ground was held for <c>hold_move_seconds</c> or dragged past the tap distance: it walks the character toward itself until
+    /// it lifts. Not when it pressed on something (a long-press there shows what it is), nor while a skill waits for its target tap.
+    /// </summary>
+    private void BeginHold()
+    {
+        if (_holdIndex < 0 || _holding) return;
+        if (_session.Ui.PendingSkill is not null || PickEntity(_holdFrom, null, null) is not null)
+        {
+            _holdIndex = -1;
+            return;
+        }
+        _holding = true;
+        _holdDirection.Reset();
+    }
+
+    /// <summary>T-1064: the held finger lifted or a second one came: the next frame lets go of its direction (the walk stops within a cell).</summary>
+    private void EndHold()
+    {
+        _holdIndex = -1;
+        _holding = false;
+        _holdDirection.Reset();
     }
 
     /// <summary>

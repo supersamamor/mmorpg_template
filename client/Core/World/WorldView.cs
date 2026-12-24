@@ -109,6 +109,26 @@ public sealed class WorldView
         return true;
     }
 
+    /// <summary>
+    /// T-1064: where a held direction's walk is now, for the next cells it asks for: the cell the predicted drawing is heading to (or stands on); without a
+    /// prediction, the cell the server walks to (or stands on). Null without an own character.
+    /// </summary>
+    public GridCell? SteerFrom => Own is not { } own ? null : own.Predicting ? own.DrawnCell : own.Next ?? own.Cell;
+
+    /// <summary>
+    /// T-1064: a held direction was let go. A predicted walk stops on the cell it is drawn heading to (the step being walked is finished, the rest dropped) and
+    /// that cell is returned, for the <c>move</c> that stops the server there too. Without a prediction it is the cell the server walks to, or stands on: the
+    /// drawing follows the server's stop. Null without an own character.
+    /// </summary>
+    public GridCell? PredictStop(double now)
+    {
+        if (Own is not { } own) return null;
+        if (!own.Predicting || !_prediction.Active) return own.Next ?? own.Cell;
+        var cell = own.DrawnCell;
+        if (own.IsWalking && _prediction.StopAt(cell, now)) own.BeginPrediction(now, _predictedSpeed);
+        return cell;
+    }
+
     /// <summary>T-1063: the server refused a move to <paramref name="cell"/>: a predicted walk to that cell heads back to the server's position.</summary>
     public void RefusedMove(GridCell? cell, double now)
     {

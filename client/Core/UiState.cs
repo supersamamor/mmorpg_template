@@ -69,6 +69,15 @@ public sealed class UiState
         Version++;
     }
 
+    /// <summary>T-1064: a held direction walks: no tap marker (the walk has no end the player chose), and no target (a walk ends an attack).</summary>
+    public void OnSteered()
+    {
+        if (Marker is null && Target is null) return;
+        Marker = null;
+        Target = null;
+        Version++;
+    }
+
     /// <summary>A monster tap went out as <c>attack</c>.</summary>
     public void OnAttackSent(long target)
     {

@@ -34,6 +34,26 @@ public class MovePredictionTests
 
     private static GridCell C(int x, int y) => new(x, y);
 
+    // ---- T-1064: a held direction let go ----
+
+    [Fact]
+    public void Stopping_on_the_cell_the_walk_heads_to_keeps_the_cells_it_knew_and_the_servers_stop_there_arrives()
+    {
+        new MovePrediction().StopAt(C(1, 0), 0).ShouldBeFalse("nothing predicted: nothing to stop");
+        var prediction = Started(C(0, 0), C(3, 0));
+        prediction.TryTakeNext(out _).ShouldBeTrue();
+        prediction.StopAt(C(1, 0), 0.5).ShouldBeTrue();
+        prediction.Goal.ShouldBe(C(1, 0));
+        prediction.End.ShouldBe(C(1, 0));
+        prediction.AllTaken.ShouldBeTrue("the step to it is already drawn");
+        prediction.OnServerMove(C(0, 0), C(1, 0)).ShouldBe(PredictionVerdict.Agrees, "the server, behind, walks to the stop from a cell the walk knew");
+        prediction.OnServerMove(C(1, 0), null).ShouldBe(PredictionVerdict.Arrived);
+        var elsewhere = Started(C(0, 0), C(3, 0));
+        elsewhere.StopAt(C(1, 0), 0);
+        elsewhere.OnServerMove(C(0, 0), C(1, 0)).ShouldBe(PredictionVerdict.Agrees);
+        elsewhere.OnServerMove(C(0, 0), null).ShouldBe(PredictionVerdict.Differs, "a stop on another cell after it agreed: corrected as before");
+    }
+
     // ---- the same route as the server ----
 
     [Theory]

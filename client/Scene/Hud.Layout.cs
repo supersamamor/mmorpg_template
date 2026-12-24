@@ -81,6 +81,11 @@ public sealed partial class Hud
         _soundCenter.Position = Vector2.Zero; // inside _safe, which is already at the safe area
         _soundCenter.Size = size;
         foreach (var button in _soundGrid.GetChildren()) ((Control)button).CustomMinimumSize = new Vector2(Dp(140), buttonHeight);
+        // T-1064: as tall as its rows, but never taller than the safe area leaves inside the panel's frame: then the rows scroll.
+        var soundRows = (_soundGrid.GetChildCount() + _soundGrid.Columns - 1) / _soundGrid.Columns;
+        var soundNeed = Mathf.Max(_soundGrid.GetCombinedMinimumSize().Y, soundRows * buttonHeight + Mathf.Max(0, soundRows - 1) * Dp(8));
+        var soundFrame = _soundPanel.GetThemeStylebox("panel")?.GetMinimumSize().Y ?? 0;
+        _soundScroll.CustomMinimumSize = new Vector2(0, Mathf.Max(buttonHeight, Mathf.Min(soundNeed, (float)safe.Height - 2 * margin - soundFrame)));
         _uiSize.Text = UiText.UiSize(scale);
 
         // The wrap width of the info panel's text is fixed up front, so its height is right the first time it is laid out.
@@ -120,6 +125,9 @@ public sealed partial class Hud
         input.Boss = _bossTarget;
         input.Dtr = _trackKnown;
         input.Events = _eventsOn;
+        input.Stick = StickOn;   // T-1064
+        input.StickRadiusDp = _config.JoystickRadiusDp;
+        input.Mirrored = StickRight;
         _layoutInput = input;
         var layout = _layout = HudLayout.Compute(input);
         var isShort = _kit.Short;
@@ -138,6 +146,7 @@ public sealed partial class Hud
         _chatButton?.Layout(layout.ChatButton);
         _strip.Layout(layout.ChatBand);
         _arc.Layout(layout.Arc);
+        _stick.Layout(layout.Stick, layout.StickRest, layout.StickRadius);   // T-1064
         var band = HudContext.R(layout.ChatBand).Grow(-_hud.Px(3));
         _chatPanel?.PlaceStrip(HudContext.R(layout.ChatButton), new Rect2(band.Position.X + _hud.Px(5), band.Position.Y, Mathf.Max(0, band.Size.X - _hud.Px(10)), band.Size.Y));
         if (_portraitView is not null)
@@ -192,6 +201,7 @@ public sealed partial class Hud
         if (_chatButton is not null) _chatButton.Shown = play;
         _strip.Shown = play;
         _arc.Shown = play && _arc.Slots.Count > 0;
+        _stick.Shown = play && !layout.Stick.IsEmpty;   // T-1064
     }
 
     /// <summary>
@@ -335,6 +345,7 @@ public sealed partial class Hud
         Part("the Menu button", _menuButton);
         Part("the Bag button", _bagButton);
         if (_chatButton is not null) Part(ChatName, _chatButton);
+        Part("the stick zone", _stick);   // T-1064: kept clear for the thumb
         if (_arc.Shown)
         {
             found.Add(("the Attack button", new Rect2(HudContext.R(_layout.Arc.Attack).Position + origin, HudContext.R(_layout.Arc.Attack).Size), 1));

@@ -77,6 +77,15 @@ public struct HudLayoutInput
     /// <summary>A live event is on (its chip goes under the corner map where there is room).</summary>
     public bool Events;
 
+    /// <summary>T-1064: the floating stick is on: the lower third of the screen's left side is kept clear for it.</summary>
+    public bool Stick;
+
+    /// <summary>T-1064: the stick's radius in dp (the knob's reach); it gives way down to <see cref="HudLayout.MinStickRadiusDp"/> where the left column needs the room.</summary>
+    public double StickRadiusDp;
+
+    /// <summary>T-1064: the whole HUD mirrored left to right (the stick on the right, the skill arc on the left), for left-handed play.</summary>
+    public bool Mirrored;
+
     /// <summary>The input for a screen.</summary>
     public static HudLayoutInput For(ScreenMetrics screen, double scale, int slots)
     {
@@ -136,6 +145,18 @@ public sealed class HudLayoutResult
     /// <summary>The skill arc.</summary>
     public SkillArc Arc = null!;
 
+    /// <summary>
+    /// T-1064: where the floating stick lives: a touch that starts here (and not on a control) is the stick's. The lower part of the screen's left third (the
+    /// right third when mirrored), clear of every other part. Empty when the stick is off.
+    /// </summary>
+    public HudRect Stick;
+
+    /// <summary>T-1064: where the stick rests while no thumb holds it (a faint ring), inside <see cref="Stick"/>.</summary>
+    public HudRect StickRest;
+
+    /// <summary>T-1064: the stick's radius in canvas units, as it fits this screen.</summary>
+    public double StickRadius;
+
     /// <summary>How the party block is drawn.</summary>
     public PartyBlockMode PartyMode;
 
@@ -144,6 +165,9 @@ public sealed class HudLayoutResult
 
     /// <summary>The tracker and the daily track share one chip.</summary>
     public bool Merged;
+
+    /// <summary>T-1064: the layout is mirrored left to right (<see cref="HudLayout.Mirror"/>).</summary>
+    public bool Mirrored;
 
     /// <summary>Chat lines, messages and announcements share the one line beside the Chat button.</summary>
     public bool SharedLine;
@@ -168,6 +192,7 @@ public sealed class HudLayoutResult
             ("the ID card", IdCard, false), ("the status row", StatusRow, false), ("the risk chip", Risk, false), ("the party block", Party, false), ("the tracker", Tracker, false),
             ("the daily track", Dtr, false), ("the corner map", Minimap, false), ("the event chip", EventChip, false), ("the Menu button", Menu, false), ("the Bag button", Bag, false),
             ("the target frame", Target, false), ("the column under the target frame", Below, false), ("the Chat button", ChatButton, false), ("the chat band", ChatBand, false), ("the Attack button", Arc.Attack, true),
+            ("the stick zone", Stick, false),
         };
         if (!SharedLine) parts.Add(("the message line", Message, false));
         for (var i = 0; i < Arc.Slots.Length; i++) parts.Add(("slot " + (i + 1), Arc.Reach(i), true));
@@ -195,6 +220,15 @@ public static class HudLayout
 
     /// <summary>The smallest scale the arc is drawn at when it has to make room for the buttons above it.</summary>
     public const double MinArcScale = 0.8;
+
+    /// <summary>T-1064: the share of the safe area's width the stick zone takes (the left third).</summary>
+    public const double StickZoneShare = 1.0 / 3;
+
+    /// <summary>T-1064: the smallest stick radius, in dp, the zone shrinks to before the left column gives way further.</summary>
+    public const double MinStickRadiusDp = 32;
+
+    /// <summary>T-1064: how much the stick's radius gives way at a time, in dp.</summary>
+    public const double StickRadiusStepDp = 4;
 
     /// <summary>Lays the HUD out.</summary>
     public static HudLayoutResult Compute(HudLayoutInput input)
@@ -285,8 +319,6 @@ public static class HudLayout
         result.Below = new HudRect(Centred(w / 2, belowWidth, spanLeft, belowRight), belowTop, belowWidth, belowHeight);
 
         // ---- the left column, as the design draws it for this screen ----
-        var chipWidth = Px(UiSizes.PartyRowWidth.For(isShort));
-        var trackerWidth = Px(UiSizes.TrackerWidth.For(isShort));
         var others = Math.Max(0, input.PartyOthers);
         var mode = others == 0 ? PartyBlockMode.None : PartyBlockRules.Mode(isShort, s);
         var merged = TrackerRules.Merged(isShort, s, others > 0) || !input.Dtr;
@@ -301,10 +333,74 @@ public static class HudLayout
             else result.Risk = chip;
         }
 
-        // ---- the chat strip: centred where the left column and the arc leave room, else from the left edge with one shared line ----
+        // ---- T-1064: the stick zone, the chat strip and the left column, tried with the stick's radius giving way until the column fits ----
+        var fitsAbove = result.Fits;
+        var stickDp = input.Stick ? Math.Max(MinStickRadiusDp, input.StickRadiusDp) : 0;
+        var startMode = mode;
+        var startRisk = risk;
+        var startMerged = merged;
+        while (true)
+        {
+            mode = startMode;
+            risk = startRisk;
+            merged = startMerged;
+            result.Fits = fitsAbove;
+            LayoutBottom(input, result, stickDp, ref mode, ref risk, ref merged);
+            if (result.Fits || !input.Stick || stickDp <= MinStickRadiusDp + 1e-9) break;
+            stickDp = Math.Max(MinStickRadiusDp, stickDp - StickRadiusStepDp);
+        }
+        result.PartyMode = mode;
+        result.Merged = merged;
+        result.RiskPlace = risk;
+        if (input.Mirrored) Mirror(result, w);
+        return result;
+    }
+
+    /// <summary>
+    /// The bottom of the screen and the left column: the stick zone (T-1064) in the lower left third, the chat strip centred where the stick, the left column and
+    /// the arc leave room (else beside the stick with one shared line), and the left column giving way step by step until it ends above the zone and the strip.
+    /// </summary>
+    private static void LayoutBottom(HudLayoutInput input, HudLayoutResult result, double stickDp, ref PartyBlockMode mode, ref RiskPlace risk, ref bool merged)
+    {
+        var w = input.Width;
+        var h = input.Height;
+        var u = input.Unit > 0 ? input.Unit : 1;
+        var s = input.Scale > 0 ? input.Scale : 1;
+        var isShort = KitRules.IsShort(h / u);
+        double Px(double dp) => dp * s * u;
+        double Target(double dp) => TouchTargetRules.TargetDp(input.Platform, dp, s) * u;
+        var m = Px(isShort ? 8 : 12);
+        var g = Px(isShort ? 6 : 8);
+        var arc = result.Arc;
+        var cardWidth = result.IdCard.Width;
+        var chipWidth = Px(UiSizes.PartyRowWidth.For(isShort));
+        var trackerWidth = Px(UiSizes.TrackerWidth.For(isShort));
+        var others = Math.Max(0, input.PartyOthers);
+        var riskHeight = Target(44);
+
+        // ---- T-1064: the stick zone: the left third, as high as the ring and the margin under it ----
+        var stickRight = 0.0;
+        if (input.Stick)
+        {
+            var radius = stickDp * u;
+            var zoneHeight = Math.Min(h / 2, 2 * radius + m);   // the ring and the margin under it; the gap above is the column's
+            result.Stick = new HudRect(0, h - zoneHeight, w * StickZoneShare, zoneHeight);
+            result.StickRadius = radius;
+            result.StickRest = HudRect.Around(m + radius, h - m - radius, 2 * radius);
+            stickRight = result.Stick.Right;
+        }
+        else
+        {
+            result.Stick = default;
+            result.StickRest = default;
+            result.StickRadius = 0;
+        }
+
+        // ---- the chat strip: centred where the left column, the stick and the arc leave room, else beside the stick (or from the left edge) with one shared line ----
         var chat = Target(UiSizes.HudChatButton.For(isShort));
         var stripY = h - m - chat;
-        var columnRight = m + Math.Max(chipWidth, trackerWidth);
+        // The strip and the message line above it (which grows upward with its text) clear the left column and, with the stick on, the stick zone.
+        var columnRight = Math.Max(m + Math.Max(chipWidth, trackerWidth), stickRight);
         var half = Math.Min(w / 2 - (columnRight + g), arc.Bounds.X - g - w / 2);
         var stripWidth = Math.Min(Px(isShort ? 283 : 430), 2 * half);
         result.SharedLine = stripWidth < chat + Px(6) + Px(MinBandDp) || (isShort && s >= 1.5 - 1e-9);
@@ -320,11 +416,12 @@ public static class HudLayout
         }
         else
         {
-            result.ChatButton = new HudRect(m, stripY, chat, chat);
+            result.ChatButton = new HudRect(input.Stick ? stickRight + g : m, stripY, chat, chat);
             result.ChatBand = new HudRect(result.ChatButton.Right + Px(6), stripY, Math.Max(0, arc.Bounds.X - g - result.ChatButton.Right - Px(6)), chat);
             result.Message = result.ChatBand;
             limit = stripY - g;
         }
+        if (input.Stick) limit = Math.Min(limit, result.Stick.Y - g);   // T-1064: the column ends above the stick zone
 
         // ---- the left column again, giving way step by step until it ends above its limit ----
         var beside = false;   // the party's one line and the tracker share a row
@@ -372,10 +469,34 @@ public static class HudLayout
                 break;
             }
         }
-        result.PartyMode = mode;
-        result.Merged = merged;
-        result.RiskPlace = risk;
-        return result;
+    }
+
+    /// <summary>T-1064: the layout mirrored left to right inside a safe area <paramref name="width"/> wide (the stick on the right, the arc on the left).</summary>
+    public static void Mirror(HudLayoutResult result, double width)
+    {
+        HudRect M(HudRect r) => r.IsEmpty ? r : new HudRect(width - r.Right, r.Y, r.Width, r.Height);
+        result.IdCard = M(result.IdCard);
+        result.StatusRow = M(result.StatusRow);
+        result.Risk = M(result.Risk);
+        result.Party = M(result.Party);
+        result.Tracker = M(result.Tracker);
+        result.Dtr = M(result.Dtr);
+        result.Minimap = M(result.Minimap);
+        result.EventChip = M(result.EventChip);
+        result.Menu = M(result.Menu);
+        result.Bag = M(result.Bag);
+        result.Target = M(result.Target);
+        result.Below = M(result.Below);
+        result.ChatButton = M(result.ChatButton);
+        result.ChatBand = M(result.ChatBand);
+        result.Message = M(result.Message);
+        result.Stick = M(result.Stick);
+        result.StickRest = M(result.StickRest);
+        var arc = result.Arc;
+        var slots = new HudRect[arc.Slots.Length];
+        for (var i = 0; i < slots.Length; i++) slots[i] = M(arc.Slots[i]);
+        result.Arc = new SkillArc(M(arc.Attack), slots, M(arc.Bounds), arc.Scale, arc.LabelRise, arc.BadgeDrop);
+        result.Mirrored = !result.Mirrored;
     }
 
     /// <summary>The left edge of something <paramref name="width"/> wide centred on <paramref name="center"/>, moved as little as needed to lie between two edges.</summary>

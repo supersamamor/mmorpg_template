@@ -21,6 +21,17 @@
   "pinch_dead_zone": 8,
   "info_panel_seconds": 4,
 
+  "joystick_enabled": true,
+  "joystick_swap_sides": false,
+  "joystick_radius_dp": 56,
+  "joystick_dead_zone": 0.25,
+  "joystick_hysteresis_degrees": 10,
+  "steer_look_ahead_cells": 3,
+  "steer_retarget_cells": 1,
+  "steer_min_interval_seconds": 0.15,
+  "hold_move_seconds": 0.2,
+  "hold_dead_zone_cells": 0.6,
+
   "ui_scale_min": 0.75,
   "ui_scale_max": 1.5,
   "ui_scale_step": 0.25,

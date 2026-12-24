@@ -2078,6 +2078,12 @@ public static class UiText
     /// <summary>T-812: the settings switch of the corner minimap.</summary>
     public static string MinimapSetting(bool on) => on ? "Minimap on" : "Minimap off";
 
+    /// <summary>T-1064: the Options switch of the floating stick.</summary>
+    public static string StickSetting(bool on) => on ? "Stick on" : "Stick off";
+
+    /// <summary>T-1064: the Options switch of the stick's side (right: the HUD mirrored, the skill arc on the left).</summary>
+    public static string StickSideSetting(bool right) => right ? "Stick right" : "Stick left";
+
     /// <summary>T-812: the chat panel's button that opens the full map (beside Party and Guild).</summary>
     public const string Map = "Map";
 

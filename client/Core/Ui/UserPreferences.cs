@@ -23,6 +23,18 @@ public sealed class UserPreferences
     /// <summary>T-812: the corner minimap shows (the default); off, the full map is still the chat panel's Map button.</summary>
     public bool Minimap { get; set; } = true;
 
+    /// <summary>T-1064: the player turned the floating stick on (true) or off (false); null: not chosen, <c>joystick_enabled</c> applies.</summary>
+    public bool? Joystick { get; set; }
+
+    /// <summary>T-1064: the player put the stick on the right and the skill arc on the left (true) or kept them as drawn (false); null: <c>joystick_swap_sides</c> applies.</summary>
+    public bool? StickRight { get; set; }
+
+    /// <summary>T-1064: the stick shows: the player's choice, else the build's default.</summary>
+    public bool EffectiveJoystick(ClientConfig config) => Joystick ?? config.JoystickEnabled;
+
+    /// <summary>T-1064: the HUD is mirrored (the stick on the right): the player's choice, else the build's default.</summary>
+    public bool EffectiveStickRight(ClientConfig config) => StickRight ?? config.JoystickSwapSides;
+
     /// <summary>
     /// T-815: the skill bar order of each character played on this device, by <c>ClientSession.SkillBarKey</c>: a skill id per slot, null for an empty one. Kept
     /// as written: a skill that is no longer learned is emptied when the bar is fitted to the server's list, not here.
@@ -119,6 +131,16 @@ public sealed class UserPreferences
                     result.Minimap = reader.TokenType == JsonTokenType.True;
                     continue;
                 }
+                if (key == "joystick" && reader.TokenType is JsonTokenType.True or JsonTokenType.False)
+                {
+                    result.Joystick = reader.TokenType == JsonTokenType.True;
+                    continue;
+                }
+                if (key == "stick_right" && reader.TokenType is JsonTokenType.True or JsonTokenType.False)
+                {
+                    result.StickRight = reader.TokenType == JsonTokenType.True;
+                    continue;
+                }
                 if (reader.TokenType != JsonTokenType.Number || !reader.TryGetDouble(out var number) || double.IsNaN(number) || double.IsInfinity(number)) continue;
                 if (key == "ui_scale") result.UiScale = number;
                 else if (key.StartsWith("volume_", StringComparison.Ordinal) && BusMixer.IndexOf(key.Substring(7)) is var bus and >= 0)
@@ -142,6 +164,8 @@ public sealed class UserPreferences
             writer.WriteNumber("ui_scale", Math.Round(UiScale, 3));
             writer.WriteBoolean("sound_muted", Muted);
             writer.WriteBoolean("minimap", Minimap);
+            if (Joystick is { } joystick) writer.WriteBoolean("joystick", joystick);
+            if (StickRight is { } right) writer.WriteBoolean("stick_right", right);
             for (var i = 0; i < BusMixer.Buses.Length; i++) writer.WriteNumber("volume_" + BusMixer.Buses[i], Math.Round(Volumes[i], 3));
             if (SkillBars.Count > 0)
             {

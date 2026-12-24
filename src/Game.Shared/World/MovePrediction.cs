@@ -133,6 +133,26 @@ namespace Game.Shared.World
         }
 
         /// <summary>
+        /// T-1064: the walk stops on <paramref name="cell"/>, the cell the drawn walk is heading to (a held direction was let go): the route ends there, the
+        /// cells it had are kept as known cells (the server's walk toward the new end from any of them agrees), and the server's stop there arrives. False when
+        /// nothing is predicted.
+        /// </summary>
+        public bool StopAt(GridCell cell, double now)
+        {
+            if (!Active) return false;
+            for (var i = 0; i < _route.Count; i++) Remember(_route[i]);
+            for (var i = 0; i < _serverRoute.Count; i++) Remember(_serverRoute[i]);
+            _route.Clear();
+            _serverRoute.Clear();
+            _route.Add(cell);
+            _taken = 1;
+            _startedAt = now;
+            Goal = cell;
+            Confirmed = ServerArrived = false;
+            return true;
+        }
+
+        /// <summary>
         /// Remembers where the server says the character is right now (its last reached cell and the cell it walks to), so that a server walk re-searched from
         /// there can agree. Call it when a prediction starts while the server's walk is not the drawn one.
         /// </summary>

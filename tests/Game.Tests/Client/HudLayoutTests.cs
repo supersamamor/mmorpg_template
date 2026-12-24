@@ -231,6 +231,94 @@ public class HudLayoutTests
         checkedLayouts.ShouldBe(48 * 3 * 2 * 2 * 2 * 2);
     }
 
+    // ---- T-1064: the floating stick's zone ----
+
+    private static readonly (string Name, double WidthDp, double HeightDp, UiPlatform Platform)[] StickScreens =
+    [
+        .. Screens, ("800x360 20:9", 800, 360, UiPlatform.Android), ("1600x720 20:9", 1600, 720, UiPlatform.Desktop), ("915x412 20:9", 915, 412, UiPlatform.Android),
+    ];
+
+    private static HudLayoutInput StickInput(ScreenMetrics screen, double scale, int party, bool risk, bool boss, bool dtr, bool map, bool mirrored)
+    {
+        var input = Input(screen, scale, party, risk, boss, dtr, map, events: true);
+        input.Stick = true;
+        input.StickRadiusDp = 56;
+        input.Mirrored = mirrored;
+        return input;
+    }
+
+    [Fact]
+    public void With_the_stick_on_every_screen_at_every_scale_nothing_lies_over_anything_else_either_side()
+    {
+        var checkedLayouts = 0;
+        foreach (var screenDef in StickScreens)
+            foreach (var notch in new[] { false, true })
+                foreach (var scale in Scales)
+                    foreach (var mirrored in new[] { false, true })
+                        foreach (var party in new[] { 0, 1, 4 })
+                            foreach (var risk in new[] { false, true })
+                                foreach (var boss in new[] { false, true })
+                                    foreach (var dtr in new[] { false, true })
+                                        foreach (var map in new[] { false, true })
+                                        {
+                                            var screen = Screen(screenDef.WidthDp, screenDef.HeightDp, screenDef.Platform, notch);
+                                            var what = $"{screenDef.Name}, notch {notch}, scale {scale}, mirrored {mirrored}, party {party}, risk {risk}, boss {boss}, track {dtr}, map {map}";
+                                            var layout = HudLayout.Compute(StickInput(screen, scale, party, risk, boss, dtr, map, mirrored));
+                                            layout.Fits.ShouldBeTrue(what);
+                                            layout.Stick.IsEmpty.ShouldBeFalse(what);
+                                            var safe = new HudRect(0, 0, screen.Safe.Width, screen.Safe.Height);
+                                            var parts = layout.Parts();
+                                            for (var i = 0; i < parts.Length; i++)
+                                            {
+                                                if (parts[i].Rect.IsEmpty) continue;
+                                                safe.Contains(parts[i].Rect).ShouldBeTrue($"{what}: {parts[i].Name} {parts[i].Rect} is inside the safe area {safe}");
+                                                for (var j = i + 1; j < parts.Length; j++)
+                                                    if (!(parts[i].InArc && parts[j].InArc))
+                                                        parts[i].Rect.Intersects(parts[j].Rect).ShouldBeFalse($"{what}: {parts[i].Name} {parts[i].Rect} lies over {parts[j].Name} {parts[j].Rect}");
+                                            }
+                                            // The arc's circles are squares in Parts(); the zone must clear the whole arc, labels and badges too.
+                                            layout.Arc.Hits(layout.Stick, 0).ShouldBeFalse($"{what}: the stick zone {layout.Stick} is clear of the arc");
+                                            layout.Stick.Contains(layout.StickRest).ShouldBeTrue($"{what}: the resting ring {layout.StickRest} is inside the zone {layout.Stick}");
+                                            layout.StickRadius.ShouldBeGreaterThanOrEqualTo(HudLayout.MinStickRadiusDp * screen.UnitsPerDp - 0.01, what);
+                                            // The zone is the lower part of the left third (the right third mirrored), and it reaches the bottom.
+                                            layout.Stick.Width.ShouldBe(screen.Safe.Width / 3, 0.01, what);
+                                            layout.Stick.Bottom.ShouldBe(screen.Safe.Height, 0.01, what);
+                                            if (mirrored) layout.Stick.Right.ShouldBe(screen.Safe.Width, 0.01, what);
+                                            else layout.Stick.X.ShouldBe(0, 0.01, what);
+                                            checkedLayouts++;
+                                        }
+        checkedLayouts.ShouldBe(StickScreens.Length * 2 * 4 * 2 * 3 * 2 * 2 * 2 * 2);
+    }
+
+    [Fact]
+    public void The_stick_moves_the_chat_strip_out_of_the_left_third_at_16_9_and_20_9()
+    {
+        foreach (var (w, h) in new[] { (1280.0, 720.0), (1600.0, 720.0), (800.0, 360.0) })
+        {
+            var screen = Screen(w, h, w > 1000 ? UiPlatform.Desktop : UiPlatform.Android, false);
+            var off = HudLayout.Compute(Input(screen, 1));
+            off.Stick.IsEmpty.ShouldBeTrue("the stick off leaves the layout as before");
+            var on = HudLayout.Compute(StickInput(screen, 1, 0, false, false, true, true, false));
+            on.ChatButton.X.ShouldBeGreaterThanOrEqualTo(on.Stick.Right, $"{w}x{h}: the Chat button is right of the stick zone");
+            on.Message.X.ShouldBeGreaterThanOrEqualTo(on.Stick.Right, $"{w}x{h}: the message line is right of the stick zone");
+            on.StickRadius.ShouldBe(56 * screen.UnitsPerDp, 0.01, $"{w}x{h}: the stick has its full size on a quiet screen");
+        }
+    }
+
+    [Fact]
+    public void Mirrored_the_stick_is_on_the_right_and_the_arc_on_the_left()
+    {
+        var screen = Screen(1280, 720, UiPlatform.Desktop, false);
+        var plain = HudLayout.Compute(StickInput(screen, 1, 0, false, false, true, true, false));
+        var mirrored = HudLayout.Compute(StickInput(screen, 1, 0, false, false, true, true, true));
+        mirrored.Mirrored.ShouldBeTrue();
+        mirrored.Stick.X.ShouldBe(1280 - plain.Stick.Right, 0.01);
+        mirrored.Arc.Attack.X.ShouldBe(1280 - plain.Arc.Attack.Right, 0.01);
+        mirrored.Arc.Attack.CenterX.ShouldBeLessThan(640);
+        mirrored.IdCard.Right.ShouldBe(1280 - plain.IdCard.X, 0.01);
+        mirrored.Menu.X.ShouldBeLessThan(640);
+    }
+
     [Fact]
     public void The_party_block_and_the_tracker_give_way_as_the_design_says()
     {
