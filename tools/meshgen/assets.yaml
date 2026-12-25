@@ -1,0 +1,61 @@
+# T-1036: the models tools/meshgen makes for the game's theme (docs/THEMES.md §7), each from an approved concept card.
+# Prices, limits and the licence line are what Meshy's documentation said on the day in licence_read; check them again before a new batch.
+service:
+  name: Meshy API v2, image to 3D (https://docs.meshy.ai/en/api/v2/image-to-3d)
+  # A Smart Topology model builds the mesh at the face count asked for ("For a low-poly game asset, use a Smart Topology model instead of remeshing"), in triangles.
+  ai_model: meshy-t2.5
+  # Paints a 2K base colour image from the reference image only: the approved sketch is the texture's guide (no PBR maps, ADR-006 point 3).
+  texture_model: meshy-n1
+  # https://docs.meshy.ai/en/api/pricing, 2026-12-25: Image to 3D, meshy-t2.5 with 2K textures, 15 credits a request.
+  credits_per_generation: 15
+  # target_polycount for meshy-t2.5: 100 to 30000.
+  min_polycount: 100
+  max_polycount: 30000
+  # The owner's rule (D-1035 round 2, T-1036): at most three generations per asset, then stop and report.
+  max_generations_per_asset: 3
+  poll_seconds: 10
+  timeout_minutes: 20
+  licence: >-
+    Meshy paid plan (Premium), models generated through the API: "Pro, Premium, Ultra, Studio, and Enterprise | Private | Yes, full commercial use | You own
+    the output" (docs.meshy.ai/en/webapp/pricing, Licensing) and "Output generated through the Meshy API belongs to you." (help.meshy.ai, "Can I Use Meshy
+    Assets Commercially"); no attribution required on a paid plan
+  licence_read: 2026-12-25, https://docs.meshy.ai/en/webapp/pricing and https://help.meshy.ai/en/articles/9992001-can-i-use-my-generated-assets-for-commercial-projects
+
+assets:
+  # D-1035 round 2, card 2, option A (approved): the trial of the whole route (ADR-006, "Not decided": a trial on one monster first).
+  - key: model.monster.exhaust_cloud
+    source: D-1035 round 2 (.task-queue/designs/1035/index.html), card 2 Exhaust Cloud, option A "Soot cloud on a tailpipe" (approved)
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1035/index.html
+      symbol: cloudA-f
+      view_box: [-50, -98, 104, 104]
+      # The ground shadow under the sketch: a generator would model it as a disc.
+      omit:
+        - <ellipse cx="0" cy="1.5" rx="24" ry="5" fill="#6b5540"  opacity="0.22"/>
+      image: tools/meshgen/concepts/exhaust_cloud.png
+      pixels: 1024
+    prompt: >-
+      A grumpy cute smog cloud monster rising from a car exhaust pipe: a puffy soot-grey cloud of eight soft round lumps with painted lighter swirls, pouring out of a
+      short thick bent chrome car exhaust pipe with a clamp and a few rust spots, which hangs under it like a tail and is joined to it. On the front, a flat anime face
+      painted on the texture: big tall oval eyes with white highlights, round orange blush marks, glowing orange eyes with angry slanted lids and a tiny round pouting
+      mouth. Three small orange flames stuck to its top. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, arms, legs, hands
+    # The card: 1,600 proposed, one level of detail; the contract's limit without a far mesh is 2,000 (THEMES §1.2).
+    triangles: 1600
+    triangle_limit: 2000
+    texture: 256
+    # The card: about 1.1 wide and 1.5 tall with the pipe.
+    height: 1.5
+    facing: +z
+    # The card: existing blob rig (root, body) and anim.blob; no auto-rig, the whole mesh bound to body.
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false

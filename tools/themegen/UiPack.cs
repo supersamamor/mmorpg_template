@@ -46,8 +46,9 @@ public static class UiPack
     /// <summary>
     /// Every file of the theme, keyed by path relative to the themes directory (forward slashes): the UI atlas, the icon pages (T-1061, <see cref="IconPack"/>)
     /// and the one manifest of both. <paramref name="icons"/> are the packed icons; left out, they are drawn from the repository's content and drawings.
-    /// The manifest keeps the sound entries and the <c>audio</c> table already in the theme's manifest under <paramref name="themesDir"/> (the repository's
-    /// <c>themes</c> when left out): sounds are chosen into the theme by <c>tools/soundgen</c> (T-1049, the game's music), never drawn here.
+    /// The manifest keeps the sound entries, the <c>audio</c> table and the model entries already in the theme's manifest under <paramref name="themesDir"/> (the
+    /// repository's <c>themes</c> when left out): sounds are chosen into the theme by <c>tools/soundgen</c> (T-1049, the game's music) and models by
+    /// <c>tools/meshgen</c> (T-1036), never drawn here.
     /// </summary>
     public static SortedDictionary<string, byte[]> Generate(IconPack.Result? icons = null, string? themesDir = null)
     {
@@ -115,14 +116,20 @@ public static class UiPack
     /// <summary>The manifest's table of sound defaults and events (ARCHITECTURE §8); not an asset key.</summary>
     private const string AudioTable = "audio";
 
-    /// <summary>The sound entries (and the audio table) of the theme's manifest on disk, which soundgen owns; empty when there is no manifest yet.</summary>
+    /// <summary>T-1036: the model entries of the theme, which <c>tools/meshgen</c> writes with the generated models; this generator draws no model for the game's theme.</summary>
+    private const string ModelPrefix = "model.";
+
+    /// <summary>
+    /// The entries of the theme's manifest on disk that other tools own: the sound entries and the audio table (soundgen) and the model entries (meshgen, T-1036);
+    /// empty when there is no manifest yet.
+    /// </summary>
     private static Dictionary<string, JsonNode> KeptSounds(string themesDir)
     {
         var kept = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
         var path = Path.Combine(themesDir, Theme, "asset-manifest.json");
         if (!File.Exists(path)) return kept;
         foreach (var (key, node) in JsonNode.Parse(File.ReadAllText(path))!.AsObject())
-            if (node is not null && (key == AudioTable || Pack.IsSound(key))) kept[key] = node.DeepClone();
+            if (node is not null && (key == AudioTable || Pack.IsSound(key) || key.StartsWith(ModelPrefix, StringComparison.Ordinal))) kept[key] = node.DeepClone();
         return kept;
     }
 

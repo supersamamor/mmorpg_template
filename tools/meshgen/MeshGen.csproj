@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- T-1036: makes the game theme's models with the Meshy API from approved concept cards, checks them against the theme contract and records their provenance. See ../../docs/THEMES.md §7. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Game.MeshGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Game.Content\Game.Content.csproj" />
+    <!-- The manifest is written the way the theme generator writes it, so the theme generator's check stays exact. -->
+    <ProjectReference Include="..\themegen\ThemeGen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="svg_to_png.gd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Game.Tests" />
+  </ItemGroup>
+</Project>

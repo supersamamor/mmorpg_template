@@ -3562,6 +3562,14 @@ one more draw call for every character, 40 more with 40 on screen. A textured pr
 one draw call of its own there. A 256² image is about 0.26 MB and a 1,024² one 4 MB uncompressed; textures are VRAM-compressed on import (§8), so the memory on a
 phone is not these figures. The game's theme pack gets a size budget of its own after that measurement; the placeholder theme's 3 MB test budget is unchanged.
 
+**The first generated model, measured (T-1036, desktop, not a phone).** The Exhaust Cloud from `tools/meshgen` (THEMES.md §7) in `themes/office`: **1,652 triangles**
+(card 1,600, limit 2,000, one level of detail), one unlit material, a **256²** base colour image (256 KB as RGBA8, 341 KB with mipmaps; 43 KB at 4 bits a texel, ETC2 or
+ASTC 4x4, if imported VRAM-compressed), a 163 KB file, the whole mesh on the `blob` rig. **One surface a cloud** and no outline pass (`"outline": false`), where the
+placeholder it replaces was one surface plus the outline overlay near the camera. A tour on the skywalk (1280x720 windowed, integrated AMD GPU, `--e2e-tour` with
+a player standing among 2 to 4 clouds): **30 to 42 draw calls** and at most 22.8k triangles in the frame (budget 100 and 150k). The same stops with `--set theme=default`
+(the placeholder cloud and the flat UI fallback) drew 56 to 62, so the two runs differ mostly in the UI, not the cloud. Not yet measured: a phone; the texture as Godot
+imports it outside the editor (a headless import kept it lossless, so a desktop holds the 341 KB figure; VRAM compression on import is for the export to settle).
+
 ## 10. Networking on mobile
 
 - **TLS required:** `wss://` everywhere except local dev. Cleartext `ws://` is allowed only in

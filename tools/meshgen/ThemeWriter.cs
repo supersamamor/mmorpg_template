@@ -1,0 +1,99 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Game.Content.Themes;
+using Game.ThemeGen;
+
+namespace Game.MeshGen;
+
+/// <summary>The provenance and licence of one generated model in a theme (like a sound's in <c>audio/licences.json</c>).</summary>
+public sealed record ModelRecord(
+    [property: JsonPropertyName("key")] string Key,
+    [property: JsonPropertyName("file")] string File,
+    [property: JsonPropertyName("service")] string Service,
+    [property: JsonPropertyName("task_id")] string TaskId,
+    [property: JsonPropertyName("ai_model")] string AiModel,
+    [property: JsonPropertyName("texture_model")] string TextureModel,
+    [property: JsonPropertyName("date")] string Date,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("concept")] string Concept,
+    [property: JsonPropertyName("concept_sha256")] string ConceptSha256,
+    [property: JsonPropertyName("prompt")] string Prompt,
+    [property: JsonPropertyName("negative_prompt")] string NegativePrompt,
+    [property: JsonPropertyName("sent_prompt")] string SentPrompt,
+    [property: JsonPropertyName("licence")] string Licence,
+    [property: JsonPropertyName("credits")] int Credits,
+    [property: JsonPropertyName("triangles")] int Triangles,
+    [property: JsonPropertyName("texture")] int Texture,
+    [property: JsonPropertyName("hand_work")] string HandWork,
+    [property: JsonPropertyName("sha256")] string Sha256);
+
+/// <summary>
+/// Writes an accepted model into a theme: the file, its manifest entry under the existing key, and its record in <c>models/licences.json</c>. The manifest is written
+/// the way <c>tools/themegen</c> writes the theme's (keys in ordinal order, the <c>audio</c> table last, <see cref="Pack.ManifestJson"/>), and themegen keeps the
+/// <c>model.*</c> entries it finds, so <c>themegen --check</c> stays exact.
+/// </summary>
+public static class ThemeWriter
+{
+    public const string RecordsPath = "models/licences.json";
+
+    /// <summary>The hand work every generated model still waits for (ADR-006 point 7), until a person has done it and changed the record.</summary>
+    public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
+
+    /// <summary>Tables in a manifest that are not asset keys; they keep their place at the end.</summary>
+    private static readonly string[] Tables = { "audio", "fallbacks" };
+
+    private static readonly JsonSerializerOptions Line = new() { WriteIndented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public static void Write(string themeDir, AssetSpec spec, byte[] glb, ModelRecord record)
+    {
+        var path = Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, glb);
+        WriteManifest(themeDir, spec);
+        var records = Load(themeDir).Where(r => r.Key != record.Key).Append(record).OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
+        File.WriteAllText(Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar)), Format(records));
+    }
+
+    /// <summary>The manifest entry for a model: its file, and for a living model its rig and library; the outline off when the card says so.</summary>
+    public static JsonObject Entry(AssetSpec spec)
+    {
+        var entry = new JsonObject { ["file"] = spec.File };
+        if (spec.Rig is not null) entry["rig"] = spec.Rig;
+        if (spec.Anims is not null) entry["anims"] = spec.Anims;
+        if (!spec.Outline) entry["outline"] = false;
+        return entry;
+    }
+
+    private static void WriteManifest(string themeDir, AssetSpec spec)
+    {
+        var path = Path.Combine(themeDir, "asset-manifest.json");
+        var old = File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path))!.AsObject() : new JsonObject();
+        var keys = new SortedDictionary<string, JsonNode?>(StringComparer.Ordinal);
+        foreach (var (key, node) in old)
+            if (!Tables.Contains(key)) keys[key] = node?.DeepClone();
+        keys[spec.Key] = Entry(spec);
+        var manifest = new JsonObject();
+        foreach (var (key, node) in keys) manifest[key] = node;
+        foreach (var table in Tables)
+            if (old[table] is { } value) manifest[table] = value.DeepClone();
+        File.WriteAllBytes(path, Pack.ManifestJson(manifest));
+    }
+
+    public static List<ModelRecord> Load(string themeDir)
+    {
+        var path = Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(path)) return new List<ModelRecord>();
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        return document.RootElement.GetProperty("records").EnumerateArray().Select(e => e.Deserialize<ModelRecord>()!).ToList();
+    }
+
+    /// <summary>One record a line, as the audio licence record is written.</summary>
+    public static string Format(IEnumerable<ModelRecord> records)
+    {
+        var lines = records.Select(r => "    " + JsonSerializer.Serialize(r, Line)).ToList();
+        return "{\n  \"version\": 1,\n  \"records\": [\n" + string.Join(",\n", lines) + (lines.Count > 0 ? "\n" : "") + "  ]\n}\n";
+    }
+
+    public static string Hash(ReadOnlySpan<byte> bytes) => AudioLicences.Hash(bytes);
+}

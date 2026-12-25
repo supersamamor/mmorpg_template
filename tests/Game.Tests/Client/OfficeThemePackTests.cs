@@ -42,14 +42,21 @@ public class OfficeThemePackTests
     }
 
     /// <summary>
-    /// The generator's files: everything but the engine's <c>.import</c> files (gitignored) and the sounds in <c>audio/</c>, which <c>tools/soundgen</c> chooses into
-    /// the theme with their licence record and which have their own budget, the sound sheet's (T-1049, <see cref="Game.Tests.Tools.MusicTrackTests"/>).
+    /// The generator's files: everything but the engine's <c>.import</c> files (gitignored), the sounds in <c>audio/</c>, which <c>tools/soundgen</c> chooses into
+    /// the theme with their licence record and which have their own budget, the sound sheet's (T-1049, <see cref="Game.Tests.Tools.MusicTrackTests"/>), and the
+    /// models in <c>models/</c>, which <c>tools/meshgen</c> writes with their records and checks against their cards (T-1036, <see cref="Game.Tests.Tools.MeshGenTests"/>).
     /// </summary>
     private static IEnumerable<string> ShippedFiles() =>
         Directory.EnumerateFiles(Office, "*", SearchOption.AllDirectories)
-            .Where(f => !f.EndsWith(".import", StringComparison.Ordinal) && !Path.GetRelativePath(Office, f).Replace('\\', '/').StartsWith(AudioFolder, StringComparison.Ordinal));
+            .Where(f => !f.EndsWith(".import", StringComparison.Ordinal) && !OtherTools.Any(folder => Path.GetRelativePath(Office, f).Replace('\\', '/').StartsWith(folder, StringComparison.Ordinal)));
 
     private const string AudioFolder = "audio/";
+
+    private const string ModelsFolder = "models/";
+
+    private static readonly string[] OtherTools = { AudioFolder, ModelsFolder };
+
+    private const string ModelPrefix = "model.";
 
     private const string MusicPrefix = "music.";
 
@@ -101,7 +108,9 @@ public class OfficeThemePackTests
     {
         var manifest = Manifest(UiPack.Theme);
         // T-1061: besides the UI pieces the manifest holds the game's icons (icon.*), checked by OfficeIconTests; T-1049: and its music (music.*), checked by MusicTrackTests.
-        var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal) && !k.StartsWith(MusicPrefix, StringComparison.Ordinal)).ToList();
+        // T-1036: and the generated models (model.*), checked by MeshGenTests.
+        var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal) && !k.StartsWith(MusicPrefix, StringComparison.Ordinal)
+            && !k.StartsWith(ModelPrefix, StringComparison.Ordinal)).ToList();
         uiKeys.OrderBy(k => k, StringComparer.Ordinal).ShouldBe(UiKeys.All.OrderBy(k => k, StringComparer.Ordinal),
             "a piece nobody draws is dead weight in the atlas, and a key the kit draws must be there: the two lists are the same");
         var pieces = uiKeys.Select(k => { manifest.TryGet(k, out var a); return (Key: k, R: a.Region!); }).ToList();

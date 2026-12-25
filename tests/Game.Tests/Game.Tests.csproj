@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\tools\themegen\ThemeGen.csproj" />
     <ProjectReference Include="..\..\tools\themeimport\ThemeImport.csproj" />
     <ProjectReference Include="..\..\tools\soundgen\SoundGen.csproj" />
+    <ProjectReference Include="..\..\tools\meshgen\MeshGen.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The client's pure core (no Godot), compiled here so its logic is tested without the engine. Its ProtocolJson comes from Game.Server. -->

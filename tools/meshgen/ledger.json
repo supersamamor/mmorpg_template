@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "generations": [
+    {"key":"model.monster.exhaust_cloud","task_id":"01a2aa6e-f383-7369-8faa-8b0befed911b","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"}
+  ]
+}

@@ -1071,6 +1071,12 @@
     "file": "icons/page_2.png",
     "region": [704, 604, 96, 96]
   },
+  "model.monster.exhaust_cloud": {
+    "file": "models/monster/exhaust_cloud.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
   "music.map.break_room": {
     "file": "audio/music/map/break_room.ogg",
     "loop": true

@@ -21,6 +21,8 @@ export_presets.cfg
 /client/themes
 # Godot writes import settings next to each asset it reads through the mounted themes folder
 /themes/**/*.import
+# ... and the textures it extracts from a model's .glb beside it (T-1036: a generated model embeds its one image; the .glb is the source)
+/themes/*/models/**/*.png
 # Art packs and trial themes (docs/THEMES.md, docs/FORKING.md): pack files are never committed, and themes written for evaluation are eval-*
 /packs/
 /themes/eval-*/
@@ -57,3 +59,5 @@ logs/
 
 # Takes and review pages written by tools/soundgen (T-813); the chosen sounds are copied into the theme
 /soundgen-out/
+# Downloads and built models of tools/meshgen (T-1036); the accepted ones are written into the theme
+/meshgen-out/

@@ -527,7 +527,7 @@ The approved HUD and panel design (D-1045, direction A, office stationery) needs
 at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **Decision:** the UI art lives in the game's own theme pack, `themes/office`
 (ADR-006: "a new theme pack for the game, a theme folder of its own with its own size budget"). `default` gets no new file and its budget and test are unchanged.
 
-- **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4); the client finds every other key in `default` (the chain of the introduction). Models, icons,
+- **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4), and since T-1036 the generated models (§7); the client finds every other key in `default` (the chain of the introduction). Models, icons,
   sounds and maps move into it as the game's art arrives, key by key, with no code change.
 - **The client's setting** `theme` in `client/client_settings.json` is `office`, so the game and the scripted runs use it. `--set theme=default` (or `test`) still
   works: a theme without the UI keys is drawn with flat boxes in the same colours, built in code (`client/Scene/Kit/UiSkin.cs`). A missing `ui.*` key is never an error.
@@ -662,3 +662,44 @@ The approved icon style (D-1047, style A "flat vector") is built as **SVG drawin
   ```
   dotnet run --project tools/themegen -- --list-missing     # writes the pack and names every icon key that has no drawing yet
   ```
+
+## 7. Generated models: `tools/meshgen` and their records (T-1036)
+
+The game's models in the chibi hand-painted look (ADR-006) start as an approved concept card (D-1035 and the later sheets) and go through **Meshy's image-to-3D
+API** into `themes/office`, under the key content already uses. `default` is never written. The tool is a development tool: nothing of it ships.
+
+```
+dotnet run --project tools/meshgen -- plan --credit-cap 400                          # the list, tries and credits so far (no network)
+dotnet run --project tools/meshgen -- concept --key model.monster.exhaust_cloud      # the card's SVG symbol -> tools/meshgen/concepts/<name>.png (Godot renders it)
+. ~/.config/meshy/env && dotnet run --project tools/meshgen -- balance               # the account's credits (free)
+. ~/.config/meshy/env && dotnet run --project tools/meshgen -- generate --key model.monster.exhaust_cloud --credit-cap 400   # ONE generation
+dotnet run --project tools/meshgen -- process --key <key> --task <id>                # build and check an earlier generation again, no credits
+dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records
+```
+
+- **The list** is `tools/meshgen/assets.yaml`: the service's settings as read from its documentation (model, texture model, price a generation, the licence line
+  and where and when it was read) and one entry per key from its card (the concept symbol and view box, prompt and negative prompt, triangle target and the
+  contract's limit, texture side, height in cells, facing, rig, library and bind bone, file size). A mistake in it is refused with the entry and the reason.
+- **What is sent.** Image to 3D takes the concept image (as a data URI, never a public URL) and the face count; it takes **no prompt and no negative prompt**, and the
+  texture model the pilot uses (`meshy-n1`, which paints from the image) refuses a texture prompt. So the card's prompts are kept in the record, not sent.
+- **Limits, checked before anything that costs:** at most `max_generations_per_asset` tries per key (3, the owner's rule; failed tries count), and the run's
+  `--credit-cap`: a generation whose price could take the ledger's total past the cap is refused, and so is one the account's balance cannot pay. Every generation
+  goes into `tools/meshgen/ledger.json` (committed: task id, date, models, estimate, credits charged, status, outcome) before it is followed, so a crash or a timeout
+  still counts. Downloads are kept in the git-ignored `meshgen-out/<key>/<task>/` (the service keeps its files 3 days), so `process` rebuilds a try for free.
+- **What the tool makes of a generation:** one mesh `Body_LOD0` turned to face -Z, scaled to the card's height with its origin on the ground, outline directions,
+  one unlit (`KHR_materials_unlit`) material with only the base colour image, resampled to the card's side from the painted texels only (seams are not darkened by
+  the empty background), and, for a living model, the whole mesh bound to the card's bone of its **existing** rig, with the bones and rest poses read from the
+  theme's animation library (D-1035: "no auto-rig, whole mesh bound to body"). It is then checked (triangles against the limit, texture side, one material, unlit,
+  file size, height, the bones the library moves) and written with its manifest entry (`file`, `rig`, `anims`, `"outline": false`) only when every check passes and
+  the theme's own `validate` finds no error for the key; otherwise the theme is left as it was.
+- **The record:** `themes/<theme>/models/licences.json`, one line per model: service, task id, models, date, the card, the concept image and its SHA-256, the
+  prompts and what was sent, the licence line, credits, triangles, texture side, the **hand work still to do** (faces and small details are painted by hand,
+  ADR-006 point 7; the tool does not paint) and the file's SHA-256. `check` (and `MeshGenTests`) fail a model without a record or whose bytes differ from it: a
+  hand-painted version is recorded as such.
+- **The key** is read from the environment variable `MESHY_API_KEY` only, sent in one header to `https://api.meshy.ai/` and never to a download (result files are
+  signed URLs on `assets.meshy.ai`, the only host the tool downloads from); it is blanked out of every message and never written. Tests answer with recorded
+  responses from a fake HTTP handler and check that a sentinel key is in no file and no log line.
+- **Ownership of the manifest:** `tools/themegen` keeps the `model.*` entries it finds in `office`'s manifest (as it keeps soundgen's sounds), so `themegen --check`
+  stays exact. When Godot imports a model it extracts the embedded image beside it (`<name>_0.png`); those files are git-ignored, the `.glb` is the source.
+- **Not decided here:** the theme pack's size budget for models (ARCHITECTURE §9 has the first measurement), whether a theme's textures are imported VRAM-compressed
+  outside the editor, and the clean-up painting itself.
