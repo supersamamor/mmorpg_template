@@ -341,6 +341,13 @@ uncompressed deflate block, 1,180 bytes each, and 230 of them were most of the f
 the generator's own scanlines, that sample files decode to what their uncompressed versions did, and pins one file's bytes. Map scenes, minimap pictures (written by
 `tools/mapgen`, stored by design) and models are not touched by this.
 
+**More room, still lossless (T-1088).** The generated models bind every vertex rigidly to one bone, so their skin weights are always 1, 0, 0, 0; themegen writes
+them as normalized unsigned bytes (255 and 0, which glTF defines as exactly 1.0 and 0.0) instead of four floats: 12 bytes a vertex less, 335,528 bytes over the
+36 skinned files, and every accessor decodes to the same values (`tests/Game.Tests/Client/PackSpaceTests.cs` pins the decoded content of sample files as it was
+with floats). The deflate above moved to `src/Game.Content/Themes/CanonicalZlib.cs` unchanged, and the map export's minimap pictures
+(`client/addons/map_authoring/Core/MinimapPicture.cs`, which links that file into the editor build) use it instead of stored blocks: 40,220 bytes to 1,948 for
+the nine maps, the same pixels, still the same bytes on every OS for `export-maps.ps1 -Check`.
+
 ## 5. Sounds: generating them, and their licences (T-813)
 
 > **Before publishing, you must check the licence of the service or model each sound came from, for your own plan, and that it allows commercial use.** The tool records what applied; it cannot

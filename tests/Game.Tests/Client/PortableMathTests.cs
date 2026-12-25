@@ -92,11 +92,12 @@ public class PortableMathTests
 
     private static readonly Lazy<SortedDictionary<string, byte[]>> Generated = new(() => Pack.Generate(Path.Combine(TestGrids.RepoRoot(), "themes")));
 
+    // T-1088: re-pinned when the skin weights became normalized bytes (same decoded values, PackSpaceTests); the math in these files is unchanged.
     [Theory]
-    [InlineData("default/anims/humanoid.glb", "3639273825C741A929832A573FE760AD1975F383F271C7C7E2541966B1FE510B")]
-    [InlineData("default/anims/quadruped.glb", "1E5DE4A2D46BBF2872B1BE01666951D2EDAECE5FFE9544FD0A13CD99864B2284")]
-    [InlineData("default/models/monster/thornback_boar.glb", "AB6327B5BD4B4140A9CBA8734DD78234559536C15A9D04954AE4B68376F2C9A0")]
-    [InlineData("default/models/monster/dewhare.glb", "7BB144A650448CC45E0DA56B46563C8FF5ADBE794EAA8DB38936A8B387FFD5CA")]
+    [InlineData("default/anims/humanoid.glb", "8F3ABDE55CA2BAC950CE3419A85500AC3FCF2F55A818160372A20503E0BB9FA3")]
+    [InlineData("default/anims/quadruped.glb", "0E97D51CA7F9514090823E7F6CB4491CF23C5AF5324D3C075F62B393896DFE83")]
+    [InlineData("default/models/monster/thornback_boar.glb", "7488710D2DB075BFCBE6EB39D3EDC1EF886FAAC26E7C95B24679338867291981")]
+    [InlineData("default/models/monster/dewhare.glb", "38143192A583CFB91EC59E783FA3A731F4330CCEE5E25CF2A76118969E26022D")]
     public void Generated_files_have_fixed_hashes_on_every_OS(string file, string sha256)
     {
         var bytes = Generated.Value[file];

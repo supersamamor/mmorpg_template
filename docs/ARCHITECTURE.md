@@ -335,8 +335,8 @@ A map has three parts that share its id:
 
   Runtime access is the immutable `MapGrid` (`Game.Shared/World`), exposed by `ContentDatabase.GetGrid(mapId)`.
 - **Minimap picture** (T-812): the export also draws `themes/<theme>/maps/<name>.minimap.png` from the same cells as the grid (after the paint): one colour per kind of cell (walkable, blocked, blocks line
-  of sight, from the plugin's `config.json` `minimap` section), 4 pixels a cell (fewer for a map over 512 cells, at most 2048 a side), north at the top. Canonical bytes (an indexed PNG of two bits a pixel with stored deflate
-  blocks, `MinimapPicture`; T-1021: until then eight bits a pixel, four times the size), so `export-maps.ps1 -Check` compares them and fails a missing or stale picture; a test compares the committed pictures with the committed grids without Godot. Its asset key is
+  of sight, from the plugin's `config.json` `minimap` section), 4 pixels a cell (fewer for a map over 512 cells, at most 2048 a side), north at the top. Canonical bytes (an indexed PNG of two bits a pixel, `MinimapPicture`; T-1021: until then eight bits a pixel, four times the size;
+  T-1088: compressed with the shared deterministic deflate `CanonicalZlib` instead of stored blocks), so `export-maps.ps1 -Check` compares them and fails a missing or stale picture; a test compares the committed pictures with the committed grids without Godot. Its asset key is
   `minimap.` + the map's id (`MinimapKeys`, shared by `validate` and the client), so the display bundle does not change; `validate` fails a map whose key is not in the manifest. The picture shows
   only what the bundle's cell flags already tell the client. A theme may point the key at painted art instead (THEMES.md §1.10).
 - **Theme caveat:** a theme re-skins maps, it does not re-lay them out. A replacement scene must

@@ -129,7 +129,9 @@ internal sealed class GlbWriter
             if (skinned)
             {
                 attributes["JOINTS_0"] = ByteAccessor(mesh.Joints.SelectMany(j => new byte[] { j, 0, 0, 0 }).ToArray(), "VEC4", false);
-                attributes["WEIGHTS_0"] = FloatAccessor(mesh.Joints.SelectMany(_ => new[] { 1f, 0f, 0f, 0f }).ToList(), "VEC4", null);
+                // T-1088: rigid binding, so every weight is 1 or 0: written as normalized unsigned bytes (255 and 0, which glTF reads as exactly 1.0 and 0.0), a
+                // quarter of the float bytes for the same values.
+                attributes["WEIGHTS_0"] = ByteAccessor(mesh.Joints.SelectMany(_ => new byte[] { FullWeight, 0, 0, 0 }).ToArray(), "VEC4", true);
             }
             var primitive = new JsonObject { ["attributes"] = attributes, ["indices"] = IndexAccessor(mesh.Indices), ["material"] = 0, ["mode"] = 4 };
             meshArray.Add(new JsonObject { ["name"] = name, ["primitives"] = new JsonArray { primitive } });
@@ -200,6 +202,9 @@ internal sealed class GlbWriter
         writer.Flush();
         return stream.ToArray();
     }
+
+    /// <summary>A weight of 1 as a normalized unsigned byte.</summary>
+    private const byte FullWeight = byte.MaxValue;
 
     private static byte Q(float v) => (byte)Math.Clamp((int)MathF.Round(v * 255f), 0, 255);
 

@@ -50,7 +50,7 @@ public sealed class MinimapPictureTests
         foreach (var chunk in chunks) chunk.CrcOk.ShouldBeTrue(chunk.Type + " CRC");
         chunks[1].Data.ShouldBe(new byte[] { 0x11, 0x22, 0x33, 0x55, 0x66, 0x77, 0x99, 0xAA, 0xBB });
         chunks[2].Data.ShouldBe(new byte[] { 0x44, 0x88, 0xCC });
-        // Any zlib reader takes the image data: the stored blocks are plain deflate.
+        // Any zlib reader takes the image data (T-1088: compressed with the shared deterministic deflate, no longer stored).
         using var inflate = new ZLibStream(new MemoryStream(chunks[3].Data), CompressionMode.Decompress);
         var raw = new MemoryStream();
         inflate.CopyTo(raw);
@@ -71,7 +71,7 @@ public sealed class MinimapPictureTests
         MinimapStyle.ParseColor("c9d8a8").ShouldBeNull();
         MinimapStyle.ParseColor("#zz0000").ShouldBeNull();
 
-        // More than one stored block (65535 bytes each) still reads back.
+        // A picture larger than a deflate window (32 KB) and than a stored block (65,535 bytes) still reads back.
         var flags = Enumerable.Repeat(CellFlagBits.Walkable, 300 * 300).ToArray();
         var big = MinimapPicture.Read(MinimapPicture.Draw(flags, 300, 300, Style))!.Value;
         (big.Width, big.Height).ShouldBe((900, 900));
@@ -97,6 +97,50 @@ public sealed class MinimapPictureTests
             if (committed.Length < 200 && System.Text.Encoding.ASCII.GetString(committed).StartsWith("version https://git-lfs", StringComparison.Ordinal)) continue;   // an LFS pointer (CI without LFS)
             MinimapPicture.Draw(Flags(grid), grid.Width, grid.Height, style).ShouldBe(committed, $"{path} is stale: run client/export-maps.ps1");
         }
+    }
+
+    [Fact]
+    public void The_committed_pictures_are_compressed_and_decode_to_each_cell_s_colour()
+    {
+        // T-1088: the pictures were stored (uncompressed) before; compressed, the runtime's own inflate must read each back to the grid's pixels, and the file is far smaller.
+        var root = TestGrids.RepoRoot();
+        var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "themes/default/asset-manifest.json"))).RootElement;
+        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "client/addons/map_authoring/config.json")));
+        var section = config.RootElement.GetProperty("minimap");
+        var sizing = new MinimapStyle(section.GetProperty("pixels_per_cell").GetInt32(), section.GetProperty("max_side_px").GetInt32(), 0, 0, 0);
+        var checkedPictures = 0;
+        foreach (var (id, grid) in TestGrids.SampleContent.Grids)
+        {
+            var path = Path.Combine(root, "themes/default", manifest.GetProperty(MinimapKeys.For(id)).GetProperty("file").GetString()!);
+            var committed = File.ReadAllBytes(path);
+            if (committed.Length < 200 && System.Text.Encoding.ASCII.GetString(committed).StartsWith("version https://git-lfs", StringComparison.Ordinal)) continue;   // an LFS pointer (CI without LFS)
+            var chunks = Chunks(committed);
+            chunks.ShouldAllBe(c => c.CrcOk, path);
+            var idat = chunks.Single(c => c.Type == "IDAT").Data;
+            ((idat[2] >> 1) & 3).ShouldNotBe(0, path + ": the first deflate block is stored (uncompressed)");
+            using var inflate = new ZLibStream(new MemoryStream(idat), CompressionMode.Decompress);
+            var raw = new MemoryStream();
+            inflate.CopyTo(raw);
+            var scanlines = raw.ToArray();
+
+            var scale = MinimapPicture.PixelsPerCell(grid.Width, grid.Height, sizing);
+            var width = grid.Width * scale;
+            var stride = (width * 2 + 7) / 8 + 1;
+            scanlines.Length.ShouldBe(stride * grid.Height * scale, path);
+            committed.Length.ShouldBeLessThan(scanlines.Length / 4, path + " is not much smaller than its stored form");
+            for (var y = 0; y < grid.Height * scale; y++)
+            {
+                scanlines[y * stride].ShouldBe((byte)0, "filter none");
+                for (var x = 0; x < width; x++)
+                {
+                    int cx = x / scale, cy = y / scale;
+                    var expected = grid.BlocksLos(cx, cy) ? 2 : grid.IsWalkable(cx, cy) ? 1 : 0;
+                    ((scanlines[y * stride + 1 + x / 4] >> ((3 - x % 4) * 2)) & 3).ShouldBe(expected, $"{path} pixel {x},{y}");
+                }
+            }
+            checkedPictures++;
+        }
+        checkedPictures.ShouldBeGreaterThan(0);
     }
 
     [Fact]

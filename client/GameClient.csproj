@@ -22,6 +22,8 @@
   <ItemGroup Condition=" '$(Configuration)' == 'Debug' ">
     <Compile Include="../src/Game.Content/Maps/TscnFile.cs" Link="Linked/TscnFile.cs" />
     <Compile Include="../src/Game.Content/Maps/MapSceneHash.cs" Link="Linked/MapSceneHash.cs" />
+    <!-- T-1088: the minimap pictures' deterministic deflate, the one themegen uses. -->
+    <Compile Include="../src/Game.Content/Themes/CanonicalZlib.cs" Link="Linked/CanonicalZlib.cs" />
   </ItemGroup>
   <ItemGroup Condition=" '$(Configuration)' != 'Debug' ">
     <Compile Remove="addons/map_authoring/**" />

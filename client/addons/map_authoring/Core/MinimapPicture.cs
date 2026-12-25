@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
+using Game.Content.Themes;
 using Game.Shared.World;
 
 namespace Game.Client.MapAuthoring;
@@ -29,9 +31,10 @@ public sealed record MinimapStyle(int PixelsPerCell, int MaxSidePx, uint Blocked
 /// A map's minimap picture (T-812, ARCHITECTURE §5.3), drawn once by the map export from the baked and painted cell flags, so the game never renders the world a second time:
 /// one colour per kind of cell, <see cref="MinimapStyle.PixelsPerCell"/> square pixels per cell, row 0 at the top (north, as the camera looks). The picture shows exactly what
 /// the display bundle's cell flags already tell the client, nothing of spawns or anything else server-only (hard rule 11). Pure, and the bytes are canonical: an indexed
-/// PNG with stored (uncompressed) deflate blocks, so the same grid gives the same bytes on any machine and runtime, and <c>export-maps.ps1 -Check</c> compares them.
-/// T-1021: the three colours are written with two bits a pixel (PNG bit depth 2), not eight: a quarter of the bytes for the same picture, with no compressor to
-/// keep canonical. That is what made room in the theme pack for another map (a 32 x 20 map's picture is 2.7 KB, not 10.4 KB).
+/// PNG, so the same grid gives the same bytes on any machine and runtime, and <c>export-maps.ps1 -Check</c> compares them.
+/// T-1021: the three colours are written with two bits a pixel (PNG bit depth 2), not eight: a quarter of the bytes for the same picture.
+/// T-1088: the image data is compressed with <see cref="CanonicalZlib"/> (themegen's deterministic deflate, integer code, no compression library), not stored:
+/// the same pixels in a fraction of the bytes, and still the same bytes everywhere.
 /// </summary>
 public static class MinimapPicture
 {
@@ -96,7 +99,7 @@ public static class MinimapPicture
         }
         Chunk(png, "PLTE", palette);
         Chunk(png, "tRNS", alpha);
-        Chunk(png, "IDAT", StoredZlib(raw));
+        Chunk(png, "IDAT", CanonicalZlib.Zlib(raw));
         Chunk(png, "IEND", Array.Empty<byte>());
         return png.ToArray();
     }
@@ -126,18 +129,10 @@ public static class MinimapPicture
                 }
                 at += 12 + length;
             }
-            var zlib = data.ToArray();
+            // Any deflate (stored blocks before T-1088, compressed since): the reader is the runtime's, which only has to read, not be canonical.
+            data.Position = 0;
             var raw = new MemoryStream();
-            // Stored blocks only: after the two zlib header bytes, each block is 1 flag byte, LEN, NLEN, then LEN bytes.
-            var p = 2;
-            while (p < zlib.Length - 4)
-            {
-                var last = zlib[p] & 1;
-                var len = zlib[p + 1] | (zlib[p + 2] << 8);
-                raw.Write(zlib, p + 5, len);
-                p += 5 + len;
-                if (last == 1) break;
-            }
+            using (var inflate = new ZLibStream(data, CompressionMode.Decompress)) inflate.CopyTo(raw);
             var bytes = raw.ToArray();
             var stride = (width * BitDepth + 7) / 8 + 1;
             if (bytes.Length != stride * height) return null;
@@ -147,36 +142,10 @@ public static class MinimapPicture
                     indices[y * width + x] = (byte)((bytes[y * stride + 1 + x / PixelsPerByte] >> ((PixelsPerByte - 1 - x % PixelsPerByte) * BitDepth)) & ((1 << BitDepth) - 1));
             return (width, height, indices);
         }
-        catch (ArgumentException)
+        catch (Exception e) when (e is ArgumentException or InvalidDataException)
         {
             return null;
         }
-    }
-
-    private static byte[] StoredZlib(byte[] raw)
-    {
-        using var z = new MemoryStream();
-        z.WriteByte(0x78);
-        z.WriteByte(0x01);
-        var offset = 0;
-        do
-        {
-            var length = Math.Min(65535, raw.Length - offset);
-            var last = offset + length >= raw.Length;
-            z.WriteByte((byte)(last ? 1 : 0));
-            z.WriteByte((byte)length);
-            z.WriteByte((byte)(length >> 8));
-            z.WriteByte((byte)~length);
-            z.WriteByte((byte)(~length >> 8));
-            z.Write(raw, offset, length);
-            offset += length;
-        }
-        while (offset < raw.Length);
-        var adler = Adler32(raw);
-        var tail = new byte[4];
-        BigEndian(tail, 0, adler);
-        z.Write(tail, 0, 4);
-        return z.ToArray();
     }
 
     private static void Chunk(Stream png, string type, byte[] data)
@@ -211,17 +180,6 @@ public static class MinimapPicture
     {
         for (var i = offset; i < offset + count; i++) crc = CrcTable[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
         return crc;
-    }
-
-    private static uint Adler32(byte[] data)
-    {
-        uint a = 1, b = 0;
-        foreach (var d in data)
-        {
-            a = (a + d) % 65521;
-            b = (b + a) % 65521;
-        }
-        return (b << 16) | a;
     }
 
     private static void BigEndian(byte[] into, int at, uint value)
