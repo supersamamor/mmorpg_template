@@ -1390,6 +1390,7 @@ derived stat `weight_limit` (`formulas.yaml`).
 - **Currency** (T-602): one balance per character, `InventoryState.Currency`, kept with the bag so one transaction can take items and pay or spend currency;
   sent as `currency` in `inventory` and `inventory_changed` and shown in the bag with the bundle's `currency_name`. Quest rewards and shop sales add to it; shop purchases spend it,
   and so does a skill with a `currency_cost` (T-1009: `SkillCostRequested` → the amount taken in one step, `inventory_changed` `skill_cost`, `SkillCostResolved`; §6.7).
+- **Real money** (game branch): what may be sold and never sold, and why pesos and a premium currency never convert or meet in a trade, stall, drop or storage, is [ADR-008](decisions/ADR-008-monetisation.md) (rules R1-R18; nothing built yet).
 - **Shops** (T-603, `ShopContent`, `InventorySystem`, `Game.Shared/Shop/ShopRules.cs`). A shop is a `ShopDef` (`shop.*`, `content/shops/`): a stock list of item ids with an optional own price; load
   validation needs at least one row, no item twice, every price from 1 to `ShopRules.MaxUnitPrice` (1,000,000,000; the item's `buy_price` counts when a row sets none) and every item to exist.
   `shop.max_buy_quantity` (`balance.yaml`, 99) caps one purchase. A dialogue opens it with `open_service` (`service: shop`, `shop_id`). The **inventory** system (not the dialogue system) owns the two

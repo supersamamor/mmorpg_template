@@ -109,6 +109,13 @@ police: the limits, the tax and the `[stall]` log lines (ids only) are the tools
 policy, and whatever it stores about a person must be erased with the account: add it to `PostgresAccountStore.EraseAsync`. The test `Erasing_leaves_nothing_but_a_record_without_personal_data` reads every table and fails on
 names and ids that are left. Data a service of somebody else holds must be deleted there too.
 
+**A paid game (the game's branch, ADR-008; T-1060 writes the details when T-1053 and T-1054 are built).** Selling premium currency, a pass and a subscription
+changes, at least: the age rating answers (in-app purchases: yes; ads too once T-1059 adds them); the Data safety answers and Apple's privacy labels
+(purchase history is collected; an ad SDK collects device identifiers); the privacy policy (what is kept about purchases, why and how long); a refund
+procedure for staff (ADR-008 R17: a refund revokes through the ledger, never below zero); and what account deletion keeps: purchase records may have to be
+kept for tax law after an erasure, without the rest of the account, which the erasure test above must then allow by name. Tax, business registration and
+consumer refund law are questions for an accountant or lawyer, not this document.
+
 ## 6. How deletion works
 
 1. The player types the password again and presses twice. Every session ends, the game with it; the characters leave the world and are saved. From here nobody can sign in.
