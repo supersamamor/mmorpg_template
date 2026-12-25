@@ -720,10 +720,15 @@ godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> .
   bosses use it.
 - **Worn pieces** (`kind: equip`, ADR-006 point 6: rigid pieces only): no rig; `attach` (the manifest's attach point), `axis` (where the top of the drawing points
   in the bone's space: `-z` for a blade held forward, `+y` for a staff), and either `grip` (the fraction of its length from the bottom of the drawing that sits at
-  the bone) or `center` (where its middle sits: caps, glasses, shields); `height` is its length along `axis`. The manifest entry gets `attach` (and
-  `hides_hair`), never `"outline": false` (§1.12).
+  the bone) or `center` (where its middle sits: caps, glasses, shields); `height` is its length along `axis`. A generated piece has an image of its own, while a
+  character draws one image (§1.9, §1.12), so the tool writes the file and its record **but not a manifest entry**, and sets the plan row to `generated`: once
+  it is painted onto the character image, a person adds the entry (`file`, `attach`, `hides_hair`; never `"outline": false`) and sets the row to `in_game`.
+  Placements follow today's placeholder body and are checked again on the hand-built chibi bodies.
 - **The plan follows:** when a model is written, its row in `asset-plan.yaml` moves from `designed` to `in_game`, or to `generated` for a row planned ahead of its
-  content (`planned_for`, §8).
+  content (`planned_for`, §8) or a worn piece.
+- **Retries** are for a model that fails a check, the theme's contract included: a word or a mark on a model (ADR-005 point 4) is a failure even when the
+  numbers pass. Text to 3D paints signs with words on machines; say "no sign" in the prompt. A request the service's moderation refuses makes no task and costs
+  nothing; reword it.
 - **Concept pictures:** Godot's SVG renderer leaves a shape unfilled when its gradient is defined later in the sheet, or when the shape is one curve between two
   points on a level line (its gradient box has no height); the tool moves gradients, clip paths and patterns to the front and gives such an outline two empty
   corner points. The ground shadow (the symbol's first translucent ellipse) is left out of each picture with `omit`.

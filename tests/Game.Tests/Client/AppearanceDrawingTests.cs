@@ -473,7 +473,9 @@ public class AppearanceDrawingTests
         var root = TestGrids.RepoRoot();
         var path = Path.Combine(root, "themes", "default", "asset-manifest.json");
         ThemeManifest.TryParse("default", File.ReadAllText(path), out var manifest, out _).ShouldBeTrue();
-        manifest!.Keys.Count(k => k.StartsWith("model.equip.", StringComparison.Ordinal) && manifest.TryGet(k, out var asset) && asset.HidesHair).ShouldBe(1);
+        // The cap, and since T-1036 the two gear-tier hats that have keys of their own (D-1072): each takes the top of the hair, as the cap does.
+        manifest!.Keys.Where(k => k.StartsWith("model.equip.", StringComparison.Ordinal) && manifest.TryGet(k, out var asset) && asset.HidesHair).Order(StringComparer.Ordinal)
+            .ShouldBe(["model.equip.conductor_cap", "model.equip.facilities_hard_hat", "model.equip.leather_cap"]);
         manifest.Keys.Where(k => manifest.TryGet(k, out var asset) && asset.HidesHair && !k.StartsWith("model.equip.", StringComparison.Ordinal)).ShouldBe(["model.outfit.rain_hood"]);   // T-708
         foreach (var key in new[] { "model.char.body_male", "model.char.body_female" })
         {

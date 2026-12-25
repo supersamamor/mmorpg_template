@@ -17,4 +17,4 @@ equip:
   modifiers:
     - { stat: def, op: flat, value: 3 + refine }
     - { stat: mdef, op: flat, value: "3" }
-  visual_asset_key: model.equip.router_shield
+  visual_asset_key: model.equip.rack_panel_shield

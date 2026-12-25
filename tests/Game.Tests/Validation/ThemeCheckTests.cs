@@ -88,9 +88,9 @@ public class ThemeCheckTests : IDisposable
     public void A_worn_visual_without_a_file_is_a_warning_that_names_the_fallback()
     {
         File.Delete(Path.Combine(_themes, "default", "models", "equip", "leather_cap.glb"));
-        // T-1071: the gear tiers' hats wear the cap's look until they have their own (D-1072), so there is one warning for each item that wears it.
+        // T-1036: the gear tiers' hats have keys of their own now (D-1072), so only the Company Cap wears the cap's look.
         var issues = Check();
-        issues.Count.ShouldBe(3, "the Company Cap, the Facilities Hard Hat and the Conductor Cap");
+        issues.Count.ShouldBe(1, "the Company Cap");
         foreach (var issue in issues)
         {
             issue.Severity.ShouldBe(ValidationSeverity.Warning);

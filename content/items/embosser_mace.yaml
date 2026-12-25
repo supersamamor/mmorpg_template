@@ -21,4 +21,4 @@ equip:
   refinable: true
   modifiers:
     - { stat: str, op: flat, value: "2" }
-  visual_asset_key: model.equip.rubber_stamp_hammer
+  visual_asset_key: model.equip.embosser_mace

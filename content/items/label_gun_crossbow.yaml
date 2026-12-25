@@ -20,4 +20,4 @@ equip:
   refinable: true
   modifiers:
     - { stat: dex, op: flat, value: "2" }
-  visual_asset_key: model.equip.laser_crossbow
+  visual_asset_key: model.equip.label_gun_crossbow

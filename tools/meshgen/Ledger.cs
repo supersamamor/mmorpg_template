@@ -71,7 +71,7 @@ public sealed class Ledger
         if (tries >= maxTries)
             throw new MeshGenException($"{key} has had {tries} generation(s), the limit is {maxTries}: stop and report (the owner decides on more)");
         if (Spent + estimate > cap)
-            throw new MeshGenException($"the next generation could cost {estimate} credit(s) and {Spent} are counted already: {Spent + estimate} would pass the cap of {cap}. Nothing was asked of the service");
+            throw new CreditRefusal($"the next generation could cost {estimate} credit(s) and {Spent} are counted already: {Spent + estimate} would pass the cap of {cap}. Nothing was asked of the service");
     }
 
     public void Add(Generation generation)

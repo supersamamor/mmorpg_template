@@ -280,9 +280,20 @@ public class GearTierTests
                 e.VisualAssetKey.ShouldBeNull(id + ": accessories are not drawn on a character (D-1040)");
                 continue;
             }
-            // No new model (D-1072 draws them): the look of an existing piece of the same slot and, for a weapon, the same type.
             var model = e.VisualAssetKey.ShouldNotBeNull(id);
             catalog.TryFind(model, out _, out _).ShouldBeTrue(id + ": " + model);
+            if (model == "model.equip." + name)
+            {
+                // A piece D-1072 drew for the generator has a key of its own since T-1036; its placeholder sits where a lower piece of the same slot and,
+                // for a weapon, the same type sits.
+                manifest!.TryGet(model, out var own).ShouldBeTrue(id);
+                var lower = Db.Items.All.Where(o => o.Equip is { MinBaseLevel: < 22 } oe && oe.Slots[0] == e.Slots[0] && oe.WeaponType == e.WeaponType && oe.VisualAssetKey is not null).ToList();
+                lower.ShouldNotBeEmpty(id + ": a lower piece of the same slot and type");
+                bool SameAttach(ItemDef o) => manifest.TryGet(o.Equip!.VisualAssetKey!, out var other) && other.Attach == own.Attach;
+                lower.Any(SameAttach).ShouldBeTrue(id + " sits on " + own.Attach);
+                continue;
+            }
+            // Built by hand (D-1072: garments, body pieces, footgear) and not yet made: the look of an existing piece of the same slot and, for a weapon, the same type.
             var owner = Db.Items.All.Where(o => o.Equip?.VisualAssetKey == model && o.Equip.MinBaseLevel < 22).ToList();
             owner.ShouldNotBeEmpty(id + " reuses an existing piece's look");
             owner.ShouldAllBe(o => o.Equip!.Slots[0] == e.Slots[0] && o.Equip.WeaponType == e.WeaponType, id);

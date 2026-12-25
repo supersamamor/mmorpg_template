@@ -22,4 +22,4 @@ equip:
   modifiers:
     - { stat: aspd, op: percent, value: "8" }
     - { stat: agi, op: flat, value: "2" }
-  visual_asset_key: model.equip.ring_light_daggers
+  visual_asset_key: model.equip.ticket_punch_daggers

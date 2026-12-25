@@ -16,4 +16,4 @@ equip:
   modifiers:
     - { stat: def, op: flat, value: "2" }
     - { stat: mdef, op: flat, value: "1" }
-  visual_asset_key: model.equip.leather_cap
+  visual_asset_key: model.equip.facilities_hard_hat

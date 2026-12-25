@@ -22,4 +22,4 @@ equip:
     - { stat: matk, op: flat, value: 26 + refine * 3 }
     - { stat: heal_power, op: flat, value: 8 + refine }
     - { stat: int, op: flat, value: "4" }
-  visual_asset_key: model.equip.oak_staff
+  visual_asset_key: model.equip.signal_lamp_staff

@@ -993,13 +993,39 @@
     "file": "models/equip/iron_blade.glb",
     "attach": "hand_r"
   },
+  "model.equip.track_gauge_blade": {
+    "file": "models/equip/track_gauge_blade.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.rack_rail_blade": {
+    "file": "models/equip/rack_rail_blade.glb",
+    "attach": "hand_r"
+  },
   "model.equip.leather_cap": {
     "file": "models/equip/leather_cap.glb",
     "attach": "head",
     "hides_hair": true
   },
+  "model.equip.conductor_cap": {
+    "file": "models/equip/conductor_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.facilities_hard_hat": {
+    "file": "models/equip/facilities_hard_hat.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
   "model.equip.oak_staff": {
     "file": "models/equip/oak_staff.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.signal_lamp_staff": {
+    "file": "models/equip/signal_lamp_staff.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.ergonomic_keyboard": {
+    "file": "models/equip/ergonomic_keyboard.glb",
     "attach": "hand_r"
   },
   "model.equip.padded_vest": {
@@ -1014,8 +1040,24 @@
     "file": "models/equip/blueprint_tube.glb",
     "attach": "hand_r"
   },
+  "model.equip.overhead_wire_lance": {
+    "file": "models/equip/overhead_wire_lance.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.antenna_pike": {
+    "file": "models/equip/antenna_pike.glb",
+    "attach": "hand_r"
+  },
   "model.equip.giant_calculator": {
     "file": "models/equip/giant_calculator.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.boom_gate_greatsword": {
+    "file": "models/equip/boom_gate_greatsword.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.printing_calculator": {
+    "file": "models/equip/printing_calculator.glb",
     "attach": "hand_r"
   },
   "model.equip.giant_thermometer": {
@@ -1034,12 +1076,36 @@
     "file": "models/equip/ring_light_daggers.glb",
     "attach": "hand_r"
   },
+  "model.equip.ticket_punch_daggers": {
+    "file": "models/equip/ticket_punch_daggers.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.twin_box_cutters": {
+    "file": "models/equip/twin_box_cutters.glb",
+    "attach": "hand_r"
+  },
   "model.equip.laser_crossbow": {
     "file": "models/equip/laser_crossbow.glb",
     "attach": "hand_r"
   },
+  "model.equip.fare_scanner_bow": {
+    "file": "models/equip/fare_scanner_bow.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.label_gun_crossbow": {
+    "file": "models/equip/label_gun_crossbow.glb",
+    "attach": "hand_r"
+  },
   "model.equip.rubber_stamp_hammer": {
     "file": "models/equip/rubber_stamp_hammer.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.station_bell_mace": {
+    "file": "models/equip/station_bell_mace.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.embosser_mace": {
+    "file": "models/equip/embosser_mace.glb",
     "attach": "hand_r"
   },
   "model.equip.purchase_order_cannon": {
@@ -1048,6 +1114,14 @@
   },
   "model.equip.invoice_chains": {
     "file": "models/equip/invoice_chains.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.strap_handle_knuckles": {
+    "file": "models/equip/strap_handle_knuckles.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.binder_clip_knuckles": {
+    "file": "models/equip/binder_clip_knuckles.glb",
     "attach": "hand_r"
   },
   "model.equip.employee_handbook": {
@@ -1066,12 +1140,36 @@
     "file": "models/equip/router_shield.glb",
     "attach": "hand_l"
   },
+  "model.equip.barrier_gate_shield": {
+    "file": "models/equip/barrier_gate_shield.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.rack_panel_shield": {
+    "file": "models/equip/rack_panel_shield.glb",
+    "attach": "hand_l"
+  },
   "model.equip.blue_light_glasses": {
     "file": "models/equip/blue_light_glasses.glb",
     "attach": "head"
   },
+  "model.equip.signal_lens_visor": {
+    "file": "models/equip/signal_lens_visor.glb",
+    "attach": "head"
+  },
+  "model.equip.safety_goggles": {
+    "file": "models/equip/safety_goggles.glb",
+    "attach": "head"
+  },
   "model.equip.commute_mask": {
     "file": "models/equip/commute_mask.glb",
+    "attach": "head"
+  },
+  "model.equip.cooling_fan_mask": {
+    "file": "models/equip/cooling_fan_mask.glb",
+    "attach": "head"
+  },
+  "model.equip.acid_proof_respirator": {
+    "file": "models/equip/acid_proof_respirator.glb",
     "attach": "head"
   },
   "model.equip.office_blanket": {

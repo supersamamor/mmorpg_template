@@ -22,4 +22,4 @@ equip:
     - { stat: matk, op: flat, value: 12 + refine * 2 }
     - { stat: agi, op: flat, value: "2" }
     - { stat: dex, op: flat, value: "2" }
-  visual_asset_key: model.equip.blueprint_tube
+  visual_asset_key: model.equip.overhead_wire_lance

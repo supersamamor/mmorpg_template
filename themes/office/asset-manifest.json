@@ -1267,12 +1267,36 @@
     "file": "models/prop/antenna_mast.glb",
     "outline": false
   },
+  "model.prop.boardroom_table": {
+    "file": "models/prop/boardroom_table.glb",
+    "outline": false
+  },
+  "model.prop.bureau_counter": {
+    "file": "models/prop/bureau_counter.glb",
+    "outline": false
+  },
   "model.prop.cable_spool": {
     "file": "models/prop/cable_spool.glb",
     "outline": false
   },
   "model.prop.cooling_unit": {
     "file": "models/prop/cooling_unit.glb",
+    "outline": false
+  },
+  "model.prop.copier": {
+    "file": "models/prop/copier.glb",
+    "outline": false
+  },
+  "model.prop.dark_cubicle": {
+    "file": "models/prop/dark_cubicle.glb",
+    "outline": false
+  },
+  "model.prop.espresso_counter": {
+    "file": "models/prop/espresso_counter.glb",
+    "outline": false
+  },
+  "model.prop.executive_desk": {
+    "file": "models/prop/executive_desk.glb",
     "outline": false
   },
   "model.prop.fire_extinguisher": {
@@ -1287,8 +1311,56 @@
     "file": "models/prop/mainframe_console.glb",
     "outline": false
   },
+  "model.prop.market_stall": {
+    "file": "models/prop/market_stall.glb",
+    "outline": false
+  },
+  "model.prop.pantry_fridge": {
+    "file": "models/prop/pantry_fridge.glb",
+    "outline": false
+  },
+  "model.prop.parked_hatchback": {
+    "file": "models/prop/parked_hatchback.glb",
+    "outline": false
+  },
+  "model.prop.pigeon_lamp_post": {
+    "file": "models/prop/pigeon_lamp_post.glb",
+    "outline": false
+  },
+  "model.prop.plaza_fountain": {
+    "file": "models/prop/plaza_fountain.glb",
+    "outline": false
+  },
+  "model.prop.potted_fern": {
+    "file": "models/prop/potted_fern.glb",
+    "outline": false
+  },
+  "model.prop.roadworks_barrier": {
+    "file": "models/prop/roadworks_barrier.glb",
+    "outline": false
+  },
   "model.prop.stair_hatch": {
     "file": "models/prop/stair_hatch.glb",
+    "outline": false
+  },
+  "model.prop.sun_sculpture": {
+    "file": "models/prop/sun_sculpture.glb",
+    "outline": false
+  },
+  "model.prop.ticket_barrier": {
+    "file": "models/prop/ticket_barrier.glb",
+    "outline": false
+  },
+  "model.prop.umbrella_stall": {
+    "file": "models/prop/umbrella_stall.glb",
+    "outline": false
+  },
+  "model.prop.vending_machine": {
+    "file": "models/prop/vending_machine.glb",
+    "outline": false
+  },
+  "model.prop.water_dispenser": {
+    "file": "models/prop/water_dispenser.glb",
     "outline": false
   },
   "model.prop.water_tank": {

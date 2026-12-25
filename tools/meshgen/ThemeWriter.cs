@@ -44,6 +44,8 @@ public static class ThemeWriter
     public const string SentTextPrompt = "the prompt, to text to 3D (it takes no negative prompt)";
 
     /// <summary>The hand work every generated model still waits for (ADR-006 point 7), until a person has done it and changed the record.</summary>
+    public const string HandWorkWorn = "not done: to be painted onto the shared character image (THEMES §1.9, one draw call a character), then named in the manifest with its attach point; small details by hand (ADR-006 point 7)";
+
     public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
 
     /// <summary>Tables in a manifest that are not asset keys; they keep their place at the end.</summary>
@@ -56,7 +58,9 @@ public static class ThemeWriter
         var path = Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, glb);
-        WriteManifest(themeDir, spec);
+        // A worn piece merges into its character, which draws one image (THEMES §1.9, §1.12): a generated piece has its own, so it waits beside the theme,
+        // recorded, until it is painted onto the character image; only then does the manifest name it (a person adds the entry).
+        if (!spec.Worn) WriteManifest(themeDir, spec);
         var records = Load(themeDir).Where(r => r.Key != record.Key).Append(record).OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
         File.WriteAllText(Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar)), Format(records));
     }
@@ -90,10 +94,11 @@ public static class ThemeWriter
 
     /// <summary>
     /// Moves the key's row of the theme's asset plan (docs/THEMES.md §8) on once its model is in the theme: <c>in_game</c>, or <c>generated</c> for a row planned
-    /// ahead of its content (<c>planned_for</c>: the theme has the model, nothing shows it yet). A row already past <c>designed</c>, or no row, is left alone.
+    /// ahead of its content (<c>planned_for</c>: the theme has the model, nothing shows it yet) or not <paramref name="shipped"/> (a worn piece waiting for its
+    /// repaint onto the character image). A row already past <c>designed</c>, or no row, is left alone.
     /// The file is edited as text, so its comments and layout stay. Returns the new status, or null when nothing changed.
     /// </summary>
-    public static string? MarkPlan(string themeDir, string key)
+    public static string? MarkPlan(string themeDir, string key, bool shipped = true)
     {
         var path = Path.Combine(themeDir, AssetPlan.FileName);
         if (!File.Exists(path)) return null;
@@ -104,7 +109,7 @@ public static class ThemeWriter
         var body = match.Groups[1].Value;
         var status = System.Text.RegularExpressions.Regex.Match(body, @"(?m)^    status: (\S+)$");
         if (!status.Success || status.Groups[1].Value is not (Game.Shared.Vocabulary.AssetPlanStatuses.NeedsDesign or Game.Shared.Vocabulary.AssetPlanStatuses.Designed)) return null;
-        var next = System.Text.RegularExpressions.Regex.IsMatch(body, @"(?m)^    planned_for: ") ? Game.Shared.Vocabulary.AssetPlanStatuses.Generated : Game.Shared.Vocabulary.AssetPlanStatuses.InGame;
+        var next = !shipped || System.Text.RegularExpressions.Regex.IsMatch(body, @"(?m)^    planned_for: ") ? Game.Shared.Vocabulary.AssetPlanStatuses.Generated : Game.Shared.Vocabulary.AssetPlanStatuses.InGame;
         var at = match.Groups[1].Index + status.Groups[1].Index;
         File.WriteAllText(path, text[..at] + next + text[(at + status.Groups[1].Length)..]);
         return next;

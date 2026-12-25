@@ -14,4 +14,4 @@ equip:
   card_slots: 0
   modifiers:
     - { stat: hit, op: flat, value: "6" }
-  visual_asset_key: model.equip.blue_light_glasses
+  visual_asset_key: model.equip.signal_lens_visor

@@ -22,4 +22,4 @@ equip:
   modifiers:
     - { stat: matk, op: flat, value: 12 + refine * 3 }
     - { stat: int, op: flat, value: "3" }
-  visual_asset_key: model.equip.invoice_chains
+  visual_asset_key: model.equip.binder_clip_knuckles

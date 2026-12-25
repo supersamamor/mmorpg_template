@@ -21,4 +21,4 @@ equip:
   refinable: true
   modifiers:
     - { stat: str, op: flat, value: "2" }
-  visual_asset_key: model.equip.iron_blade
+  visual_asset_key: model.equip.track_gauge_blade

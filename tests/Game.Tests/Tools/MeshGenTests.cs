@@ -679,6 +679,27 @@ public sealed class MeshGenTests : IDisposable
     }
 
     [Fact]
+    public void A_request_the_service_turns_down_is_reported_and_the_rest_of_the_batch_goes_on()
+    {
+        TwoMonsters();
+        var inner = Factory();
+        var creates = 0;
+        var http = new FakeHttp(request =>
+        {
+            if (request.RequestUri!.ToString().EndsWith("/openapi/v2/image-to-3d", StringComparison.Ordinal) && creates++ == 0)
+                return new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("{\"code\":\"moderation_blocked\"}") };
+            return (HttpResponseMessage)typeof(FakeHttp).GetMethod("Send", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(inner, new object[] { request, CancellationToken.None })!;
+        });
+
+        Run(Http(http), "generate", "--keys", "model.monster.exhaust_cloud,model.monster.twin_cloud", "--credit-cap", "400", "--parallel", "1").ShouldBe(1);
+
+        Log.ShouldContain("model.monster.exhaust_cloud: not generated: meshy: image to 3D: the API answered 403");
+        Log.ShouldNotContain("no new generation is started");
+        var generation = Ledger.Load(LedgerPath).Generations.ShouldHaveSingleItem("the refused request made no task and is not a try");
+        (generation.Key, generation.Outcome).ShouldBe(("model.monster.twin_cloud", "in theme office"));
+    }
+
+    [Fact]
     public void A_far_mesh_is_made_inside_its_budget_on_the_same_material_and_bones()
     {
         var spec = Spec(s => { s.Triangles = 3000; s.TriangleLimit = 5000; s.Lod1 = 1200; });
@@ -726,6 +747,13 @@ public sealed class MeshGenTests : IDisposable
         body.Skinned.ShouldBeFalse();
         ModelCheck.Run(glb, held, null).Problems.ShouldBeEmpty();
         ThemeWriter.Entry(held).ToJsonString().ShouldBe("{\"file\":\"models/equip/iron_blade.glb\",\"attach\":\"hand_r\"}");
+
+        // Written beside the theme with its record, but not named in the manifest: a worn piece is painted onto the character image first (THEMES §1.9).
+        var before = File.ReadAllText(Path.Combine(Office, "asset-manifest.json"));
+        ThemeWriter.Write(Office, held, glb, new ModelRecord(held.Key, held.File, "s", "t", "m", "tm", "2026-12-25", "src", "c", "h", "p", "n", "sp", "l", 15, 400, 256, ThemeWriter.HandWorkWorn, ThemeWriter.Hash(glb)));
+        File.Exists(Path.Combine(Office, "models", "equip", "iron_blade.glb")).ShouldBeTrue();
+        File.ReadAllText(Path.Combine(Office, "asset-manifest.json")).ShouldBe(before);
+        ThemeWriter.Load(Office).ShouldHaveSingleItem().HandWork.ShouldBe(ThemeWriter.HandWorkWorn);
 
         // Worn: its middle where the card puts it.
         var cap = Worn(s => { (s.Key, s.Attach, s.Axis, s.Grip, s.Center, s.Height, s.HidesHair) = ("model.equip.leather_cap", "head", "+y", null, new List<double> { 0, 0.4, -0.05 }, 0.3, true); });

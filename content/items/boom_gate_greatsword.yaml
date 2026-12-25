@@ -21,4 +21,4 @@ equip:
   modifiers:
     - { stat: def, op: flat, value: "3" }
     - { stat: int, op: flat, value: "3" }
-  visual_asset_key: model.equip.giant_calculator
+  visual_asset_key: model.equip.boom_gate_greatsword

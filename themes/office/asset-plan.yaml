@@ -317,36 +317,30 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.blue_light_glasses (an empty-slot proposal, made as T-1041) (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.blue_light_glasses]
-    borrowed_by: [item.safety_goggles, item.signal_lens_visor]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.blueprint_tube
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.blueprint_tube (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.blueprint_tube]
-    borrowed_by: [item.antenna_pike, item.overhead_wire_lance]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.bone_dirk
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.bone_dirk (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.cat6_whip
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.cat6_whip (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.commute_mask
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.commute_mask (an empty-slot proposal, made as T-1041) (approved)"
     route: meshy
     status: designed
     shared_with: [item.commute_mask]
-    borrowed_by: [item.acid_proof_respirator, item.cooling_fan_mask]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.desk_tsinelas
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.desk_tsinelas (an empty-slot proposal, made as T-1041) (approved)"
@@ -354,57 +348,310 @@ assets:
     status: designed
     shared_with: [item.desk_tsinelas]
     borrowed_by: [item.platform_boots, item.safety_shoes]
-    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier garments that borrow it are built by hand (D-1072)"
   - key: model.equip.employee_handbook
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.employee_handbook (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.giant_calculator
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_calculator (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.giant_calculator]
-    borrowed_by: [item.boom_gate_greatsword, item.printing_calculator]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.giant_thermometer
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_thermometer (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.invoice_chains
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.invoice_chains (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.invoice_chains]
-    borrowed_by: [item.binder_clip_knuckles, item.strap_handle_knuckles]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.twin_box_cutters
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.twin_box_cutters (Twin Box Cutters) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.twin_box_cutters]
+  - key: model.equip.rack_rail_blade
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_rail_blade (Rack Rail Blade) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.rack_rail_blade]
+  - key: model.equip.printing_calculator
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.printing_calculator (Printing Calculator) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.printing_calculator]
+  - key: model.equip.embosser_mace
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.embosser_mace (Embosser Mace) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.embosser_mace]
+  - key: model.equip.ergonomic_keyboard
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.ergonomic_keyboard (Ergonomic Keyboard) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.ergonomic_keyboard]
+  - key: model.equip.antenna_pike
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.antenna_pike (Antenna Pike) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.antenna_pike]
+  - key: model.equip.label_gun_crossbow
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.label_gun_crossbow (Label-Gun Crossbow) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.label_gun_crossbow]
+  - key: model.equip.binder_clip_knuckles
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.binder_clip_knuckles (Binder Clip Knuckles) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.binder_clip_knuckles]
+  - key: model.equip.facilities_hard_hat
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.facilities_hard_hat (Facilities Hard Hat) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.facilities_hard_hat]
+  - key: model.equip.safety_goggles
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.safety_goggles (Safety Goggles) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.safety_goggles]
+  - key: model.equip.acid_proof_respirator
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.acid_proof_respirator (Acid-Proof Respirator) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.acid_proof_respirator]
+  - key: model.equip.rack_panel_shield
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_panel_shield (Rack Panel Shield) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.rack_panel_shield]
+  - key: model.equip.ticket_punch_daggers
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.ticket_punch_daggers (Ticket Punch Daggers) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.ticket_punch_daggers]
+  - key: model.equip.track_gauge_blade
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.track_gauge_blade (Track Gauge Blade) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.track_gauge_blade]
+  - key: model.equip.boom_gate_greatsword
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.boom_gate_greatsword (Boom Gate Greatsword) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.boom_gate_greatsword]
+  - key: model.equip.station_bell_mace
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.station_bell_mace (Station Bell Mace) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.station_bell_mace]
+  - key: model.equip.signal_lamp_staff
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lamp_staff (Signal Lamp Staff) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.signal_lamp_staff]
+  - key: model.equip.overhead_wire_lance
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.overhead_wire_lance (Overhead Wire Lance) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.overhead_wire_lance]
+  - key: model.equip.fare_scanner_bow
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.fare_scanner_bow (Fare Scanner Bow) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.fare_scanner_bow]
+  - key: model.equip.strap_handle_knuckles
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.strap_handle_knuckles (Strap Handle Knuckles) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.strap_handle_knuckles]
+  - key: model.equip.conductor_cap
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.conductor_cap (Conductor Cap) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.conductor_cap]
+  - key: model.equip.signal_lens_visor
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lens_visor (Signal Lens Visor) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.signal_lens_visor]
+  - key: model.equip.cooling_fan_mask
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.cooling_fan_mask (Cooling Fan Mask) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.cooling_fan_mask]
+  - key: model.equip.barrier_gate_shield
+    kind: model
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.barrier_gate_shield (Barrier Gate Shield) (approved)"
+    route: meshy
+    status: generated
+    shared_with: [item.barrier_gate_shield]
+  - key: model.equip.wanderer_backpack
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.wanderer (Trainee), back piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.warden_headset
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.warden (Customer Service), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.spellbinder_rubber_duck
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.spellbinder_monitors
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), back piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.project_accountant_eyeshade
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.project_accountant (Project Accountant), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.accounts_payable_file_cabinet
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), back piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.accounts_payable_pencil_headband
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.billing_collection_half_helmet
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.billing_collection (Billing and Collection), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.sales_marketing_megaphone
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), belt piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.sales_marketing_sunglasses
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.human_resources_glasses
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.human_resources (Human Resource), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.network_engineer_hard_hat
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.network_engineer (Network Engineer), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.procurement_supply_crate
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), back piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.procurement_delivery_cap
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.project_manager_earpiece
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.project_manager (Project Manager), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.business_analyst_round_glasses
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.business_analyst (Business Analyst), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+  - key: model.equip.quality_assurance_lens
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.quality_assurance (Quality Assurance), head piece (approved)"
+    route: meshy
+    status: generated
+    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
+    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
   - key: model.equip.iron_blade
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.iron_blade (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.iron_blade]
-    borrowed_by: [item.rack_rail_blade, item.track_gauge_blade]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.laser_crossbow
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.laser_crossbow (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.laser_crossbow]
-    borrowed_by: [item.fare_scanner_bow, item.label_gun_crossbow]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.leather_cap
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.leather_cap (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.leather_cap]
-    borrowed_by: [item.conductor_cap, item.facilities_hard_hat]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.noise_headset
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.noise_headset (approved)"
@@ -414,10 +661,8 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.oak_staff (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.oak_staff]
-    borrowed_by: [item.ergonomic_keyboard, item.signal_lamp_staff]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.office_blanket
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.office_blanket (an empty-slot proposal, made as T-1041) (approved)"
@@ -425,7 +670,7 @@ assets:
     status: designed
     shared_with: [item.office_blanket]
     borrowed_by: [item.anti_static_drape, item.commuter_poncho]
-    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier garments that borrow it are built by hand (D-1072)"
   - key: model.equip.padded_vest
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.padded_vest (approved)"
@@ -433,51 +678,45 @@ assets:
     status: designed
     shared_with: [item.padded_vest]
     borrowed_by: [item.cold_aisle_parka, item.hi_vis_rail_vest, item.night_line_overcoat, item.server_room_fleece]
-    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier garments that borrow it are built by hand (D-1072)"
   - key: model.equip.process_flowchart
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.process_flowchart (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.purchase_order_cannon
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.purchase_order_cannon (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.ring_light_daggers
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.ring_light_daggers (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.ring_light_daggers]
-    borrowed_by: [item.ticket_punch_daggers, item.twin_box_cutters]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.router_shield
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.router_shield (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.router_shield]
-    borrowed_by: [item.barrier_gate_shield, item.rack_panel_shield]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.rubber_stamp_hammer
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.rubber_stamp_hammer (approved)"
     route: meshy
-    status: designed
+    status: generated
     shared_with: [item.rubber_stamp_hammer]
-    borrowed_by: [item.embosser_mace, item.station_bell_mace]
-    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
   - key: model.equip.steel_clipboard
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.steel_clipboard (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.equip.wooden_buckler
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.wooden_buckler (approved)"
     route: meshy
-    status: designed
+    status: generated
   - key: model.outfit.harvest_sash
     kind: model
     route: hand
@@ -539,6 +778,132 @@ assets:
     status: needs_design
     generic: true
     notes: "every dropped item shows it on the ground (ground_asset_key); no card yet"
+  - key: model.prop.market_stall
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H1 Market stall, model.prop.market_stall (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.sun_sculpture
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H2 Sun-ray sculpture, model.prop.sun_sculpture (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.plaza_fountain
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H3 Plaza fountain, model.prop.plaza_fountain (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.parked_hatchback
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H4 Parked hatchback, model.prop.parked_hatchback (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.ticket_barrier
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H5 Ticket machine and barrier, model.prop.ticket_barrier (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.umbrella_stall
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H6 Umbrella stall, model.prop.umbrella_stall (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.pigeon_lamp_post
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H7 Lamp post with pigeons, model.prop.pigeon_lamp_post (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.water_dispenser
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H8 Water dispenser, model.prop.water_dispenser (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.copier
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H9 Copier, model.prop.copier (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.potted_fern
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H10 Big potted fern, model.prop.potted_fern (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.vending_machine
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H11 Snack vending machine, model.prop.vending_machine (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.espresso_counter
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H12 Espresso counter, model.prop.espresso_counter (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.pantry_fridge
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H13 Pantry fridge, model.prop.pantry_fridge (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.dark_cubicle
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H14 Dark cubicle, model.prop.dark_cubicle (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.executive_desk
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H15 Executive desk, model.prop.executive_desk (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.roadworks_barrier
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H16 Roadworks barrier, model.prop.roadworks_barrier (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.bureau_counter
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H17 Bureau counter, model.prop.bureau_counter (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.boardroom_table
+    kind: model
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H18 Boardroom table, model.prop.boardroom_table (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (map scenes place the D-1074 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
   - key: model.prop.water_tank
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Water tank on a stand, model.prop.water_tank (approved, option A)"

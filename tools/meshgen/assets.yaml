@@ -1837,3 +1837,1574 @@ assets:
     axis: "+y"
     center: [0, 0.267, -0.302]
     max_file_kb: 160
+
+  # D-1072, item.twin_box_cutters: 250 triangles, 128 texture, on hand_r, placed where ring_light_daggers (the model it borrowed) sits.
+  - key: model.equip.twin_box_cutters
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.twin_box_cutters (Twin Box Cutters) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-box_cutters
+      view_box: [-25.9, -39.4, 51.7, 51.7]
+      image: tools/meshgen/concepts/twin_box_cutters.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon box cutter used as a dagger: a chunky rounded yellow plastic handle with a dark grip insert and a small dark thumb slider, and a long straight
+      steel snap-off blade with diagonal score lines and an angled tip, with a painted highlight on the blade. One cutter only. Style: cute chibi super-deformed
+      style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details,
+      pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.0
+    max_file_kb: 160
+
+  # D-1072, item.rack_rail_blade: 350 triangles, 128 texture, on hand_r, placed where iron_blade (the model it borrowed) sits.
+  - key: model.equip.rack_rail_blade
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_rail_blade (Rack Rail Blade) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-rack_rail
+      view_box: [-63.9, -96.3, 117.7, 117.7]
+      image: tools/meshgen/concepts/rack_rail_blade.png
+      pixels: 1024
+    prompt: >-
+      A cartoon one-handed sword made from a server rack mounting rail: a long thick flat steel blade with an L-shaped edge and a column of small square holes down
+      its length, an angled tip, a navy-blue crossguard plate, a dark grip wrapped with two yellow cable ties and a small round glowing blue button as the pommel.
+      Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 128
+    height: 0.88
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.034
+    max_file_kb: 160
+
+  # D-1072, item.printing_calculator: 450 triangles, 256 texture, on hand_r, placed where giant_calculator (the model it borrowed) sits.
+  - key: model.equip.printing_calculator
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.printing_calculator (Printing Calculator) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-printing_calc
+      view_box: [-65.2, -106.7, 125.4, 125.4]
+      image: tools/meshgen/concepts/printing_calculator.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon printing desk calculator as tall as a person, carried like a two-handed sword: a thick rounded light-grey slab with a blank pale green screen
+      with a painted glare, rows of chunky square keys in white with two orange columns, no symbols on any key, a cream paper roll on top and a long blank cream paper
+      tape curling down one side with a torn zigzag end, and a short dark grip underneath. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 1.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.158
+    max_file_kb: 320
+
+  # D-1072, item.embosser_mace: 400 triangles, 128 texture, on hand_r, placed where rubber_stamp_hammer (the model it borrowed) sits.
+  - key: model.equip.embosser_mace
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.embosser_mace (Embosser Mace) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-embosser
+      view_box: [-52.9, -99.3, 117.7, 117.7]
+      image: tools/meshgen/concepts/embosser_mace.png
+      pixels: 1024
+    prompt: >-
+      A cartoon desk embosser used as a mace: a chunky dark navy cast-iron C-shaped press head with two round brass discs with plain raised rings between its jaws and
+      a curved brass lever with a round brass knob, on a long dark handle with a brass ring. Plain discs, no emblem. Style: cute chibi super-deformed style, low poly
+      3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 400
+    triangle_limit: 1000
+    texture: 128
+    height: 0.71
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.035
+    max_file_kb: 160
+
+  # D-1072, item.ergonomic_keyboard: 450 triangles, 256 texture, on hand_r, placed where oak_staff (the model it borrowed) sits.
+  - key: model.equip.ergonomic_keyboard
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.ergonomic_keyboard (Ergonomic Keyboard) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-ergo_keyboard
+      view_box: [-68.9, -110.9, 129.8, 129.8]
+      image: tools/meshgen/concepts/ergonomic_keyboard.png
+      pixels: 1024
+    prompt: >-
+      A cartoon split ergonomic keyboard on a pole, carried like a staff: two thick rounded charcoal keyboard halves spread in a V shape at the top, each with chunky
+      square keys in white and a few sky-blue, no letters on any key, a soft grey wrist rest across the bottom of the V, a small round glowing blue button where they
+      meet, on a long dark grey pole. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1072, item.antenna_pike: 400 triangles, 256 texture, on hand_r, placed where blueprint_tube (the model it borrowed) sits.
+  - key: model.equip.antenna_pike
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.antenna_pike (Antenna Pike) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-antenna_pike
+      view_box: [-85.2, -127.7, 147.4, 147.4]
+      image: tools/meshgen/concepts/antenna_pike.png
+      pixels: 1024
+    prompt: >-
+      A cartoon rooftop antenna mast used as a pike: a long thick steel pole with two yellow bands, a small cream satellite dish on one side, three short sky-blue
+      bars of rising height near the top like a signal meter, a red beacon ball near the tip and a short steel spike on top. Style: cute chibi super-deformed style,
+      low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel
+      colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 400
+    triangle_limit: 1000
+    texture: 256
+    height: 1.73
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.173
+    max_file_kb: 320
+
+  # D-1072, item.label_gun_crossbow: 450 triangles, 128 texture, on hand_r, placed where laser_crossbow (the model it borrowed) sits.
+  - key: model.equip.label_gun_crossbow
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.label_gun_crossbow (Label-Gun Crossbow) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-label_gun
+      view_box: [-33.8, -53.8, 60.5, 60.5]
+      rotate: 90
+      image: tools/meshgen/concepts/label_gun_crossbow.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon crossbow built from a handheld label maker: a chunky yellow plastic body with a dark top with a small blue light, short thick steel-grey curved
+      limbs and a cream string, a long blank cream label tape loaded as the bolt with a pointed tip, and a short dark grip underneath. Blank label, no writing. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 128
+    height: 0.8
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.3
+    max_file_kb: 160
+
+  # D-1072, item.binder_clip_knuckles: 180 triangles, 128 texture, on hand_r, placed where invoice_chains (the model it borrowed) sits.
+  - key: model.equip.binder_clip_knuckles
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.binder_clip_knuckles (Binder Clip Knuckles) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_W-binder_clips
+      view_box: [-19.8, -26.8, 39.6, 39.6]
+      image: tools/meshgen/concepts/binder_clip_knuckles.png
+      pixels: 1024
+    prompt: >-
+      A cartoon fist wrap with binder clips: a thick round navy-blue padded ring for the fist with three big chunky black binder clips standing on top of it like
+      knuckle spikes, each with folded silver wire handles. One fist wrap only. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 180
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.2
+    max_file_kb: 160
+
+  # D-1072, item.facilities_hard_hat: 280 triangles, 128 texture, on head, placed where leather_cap (the model it borrowed) sits.
+  - key: model.equip.facilities_hard_hat
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.facilities_hard_hat (Facilities Hard Hat) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_H-hard_hat-f
+      view_box: [-41.8, -140.3, 83.6, 83.6]
+      image: tools/meshgen/concepts/facilities_hard_hat.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon safety hard hat for a chibi character with a very big head: a round glossy white helmet with a raised ridge down the middle, a wide rounded brim,
+      a yellow reflective band around it and a small dark clip-on headlamp with a warm cream lens on the front. No sticker, no logo. Style: cute chibi super-deformed
+      style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details,
+      pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 280
+    triangle_limit: 1000
+    texture: 128
+    height: 0.31
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.411, -0.039]
+    hides_hair: true
+    max_file_kb: 160
+
+  # D-1072, item.safety_goggles: 120 triangles, 64 texture, on head, placed where blue_light_glasses (the model it borrowed) sits; goggles pushed up on the forehead (choice 3 A).
+  - key: model.equip.safety_goggles
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.safety_goggles (Safety Goggles) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_H-goggles-f
+      view_box: [-31.9, -118.4, 63.8, 63.8]
+      image: tools/meshgen/concepts/safety_goggles.png
+      pixels: 1024
+    prompt: >-
+      A pair of chunky cartoon safety goggles for a chibi character with a very big head, worn pushed up on the forehead: two rounded rectangular frames in pale
+      grey-white with solid pale blue lenses and a painted glare, a short bridge and a wide yellow elastic strap. Solid, opaque lenses. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 120
+    triangle_limit: 1000
+    texture: 64
+    height: 0.14
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.37, -0.29]
+    max_file_kb: 120
+
+  # D-1072, item.acid_proof_respirator: 180 triangles, 128 texture, on head, placed where commute_mask (the model it borrowed) sits.
+  - key: model.equip.acid_proof_respirator
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.acid_proof_respirator (Acid-Proof Respirator) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_H-respirator-f
+      view_box: [-30.8, -91.3, 61.6, 61.6]
+      image: tools/meshgen/concepts/acid_proof_respirator.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon half-face respirator for a chibi character with a very big head, covering mouth and chin: a rounded dark grey rubber mask with two round yellow
+      filter cartridges on the sides, a small round grey valve at the front and thin dark straps. Style: cute chibi super-deformed style, low poly 3D game model,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline,
+      one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 180
+    triangle_limit: 1000
+    texture: 128
+    height: 0.21
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.128, -0.32]
+    max_file_kb: 160
+
+  # D-1072, item.rack_panel_shield: 300 triangles, 128 texture, on hand_l, placed where router_shield (the model it borrowed) sits.
+  - key: model.equip.rack_panel_shield
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_panel_shield (Rack Panel Shield) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-22-35.html
+      symbol: n_O-rack_panel
+      view_box: [-12.6, -26.6, 35.2, 35.2]
+      image: tools/meshgen/concepts/rack_panel_shield.png
+      pixels: 1024
+    prompt: >-
+      A cartoon shield made from a server rack blanking panel: a rounded rectangular navy-blue metal panel with silver rack ears down both sides, each with small
+      square holes, four dark horizontal vent slots in the middle and one tiny green light, a handle on the back. Style: cute chibi super-deformed style, low poly 3D
+      game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit,
+      no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.44
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0, -0.137]
+    max_file_kb: 160
+
+  # D-1072, item.ticket_punch_daggers: 250 triangles, 128 texture, on hand_r, placed where ring_light_daggers (the model it borrowed) sits.
+  - key: model.equip.ticket_punch_daggers
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.ticket_punch_daggers (Ticket Punch Daggers) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-ticket_punch
+      view_box: [-32.0, -45.0, 64.9, 64.9]
+      image: tools/meshgen/concepts/ticket_punch_daggers.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon conductor's ticket punch filed into a dagger: two curved brass plier handles joined by a dark red leather loop at the bottom, a chunky brass
+      head, and a long straight steel blade rising from the jaw with a small round punched hole near its base and a painted highlight. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.0
+    max_file_kb: 160
+
+  # D-1072, item.track_gauge_blade: 400 triangles, 256 texture, on hand_r, placed where iron_blade (the model it borrowed) sits.
+  - key: model.equip.track_gauge_blade
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.track_gauge_blade (Track Gauge Blade) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-track_gauge
+      view_box: [-67.2, -102.7, 124.3, 124.3]
+      image: tools/meshgen/concepts/track_gauge_blade.png
+      pixels: 1024
+    prompt: >-
+      A cartoon one-handed sword made from a railway track gauge: a long straight flat steel bar blade with short tick marks along one edge and no numbers, a yellow
+      crosspiece measuring head at the tip with a silver end, a brass crossguard with a small green bubble level in it, a rust-brown leather-wrapped grip and a round
+      brass pommel. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no
+      letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 400
+    triangle_limit: 1000
+    texture: 256
+    height: 0.88
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.034
+    max_file_kb: 320
+
+  # D-1072, item.boom_gate_greatsword: 500 triangles, 256 texture, on hand_r, placed where giant_calculator (the model it borrowed) sits.
+  - key: model.equip.boom_gate_greatsword
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.boom_gate_greatsword (Boom Gate Greatsword) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-boom_gate
+      view_box: [-74.3, -119.3, 138.6, 138.6]
+      image: tools/meshgen/concepts/boom_gate_greatsword.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon level-crossing barrier arm used as a two-handed sword: a long thick rounded cream arm with bold diagonal red stripes, two round red lamps along
+      it, a chunky grey steel counterweight block with a brass bolt as the guard and a short dark grip below. Style: cute chibi super-deformed style, low poly 3D game
+      model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no
+      outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.158
+    max_file_kb: 320
+
+  # D-1072, item.station_bell_mace: 450 triangles, 128 texture, on hand_r, placed where rubber_stamp_hammer (the model it borrowed) sits.
+  - key: model.equip.station_bell_mace
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.station_bell_mace (Station Bell Mace) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-station_bell
+      view_box: [-61.2, -97.2, 113.3, 113.3]
+      image: tools/meshgen/concepts/station_bell_mace.png
+      pixels: 1024
+    prompt: >-
+      A cartoon railway platform bell used as a mace: a big shiny brass bell with a dark mouth and a round clapper, a small ring on its crown with a short red pull
+      cord and tassel, on a long dark iron handle wrapped with red cord. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 128
+    height: 0.71
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.035
+    max_file_kb: 160
+
+  # D-1072, item.signal_lamp_staff: 500 triangles, 256 texture, on hand_r, placed where oak_staff (the model it borrowed) sits.
+  - key: model.equip.signal_lamp_staff
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lamp_staff (Signal Lamp Staff) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-signal_lamp
+      view_box: [-75.0, -122.5, 141.9, 141.9]
+      image: tools/meshgen/concepts/signal_lamp_staff.png
+      pixels: 1024
+    prompt: >-
+      A cartoon railway signal lamp on a long pole, carried like a staff: a rounded deep navy lamp housing with two round lenses under small hoods, a glowing green
+      one on top and a red one below, a brass carry handle on top and a brass collar where it meets the long light-grey pole. The green lens has a soft painted glow.
+      Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1072, item.overhead_wire_lance: 450 triangles, 256 texture, on hand_r, placed where blueprint_tube (the model it borrowed) sits.
+  - key: model.equip.overhead_wire_lance
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.overhead_wire_lance (Overhead Wire Lance) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-wire_lance
+      view_box: [-73.9, -131.9, 151.8, 151.8]
+      image: tools/meshgen/concepts/overhead_wire_lance.png
+      pixels: 1024
+    prompt: >-
+      A cartoon overhead power line pole used as a lance: a long thick light-grey steel pole, a stack of four ribbed rust-brown ceramic insulator discs as the guard,
+      a short arm with a length of dark wire near the top, and a dark carbon spearhead with a small painted sky-blue spark at the tip. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 1.73
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.173
+    max_file_kb: 320
+
+  # D-1072, item.fare_scanner_bow: 500 triangles, 128 texture, on hand_r, placed where laser_crossbow (the model it borrowed) sits.
+  - key: model.equip.fare_scanner_bow
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.fare_scanner_bow (Fare Scanner Bow) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-fare_scanner
+      view_box: [-34.2, -52.7, 59.4, 59.4]
+      rotate: 90
+      image: tools/meshgen/concepts/fare_scanner_bow.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon crossbow built from a fare card reader: a rounded dark grey box with a round green target-ring pad on its face and a small green light, thick
+      curved platform-yellow limbs and a cream string, a blank cream card-shaped bolt, a brass trigger guard and a short dark grip. No text, no logo on the reader.
+      Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 128
+    height: 0.8
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.3
+    max_file_kb: 160
+
+  # D-1072, item.strap_handle_knuckles: 200 triangles, 128 texture, on hand_r, placed where invoice_chains (the model it borrowed) sits.
+  - key: model.equip.strap_handle_knuckles
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.strap_handle_knuckles (Strap Handle Knuckles) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_W-strap_handle
+      view_box: [-20.9, -29.9, 41.8, 41.8]
+      image: tools/meshgen/concepts/strap_handle_knuckles.png
+      pixels: 1024
+    prompt: >-
+      A cartoon train hanging strap used as a fist weapon: a chunky cream plastic triangular hand loop with rounded corners worn over the fist, a short thick
+      platform-yellow strap rising from it and a small brass buckle at the top. One strap only. Style: cute chibi super-deformed style, low poly 3D game model,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline,
+      one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.2
+    max_file_kb: 160
+
+  # D-1072, item.conductor_cap: 300 triangles, 128 texture, on head, placed where leather_cap (the model it borrowed) sits.
+  - key: model.equip.conductor_cap
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.conductor_cap (Conductor Cap) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_H-conductor_cap-f
+      view_box: [-38.5, -133.5, 77.0, 77.0]
+      image: tools/meshgen/concepts/conductor_cap.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon peaked conductor's cap for a chibi character with a very big head: a deep navy crown with a wide flat top, a dark band with a thin brass cord, a
+      glossy black visor with a painted highlight, two small brass buttons at the sides and one plain round brass badge on the front. Plain badge, no emblem. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.31
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.411, -0.039]
+    hides_hair: true
+    max_file_kb: 160
+
+  # D-1072, item.signal_lens_visor: 120 triangles, 64 texture, on head, placed where blue_light_glasses (the model it borrowed) sits.
+  - key: model.equip.signal_lens_visor
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lens_visor (Signal Lens Visor) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_H-visor-f
+      view_box: [-34.1, -120.6, 68.2, 68.2]
+      image: tools/meshgen/concepts/signal_lens_visor.png
+      pixels: 1024
+    prompt: >-
+      A pair of chunky cartoon welder's goggles for a chibi character with a very big head, worn pushed up on the forehead: two round glowing green lenses in thick
+      dark grey round frames, a short bridge, small brass hinge plates at the sides and a dark strap. Solid, opaque lenses with a soft painted glow. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 120
+    triangle_limit: 1000
+    texture: 64
+    height: 0.14
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.267, -0.302]
+    max_file_kb: 120
+
+  # D-1072, item.cooling_fan_mask: 180 triangles, 128 texture, on head, placed where commute_mask (the model it borrowed) sits.
+  - key: model.equip.cooling_fan_mask
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.cooling_fan_mask (Cooling Fan Mask) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_H-fan_mask-f
+      view_box: [-30.8, -90.8, 61.6, 61.6]
+      image: tools/meshgen/concepts/cooling_fan_mask.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon face mask for a chibi character with a very big head, covering mouth and chin: a rounded beige plastic plate with three small vent slits on one
+      side, a tiny round fan grille in the middle with four sky-blue blades, a tiny green light and thin beige straps. Style: cute chibi super-deformed style, low
+      poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 180
+    triangle_limit: 1000
+    texture: 128
+    height: 0.21
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.128, -0.32]
+    max_file_kb: 160
+
+  # D-1072, item.barrier_gate_shield: 350 triangles, 128 texture, on hand_l, placed where router_shield (the model it borrowed) sits.
+  - key: model.equip.barrier_gate_shield
+    source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.barrier_gate_shield (Barrier Gate Shield) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1072/tier-35-50.html
+      symbol: n_O-barrier_gate
+      view_box: [-15.1, -33.1, 46.2, 46.2]
+      image: tools/meshgen/concepts/barrier_gate_shield.png
+      pixels: 1024
+    prompt: >-
+      A cartoon shield made from a fare gate flap: a thick rounded square coral-red flap with a cream inset border and a painted highlight, hinged on a short grey
+      steel post with a small green light on top, two grey hinges. No arrow, no sign. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single
+      solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 128
+    height: 0.44
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0, -0.137]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.wanderer back piece: 350 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.wanderer_backpack
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.wanderer (Trainee), back piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: wanderer-bk
+      view_box: [-34.1, -70.1, 68.2, 68.2]
+      image: tools/meshgen/concepts/wanderer_backpack.png
+      pixels: 1024
+    prompt: >-
+      A cute chunky backpack for a chibi character: moss green with a cream front pocket and stitched seams, two short straps, and a steel drink tumbler with a coral
+      lid and a straw in the side pocket. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on
+      the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 256
+    height: 0.6
+    facing: +z
+    attach: spine
+    axis: "+y"
+    center: [0, 0.1, 0.28]
+    max_file_kb: 320
+
+  # D-1038 round 2, job.warden head piece: 300 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.warden_headset
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.warden (Customer Service), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: warden-hpf
+      view_box: [-40.7, -121.2, 81.4, 81.4]
+      image: tools/meshgen/concepts/warden_headset.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon call-centre headset for a chibi character with a very big head: a thick blue headband, two big dark ear cups with blue pads, and a short thick
+      mic boom with a round foam tip. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.55
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.3, 0]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.spellbinder head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.spellbinder_rubber_duck
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: spellbinder-hpf
+      view_box: [-15.5, -130.9, 31.9, 31.9]
+      image: tools/meshgen/concepts/spellbinder_rubber_duck.png
+      pixels: 1024
+    prompt: >-
+      A small cute yellow rubber duck toy with an orange beak and a dot eye, round and glossy with a painted highlight, sitting flat. Style: cute chibi super-deformed
+      style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details,
+      pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.68, 0]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.spellbinder back piece: 400 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.spellbinder_monitors
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), back piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: spellbinder-bk
+      view_box: [-52.8, -102.3, 105.6, 105.6]
+      image: tools/meshgen/concepts/spellbinder_monitors.png
+      pixels: 1024
+    prompt: >-
+      Two small chunky cartoon computer monitors joined by a dark shoulder strap, angled outward like wings: dark rounded frames, dark violet screens with short
+      coloured dashes in mint, violet, yellow and coral instead of text. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 400
+    triangle_limit: 1000
+    texture: 256
+    height: 0.5
+    facing: +z
+    attach: spine
+    axis: "+y"
+    center: [0, 0.15, 0.3]
+    max_file_kb: 320
+
+  # D-1038 round 2, job.project_accountant head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.project_accountant_eyeshade
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.project_accountant (Project Accountant), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: project_accountant-hpf
+      view_box: [-36.3, -123.8, 72.6, 72.6]
+      image: tools/meshgen/concepts/project_accountant_eyeshade.png
+      pixels: 1024
+    prompt: >-
+      A cartoon bookkeeper's green eyeshade for a chibi character with a very big head: a thick dark green headband and a wide solid mint-green brim with a painted
+      highlight. Opaque, not see-through. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on
+      the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.15
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.42, -0.25]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.accounts_payable back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.accounts_payable_file_cabinet
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), back piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: accounts_payable-bk
+      view_box: [-41.8, -70.8, 83.6, 83.6]
+      image: tools/meshgen/concepts/accounts_payable_file_cabinet.png
+      pixels: 1024
+    prompt: >-
+      A small chunky cartoon three-drawer office file cabinet worn like a backpack: a wide rounded slate-grey steel box, three drawers with steel handles and blank
+      cream label holders, four small dark wheels underneath and two brown shoulder straps. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 0.7
+    facing: +z
+    attach: spine
+    axis: "+y"
+    center: [0, 0.05, 0.32]
+    max_file_kb: 320
+
+  # D-1038 round 2, job.accounts_payable head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.accounts_payable_pencil_headband
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: accounts_payable-hpf
+      view_box: [-33.6, -142.6, 78.1, 78.1]
+      image: tools/meshgen/concepts/accounts_payable_pencil_headband.png
+      pixels: 1024
+    prompt: >-
+      A thick slate-grey cloth headband with cream stitching for a chibi character with a very big head, with two chunky yellow pencils with pink erasers tucked into
+      one side, pointing up. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no
+      text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.45, -0.1]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.billing_collection head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.billing_collection_half_helmet
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.billing_collection (Billing and Collection), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: billing_collection-hpf
+      view_box: [-37.4, -120.4, 74.8, 74.8]
+      image: tools/meshgen/concepts/billing_collection_half_helmet.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon open-face motorcycle half helmet for a chibi character with a very big head: a round wine-red shell with one wide cream stripe over the top and a
+      painted highlight, a short dark brim and a thin dark chin strap. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 256
+    height: 0.6
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.33, -0.02]
+    hides_hair: true
+    max_file_kb: 320
+
+  # D-1038 round 2, job.sales_marketing belt piece: 300 triangles, 128 texture, on hips; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.sales_marketing_megaphone
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), belt piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: sales_marketing-fr
+      view_box: [4.5, -29.5, 33.0, 33.0]
+      image: tools/meshgen/concepts/sales_marketing_megaphone.png
+      pixels: 1024
+    prompt: >-
+      A small chunky cartoon megaphone: a wide cream cone with an orange rim, an orange body, a short dark pistol grip and a painted highlight. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.35
+    facing: +z
+    attach: hips
+    axis: "+y"
+    center: [0.3, 0, -0.05]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.sales_marketing head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.sales_marketing_sunglasses
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-1.html
+      symbol: sales_marketing-hpf
+      view_box: [-30.8, -128.8, 61.6, 61.6]
+      image: tools/meshgen/concepts/sales_marketing_sunglasses.png
+      pixels: 1024
+    prompt: >-
+      A pair of chunky cartoon sunglasses for a chibi character with a very big head: two big rounded dark lenses with a painted glare, in a thick orange frame.
+      Solid, opaque lenses. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no
+      text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 150
+    triangle_limit: 1000
+    texture: 128
+    height: 0.12
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.4, -0.28]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.human_resources head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.human_resources_glasses
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.human_resources (Human Resource), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: human_resources-hpf
+      view_box: [-34.8, -115.3, 72.6, 72.6]
+      image: tools/meshgen/concepts/human_resources_glasses.png
+      pixels: 1024
+    prompt: >-
+      A set of small cartoon accessories for a chibi character with a very big head: gold half-moon reading glasses with a thick frame and a chunky gold bead chain, a
+      thick red pen with a cream cap, and a magenta ribbon bow. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.5
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.35, -0.15]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.network_engineer head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.network_engineer_hard_hat
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.network_engineer (Network Engineer), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: network_engineer-hpf
+      view_box: [-38.5, -139.0, 77.0, 77.0]
+      image: tools/meshgen/concepts/network_engineer_hard_hat.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon safety hard hat for a chibi character with a very big head: a round sun-yellow shell with a ridge over the top and a short brim all round, a dark
+      strap, and a round steel headlamp with a pale blue lens on the front. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 256
+    height: 0.35
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.43, -0.03]
+    hides_hair: true
+    max_file_kb: 320
+
+  # D-1038 round 2, job.procurement back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.procurement_supply_crate
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), back piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: procurement-bk
+      view_box: [-51.6, -96.6, 100.1, 100.1]
+      image: tools/meshgen/concepts/procurement_supply_crate.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon wooden delivery crate worn like a backpack: a wide box of warm wooden slats with darker corner posts and nail dots, two rope shoulder straps,
+      and a cream paper roll and a red stapler sticking out of the top. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 0.7
+    facing: +z
+    attach: spine
+    axis: "+y"
+    center: [0, 0.1, 0.32]
+    max_file_kb: 320
+
+  # D-1038 round 2, job.procurement head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.procurement_delivery_cap
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: procurement-hpf
+      view_box: [-53.0, -142.5, 88.0, 88.0]
+      image: tools/meshgen/concepts/procurement_delivery_cap.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon delivery cap for a chibi character with a very big head: a round sienna-brown cap with a cream front panel, stitched seams, a button on top and a
+      short thick bill. Blank front panel, no logo. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.411, -0.039]
+    hides_hair: true
+    max_file_kb: 160
+
+  # D-1038 round 2, job.project_manager head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.project_manager_earpiece
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.project_manager (Project Manager), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: project_manager-hpf
+      view_box: [-31.1, -117.6, 67.1, 67.1]
+      image: tools/meshgen/concepts/project_manager_earpiece.png
+      pixels: 1024
+    prompt: >-
+      A small chunky cartoon wireless earpiece for a chibi character: a rounded cream-white pod with one small green light and a short thick mic stub, and beside it
+      two small square sticky notes, one yellow and one pink, blank. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 150
+    triangle_limit: 1000
+    texture: 128
+    height: 0.5
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.35, 0]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.business_analyst head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.business_analyst_round_glasses
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.business_analyst (Business Analyst), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: business_analyst-hpf
+      view_box: [-30.8, -115.8, 61.6, 61.6]
+      image: tools/meshgen/concepts/business_analyst_round_glasses.png
+      pixels: 1024
+    prompt: >-
+      A pair of big chunky round cartoon glasses for a chibi character with a very big head: two thick dark teal rings joined by a short bridge, with solid pale
+      lenses and a painted glare, and one small blank yellow sticky note beside them. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single
+      solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.5
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.3, -0.25]
+    max_file_kb: 160
+
+  # D-1038 round 2, job.quality_assurance head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  - key: model.equip.quality_assurance_lens
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.quality_assurance (Quality Assurance), head piece (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1038/jobs-2.html
+      symbol: quality_assurance-hpf
+      view_box: [-33.0, -108.5, 66.0, 66.0]
+      image: tools/meshgen/concepts/quality_assurance_lens.png
+      pixels: 1024
+    prompt: >-
+      A cartoon inspection loupe on a head strap for a chibi character with a very big head: a thick dark strap, a short steel arm, and one big round lens in a thick
+      steel ring with four small red tick marks. The lens is solid pale blue with a painted glare. Style: cute chibi super-deformed style, low poly 3D game model,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline,
+      one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.45
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.35, -0.25]
+    max_file_kb: 160
+
+  # D-1074 hero prop H1 Market stall: 2 × 1 cells, 2.2 high, 1200 triangles, 256 texture, placed by T-1075 (Plaza behind the merchant's NPC cell, north of the court); no drawing on the card, so text to 3D.
+  - key: model.prop.market_stall
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H1 Market stall, model.prop.market_stall (approved)"
+    kind: prop
+    prompt: >-
+      A market stall for a cartoon office building: Timber counter, a striped awning in coral and cream, fruit crates. No price signs, no letters. Proportions: 2
+      wide, 1 deep, 2.2 tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 2.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H2 Sun-ray sculpture: 1 × 1 cells, 1.6 high, 700 triangles, 128 texture, placed by T-1075 (Plaza the pool's centre (blocked cells)); no drawing on the card, so text to 3D.
+  - key: model.prop.sun_sculpture
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H2 Sun-ray sculpture, model.prop.sun_sculpture (approved)"
+    kind: prop
+    prompt: >-
+      A sun-ray sculpture for a cartoon office building: A brass disc with short rays on a stone plinth. Proportions: 1 wide, 1 deep, 1.6 tall. Style: cute chibi
+      toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit,
+      no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 128
+    height: 1.6
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H3 Plaza fountain: 3 × 2 cells, 1.8 high, 1400 triangles, 256 texture, placed by T-1075 (Plaza the 3 × 2 block north of the fountain court); no drawing on the card, so text to 3D.
+  - key: model.prop.plaza_fountain
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H3 Plaza fountain, model.prop.plaza_fountain (approved)"
+    kind: prop
+    prompt: >-
+      A plaza fountain for a cartoon office building: Round stone basin in two tiers, a cup-shaped spout. Proportions: 3 wide, 2 deep, 1.8 tall. Style: cute chibi
+      toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit,
+      no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1400
+    triangle_limit: 2000
+    texture: 256
+    height: 1.8
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H4 Parked hatchback: 3 × 2 cells, 1.2 high, 1000 triangles, 256 texture, placed by T-1075 (Basement Parking the car's blocked cells); no drawing on the card, so text to 3D.
+  - key: model.prop.parked_hatchback
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H4 Parked hatchback, model.prop.parked_hatchback (approved)"
+    kind: prop
+    prompt: >-
+      A parked hatchback for a cartoon office building: Chubby toy car, dusty windscreen, no plate text, no maker's badge. Proportions: 3 wide, 2 deep, 1.2 tall.
+      Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights,
+      pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1000
+    triangle_limit: 2000
+    texture: 256
+    height: 1.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H5 Ticket machine and barrier (all three tries came with a word on a sign: TICKET, a small "Pay Station", CREAM; try 2's prompt, below, and model are kept, the smallest sign, to be painted over by hand): 1 × 1 cells, 1.4 high, 800 triangles, 128 texture, placed by T-1075 (Basement Parking beside the ramp warp (blocked cells)); no drawing on the card, so text to 3D.
+  - key: model.prop.ticket_barrier
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H5 Ticket machine and barrier, model.prop.ticket_barrier (approved)"
+    kind: prop
+    prompt: >-
+      A car park pay station for a cartoon office building: a squat rounded machine with a plain blank top panel, a small glowing slot and a blank screen,
+      beside a short post with a red and white striped barrier arm. Every panel is plain colour with no writing and no signs. Proportions: 1 wide, 1 deep,
+      1.4 tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 800
+    triangle_limit: 2000
+    texture: 128
+    height: 1.4
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H6 Umbrella stall: 2 × 1 cells, 1.8 high, 900 triangles, 256 texture, placed by T-1075 (Sinag Skywalk the concourse's north side); no drawing on the card, so text to 3D.
+  - key: model.prop.umbrella_stall
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H6 Umbrella stall, model.prop.umbrella_stall (approved)"
+    kind: prop
+    prompt: >-
+      An umbrella stall for a cartoon office building: A rack of folded umbrellas in many colours under a small canopy. Proportions: 2 wide, 1 deep, 1.8 tall. Style:
+      cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel
+      colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 1.8
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H7 Lamp post with pigeons: 1 × 1 cells, 2.6 high, 600 triangles, 128 texture, placed by T-1075 (Sinag Skywalk the railing line, every 8 cells); no drawing on the card, so text to 3D.
+  - key: model.prop.pigeon_lamp_post
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H7 Lamp post with pigeons, model.prop.pigeon_lamp_post (approved)"
+    kind: prop
+    prompt: >-
+      A lamp post with pigeons for a cartoon office building: A green lamp post with two painted pigeons on the arm; the lamp glows. Proportions: 1 wide, 1 deep, 2.6
+      tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 600
+    triangle_limit: 2000
+    texture: 128
+    height: 2.6
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H8 Water dispenser: 1 × 1 cells, 1.4 high, 500 triangles, 128 texture, placed by T-1075 (12F, After-Hours against north walls); no drawing on the card, so text to 3D.
+  - key: model.prop.water_dispenser
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H8 Water dispenser, model.prop.water_dispenser (approved)"
+    kind: prop
+    prompt: >-
+      A water dispenser for a cartoon office building: Blue bottle on a white stand, a cup holder; bubbles painted. Proportions: 1 wide, 1 deep, 1.4 tall. Style: cute
+      chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours,
+      unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 500
+    triangle_limit: 2000
+    texture: 128
+    height: 1.4
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H9 Copier: 1 × 1 cells, 1.1 high, 800 triangles, 128 texture, placed by T-1075 (12F, After-Hours corridor alcoves); no drawing on the card, so text to 3D.
+  - key: model.prop.copier
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H9 Copier, model.prop.copier (approved)"
+    kind: prop
+    prompt: >-
+      A copier for a cartoon office building: Chunky copier with a paper tray and a jam light. Proportions: 1 wide, 1 deep, 1.1 tall. Style: cute chibi toy-like
+      style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no
+      outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 800
+    triangle_limit: 2000
+    texture: 128
+    height: 1.1
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H10 Big potted fern: 1 × 1 cells, 1.5 high, 700 triangles, 128 texture, placed by T-1075 (12F, After-Hours, Boardroom, Coffee Break blocked corners and beside partitions); no drawing on the card, so text to 3D.
+  - key: model.prop.potted_fern
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H10 Big potted fern, model.prop.potted_fern (approved)"
+    kind: prop
+    prompt: >-
+      A big potted fern for a cartoon office building: A round terracotta pot and a big leafy fern. Proportions: 1 wide, 1 deep, 1.5 tall. Style: cute chibi toy-like
+      style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no
+      outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 128
+    height: 1.5
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H11 Snack vending machine (try 1 came with words on its top panel: reworded for try 2): 1 × 1 cells, 2.0 high, 700 triangles, 256 texture, placed by T-1075 (12F pantry, Coffee Break against a wall); no drawing on the card, so text to 3D.
+  - key: model.prop.vending_machine
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H11 Snack vending machine, model.prop.vending_machine (approved)"
+    kind: prop
+    prompt: >-
+      A snack machine for a cartoon office building: a tall rounded cabinet with a glass front showing rows of coloured snack shapes, a plain blank colour
+      band on top, a coin slot and a pick-up flap. Every panel is plain colour with no writing, no signs and no labels. Proportions: 1 wide, 1 deep, 2.0
+      tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 256
+    height: 2.0
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H12 Espresso counter: 2 × 1 cells, 1.0 high, 1100 triangles, 256 texture, placed by T-1075 (Coffee Break the kitchenette's blocked table); no drawing on the card, so text to 3D.
+  - key: model.prop.espresso_counter
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H12 Espresso counter, model.prop.espresso_counter (approved)"
+    kind: prop
+    prompt: >-
+      An espresso counter for a cartoon office building: Counter with an espresso machine, cups, a steam wisp. Proportions: 2 wide, 1 deep, 1.0 tall. Style: cute
+      chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours,
+      unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1100
+    triangle_limit: 2000
+    texture: 256
+    height: 1.0
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H13 Pantry fridge: 1 × 1 cells, 1.9 high, 500 triangles, 128 texture, placed by T-1075 (Coffee Break the store corridor's north wall); no drawing on the card, so text to 3D.
+  - key: model.prop.pantry_fridge
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H13 Pantry fridge, model.prop.pantry_fridge (approved)"
+    kind: prop
+    prompt: >-
+      A pantry fridge for a cartoon office building: Round-cornered fridge covered in painted notes. Proportions: 1 wide, 1 deep, 1.9 tall. Style: cute chibi toy-like
+      style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no
+      outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 500
+    triangle_limit: 2000
+    texture: 128
+    height: 1.9
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H14 Dark cubicle: 3 × 1 cells, 1.2 high, 1200 triangles, 256 texture, placed by T-1075 (After-Hours Floor room 2's blocked desks); no drawing on the card, so text to 3D.
+  - key: model.prop.dark_cubicle
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H14 Dark cubicle, model.prop.dark_cubicle (approved)"
+    kind: prop
+    prompt: >-
+      A dark cubicle for a cartoon office building: Cubicle walls, a chair, one monitor still glowing blue. Proportions: 3 wide, 1 deep, 1.2 tall. Style: cute chibi
+      toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit,
+      no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H15 Executive desk: 3 × 1 cells, 1.1 high, 1300 triangles, 256 texture, placed by T-1075 (After-Hours Floor the end of the executive hall, behind the boss mark); no drawing on the card, so text to 3D.
+  - key: model.prop.executive_desk
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H15 Executive desk, model.prop.executive_desk (approved)"
+    kind: prop
+    prompt: >-
+      An executive desk for a cartoon office building: Dark wood desk, a tall leather chair, a desk lamp. Proportions: 3 wide, 1 deep, 1.1 tall. Style: cute chibi
+      toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit,
+      no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1300
+    triangle_limit: 2000
+    texture: 256
+    height: 1.1
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H16 Roadworks barrier: 2 × 1 cells, 1.0 high, 600 triangles, 128 texture, placed by T-1075 (Dagsa Underpass the works' blocked cells); no drawing on the card, so text to 3D.
+  - key: model.prop.roadworks_barrier
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H16 Roadworks barrier, model.prop.roadworks_barrier (approved)"
+    kind: prop
+    prompt: >-
+      A roadworks barrier for a cartoon office building: Striped barrier with a blinking lamp, a cone at its foot. Proportions: 2 wide, 1 deep, 1.0 tall. Style: cute
+      chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours,
+      unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 600
+    triangle_limit: 2000
+    texture: 128
+    height: 1.0
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1074 hero prop H17 Bureau counter (the card's words "government counter ... no seal" were refused by Meshy's moderation, 2026-12-25, nothing charged; reworded): 3 × 1 cells, 1.3 high, 1200 triangles, 256 texture, placed by T-1075 (Dagsa Underpass the Dragon's hall, south of the boss mark); no drawing on the card, so text to 3D.
+  - key: model.prop.bureau_counter
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H17 Bureau counter, model.prop.bureau_counter (approved)"
+    kind: prop
+    prompt: >-
+      A bureau counter for a cartoon office building: a long service counter with a small ticket window behind a chunky metal grille and rolls of paper
+      on top, no letters. Proportions: 3 wide, 1 deep, 1.3 tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered,
+      standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.3
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1074 hero prop H18 Boardroom table: 2 × 1 cells, 0.8 high, 900 triangles, 256 texture, placed by T-1075 (The Boardroom Floor the two blocked table cells); no drawing on the card, so text to 3D.
+  - key: model.prop.boardroom_table
+    source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H18 Boardroom table, model.prop.boardroom_table (approved)"
+    kind: prop
+    prompt: >-
+      A boardroom table for a cartoon office building: Glossy navy table with gold edging and six chairs. Proportions: 2 wide, 1 deep, 0.8 tall. Style: cute chibi
+      toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit,
+      no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 0.8
+    facing: +z
+    max_file_kb: 320
+    outline: false

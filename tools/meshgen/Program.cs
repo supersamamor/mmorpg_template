@@ -31,7 +31,9 @@ namespace Game.MeshGen
                                                           one generation of each key, at most --parallel running at once (Meshy's
                                                           Premium plan runs 30), in one process with one ledger; the cap and the
                                                           account's balance are checked before each one; a key past its tries is
-                                                          skipped, and the first refusal by the cap or the balance stops new ones
+                                                          skipped, a request the service turns down is reported and
+                                                          the others go on; the first refusal by the cap or the balance
+                                                          stops new ones
               process --key k --task id                   check and write an earlier generation of k again (no credits; from the
                                                           download kept in meshgen-out/, else from the service while it keeps the files)
               check                                       the theme's generated models against the list and their records (no network)
@@ -250,13 +252,20 @@ namespace Game.MeshGen
                         var task = Submit(spec, cap, () => api ??= _services.Api());
                         running.Add((spec, task, _services.Now() + TimeSpan.FromMinutes(service.TimeoutMinutes)));
                     }
-                    catch (MeshGenException e) when (batch)
+                    catch (CreditRefusal e) when (batch)
                     {
-                        // A refusal by the cap or the balance (nothing was asked), or a create the service turned down: no new generation after it.
+                        // The cap or the balance (nothing was asked): no later generation can be paid either.
                         stopped = e.Message;
                         results[spec.Key] = "not generated: " + e.Message;
                         _log($"{spec.Key}: {e.Message}");
                         _log("no new generation is started; the running ones are followed to the end");
+                    }
+                    catch (MeshGenException e) when (batch)
+                    {
+                        // The service turned this one request down (its content, say): no task was made and nothing charged; the others go on.
+                        results[spec.Key] = "not generated: " + e.Message;
+                        failures++;
+                        _log($"{spec.Key}: {e.Message}");
                     }
                 }
                 if (running.Count == 0) break;
@@ -322,7 +331,7 @@ namespace Game.MeshGen
             var api = connect();
             var balance = api.Balance();
             if (balance.Balance < service.CreditsPerGeneration)
-                throw new MeshGenException($"the account has {balance.Balance} credit(s), a generation costs {service.CreditsPerGeneration}: nothing was asked");
+                throw new CreditRefusal($"the account has {balance.Balance} credit(s), a generation costs {service.CreditsPerGeneration}: nothing was asked");
             _log($"{spec.Key}: try {_ledger.Tries(spec.Key) + 1} of {service.MaxGenerationsPerAsset}; {_ledger.Spent} of the cap {cap} counted; the account has {balance.Balance}");
             MeshyRequest request;
             if (spec.Concept is { } concept)
@@ -418,7 +427,7 @@ namespace Game.MeshGen
                 spec.Concept is { } concept ? $"{concept.Sheet}#{concept.Symbol} -> {concept.Image}" : ThemeWriter.NoConcept,
                 spec.Concept is { } c ? ThemeWriter.Hash(File.ReadAllBytes(FromRoot(c.Image))) : "",
                 spec.Prompt.Trim(), spec.NegativePrompt.Trim(), spec.Concept is null ? ThemeWriter.SentTextPrompt : MeshyRequest.SentPrompt, $"{_list.Service.Licence.Trim()} (read {_list.Service.LicenceRead.Trim()})",
-                generation.Counted, report.Triangles, report.TextureSide, ThemeWriter.HandWorkPending, ThemeWriter.Hash(glb));
+                generation.Counted, report.Triangles, report.TextureSide, spec.Worn ? ThemeWriter.HandWorkWorn : ThemeWriter.HandWorkPending, ThemeWriter.Hash(glb));
 
             // The theme's own contract check runs over the written model; on an error the theme is put back as it was.
             var saved = Snapshot(spec);
@@ -432,9 +441,11 @@ namespace Game.MeshGen
                 _log($"{spec.Key}: REJECTED by the theme check; the theme is unchanged");
                 return 1;
             }
-            if (ThemeWriter.MarkPlan(ThemeDir, spec.Key) is { } status) _log($"{spec.Key}: its row in {AssetPlanCheck.DisplayPath(Theme)} is now {status}");
+            if (ThemeWriter.MarkPlan(ThemeDir, spec.Key, shipped: !spec.Worn) is { } status) _log($"{spec.Key}: its row in {AssetPlanCheck.DisplayPath(Theme)} is now {status}");
             _ledger.Update(task.Id, g => g with { Outcome = "in theme " + Theme });
-            _log($"{spec.Key}: written to themes/{Theme}/{spec.File}, its manifest entry and {ThemeWriter.RecordsPath}. Look at it in the client before it is kept; the face is still to be painted by hand.");
+            _log(spec.Worn
+                ? $"{spec.Key}: written to themes/{Theme}/{spec.File} and {ThemeWriter.RecordsPath}, not into the manifest: a worn piece is painted onto the character image first (THEMES §1.9)"
+                : $"{spec.Key}: written to themes/{Theme}/{spec.File}, its manifest entry and {ThemeWriter.RecordsPath}. Look at it in the client before it is kept; the face is still to be painted by hand.");
             return 0;
         }
 

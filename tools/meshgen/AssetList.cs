@@ -5,9 +5,15 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace Game.MeshGen;
 
 /// <summary>A mistake the person running the tool can fix (a bad list, a missing option, a refused call); printed without a stack trace.</summary>
-public sealed class MeshGenException : Exception
+public class MeshGenException : Exception
 {
     public MeshGenException(string message) : base(message) { }
+}
+
+/// <summary>A generation refused because the run's cap or the account's balance cannot pay for it: in a batch, no later one can either, so the batch starts no more.</summary>
+public sealed class CreditRefusal : MeshGenException
+{
+    public CreditRefusal(string message) : base(message) { }
 }
 
 /// <summary>
