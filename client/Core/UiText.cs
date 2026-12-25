@@ -1865,6 +1865,20 @@ public static class UiText
     /// <summary>T-816: a learned active skill's row in the Skills panel, while the skill is on the skill bar: which slot (numbered as the bar numbers them).</summary>
     public static string OnBarSlot(int index) => "Bar " + (index + 1).ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>T-1082: the number on the skill arc's page button: the page shown, 1 first.</summary>
+    public static string SkillPageNumber(int page) => (page + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>T-1082: the page button's name for a screen reader and a tooltip: which page shows, of how many, and what a tap does.</summary>
+    public static string SkillPageName(int page, int pages) =>
+        "Skill page " + (page + 1).ToString(CultureInfo.InvariantCulture) + " of " + pages.ToString(CultureInfo.InvariantCulture) + ". Tap for the next page.";
+
+    /// <summary>T-1082: the word under the page button in the Skills panel's bar, where the slots have their numbers.</summary>
+    public const string SkillPageWord = "Page";
+
+    /// <summary>T-1082: the page button in the Skills panel's bar, beside the slots: the page shown of how many.</summary>
+    public static string SkillPageShort(int page, int pages) =>
+        "Page " + (page + 1).ToString(CultureInfo.InvariantCulture) + "/" + pages.ToString(CultureInfo.InvariantCulture);
+
     /// <summary>T-816: a learned active skill's row in the Skills panel, while the skill is off the skill bar.</summary>
     public const string OffTheBar = "Not on bar";
 

@@ -236,7 +236,8 @@ public sealed partial class Hud
         _menuButton = new HudButtonPart(_hud, UiKeys.Glyphs.Menu, UiText.Menu, () => SetMenu(!_menu.Open));
         _bagButton = new HudButtonPart(_hud, UiKeys.Glyphs.Bag, UiText.Bag, () => _bag?.SetOpen(!_bag.Open));
         _strip = new ChatStripPart(_hud);
-        _arc = new SkillArcPart(_hud, _hotbarModel?.SlotCount ?? 0, OnAttack);
+        _arc = new SkillArcPart(_hud, _hotbarModel?.PageSize ?? 0, OnAttack, OnNextPage);   // T-1082: the arc shows one page of the bar
+        _arc.SetPage(_hotbarModel?.Page ?? 0, _hotbarModel?.PageCount ?? 1);
         _stick = new StickPart(_hud);   // T-1064
         for (var i = 0; i < _arc.Slots.Count; i++)
         {
@@ -398,8 +399,32 @@ public sealed partial class Hud
     /// <summary>The info panel's size now (for the scripted run).</summary>
     public Vector2 InfoSize => _info.Size;
 
-    /// <summary>The skill slots' touch targets, in order (for the scripted run). T-1046: they draw nothing themselves; <see cref="SlotText"/> says what a slot shows.</summary>
+    /// <summary>
+    /// The skill slots' touch targets, in order (for the scripted run). T-1046: they draw nothing themselves; <see cref="SlotText"/> says what a slot shows.
+    /// T-1082: the slots of the page shown; <see cref="ShowSlot"/> turns to the page of a bar slot.
+    /// </summary>
     public IReadOnlyList<Button> HotbarSlots => _arc.Slots;
+
+    /// <summary>T-1082: the page button (for the scripted runs).</summary>
+    public Button PageButton => _arc.PageButton;
+
+    /// <summary>T-1082: the page the arc draws, 0 first, and how many there are (for the scripted runs).</summary>
+    public (int Page, int Pages) PageShown => _arc.PageShown;
+
+    /// <summary>T-1082: the number on the page button, as drawn (for the scripted runs).</summary>
+    public string PageWords => _arc.PageWords;
+
+    /// <summary>
+    /// T-1082, for the scripted runs: shows the page bar slot <paramref name="barIndex"/> is on and returns where it is among <see cref="HotbarSlots"/> (-1: no such slot).
+    /// </summary>
+    public int ShowSlot(int barIndex)
+    {
+        if (_hotbarModel is null) return -1;
+        var page = _hotbarModel.PageOf(barIndex);
+        if (page < 0) return -1;
+        if (_hotbarModel.ShowPage(page)) PageChanged();
+        return _hotbarModel.ShownIndex(barIndex);
+    }
 
     /// <summary>
     /// What slot <paramref name="index"/> shows, for the scripted runs: its number, the skill's name, the whole seconds of cooldown left, the cost badge and the
@@ -408,7 +433,7 @@ public sealed partial class Hud
     public string SlotText(int index)
     {
         var view = _arc.View(index);
-        var text = HotbarText.Compose(index, view.Name, view.Seconds);
+        var text = HotbarText.Compose(_hotbarModel?.BarIndex(index) is >= 0 and var bar ? bar : index, view.Name, view.Seconds);   // T-1082: numbered as the bar
         if (view.Cost.Length > 0 && view.Name is not null) text += "\n" + view.Cost;
         if (_arc.LabelOf(index) is { Length: > 0 } label) text += "\n" + label;
         return text;

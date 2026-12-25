@@ -31,8 +31,14 @@ public interface ISkillSource
     /// <summary>The skill on a bar slot, or null.</summary>
     string? SkillAt(int slot);
 
-    /// <summary>How many slots the bar has.</summary>
+    /// <summary>How many slots the bar shows at once (T-1082: one page, as the arc).</summary>
     int BarSlots { get; }
+
+    /// <summary>T-1082: the bar index of slot <paramref name="shown"/> of the page shown, or -1.</summary>
+    int BarIndex(int shown);
+
+    /// <summary>T-1082: the page shown (0 first) and how many pages the bar has.</summary>
+    (int Page, int Pages) BarPage { get; }
 }
 
 /// <summary>
@@ -468,6 +474,8 @@ public partial class SkillTreeView : KitCanvas, IKitControl
 /// control with touch targets that draw nothing. A dragged skill dropped on a slot is placed there and on the target comes off the bar (the HUD runs the drag
 /// and asks <see cref="SlotUnder"/> and <see cref="OverOff"/>); a tap on a slot while "Put on bar" waits places the selected skill. On a short screen it is a
 /// row of slots at the touch minimum under one line of help, in the detail.
+/// T-1082: it shows the page of the bar the arc shows, numbered as the bar (7 to 12 on page 2), and with more than one page a page button after the slots,
+/// drawn as the arc's: the page's number over a pip per page. A tap shows the next page here and on the arc.
 /// </summary>
 public partial class SkillBarStrip : KitCanvas, IKitControl
 {
@@ -475,7 +483,9 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
     private readonly List<Button> _slots = new();
     private readonly List<Rect2> _slotRects = new();
     private readonly Button _off;
+    private readonly Button _page;
     private Rect2 _offRect;
+    private Rect2 _pageRect;
     private Rect2 _labelRect;
     private KitMetrics _metrics = UiSkin.Current.Metrics;
     private bool _compact;
@@ -502,6 +512,8 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
         }
         _off = Target();
         _off.Pressed += () => OffPressed?.Invoke();
+        _page = Target();
+        _page.Pressed += () => PagePressed?.Invoke();
         Resized += () =>
         {
             if (Mathf.Abs(Size.X - _laidWidth) < 0.5f) return;
@@ -514,6 +526,14 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
 
     /// <summary>The player tapped "Off the bar".</summary>
     public event Action? OffPressed;
+
+    /// <summary>T-1082: the player tapped the page button.</summary>
+    public event Action? PagePressed;
+
+    /// <summary>T-1082: the page button (hidden with one page).</summary>
+    public Button PageButton => _page;
+
+    private bool Paged => _source.BarPage.Pages > 1;
 
     /// <summary>The slot buttons.</summary>
     public IReadOnlyList<Button> Slots => _slots;
@@ -596,11 +616,17 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
             _labelRect = new Rect2(0, 0, width, hint.Y);
             var slot = (float)_metrics.Target(44);
             var gap = U(6);
-            var perRow = Mathf.Clamp((int)((width + gap) / (slot + gap)), 1, count);
+            var cells = count + (Paged ? 1 : 0);   // T-1082: the page button is one more cell after the slots
+            var perRow = Mathf.Clamp((int)((width + gap) / (slot + gap)), 1, cells);
             var y = hint.Y + U(4);
-            for (var i = 0; i < count; i++)
-                _slotRects[i] = new Rect2(i % perRow * (slot + gap), y + i / perRow * (slot + gap), slot, slot);
-            height = y + ((count + perRow - 1) / perRow) * (slot + gap) - gap;
+            for (var i = 0; i < cells; i++)
+            {
+                var cell = new Rect2(i % perRow * (slot + gap), y + i / perRow * (slot + gap), slot, slot);
+                if (i < count) _slotRects[i] = cell;
+                else _pageRect = cell;
+            }
+            if (!Paged) _pageRect = default;
+            height = y + ((cells + perRow - 1) / perRow) * (slot + gap) - gap;
             _offRect = default;
         }
         else
@@ -612,14 +638,17 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
             var offWords = KitPainter.Measure(UiText.OffBarTarget, HeadPx, true).X;
             var offSize = new Vector2(offWords + U(20) + U(6) + 2 * U(14), (float)_metrics.Target(48));
             var labelWidth = Mathf.Max(KitPainter.Measure(UiText.YourBar, HeadPx, true).X, KitPainter.Measure(UiText.YourBarHint, SmallPx, true).X);
-            var slotsWidth = count * slot + (count - 1) * gap;
+            var cells = count + (Paged ? 1 : 0);   // T-1082: the page button is one more cell after the slots
+            var slotsWidth = cells * slot + (cells - 1) * gap;
             var inner = width - 2 * pad;
+            _pageRect = default;
             if (labelWidth + U(12) + slotsWidth + U(12) + offSize.X <= inner)
             {
                 // One row, as drawn: the words, the slots with their numbers under them, the target at the right.
                 var rowHeight = slot + U(2) + number;
                 _labelRect = new Rect2(pad, pad, labelWidth, rowHeight);
                 for (var i = 0; i < count; i++) _slotRects[i] = new Rect2(pad + labelWidth + U(12) + i * (slot + gap), pad, slot, slot);
+                if (Paged) _pageRect = new Rect2(pad + labelWidth + U(12) + count * (slot + gap), pad, slot, slot);
                 _offRect = new Rect2(width - pad - offSize.X, pad + (rowHeight - offSize.Y) / 2, offSize.X, offSize.Y);
                 height = rowHeight + 2 * pad;
             }
@@ -632,12 +661,17 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
                 var words = Mathf.Max(KitPainter.Measure(UiText.YourBar, HeadPx, true, wordsWidth).Y + KitPainter.Measure(UiText.YourBarHint, SmallPx, true, wordsWidth).Y, offSize.Y);
                 _labelRect = new Rect2(pad, pad, wordsWidth, words);
                 _offRect = new Rect2(width - pad - offSize.X, pad + (words - offSize.Y) / 2, offSize.X, offSize.Y);
-                gap = Mathf.Clamp((inner - count * slot) / Mathf.Max(1, count - 1), U(4), gap);
-                var perRow = Mathf.Clamp((int)((inner + gap) / (slot + gap)), 1, count);
+                gap = Mathf.Clamp((inner - cells * slot) / Mathf.Max(1, cells - 1), U(4), gap);
+                var perRow = Mathf.Clamp((int)((inner + gap) / (slot + gap)), 1, cells);
                 var y = pad + words + U(6);
                 var step = slot + U(2) + number + U(4);
-                for (var i = 0; i < count; i++) _slotRects[i] = new Rect2(pad + i % perRow * (slot + gap), y + i / perRow * step, slot, slot);
-                height = y + ((count + perRow - 1) / perRow) * step - U(4) + pad;
+                for (var i = 0; i < cells; i++)
+                {
+                    var cell = new Rect2(pad + i % perRow * (slot + gap), y + i / perRow * step, slot, slot);
+                    if (i < count) _slotRects[i] = cell;
+                    else _pageRect = cell;
+                }
+                height = y + ((cells + perRow - 1) / perRow) * step - U(4) + pad;
             }
         }
         var wanted = new Vector2(0, height);
@@ -649,6 +683,17 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
         }
         if (_offRect.Size.X > 0) Put(_off, _offRect);
         else _off.Visible = false;
+        if (_pageRect.Size.X > 0 && height > 0) Put(_page, _pageRect);
+        else _page.Visible = false;
+        _page.TooltipText = UiText.SkillPageName(_source.BarPage.Page, _source.BarPage.Pages);
+        QueueRedraw();
+    }
+
+    /// <summary>T-1082: the page shown or the page count changed: the button's name and the slots are drawn again (a page count change lays the bar out again).</summary>
+    public void PageChanged()
+    {
+        if (Paged != (_pageRect.Size.X > 0)) Relayout();
+        _page.TooltipText = UiText.SkillPageName(_source.BarPage.Page, _source.BarPage.Pages);
         QueueRedraw();
     }
 
@@ -676,10 +721,28 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
             p.Piece(UiKeys.Glyphs.Trash, new Rect2(x, _offRect.Position.Y + (_offRect.Size.Y - glyph) / 2, glyph, glyph), live ? UiTokens.Ink : UiTokens.OffText);
             p.Text(UiText.OffBarTarget, new Rect2(x + glyph + U(6), _offRect.Position.Y, words + 1, _offRect.Size.Y), HeadPx, true, live ? UiTokens.Ink : UiTokens.OffText, what: "Off the bar");
         }
+        if (_pageRect.Size.X > 0)
+        {
+            // T-1082: the page button, as the arc's: the page's number over a pip per page, the page shown filled.
+            var (page, pages) = _source.BarPage;
+            p.Piece(UiKeys.ButtonSecondary, _pageRect);
+            var pip = Mathf.Min(U(6), (_pageRect.Size.X - U(12)) / Mathf.Max(1, pages) - U(2));
+            var pipGap = U(3);
+            var row = pages * pip + (pages - 1) * pipGap;
+            p.Text(UiText.SkillPageNumber(page), new Rect2(_pageRect.Position.X, _pageRect.Position.Y + U(2), _pageRect.Size.X, _pageRect.Size.Y - pip - U(8)), HeadPx, true, UiTokens.Ink,
+                HorizontalAlignment.Center, what: "the bar's page");
+            for (var i = 0; i < pages; i++)
+                p.Piece(i == page ? UiKeys.PipOn : UiKeys.PipOff,
+                    new Rect2(_pageRect.Position.X + (_pageRect.Size.X - row) / 2 + i * (pip + pipGap), _pageRect.End.Y - U(6) - pip, pip, pip));
+            if (!_compact)
+                p.Text(UiText.SkillPageWord, new Rect2(_pageRect.Position.X - U(4), _pageRect.End.Y + U(2), _pageRect.Size.X + U(8), KitPainter.LineHeight(SmallPx, true)), SmallPx, true,
+                    UiTokens.Ink, HorizontalAlignment.Center, what: "the page button's word");
+        }
         for (var i = 0; i < _slots.Count; i++)
         {
             var rect = _slotRects[i];
-            var skill = _source.SkillAt(i);
+            var bar = _source.BarIndex(i);   // T-1082: slot i of the page shown
+            var skill = bar >= 0 ? _source.SkillAt(bar) : null;
             if (skill is null) p.Piece(UiKeys.CellEmpty, rect);
             else
             {
@@ -690,7 +753,7 @@ public partial class SkillBarStrip : KitCanvas, IKitControl
             // Lit: a dashed ring around a slot a tap or a drop would fill; the slot under the finger has a solid ring too.
             if (_armed || _dragging) p.Piece(UiKeys.CellEmpty, rect.Grow(U(4)), UiTokens.Sun, over: true);
             if (_over == i) p.Piece(UiKeys.CellRing, rect, over: true);
-            var number = UiText.BarSlotNumber(i);
+            var number = UiText.BarSlotNumber(bar >= 0 ? bar : i);
             if (_compact)
             {
                 var side = KitPainter.LineHeight(SmallPx, true);

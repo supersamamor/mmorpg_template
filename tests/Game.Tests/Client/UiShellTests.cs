@@ -534,7 +534,7 @@ public class UiShellTests
         config.DebugNotch.ShouldBeTrue();
 
         config.ApplyArgs(["--set", "hotbar_slots=99", "--set", "hotbar_rows=0"]);
-        config.HotbarSlots.ShouldBe(12);
+        config.HotbarSlots.ShouldBe(ClientConfig.MaxHotbarSlots);   // T-1082: three pages of six
         config.HotbarRows.ShouldBe(1);
         config.ApplyArgs(["--set", "hotbar_slots=-4"]);
         config.HotbarSlots.ShouldBe(0);

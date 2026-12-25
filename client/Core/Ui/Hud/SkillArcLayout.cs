@@ -61,8 +61,8 @@ public readonly struct HudRect
 /// <summary>Where the Attack button and the skill slots are (T-1046): squares around circles, in canvas units from the safe area's top left.</summary>
 public sealed class SkillArc
 {
-    /// <summary>An arc with its parts.</summary>
-    public SkillArc(HudRect attack, HudRect[] slots, HudRect bounds, double scale, double labelRise, double badgeDrop)
+    /// <summary>An arc with its parts; <paramref name="page"/> is the page button (empty with one page).</summary>
+    public SkillArc(HudRect attack, HudRect[] slots, HudRect bounds, double scale, double labelRise, double badgeDrop, HudRect page = default)
     {
         Attack = attack;
         Slots = slots;
@@ -70,10 +70,14 @@ public sealed class SkillArc
         Scale = scale;
         LabelRise = labelRise;
         BadgeDrop = badgeDrop;
+        Page = page;
     }
 
     /// <summary>The Attack button.</summary>
     public HudRect Attack { get; }
+
+    /// <summary>T-1082: the page button (the page's number and a pip per page), empty when the bar has one page.</summary>
+    public HudRect Page { get; }
 
     /// <summary>The slots in order, slot 1 first.</summary>
     public HudRect[] Slots { get; }
@@ -98,7 +102,7 @@ public sealed class SkillArc
     {
         if (rect.IsEmpty) return false;
         var grown = rect.Grow(gap);
-        if (grown.Intersects(Attack)) return true;
+        if (grown.Intersects(Attack) || grown.Intersects(Page)) return true;
         for (var i = 0; i < Slots.Length; i++)
             if (grown.Intersects(Reach(i))) return true;
         return false;
@@ -110,6 +114,8 @@ public sealed class SkillArc
 /// ring. The first ring holds slots 1 to 3 at 0, 45 and 90 degrees (left of the button, then up to above it); the second holds 4 to 6 at 15, 45 and 75 degrees; a
 /// third (the count is client config, only six are designed) at 20, 45 and 70. Sizes are the design's at 720p (Attack 92, slot 60) and on a short screen (80, 50),
 /// times the scale, never under the platform's touch minimum; the rings follow the sizes, so nothing overlaps at any scale.
+/// T-1082: a bar of more than one page has the page button: under the outer ring's first slot, along the bottom edge where the thumb sweeps from the Attack
+/// button, else (no room there) left of the arc's lowest slots; the arc's own circles stay where they were.
 /// </summary>
 public static class SkillArcLayout
 {
@@ -123,7 +129,7 @@ public static class SkillArcLayout
     /// Places the arc inside a safe area of <paramref name="width"/> x <paramref name="height"/> canvas units. <paramref name="unit"/> is canvas units per dp and
     /// <paramref name="scale"/> the scale the arc is drawn at (the caller caps it on a short screen).
     /// </summary>
-    public static SkillArc Compute(int slots, double width, double height, double unit, double scale, UiPlatform platform, bool shortScreen)
+    public static SkillArc Compute(int slots, double width, double height, double unit, double scale, UiPlatform platform, bool shortScreen, int pages = 1)
     {
         slots = Math.Max(0, Math.Min(MaxSlots, slots));
         double Px(double dp) => dp * scale * unit;
@@ -154,7 +160,60 @@ public static class SkillArcLayout
             right = Math.Max(right, rect.Right);
             bottom = Math.Max(bottom, rect.Bottom + drop);
         }
-        return new SkillArc(attackRect, rects, new HudRect(left, top, right - left, bottom - top), scale, rise, drop);
+        var arc = new SkillArc(attackRect, rects, new HudRect(left, top, right - left, bottom - top), scale, rise, drop);
+        if (pages <= 1) return arc;
+        var page = PageButton(arc, height, Target(Kit.UiSizes.SkillPageButton.For(shortScreen)), Px(6));
+        left = Math.Min(left, page.X);
+        top = Math.Min(top, page.Y);
+        bottom = Math.Max(bottom, page.Bottom);
+        return new SkillArc(attackRect, rects, new HudRect(left, top, right - left, bottom - top), scale, rise, drop, page);
+    }
+
+    /// <summary>
+    /// T-1082: where the page button goes. First under the outer ring's first slot (slot 4), clear of slot 1, as low as its badge allows and never under the Attack
+    /// button's bottom edge, inside the safe area; where that does not fit, above the arc at the screen's edge; else left of the arc's lowest slots.
+    /// </summary>
+    private static HudRect PageButton(SkillArc arc, double height, double side, double gap)
+    {
+        var slots = arc.Slots;
+        if (slots.Length > PerRing)
+        {
+            var under = arc.Reach(PerRing);
+            var y = Math.Max(under.Bottom + gap, arc.Attack.Bottom - side);
+            // Centred under slot 4, moved left as little as needed to clear slot 1 (on a short Android screen the touch minimum makes it wider than the gap).
+            var x = Math.Min(under.CenterX - side / 2, arc.Reach(0).X - gap - side);
+            var below = new HudRect(x, y, side, side);
+            if (below.Bottom <= height + 0.01 && !Meets(arc, below, gap)) return below;
+        }
+        // No room under it (a short screen at a large scale, where the touch minimum makes the button large against the arc): above the arc at the screen's edge,
+        // over the slots in its column, so the bottom row keeps its room for the chat strip.
+        var edge = arc.Attack.Right - side;
+        var over = arc.Attack.Y;
+        for (var i = 0; i < slots.Length; i++)
+        {
+            var reach = arc.Reach(i);
+            if (reach.Right > edge - gap && reach.X < edge + side + gap) over = Math.Min(over, reach.Y);
+        }
+        var above = new HudRect(edge, over - gap - side, side, side);
+        if (above.Y >= -0.01 && !Meets(arc, above, gap)) return above;
+        // Left of the lowest slots: of every slot level with the button's row, the leftmost edge.
+        var top = arc.Attack.Bottom - side;
+        var right = arc.Attack.X;
+        for (var i = 0; i < slots.Length; i++)
+        {
+            var reach = arc.Reach(i);
+            if (reach.Bottom > top - gap && reach.Y < arc.Attack.Bottom + gap) right = Math.Min(right, reach.X);
+        }
+        return new HudRect(right - gap - side, top, side, side);
+    }
+
+    private static bool Meets(SkillArc arc, HudRect rect, double gap)
+    {
+        var grown = rect.Grow(gap);
+        if (grown.Intersects(arc.Attack)) return true;
+        for (var i = 0; i < arc.Slots.Length; i++)
+            if (grown.Intersects(arc.Reach(i))) return true;
+        return false;
     }
 
     /// <summary>The distance between the middles of two squares.</summary>

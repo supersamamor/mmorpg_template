@@ -37,7 +37,8 @@
   "ui_scale_step": 0.25,
   "ui_scale_default": 1,
 
-  "hotbar_slots": 6,
+  "hotbar_slots": 18,
+  "hotbar_page_slots": 6,
   "hotbar_rows": 1,
   "hotbar_slot_dp": 56,
   "hotbar_gap_dp": 8,

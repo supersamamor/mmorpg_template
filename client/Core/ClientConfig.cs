@@ -311,8 +311,14 @@ public sealed class ClientConfig
     /// <summary>The distance between the UI scales the size button cycles through.</summary>
     public double UiScaleStep { get; set; } = 0.25;
 
-    /// <summary>How many hotbar slots there are.</summary>
-    public int HotbarSlots { get; set; } = 6;
+    /// <summary>T-1082: the most skill bar slots the settings may ask for (three pages of the arc's six).</summary>
+    public const int MaxHotbarSlots = 18;
+
+    /// <summary>How many hotbar slots there are, on every page together (T-1082: 18, three pages of six, for a promoted character's 11 to 15 actives).</summary>
+    public int HotbarSlots { get; set; } = 18;
+
+    /// <summary>T-1082: how many slots the skill arc shows at once, one page; the bar's other slots are on the next pages.</summary>
+    public int HotbarPageSlots { get; set; } = 6;
 
     /// <summary>The fewest rows the hotbar is laid out in (a narrow screen may need more).</summary>
     public int HotbarRows { get; set; } = 1;
@@ -498,7 +504,8 @@ public sealed class ClientConfig
             case "ui_scale_max": UiScaleMax = Number(value); break;
             case "ui_scale_default": UiScaleDefault = Number(value); break;
             case "ui_scale_step": UiScaleStep = Number(value); break;
-            case "hotbar_slots": HotbarSlots = Math.Max(0, Math.Min(12, (int)Number(value))); break;
+            case "hotbar_slots": HotbarSlots = Math.Max(0, Math.Min(MaxHotbarSlots, (int)Number(value))); break;
+            case "hotbar_page_slots": HotbarPageSlots = Math.Max(1, Math.Min(Ui.SkillArcLayout.MaxSlots, (int)Number(value))); break;
             case "hotbar_rows": HotbarRows = Math.Max(1, Math.Min(4, (int)Number(value))); break;
             case "hotbar_slot_dp": HotbarSlotDp = Number(value); break;
             case "hotbar_gap_dp": HotbarGapDp = Number(value); break;

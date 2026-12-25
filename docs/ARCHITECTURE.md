@@ -2351,6 +2351,18 @@ One path for touch and mouse (`InputRouter`; a mouse arrives as touch index 0, s
   lift still turns the panel see-through over the HUD's arc, as above. **Put on bar** is the way without a drag, which every drag must have: a tap on the button arms it
   for the selected skill ("Tap a slot of your bar."; the slots light with a dashed ring), a tap on a slot of the panel's bar calls the same `ClientSession.PlaceSkillOnBar`,
   and a second tap on the button gives up (`BarPlacement`, pure). A tap on **Off the bar** takes the selected skill off (`TakeSkillOffBar`).
+- **Pages of the skill bar** (T-1082, D-1067 finding F2: a promoted character has 11 to 15 actives). The bar has `hotbar_slots` (18) slots in pages of
+  `hotbar_page_slots` (6, the arc's designed six); the arc shows one page (`HotbarModel.Page`, `PageSize`, `PageCount`; `BarIndex` turns a slot of the page shown
+  into a bar index, and every call into the model, the drag, a drop from the Skills panel and a press goes through it). With more than one page the **page
+  button** (`SkillArc.Page`, the HUD's chip as Menu and Bag, 48 dp; 44 short) sits under the outer ring's first slot along the bottom edge, as near the thumb as
+  slot 4 (where that has no room: above the arc at the screen's edge; else left of the arc). It shows the page's number over a pip per page, the page shown
+  filled, and its tooltip says "Skill page 2 of 3. Tap for the next page."; a tap shows the next page, after the last the first, and ends a hold or a drag on a
+  slot first. The Skills panel's bar shows the same page, numbered as the bar (7 to 12 on page 2), with the same button after its slots, so a skill from the panel
+  goes onto any page. The order of every page is kept per character on the device as before (`skill_bars`, 18 entries; a six-entry bar stored before comes back
+  on page 1). A login starts on page 1; the page shown is not stored. The autopilot and auto-battle take page 1, as the six-slot bar was. Chosen over a second
+  arc (a third ring, `hotbar_page_slots: 9`): pages keep every slot within slot 4's reach of the Attack button and the D-1045 look, and reach 15 actives; a
+  third ring reaches into the middle of the screen, holds 9, and on a short screen makes the arc give way. A shared message line narrower than
+  `HudLayout.MinSharedBandDp` (60) makes the arc grow less, as the buttons above it do.
 - **The Attack button** (T-1046, design D-1045; `Hud.OnAttack`, `client/Core/Ui/Hud/HudRules.cs` `NearestTarget`). The large button in the bottom right corner sends the
   usual `attack` intent on the current target if it lives (`ClientSession.Attack`: what a tap on it sends while no skill waits; a waiting skill stops waiting). With no
   target it picks the nearest living monster on the screen by the positions the client has (of two as near, the lower id; "on the screen" is the camera's answer for the
@@ -2419,7 +2431,8 @@ The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its r
   reconnect banner, the autopilot indicator and staff's announcement. **Top right:** Menu and Bag (54; 48 short) beside the corner map (132; 92 short) with the
   live event's chip under it. **Bottom centre:** the chat strip (the Chat button with the last two lines on a plum band) and one message line above it.
   **Bottom right:** the skill arc (`SkillArcLayout`): Attack (92; 80 short) in the corner, slots 1 to 3 on a ring around it at 0, 45 and 90 degrees and 4 to 6 on a
-  second ring at 15, 45 and 75 (60; 50 short); the slot count stays client config (`hotbar_slots`; up to nine are placed, only six are designed).
+  second ring at 15, 45 and 75 (60; 50 short); the slot count stays client config (`hotbar_page_slots`, the slots of one page; up to nine are placed, only six are designed;
+  T-1082: `hotbar_slots` is every page together, and the page button sits under slot 4).
   The lower left is kept empty for walking: since T-1064 it is the floating stick's zone (§7.3), the chat strip centred right of it, the whole HUD mirrored when
   the player puts the stick on the right. A level-up pulses the ID card for `level_up_flash_seconds`.
   **Where a screen has no room** the design's fallbacks apply, in this order, and a test checks every screen of the matrix (48 x party, risk, boss, track and map on

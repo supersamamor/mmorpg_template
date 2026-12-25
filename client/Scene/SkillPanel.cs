@@ -103,7 +103,7 @@ public sealed class SkillPanel : ISkillSource
     private int _dragOver = -1;
     private bool _dragOverOff;
     private int _serial;        // moves on a selection, a drag state or a layout: the next refresh redraws
-    private int _shownSerial = -1, _shownList = -1, _shownBar = -1, _shownPrompt = -1, _shownPlacement = -1, _shownLevels = -1;
+    private int _shownSerial = -1, _shownList = -1, _shownBar = -1, _shownPage = -1, _shownPrompt = -1, _shownPlacement = -1, _shownLevels = -1;
 
     /// <summary>T-816: how see-through the panel is while a row is lifted where the bar is the HUD's own (a short screen): the bar it lies over must show.</summary>
     public const float LiftedAlpha = 0.22f;
@@ -158,6 +158,7 @@ public sealed class SkillPanel : ISkillSource
         _tree.JobPressed += OnJobRow;
         _bar.SlotPressed += OnBarSlot;
         _bar.OffPressed += OnOffBar;
+        _bar.PagePressed += OnBarPage;   // T-1082
         _jobsJump.Pressed += OnJobsJump;
         _changeJob.Pressed += OnChangeJob;
         _confirm.Confirmed += OnConfirmJob;
@@ -205,7 +206,13 @@ public sealed class SkillPanel : ISkillSource
     public string? SkillAt(int slot) => _sampleSkillsOn ? (slot >= 0 && slot < _sampleBar.Length ? _sampleBar[slot] : null) : _session.Skills.SkillAt(slot);
 
     /// <inheritdoc />
-    public int BarSlots => _session.Skills.Bar.Count;
+    public int BarSlots => _session.Hotbar.PageSize;   // T-1082: one page, as the arc shows
+
+    /// <inheritdoc />
+    public int BarIndex(int shown) => _session.Hotbar.BarIndex(shown);
+
+    /// <inheritdoc />
+    public (int Page, int Pages) BarPage => (_session.Hotbar.Page, _session.Hotbar.PageCount);
 
     private int Points => _sampleSkillsOn ? _samplePoints : _session.Skills.Points;
 
@@ -573,8 +580,10 @@ public sealed class SkillPanel : ISkillSource
         _placement.Sync(_selected, _selected is not null && CanPlace(_selected));
         var levels = _session.World.Exp is { } exp ? exp.JobLevel * 1000 + exp.BaseLevel : 0;
         // The book's own counter moves every frame a cooldown runs; the list's moves only when the server's list arrives, and the bar's when its order does.
-        if (_shownSerial == _serial && _shownList == book.JobListVersion && _shownBar == book.BarVersion && _shownPrompt == _prompt.Version &&
+        if (_shownSerial == _serial && _shownList == book.JobListVersion && _shownBar == book.BarVersion && _shownPage == _session.Hotbar.PageVersion && _shownPrompt == _prompt.Version &&
             _shownPlacement == _placement.Version && _shownLevels == levels) return;
+        if (_shownPage != _session.Hotbar.PageVersion) _bar.PageChanged();   // T-1082
+        _shownPage = _session.Hotbar.PageVersion;
         _shownSerial = _serial;
         _shownList = book.JobListVersion;
         _shownBar = book.BarVersion;
@@ -791,6 +800,14 @@ public sealed class SkillPanel : ISkillSource
     {
         _tap();
         if (_placement.Take() is { } skill && !_samples) _session.PlaceSkillOnBar(skill, slot);   // the same call the drag makes
+        Refresh();
+    }
+
+    /// <summary>T-1082: the bar's page button: the next page, here and on the arc.</summary>
+    private void OnBarPage()
+    {
+        _tap();
+        _session.Hotbar.NextPage();
         Refresh();
     }
 

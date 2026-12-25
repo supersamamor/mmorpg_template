@@ -34,6 +34,8 @@ public struct SlotView
 /// in a ring with its SP cost on a badge under it; a cooldown is a dark sweep with the whole seconds; not enough SP dims the icon and the badge reads "SP 26"; a
 /// target out of range dims it under "Too far"; a skill that waits for its target has a dashed frame and "Tap a target"; an empty slot is a dashed outline. Every
 /// state has words or a shape, never a colour alone. While a skill that is on the bar is dragged, the Attack button's place is the remove target.
+/// T-1082: the arc shows one page of the bar. With more than one page the page button (the HUD's chip, as Menu and Bag) shows the page's number over a pip
+/// per page, the page shown filled; a tap shows the next page. Its tooltip names it in words ("Skill page 2 of 3").
 /// </summary>
 public sealed class SkillArcPart : HudPart
 {
@@ -46,18 +48,23 @@ public sealed class SkillArcPart : HudPart
     private readonly Rect2[] _rects;
     private readonly int[] _steps;
     private readonly double[] _flashEnds;
-    private readonly HudText _attackWord, _removeWord;
+    private readonly HudText _attackWord, _removeWord, _pageNumber;
     private readonly Vector2[] _triangle = new Vector2[3];
     private readonly Vector2[] _triangleUv = new Vector2[3];
     private readonly Color[] _triangleColour = { HudInk.Sweep };
-    private Rect2 _attack;
+    private Rect2 _attack, _pageRect;
+    private int _page, _pages = 1;
+    private bool _pageDown;
     private float _unit = 1;
     private bool _attackDown, _removeShown, _overRemove;
     private int _dragSource = -1, _dragOver = -1;
     private bool _flashing;
 
-    /// <summary>An arc of <paramref name="slots"/> slots; <paramref name="attack"/> is what the Attack button does.</summary>
-    public SkillArcPart(HudContext hud, int slots, Action attack) : base(hud)
+    /// <summary>
+    /// An arc of <paramref name="slots"/> slots (T-1082: one page); <paramref name="attack"/> is what the Attack button does and <paramref name="nextPage"/> what the
+    /// page button does.
+    /// </summary>
+    public SkillArcPart(HudContext hud, int slots, Action attack, Action? nextPage = null) : base(hud)
     {
         slots = Math.Min(slots, SkillArcLayout.MaxSlots);
         _views = new SlotView[slots];
@@ -94,6 +101,12 @@ public sealed class SkillArcPart : HudPart
         _removeWord.Colour = HudInk.White;
         _removeWord.Set(UiText.RemoveFromBar);
         _removeWord.Visible = false;
+        _pageNumber = NewText();
+        _pageNumber.Colour = HudInk.Ink;
+        _pageNumber.Visible = false;
+        PageButton = hud.Target(nextPage ?? (() => { }));
+        PageButton.ButtonDown += () => SetPageDown(true);
+        PageButton.ButtonUp += () => SetPageDown(false);
         AttackButton = hud.Target(attack);
         AttackButton.ButtonDown += () => SetAttackDown(true);
         AttackButton.ButtonUp += () => SetAttackDown(false);
@@ -106,6 +119,15 @@ public sealed class SkillArcPart : HudPart
 
     /// <summary>The Attack button's touch target.</summary>
     public Button AttackButton { get; }
+
+    /// <summary>T-1082: the page button's touch target (hidden with one page).</summary>
+    public Button PageButton { get; }
+
+    /// <summary>T-1082: the page shown, 0 first, and how many there are, as drawn.</summary>
+    public (int Page, int Pages) PageShown => (_page, _pages);
+
+    /// <summary>T-1082: the number the page button shows ("2"), or empty with one page.</summary>
+    public string PageWords => _pageNumber.Visible ? _pageNumber.Text : string.Empty;
 
     /// <summary>The remove target: over the Attack button's place, shown only while a skill that is on the bar is dragged. It takes no touch itself: the drag asks where the finger is.</summary>
     public Button RemoveTarget { get; }
@@ -125,6 +147,49 @@ public sealed class SkillArcPart : HudPart
         foreach (var button in _touch) button.Visible = shown;
         AttackButton.Visible = shown && !_removeShown;
         RemoveTarget.Visible = shown && _removeShown;
+        PageButton.Visible = shown && HasPages;
+    }
+
+    private bool HasPages => _pages > 1 && _pageRect.Size.X > 0;
+
+    /// <summary>
+    /// T-1082: the page shown and how many there are. Redraws only on a change: the number, the pips and the button's name (its tooltip, read by a screen
+    /// reader) say it in a number, a shape and words, never by colour alone.
+    /// </summary>
+    public void SetPage(int page, int pages)
+    {
+        if (page == _page && pages == _pages) return;
+        _page = page;
+        _pages = Math.Max(1, pages);
+        _pageNumber.Set(UiText.SkillPageNumber(page));
+        PageButton.TooltipText = UiText.SkillPageName(page, _pages);
+        ArrangePage();
+        Hud.Dirty();
+    }
+
+    private void ArrangePage()
+    {
+        _pageNumber.Visible = HasPages;
+        PageButton.Visible = Shown && HasPages;
+        if (!HasPages) return;
+        _pageNumber.Place(new Rect2(_pageRect.Position.X, _pageRect.Position.Y + 3 * _unit, _pageRect.Size.X, _pageRect.Size.Y * 0.56f), HorizontalAlignment.Center);
+    }
+
+    /// <summary>T-1082: the pips under the page's number: a row of one per page, centred near the bottom of the button.</summary>
+    private Rect2 Pip(int index)
+    {
+        var pip = Mathf.Min(6 * _unit, (_pageRect.Size.X - 12 * _unit) / Math.Max(1, _pages) - 2 * _unit);
+        var gap = Mathf.Max(1, 3 * _unit);
+        var row = _pages * pip + (_pages - 1) * gap;
+        var x = _pageRect.Position.X + (_pageRect.Size.X - row) / 2 + index * (pip + gap);
+        return new Rect2(x, _pageRect.End.Y - 8 * _unit - pip, pip, pip);
+    }
+
+    private void SetPageDown(bool down)
+    {
+        if (_pageDown == down) return;
+        _pageDown = down;
+        Hud.Dirty();
     }
 
     /// <summary>Puts the arc where the layout says.</summary>
@@ -135,6 +200,11 @@ public sealed class SkillArcPart : HudPart
         _attack = HudContext.R(arc.Attack);
         HudContext.Put(AttackButton, arc.Attack);
         HudContext.Put(RemoveTarget, arc.Attack);
+        // T-1082: the page button, where the layout put it (nothing with one page).
+        _pageRect = HudContext.R(arc.Page);
+        if (!arc.Page.IsEmpty) HudContext.Put(PageButton, arc.Page);
+        _pageNumber.Style(Hud.Bold, Hud.FontPx(17, arc.Scale));
+        ArrangePage();
         var small = Hud.FontPx(12, arc.Scale);
         for (var i = 0; i < _rects.Length; i++)
         {
@@ -306,6 +376,8 @@ public sealed class SkillArcPart : HudPart
             canvas.Piece(_attackDown ? UiKeys.AttackPressed : UiKeys.AttackUp, _attack);
             canvas.Piece(UiKeys.Glyphs.Hit, GlyphRect(), HudInk.White);
         }
+        // T-1082: the page button is the HUD's chip, as Menu and Bag are, lit while pressed.
+        if (HasPages) canvas.Piece(UiKeys.ChipSolid, _pageRect, _pageDown ? HudInk.Sun.Lerp(Colors.White, 0.5f) : null);
     }
 
     private Rect2 GlyphRect()
@@ -341,6 +413,9 @@ public sealed class SkillArcPart : HudPart
             }
             if (_labels[i].Visible) canvas.Piece(UiKeys.TagPill, LabelPill(i), HudInk.Ink);
         }
+        // T-1082: a pip per page under the number, the page shown filled (a shape, with the number, not a colour alone).
+        if (HasPages)
+            for (var i = 0; i < _pages; i++) canvas.Piece(i == _page ? UiKeys.PipOn : UiKeys.PipOff, Pip(i));
     }
 
     /// <inheritdoc />

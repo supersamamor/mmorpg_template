@@ -53,8 +53,11 @@ public struct HudLayoutInput
     /// <summary>The device family (for the touch minimum).</summary>
     public UiPlatform Platform;
 
-    /// <summary>How many skill slots the bar has.</summary>
+    /// <summary>How many skill slots the arc shows (T-1082: one page of the bar).</summary>
     public int Slots;
+
+    /// <summary>T-1082: how many pages the skill bar has; more than one puts the page button by the arc.</summary>
+    public int Pages;
 
     /// <summary>The player wants the corner map, and the map has a picture.</summary>
     public bool Minimap;
@@ -87,10 +90,10 @@ public struct HudLayoutInput
     public bool Mirrored;
 
     /// <summary>The input for a screen.</summary>
-    public static HudLayoutInput For(ScreenMetrics screen, double scale, int slots)
+    public static HudLayoutInput For(ScreenMetrics screen, double scale, int slots, int pages = 1)
     {
         var safe = screen.Safe;
-        return new HudLayoutInput { Width = safe.Width, Height = safe.Height, Unit = screen.UnitsPerDp, Scale = scale, Platform = screen.Platform, Slots = slots, MinimapMinDp = 72 };
+        return new HudLayoutInput { Width = safe.Width, Height = safe.Height, Unit = screen.UnitsPerDp, Scale = scale, Platform = screen.Platform, Slots = slots, Pages = pages, MinimapMinDp = 72 };
     }
 }
 
@@ -192,7 +195,7 @@ public sealed class HudLayoutResult
             ("the ID card", IdCard, false), ("the status row", StatusRow, false), ("the risk chip", Risk, false), ("the party block", Party, false), ("the tracker", Tracker, false),
             ("the daily track", Dtr, false), ("the corner map", Minimap, false), ("the event chip", EventChip, false), ("the Menu button", Menu, false), ("the Bag button", Bag, false),
             ("the target frame", Target, false), ("the column under the target frame", Below, false), ("the Chat button", ChatButton, false), ("the chat band", ChatBand, false), ("the Attack button", Arc.Attack, true),
-            ("the stick zone", Stick, false),
+            ("the stick zone", Stick, false), ("the page button", Arc.Page, false),   // T-1082: a square button, checked against the slots' squares too
         };
         if (!SharedLine) parts.Add(("the message line", Message, false));
         for (var i = 0; i < Arc.Slots.Length; i++) parts.Add(("slot " + (i + 1), Arc.Reach(i), true));
@@ -230,8 +233,33 @@ public static class HudLayout
     /// <summary>T-1064: how much the stick's radius gives way at a time, in dp.</summary>
     public const double StickRadiusStepDp = 4;
 
+    /// <summary>
+    /// T-1082: the narrowest shared line beside the Chat button, in dp at the UI scale: a message's frame, its glyph and a word (measured: the message line's
+    /// chrome is 54 dp at 100%). Where the band would be narrower the arc grows less, down to <see cref="MinArcScale"/>, as where it meets the buttons above it.
+    /// </summary>
+    public const double MinSharedBandDp = 60;
+
     /// <summary>Lays the HUD out.</summary>
     public static HudLayoutResult Compute(HudLayoutInput input)
+    {
+        // T-1082: a shared line too narrow for a message (a short screen at a large scale with the stick on) makes the arc grow less, as the buttons do.
+        var cap = double.MaxValue;
+        while (true)
+        {
+            var result = Compute(input, cap);
+            var u = input.Unit > 0 ? input.Unit : 1;
+            var s = input.Scale > 0 ? input.Scale : 1;
+            var tooNarrow = result.SharedLine && result.ChatBand.Width < MinSharedBandDp * s * u - 0.01;
+            if (!tooNarrow || result.Arc.Scale <= MinArcScale + 1e-9)
+            {
+                if (input.Mirrored) Mirror(result, input.Width);
+                return result;
+            }
+            cap = Math.Max(MinArcScale, result.Arc.Scale - 0.05);
+        }
+    }
+
+    private static HudLayoutResult Compute(HudLayoutInput input, double arcCap)
     {
         var w = input.Width;
         var h = input.Height;
@@ -249,7 +277,7 @@ public static class HudLayout
         var buttonGap = Px(6);
         var mapSide = Math.Max(Px(UiSizes.Minimap.For(isShort)), input.MinimapMinDp * u);   // never smaller than the smallest map worth showing (T-812)
         var map = input.Minimap;
-        var arcScale = KitRules.CappedScale(s, isShort, KitRules.ArcShortCap);
+        var arcScale = Math.Min(arcCap, KitRules.CappedScale(s, isShort, KitRules.ArcShortCap));
         var cardScale = KitRules.CappedScale(s, isShort, KitRules.IdCardShortCap);
         var cardWidthDp = UiSizes.IdCardWidth.For(isShort);
         double rightLeft;
@@ -276,7 +304,7 @@ public static class HudLayout
                 map = false;
                 continue;
             }
-            result.Arc = SkillArcLayout.Compute(input.Slots, w, h, u, arcScale, input.Platform, isShort);
+            result.Arc = SkillArcLayout.Compute(input.Slots, w, h, u, arcScale, input.Platform, isShort, input.Pages);
             if (!result.Arc.Hits(result.Minimap, g / 2) && !result.Arc.Hits(result.Menu, g / 2) && !result.Arc.Hits(result.Bag, g / 2)) break;
             if (map) map = false;
             else if (arcScale > MinArcScale + 1e-9) arcScale = Math.Max(MinArcScale, arcScale - 0.05);
@@ -314,6 +342,7 @@ public static class HudLayout
         var belowRight = spanRight;
         for (var i = 0; i < arc.Slots.Length; i++)
             if (arc.Reach(i).Y < belowTop + belowHeight + g / 2) belowRight = Math.Min(belowRight, arc.Reach(i).X - g);
+        if (!arc.Page.IsEmpty && arc.Page.Y < belowTop + belowHeight + g / 2) belowRight = Math.Min(belowRight, arc.Page.X - g);   // T-1082
         belowRight = Math.Max(spanLeft, belowRight);
         var belowWidth = Math.Min(Px(isShort ? 300 : 470), belowRight - spanLeft);
         result.Below = new HudRect(Centred(w / 2, belowWidth, spanLeft, belowRight), belowTop, belowWidth, belowHeight);
@@ -352,7 +381,6 @@ public static class HudLayout
         result.PartyMode = mode;
         result.Merged = merged;
         result.RiskPlace = risk;
-        if (input.Mirrored) Mirror(result, w);
         return result;
     }
 
@@ -495,7 +523,7 @@ public static class HudLayout
         var arc = result.Arc;
         var slots = new HudRect[arc.Slots.Length];
         for (var i = 0; i < slots.Length; i++) slots[i] = M(arc.Slots[i]);
-        result.Arc = new SkillArc(M(arc.Attack), slots, M(arc.Bounds), arc.Scale, arc.LabelRise, arc.BadgeDrop);
+        result.Arc = new SkillArc(M(arc.Attack), slots, M(arc.Bounds), arc.Scale, arc.LabelRise, arc.BadgeDrop, M(arc.Page));
         result.Mirrored = !result.Mirrored;
     }
 

@@ -172,6 +172,11 @@ public sealed class UiRuns
         ("hud-menu", () => ShotHudAsync(HudSampleState.Menu), Hud.ForceRefresh),
         ("hud-statuses", () => ShotHudAsync(HudSampleState.StatusSheet), Hud.ForceRefresh),
         ("hud-worst", () => ShotHudAsync(HudSampleState.Worst), Hud.ForceRefresh),
+        // T-1082: each page of the skill arc (a boss fight, every slot state) and the mirrored HUD.
+        ("skillbar-page1", () => ShotPageAsync(0, false), ClearPageShot),
+        ("skillbar-page2", () => ShotPageAsync(1, false), ClearPageShot),
+        ("skillbar-page3", () => ShotPageAsync(2, false), ClearPageShot),
+        ("skillbar-mirrored", () => ShotPageAsync(1, true), ClearPageShot),
         ("skills", () => ShotSkillsAsync(SkillSampleState.Armed), () => Hud.Skills!.ClearSamples()),
         ("shop-buy", () => ShotShopAsync(ShopSampleState.Buy), () => Hud.Shop!.ClearSamples()),
         ("shop-sell", () => ShotShopAsync(ShopSampleState.SellFull), () => Hud.Shop!.ClearSamples()),
@@ -212,6 +217,28 @@ public sealed class UiRuns
     {
         Hud.Skills!.ShowStateSample(state, UiText.KitSample.SkillName);
         await FramesAsync(6);
+    }
+
+    private bool? _stickRightBefore;
+
+    /// <summary>T-1082: the HUD in a boss fight on page <paramref name="page"/> of the skill bar, mirrored (the stick on the right) when asked.</summary>
+    private async Task ShotPageAsync(int page, bool mirrored)
+    {
+        if (page >= Session.Hotbar.PageCount) Print($"shots: the bar has {Session.Hotbar.PageCount} pages: page {page + 1} shows the last");
+        Session.Hotbar.ShowPage(Math.Min(page, Session.Hotbar.PageCount - 1));
+        _stickRightBefore ??= Hud.StickRight;
+        if (Hud.StickRight != mirrored) Hud.SetStickRight(mirrored);   // the scripted runs keep their preferences in their own file
+        await FramesAsync(2);
+        Hud.ShowHudSample(HudSampleState.Busy, LongName);
+        await FramesAsync(6);
+        Print($"shots: skill page {Session.Hotbar.Page + 1} of {Session.Hotbar.PageCount}, mirrored {Hud.StickRight}: the page button at {Hud.PageButton.GetGlobalRect()} reads \"{Hud.PageWords}\" ({Hud.PageButton.TooltipText})");
+    }
+
+    private void ClearPageShot()
+    {
+        Session.Hotbar.ShowPage(0);
+        if (_stickRightBefore is { } right && Hud.StickRight != right) Hud.SetStickRight(right);
+        Hud.ForceRefresh();
     }
 
     private async Task ShotHudAsync(HudSampleState state)
@@ -1129,7 +1156,7 @@ public sealed class UiRuns
     private async Task HotbarAsync()
     {
         var slots = Hud.HotbarSlots;
-        Check(slots.Count == Config.HotbarSlots, $"the hotbar has the configured {Config.HotbarSlots} slots");
+        Check(slots.Count == Session.Hotbar.PageSize, $"the arc shows one page of the configured {Config.HotbarSlots} slots: {Session.Hotbar.PageSize}");   // T-1082
         var before = Hud.HotbarPresses;
         slots[1].EmitSignal(BaseButton.SignalName.Pressed);
         await FramesAsync(2);
@@ -1145,6 +1172,26 @@ public sealed class UiRuns
             await FramesAsync(2);
             Check(Session.Ui.Target is null && Session.Ui.Flash == UiText.AttackNothing && Hud.MessageText == UiText.AttackNothing && Hud.MessageKindShown == Game.Client.Core.Ui.Kit.MessageKind.Refusal,
                 $"Attack with no monster in view says so on the message line as a refusal (\"{Hud.MessageText}\", {Hud.MessageKindShown})");
+        }
+
+        // T-1082: the page button turns the arc's pages, the number and the pips say which, and after the last comes the first.
+        if (Session.Hotbar.PageCount > 1)
+        {
+            Check(Hud.PageButton.IsVisibleInTree() && Hud.PageShown == (0, Session.Hotbar.PageCount) && Hud.PageWords == "1",
+                $"the page button shows page 1 of {Session.Hotbar.PageCount} (\"{Hud.PageWords}\", {Hud.PageShown})");
+            Check(Hud.PageButton.Size.X >= minimum && Hud.PageButton.Size.Y >= minimum, $"the page button is at least {TouchTargetRules.MinTarget(Hud.Metrics.Platform)} dp");
+            var switches = Hud.PageSwitches;
+            for (var page = 1; page <= Session.Hotbar.PageCount; page++)
+            {
+                Hud.PageButton.EmitSignal(BaseButton.SignalName.Pressed);
+                await FramesAsync(2);
+                var expected = page % Session.Hotbar.PageCount;
+                Check(Session.Hotbar.Page == expected && Hud.PageShown.Page == expected && Hud.PageWords == UiText.SkillPageNumber(expected) &&
+                      Hud.PageButton.TooltipText == UiText.SkillPageName(expected, Session.Hotbar.PageCount),
+                    $"a tap on the page button shows page {expected + 1} (\"{Hud.PageWords}\", \"{Hud.PageButton.TooltipText}\")");
+            }
+            Check(Hud.PageSwitches == switches + Session.Hotbar.PageCount, "every tap turned the page");
+            Print($"hotbar: {Session.Hotbar.PageCount} pages of {Session.Hotbar.PageSize}; the page button at {Hud.PageButton.GetGlobalRect()} turned them all and back to the first");
         }
 
         // T-815: a hold on an empty slot starts no drag, and its lift is still the slot's press.

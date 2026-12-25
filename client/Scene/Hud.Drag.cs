@@ -42,7 +42,7 @@ public sealed partial class Hud
                 if (button.Pressed)
                 {
                     CancelDrag(animate: false);
-                    _drag.Down(index, _hotbarModel.CanDrag(index) && _session?.Connection.Phase == ConnectionPhase.Online, at.X, at.Y, Clocks.View());
+                    _drag.Down(index, _hotbarModel.CanDrag(_hotbarModel.BarIndex(index)) && _session?.Connection.Phase == ConnectionPhase.Online, at.X, at.Y, Clocks.View());
                 }
                 else
                 {
@@ -82,14 +82,14 @@ public sealed partial class Hud
             CancelDrag(animate: false);
             return;
         }
-        if (_drag.Holding && (_drag.Source >= _arc.Slots.Count || !_hotbarModel.CanDrag(_drag.Source) || !_arc.Slots[_drag.Source].IsVisibleInTree()))
+        if (_drag.Holding && (_drag.Source >= _arc.Slots.Count || !_hotbarModel.CanDrag(_hotbarModel.BarIndex(_drag.Source)) || !_arc.Slots[_drag.Source].IsVisibleInTree()))
         {
             _drag.Cancel();
             return;
         }
         if (!_drag.Tick(Clocks.View())) return;
         StartGhost(_drag.Source, null);
-        _hotbarModel.BeginDrag(_drag.Source);   // a skill waiting for its target stops waiting
+        _hotbarModel.BeginDrag(_hotbarModel.BarIndex(_drag.Source));   // a skill waiting for its target stops waiting
         DragStarts++;
     }
 
@@ -99,7 +99,7 @@ public sealed partial class Hud
         _ghostTween?.Kill();
         _ghost.Scale = Vector2.One;   // T-816: a drop on Remove shrinks it
         var slot = _arc.Slots[source];
-        var view = _hotbarModel!.Slot(source);
+        var view = _hotbarModel!.Slot(_hotbarModel.BarIndex(source));
         _ghost.Text = text ?? (view.IsEmpty ? string.Empty : _bundle?.NameOf(view.DisplayKey) ?? string.Empty);
         _ghost.CustomMinimumSize = slot.CustomMinimumSize;
         // The name at the slots' fitted font (every word fits the width, ADR-002 row 220), so a long name wraps between words and stays inside the slot's size.
@@ -150,7 +150,7 @@ public sealed partial class Hud
         if (over < 0 && _drag.Dragging && OverRemove(at))
         {
             _drag.Up(-1);
-            if (_hotbarModel!.TakeOff(source))
+            if (_hotbarModel!.TakeOff(_hotbarModel.BarIndex(source)))
             {
                 DragRemoves++;
                 EndGhostOnRemove();
@@ -163,7 +163,7 @@ public sealed partial class Hud
         switch (_drag.Up(over))
         {
             case HotbarDragEnd.Dropped:
-                var moved = _hotbarModel!.Move(source, over);
+                var moved = _hotbarModel!.Move(_hotbarModel.BarIndex(source), _hotbarModel.BarIndex(over));   // T-1082: both on the page shown
                 _ghostTween?.Kill();
                 _ghost.Visible = false;
                 _dragOver = -1;
@@ -263,12 +263,35 @@ public sealed partial class Hud
         if (_hotbarModel is not null) RefreshHotbar();
     }
 
+    /// <summary>
+    /// T-1082: the page button: the arc shows the next page of the bar (after the last, the first). A hold or a drag on a slot ends first, so nothing lands on a
+    /// slot of the other page.
+    /// </summary>
+    private void OnNextPage()
+    {
+        if (_hotbarModel is null || _hotbarModel.PageCount <= 1) return;
+        CancelDrag(animate: false);
+        if (_hotbarModel.NextPage()) PageChanged();
+    }
+
+    /// <summary>T-1082: the page shown changed: the arc and the Skills panel's bar draw it; the slots' words are written again.</summary>
+    private void PageChanged()
+    {
+        _arc.SetPage(_hotbarModel!.Page, _hotbarModel.PageCount);
+        PageSwitches++;
+        _hotbarVersion = -1;
+        _skillPanel?.Refresh();
+    }
+
+    /// <summary>T-1082: how many times the page changed (for the scripted runs).</summary>
+    public int PageSwitches { get; private set; }
+
     /// <summary>A slot was pressed: the model decides what it comes to; the client sends nothing yet (T-502 binds the activator).</summary>
     private void OnSlotPressed(int index)
     {
         if (_drag.SwallowPress()) return;   // T-815: this lift ended a drag: never a press
         Tap();
-        LastHotbarPress = _hotbarModel!.Press(index);
+        LastHotbarPress = _hotbarModel!.Press(_hotbarModel.BarIndex(index));   // T-1082: the slot of the page shown
         HotbarPresses++;
         // Feedback for every press, empty or not.
         _arc.Flash(index, Clocks.View());

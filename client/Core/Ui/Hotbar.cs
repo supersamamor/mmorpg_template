@@ -80,22 +80,75 @@ public enum HotbarPress
     Activated,
 }
 
-/// <summary>The hotbar: a number of slots, what they hold, and what a press does. Nothing is bound at first, so every press is feedback only.</summary>
+/// <summary>
+/// The hotbar: a number of slots, what they hold, and what a press does. Nothing is bound at first, so every press is feedback only.
+/// T-1082: the slots come in pages of <see cref="PageSize"/>, the ones the skill arc shows at once; <see cref="Page"/> is the page shown. Every index the model takes
+/// is a bar index (0 to <see cref="SlotCount"/> - 1); <see cref="BarIndex"/> turns a slot of the page shown into one.
+/// </summary>
 public sealed class HotbarModel
 {
     private IHotbarContent _content = EmptyContent.Instance;
     private IHotbarActivator? _activator;
     private IHotbarArranger? _arranger;
     private int _bindings;
+    private int _pageChanges;
 
-    /// <summary>Creates a hotbar with <paramref name="slotCount"/> empty slots.</summary>
-    public HotbarModel(int slotCount) => SlotCount = Math.Max(0, slotCount);
+    /// <summary>Creates a hotbar with <paramref name="slotCount"/> empty slots, shown <paramref name="pageSize"/> at a time (0 or more than the slots: one page).</summary>
+    public HotbarModel(int slotCount, int pageSize = 0)
+    {
+        SlotCount = Math.Max(0, slotCount);
+        PageSize = pageSize <= 0 || pageSize > SlotCount ? SlotCount : pageSize;
+        PageCount = PageSize == 0 ? 0 : (SlotCount + PageSize - 1) / PageSize;
+    }
 
-    /// <summary>How many slots there are (client config).</summary>
+    /// <summary>How many slots there are on every page together (client config).</summary>
     public int SlotCount { get; }
 
-    /// <summary>Changes whenever the content or its binding does, so the view redraws only on a change.</summary>
-    public int Version => _bindings * 1_000_003 + _content.Version;
+    /// <summary>T-1082: how many slots a page has: the ones the arc shows at once.</summary>
+    public int PageSize { get; }
+
+    /// <summary>T-1082: how many pages there are (1 when every slot fits on one; 0 with no slots).</summary>
+    public int PageCount { get; }
+
+    /// <summary>T-1082: the page shown, 0 first.</summary>
+    public int Page { get; private set; }
+
+    /// <summary>T-1082: moves on every page change (the panel's bar redraws on it; <see cref="Version"/> moves too).</summary>
+    public int PageVersion => _pageChanges;
+
+    /// <summary>Changes whenever the content, its binding or the page shown does, so the view redraws only on a change.</summary>
+    public int Version => _bindings * 1_000_003 + _pageChanges * 7_919 + _content.Version;
+
+    /// <summary>T-1082: shows page <paramref name="page"/> (0 first). False when there is no such page or it already shows.</summary>
+    public bool ShowPage(int page)
+    {
+        if (page < 0 || page >= PageCount || page == Page) return false;
+        Page = page;
+        _pageChanges++;
+        return true;
+    }
+
+    /// <summary>T-1082: shows the next page, the first after the last (the page button). False with one page or none.</summary>
+    public bool NextPage() => PageCount > 1 && ShowPage((Page + 1) % PageCount);
+
+    /// <summary>T-1082: the bar index of slot <paramref name="shown"/> of the page shown (0 to <see cref="PageSize"/> - 1), or -1 when there is no such slot.</summary>
+    public int BarIndex(int shown)
+    {
+        if (shown < 0 || shown >= PageSize) return -1;
+        var index = Page * PageSize + shown;
+        return index < SlotCount ? index : -1;
+    }
+
+    /// <summary>T-1082: where bar slot <paramref name="index"/> is on the page shown, or -1 when it is on another page (or out of range).</summary>
+    public int ShownIndex(int index)
+    {
+        if (index < 0 || index >= SlotCount) return -1;
+        var shown = index - Page * PageSize;
+        return shown >= 0 && shown < PageSize ? shown : -1;
+    }
+
+    /// <summary>T-1082: the page bar slot <paramref name="index"/> is on, or -1.</summary>
+    public int PageOf(int index) => index >= 0 && index < SlotCount && PageSize > 0 ? index / PageSize : -1;
 
     /// <summary>The slot at <paramref name="index"/>; an empty view for an index out of range.</summary>
     public HotbarSlotView Slot(int index) => index >= 0 && index < SlotCount ? _content.Slot(index) : default;

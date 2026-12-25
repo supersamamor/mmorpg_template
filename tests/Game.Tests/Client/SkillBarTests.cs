@@ -68,10 +68,17 @@ public class SkillBarTests
     private static SkillsMessage Warden(params string[] skills) =>
         new("job.warden", 0, skills.Select(s => new SkillLevelRecord(s, 1)).ToList(), [], []);
 
-    private static (ClientSession Session, Socket Socket) Playing(Store? store, string name = "Ada", params string[] skills)
+    private static (ClientSession Session, Socket Socket) Playing(Store? store, string name = "Ada", params string[] skills) =>
+        Playing(store, new ClientConfig { AllowCleartext = true, HotbarSlots = 6 }, name, skills);
+
+    /// <summary>T-1082: the shipped bar, three pages of six.</summary>
+    private static (ClientSession Session, Socket Socket) PlayingPaged(Store? store, string name, params string[] skills) =>
+        Playing(store, new ClientConfig { AllowCleartext = true, HotbarSlots = 18, HotbarPageSlots = 6 }, name, skills);
+
+    private static (ClientSession Session, Socket Socket) Playing(Store? store, ClientConfig config, string name, params string[] skills)
     {
         var socket = new Socket();
-        var session = new ClientSession(new ClientConfig { AllowCleartext = true, HotbarSlots = 6 }, Bundle, socket, new Pcg32Random(1)) { SkillBarStore = store };
+        var session = new ClientSession(config, Bundle, socket, new Pcg32Random(1)) { SkillBarStore = store };
         session.Login(name, 0);
         socket.Events.Enqueue(new SocketEvent(SocketEventKind.Opened));
         socket.Push(new WelcomeMessage(1, 1, "map.starter_meadow", 10, null, "token"));
@@ -387,6 +394,86 @@ public class SkillBarTests
 
         var start = session.Autopilot.BuildBattleStart(session.Skills, session.Hotbar.SlotCount);
         start.Skills.Select(s => s.Skill).ToArray().ShouldBe(expected);
+    }
+
+    // ---- T-1082: pages of the bar ----
+
+    [Fact]
+    public void A_skill_on_page_two_is_cast_from_the_slot_the_arc_shows_for_it()
+    {
+        var (session, socket) = PlayingPaged(null, "Ada", Wind, Strike);
+        var hotbar = session.Hotbar;
+        hotbar.PageCount.ShouldBe(3);
+        session.PlaceSkillOnBar(Wind, 7).ShouldBeTrue();   // page 2, its second slot
+        session.Skills.SlotOf(Wind).ShouldBe(7);
+        hotbar.PageOf(7).ShouldBe(1);
+
+        // On page 1 the arc's second slot is bar slot 2, which does not hold it.
+        hotbar.Slot(hotbar.BarIndex(1)).DisplayKey.ShouldNotBe(Wind);
+        hotbar.NextPage().ShouldBeTrue();
+        hotbar.Slot(hotbar.BarIndex(1)).DisplayKey.ShouldBe(Wind);
+
+        socket.Sent.Clear();
+        hotbar.Press(hotbar.BarIndex(1)).ShouldBe(HotbarPress.Activated);
+        session.Update(1, 1);
+        socket.Sent.ShouldContain(s => s.Contains("use_skill") && s.Contains(Wind));
+    }
+
+    [Fact]
+    public void A_drag_on_page_two_moves_within_that_page_and_the_panel_places_onto_it()
+    {
+        var (session, _) = PlayingPaged(null, "Ada", Wind, Strike);
+        var hotbar = session.Hotbar;
+        hotbar.ShowPage(1).ShouldBeTrue();
+        // The panel's drop on the arc's (or the panel's) third slot of page 2: bar slot 9.
+        session.PlaceSkillOnBar(Strike, hotbar.BarIndex(2)).ShouldBeTrue();
+        session.Skills.SkillAt(8).ShouldBe(Strike);
+        // The arc's drag from its third slot to its sixth: bar slots 9 to 12.
+        hotbar.Move(hotbar.BarIndex(2), hotbar.BarIndex(5)).ShouldBeTrue();
+        session.Skills.SkillAt(11).ShouldBe(Strike);
+        session.Skills.SkillAt(8).ShouldBeNull();
+        hotbar.TakeOff(hotbar.BarIndex(5)).ShouldBeTrue();
+        session.Skills.SlotOf(Strike).ShouldBe(-1);
+        session.Skills.Bar.IsOff(Strike).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Every_page_is_saved_per_character_and_restored_at_the_next_login_on_the_first_page()
+    {
+        var store = new Store();
+        var (ada, _) = PlayingPaged(store, "Ada", Wind, Strike);
+        ada.PlaceSkillOnBar(Wind, 6).ShouldBeTrue();     // page 2
+        ada.PlaceSkillOnBar(Strike, 17).ShouldBeTrue();  // page 3, last slot
+        ada.Hotbar.ShowPage(2);
+        var stored = store.Prefs.SkillBars["dev:Ada"];
+        stored.Length.ShouldBe(18);
+        stored[6].ShouldBe(Wind);
+        stored[17].ShouldBe(Strike);
+
+        var (again, _) = PlayingPaged(store, "Ada", Wind, Strike);
+        again.Hotbar.Page.ShouldBe(0, "a login starts on the first page");
+        again.Skills.SkillAt(6).ShouldBe(Wind);
+        again.Skills.SkillAt(17).ShouldBe(Strike);
+        Enumerable.Range(0, 6).Select(again.Skills.SkillAt).ShouldAllBe(s => s == null);
+
+        // A bar stored by the six-slot bar comes back on page 1, the new pages empty.
+        var old = new Store();
+        old.Prefs.SkillBars["dev:Bea"] = [Strike, null, Wind, null, null, null];
+        var (bea, _) = PlayingPaged(old, "Bea", Wind, Strike);
+        Bar(bea).ShouldBe([Strike, null, Wind, .. Enumerable.Repeat<string?>(null, 15)]);
+    }
+
+    [Fact]
+    public void The_autopilot_takes_the_first_page_as_the_six_slot_bar_did()
+    {
+        var (session, socket) = PlayingPaged(null, "Ada", Wind, Strike);
+        session.PlaceSkillOnBar(Strike, 9).ShouldBeTrue();   // page 2: not the autopilot's
+        session.Hotbar.ShowPage(1);
+        session.StartAutoBattle();
+        session.Update(1, 1);
+        var sent = socket.Sent.Last(s => s.Contains("start_autopilot"));
+        sent.ShouldContain("\"" + Wind + "\"");
+        sent.ShouldNotContain("\"" + Strike + "\"");
     }
 
     // ---- the preferences file ----

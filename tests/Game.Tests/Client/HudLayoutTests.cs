@@ -34,9 +34,9 @@ public class HudLayoutTests
                     yield return ($"{screen.Name}, notch {(notch ? "on" : "off")}, scale {scale}", Screen(screen.WidthDp, screen.HeightDp, screen.Platform, notch), scale);
     }
 
-    private static HudLayoutInput Input(ScreenMetrics screen, double scale, int party = 0, bool risk = false, bool boss = false, bool dtr = true, bool map = true, bool events = false)
+    private static HudLayoutInput Input(ScreenMetrics screen, double scale, int party = 0, bool risk = false, bool boss = false, bool dtr = true, bool map = true, bool events = false, int pages = 1)
     {
-        var input = HudLayoutInput.For(screen, scale, 6);
+        var input = HudLayoutInput.For(screen, scale, 6, pages);
         input.PartyOthers = party;
         input.Risk = risk;
         input.Boss = boss;
@@ -238,9 +238,9 @@ public class HudLayoutTests
         .. Screens, ("800x360 20:9", 800, 360, UiPlatform.Android), ("1600x720 20:9", 1600, 720, UiPlatform.Desktop), ("915x412 20:9", 915, 412, UiPlatform.Android),
     ];
 
-    private static HudLayoutInput StickInput(ScreenMetrics screen, double scale, int party, bool risk, bool boss, bool dtr, bool map, bool mirrored)
+    private static HudLayoutInput StickInput(ScreenMetrics screen, double scale, int party, bool risk, bool boss, bool dtr, bool map, bool mirrored, int pages = 1)
     {
-        var input = Input(screen, scale, party, risk, boss, dtr, map, events: true);
+        var input = Input(screen, scale, party, risk, boss, dtr, map, events: true, pages: pages);
         input.Stick = true;
         input.StickRadiusDp = 56;
         input.Mirrored = mirrored;
@@ -317,6 +317,164 @@ public class HudLayoutTests
         mirrored.Arc.Attack.CenterX.ShouldBeLessThan(640);
         mirrored.IdCard.Right.ShouldBe(1280 - plain.IdCard.X, 0.01);
         mirrored.Menu.X.ShouldBeLessThan(640);
+    }
+
+    // ---- T-1082: pages of the arc ----
+
+    [Fact]
+    public void One_page_has_no_page_button_and_the_arc_is_as_before()
+    {
+        var one = SkillArcLayout.Compute(6, 1280, 720, 1, 1, UiPlatform.Desktop, false);
+        var paged = SkillArcLayout.Compute(6, 1280, 720, 1, 1, UiPlatform.Desktop, false, pages: 3);
+        one.Page.IsEmpty.ShouldBeTrue();
+        paged.Page.IsEmpty.ShouldBeFalse();
+        // The page button adds a part; the Attack button and the six circles do not move.
+        paged.Attack.ShouldBe(one.Attack);
+        for (var i = 0; i < 6; i++) paged.Slots[i].ShouldBe(one.Slots[i]);
+        paged.Bounds.Contains(paged.Page).ShouldBeTrue();
+        paged.Bounds.X.ShouldBe(one.Bounds.X, 0.01, "at 720p the button stays inside the arc's width: the chat strip keeps its room");
+    }
+
+    [Fact]
+    public void The_page_button_sits_under_the_outer_rings_first_slot_within_thumb_reach()
+    {
+        foreach (var (w, h, platform, isShort) in new[] { (1280.0, 720.0, UiPlatform.Desktop, false), (1600.0, 720.0, UiPlatform.Desktop, false), (750.0, 369.0, UiPlatform.Ios, true), (800.0, 360.0, UiPlatform.Android, true) })
+        {
+            var arc = SkillArcLayout.Compute(6, w, h, 1, 1, platform, isShort, pages: 3);
+            var what = $"{w}x{h}";
+            arc.Page.CenterX.ShouldBe(arc.Slots[3].CenterX, arc.Page.Width / 4, what);   // under slot 4, nudged left at most a little to clear slot 1
+            arc.Page.Y.ShouldBeGreaterThan(arc.Reach(3).Bottom, what);
+            arc.Page.Bottom.ShouldBeLessThanOrEqualTo(h + 0.01, what);
+            arc.Page.Width.ShouldBeGreaterThanOrEqualTo(TouchTargetRules.MinTarget(platform) - 0.01, what);
+            // Thumb reach: about as far from the Attack button as the outer ring (within 2%), never on a farther ring.
+            var farthest = Enumerable.Range(0, 6).Max(i => SkillArcLayout.Distance(arc.Slots[i], arc.Attack));
+            SkillArcLayout.Distance(arc.Page, arc.Attack).ShouldBeLessThanOrEqualTo(farthest * 1.02, what);
+            for (var i = 0; i < 6; i++) arc.Page.Intersects(arc.Reach(i)).ShouldBeFalse($"{what}: slot {i + 1}");
+            arc.Page.Intersects(arc.Attack).ShouldBeFalse(what);
+        }
+    }
+
+    [Fact]
+    public void With_pages_on_every_screen_at_every_scale_and_either_side_nothing_lies_over_anything_else()
+    {
+        var checkedLayouts = 0;
+        foreach (var screenDef in StickScreens)
+            foreach (var notch in new[] { false, true })
+                foreach (var scale in Scales)
+                    foreach (var stick in new[] { false, true })
+                        foreach (var mirrored in new[] { false, true })
+                            foreach (var party in new[] { 0, 4 })
+                                foreach (var risk in new[] { false, true })
+                                    foreach (var boss in new[] { false, true })
+                                        foreach (var map in new[] { false, true })
+                                        {
+                                            var screen = Screen(screenDef.WidthDp, screenDef.HeightDp, screenDef.Platform, notch);
+                                            var what = $"{screenDef.Name}, notch {notch}, scale {scale}, stick {stick}, mirrored {mirrored}, party {party}, risk {risk}, boss {boss}, map {map}";
+                                            var input = StickInput(screen, scale, party, risk, boss, true, map, mirrored, pages: 3);
+                                            input.Stick = stick;
+                                            var layout = HudLayout.Compute(input);
+                                            layout.Fits.ShouldBeTrue(what);
+                                            var page = layout.Arc.Page;
+                                            page.IsEmpty.ShouldBeFalse(what);
+                                            var safe = new HudRect(0, 0, screen.Safe.Width, screen.Safe.Height);
+                                            var parts = layout.Parts();
+                                            for (var i = 0; i < parts.Length; i++)
+                                            {
+                                                if (parts[i].Rect.IsEmpty) continue;
+                                                safe.Contains(parts[i].Rect).ShouldBeTrue($"{what}: {parts[i].Name} {parts[i].Rect} is inside the safe area {safe}");
+                                                for (var j = i + 1; j < parts.Length; j++)
+                                                    if (!(parts[i].InArc && parts[j].InArc))
+                                                        parts[i].Rect.Intersects(parts[j].Rect).ShouldBeFalse($"{what}: {parts[i].Name} {parts[i].Rect} lies over {parts[j].Name} {parts[j].Rect}");
+                                            }
+                                            var minimum = TouchTargetRules.MinTarget(screen.Platform) * screen.UnitsPerDp - 0.01;
+                                            Math.Min(page.Width, page.Height).ShouldBeGreaterThanOrEqualTo(minimum, $"{what}: the page button {page} is a touch target");
+                                            layout.Arc.Bounds.Contains(page).ShouldBeTrue($"{what}: the page button is part of the arc");
+                                            // The shared line beside the Chat button keeps room for a message (the runtime check found a message wider than a narrow band).
+                                            if (layout.SharedLine)
+                                                layout.ChatBand.Width.ShouldBeGreaterThanOrEqualTo(HudLayout.MinSharedBandDp * scale * screen.UnitsPerDp - 0.01, $"{what}: the shared line {layout.ChatBand}");
+                                            if (stick) layout.Arc.Hits(layout.Stick, 0).ShouldBeFalse($"{what}: the stick zone {layout.Stick} is clear of the arc and its page button");
+                                            // The page button is on the arc's side of the screen: the right half, the left half mirrored.
+                                            if (mirrored) page.Right.ShouldBeLessThan(screen.Safe.Width / 2, what);
+                                            else page.X.ShouldBeGreaterThan(screen.Safe.Width / 2, what);
+                                            checkedLayouts++;
+                                        }
+        checkedLayouts.ShouldBe(StickScreens.Length * 2 * 4 * 2 * 2 * 2 * 2 * 2 * 2);
+    }
+
+    [Fact]
+    public void The_page_button_cycles_the_pages_and_the_slots_of_the_page_shown_map_to_the_bar()
+    {
+        var bar = new HotbarModel(18, 6);
+        bar.PageSize.ShouldBe(6);
+        bar.PageCount.ShouldBe(3);
+        bar.Page.ShouldBe(0);
+        bar.BarIndex(0).ShouldBe(0);
+        bar.BarIndex(5).ShouldBe(5);
+        bar.BarIndex(6).ShouldBe(-1, "a page has six slots");
+        bar.BarIndex(-1).ShouldBe(-1);
+        var version = bar.Version;
+        var pageVersion = bar.PageVersion;
+
+        bar.NextPage().ShouldBeTrue();
+        bar.Page.ShouldBe(1);
+        bar.Version.ShouldNotBe(version, "a page change redraws the arc");
+        bar.PageVersion.ShouldNotBe(pageVersion);
+        bar.BarIndex(0).ShouldBe(6);
+        bar.BarIndex(5).ShouldBe(11);
+        bar.ShownIndex(8).ShouldBe(2);
+        bar.ShownIndex(2).ShouldBe(-1, "slot 3 is on page 1, not shown");
+        bar.PageOf(8).ShouldBe(1);
+        bar.PageOf(17).ShouldBe(2);
+        bar.PageOf(18).ShouldBe(-1);
+
+        bar.NextPage().ShouldBeTrue();
+        bar.BarIndex(5).ShouldBe(17);
+        bar.NextPage().ShouldBeTrue();
+        bar.Page.ShouldBe(0, "after the last page comes the first");
+        bar.ShowPage(2).ShouldBeTrue();
+        bar.ShowPage(2).ShouldBeFalse("it already shows");
+        bar.ShowPage(3).ShouldBeFalse();
+        bar.ShowPage(-1).ShouldBeFalse();
+        bar.Page.ShouldBe(2);
+    }
+
+    [Fact]
+    public void A_bar_that_fits_one_page_has_no_pages_to_switch_and_a_short_last_page_has_empty_places()
+    {
+        var one = new HotbarModel(6, 6);
+        one.PageCount.ShouldBe(1);
+        one.NextPage().ShouldBeFalse();
+        new HotbarModel(6).PageCount.ShouldBe(1, "no page size: one page");
+        new HotbarModel(4, 6).PageSize.ShouldBe(4, "a page is never larger than the bar");
+        new HotbarModel(0, 6).PageCount.ShouldBe(0);
+        var uneven = new HotbarModel(8, 6);
+        uneven.PageCount.ShouldBe(2);
+        uneven.ShowPage(1).ShouldBeTrue();
+        uneven.BarIndex(1).ShouldBe(7);
+        uneven.BarIndex(2).ShouldBe(-1, "page 2 of an 8-slot bar has two slots");
+        uneven.Press(uneven.BarIndex(2)).ShouldBe(HotbarPress.OutOfRange);
+    }
+
+    [Fact]
+    public void The_page_indicator_says_the_page_in_numbers_and_words()
+    {
+        UiText.SkillPageNumber(0).ShouldBe("1");
+        UiText.SkillPageNumber(2).ShouldBe("3");
+        UiText.SkillPageName(1, 3).ShouldBe("Skill page 2 of 3. Tap for the next page.");
+        UiText.SkillPageShort(1, 3).ShouldBe("Page 2/3");
+        new ClientConfig().HotbarSlots.ShouldBe(18, "three pages for a promoted character's 11 to 15 actives");
+        new ClientConfig().HotbarPageSlots.ShouldBe(6, "a page is the six slots D-1045 designed");
+    }
+
+    [Fact]
+    public void Mirrored_the_page_button_mirrors_with_the_arc()
+    {
+        var screen = Screen(1600, 720, UiPlatform.Desktop, false);
+        var plain = HudLayout.Compute(StickInput(screen, 1, 0, false, false, true, true, false, pages: 3));
+        var mirrored = HudLayout.Compute(StickInput(screen, 1, 0, false, false, true, true, true, pages: 3));
+        mirrored.Arc.Page.X.ShouldBe(1600 - plain.Arc.Page.Right, 0.01);
+        mirrored.Arc.Page.Y.ShouldBe(plain.Arc.Page.Y, 0.01);
+        mirrored.Arc.Page.Width.ShouldBe(plain.Arc.Page.Width, 0.01);
     }
 
     [Fact]

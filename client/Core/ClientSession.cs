@@ -44,7 +44,7 @@ public sealed class ClientSession
         Wardrobe = new WardrobeBook(bundle);
         Events = new Game.Client.Core.Events.EventBook();
         Tracks = new Game.Client.Core.Tracks.TrackBook();
-        Hotbar = new HotbarModel(config.HotbarSlots);
+        Hotbar = new HotbarModel(config.HotbarSlots, config.HotbarPageSlots);   // T-1082: pages of the arc's slots
         var activator = new SkillActivator(this);
         Hotbar.Bind(Skills, activator, activator);
         Numbers = new DamageNumberPool(config.MaxDamageNumbers, config.DamageNumberSeconds, config.DamageNumberLaneSeconds);
@@ -262,6 +262,7 @@ public sealed class ClientSession
         _barKey = SkillBarKey(name, characterId);
         Skills.RestoreBar(SkillBarStore?.Load(_barKey), SkillBarStore?.LoadOff(_barKey));
         _barStored = Skills.BarVersion;
+        Hotbar.ShowPage(0);   // T-1082: another character starts on the first page of its bar
         Stats.Reset();
         Wardrobe.Reset();
         PremiumBalance = null;   // T-1053: another account's, or told again
@@ -508,7 +509,8 @@ public sealed class ClientSession
     {
         if (Connection.Phase != ConnectionPhase.Online || Ui.Dead) return false;
         Autopilot.Prune(Quests);
-        if (Autopilot.BuildStart(Skills, Hotbar.SlotCount) is not { } start) return false;
+        // T-1082: the skills of the bar's first page, in slot order, as the six-slot bar sent before pages (the server takes at most max_skills).
+        if (Autopilot.BuildStart(Skills, Hotbar.PageSize) is not { } start) return false;
         Send(start);
         return true;
     }
@@ -520,7 +522,7 @@ public sealed class ClientSession
     public bool StartAutoBattle()
     {
         if (Connection.Phase != ConnectionPhase.Online) return false;
-        Send(Autopilot.BuildBattleStart(Skills, Hotbar.SlotCount));
+        Send(Autopilot.BuildBattleStart(Skills, Hotbar.PageSize));   // T-1082: the first page, as a quest run
         return true;
     }
 

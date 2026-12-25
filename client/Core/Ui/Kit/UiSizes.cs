@@ -121,6 +121,9 @@ public static class UiSizes
     /// <summary>The Attack button.</summary>
     public static readonly KitSize AttackButton = new KitSize(92, 80);
 
+    /// <summary>T-1082: the skill arc's page button (the page's number over a pip per page), beside the outer ring's first slot.</summary>
+    public static readonly KitSize SkillPageButton = new KitSize(48, 44);
+
     /// <summary>A HUD button (Menu, Bag).</summary>
     public static readonly KitSize HudButton = new KitSize(54, 48);
 

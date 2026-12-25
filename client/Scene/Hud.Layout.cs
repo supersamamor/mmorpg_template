@@ -117,7 +117,7 @@ public sealed partial class Hud
     {
         _layoutDirty = false;
         if (!_hasMetrics) return;
-        var input = HudLayoutInput.For(_metrics, _scale, _arc.Slots.Count);
+        var input = HudLayoutInput.For(_metrics, _scale, _arc.Slots.Count, _hotbarModel?.PageCount ?? 1);   // T-1082: the page button with more than one page
         input.MinimapMinDp = _config.MinimapCornerMinDp;
         input.Minimap = _mapWanted;
         input.PartyOthers = _partyOthers;
@@ -354,6 +354,8 @@ public sealed partial class Hud
                 var reach = HudContext.R(_layout.Arc.Reach(i));
                 found.Add(("skill slot " + (i + 1), new Rect2(reach.Position + origin, reach.Size), 1));
             }
+            // T-1082: the page button is a square: checked against the slots' squares too, not only their middles.
+            if (!_layout.Arc.Page.IsEmpty) found.Add(("the page button", new Rect2(HudContext.R(_layout.Arc.Page).Position + origin, HudContext.R(_layout.Arc.Page).Size), 0));
         }
         if (_chatPanel is { RecentShown: true } && _strip.Shown) found.Add((ChatName + " lines", new Rect2(_strip.Rect.Position + origin, _strip.Rect.Size), 0));
         Node("the reconnect banner", _banner);

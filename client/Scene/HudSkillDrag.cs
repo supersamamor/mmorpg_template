@@ -37,7 +37,7 @@ public sealed partial class Hud
     /// <summary>The slot the dragged skill came from (dimmed while dragged), or -1.</summary>
     private int DragSourceSlot =>
         _drag.Dragging ? _drag.Source
-        : _rowDrag is { Dragging: true } && _rowSkill is not null && _session is not null ? _session.Skills.SlotOf(_rowSkill)
+        : _rowDrag is { Dragging: true } && _rowSkill is not null && _session is not null ? _session.Hotbar.ShownIndex(_session.Skills.SlotOf(_rowSkill))   // T-1082: -1 when on another page
         : -1;
 
     /// <summary>The remove target shows: a skill that is on the bar is being dragged.</summary>
@@ -155,7 +155,7 @@ public sealed partial class Hud
         var over = SlotUnder(at);
         var remove = over < 0 && _rowOnBar && OverRemove(at);
         _skillPanel?.SetLifted(false);
-        if (over >= 0 && _session.PlaceSkillOnBar(_rowSkill, over))
+        if (over >= 0 && _session.PlaceSkillOnBar(_rowSkill, _session.Hotbar.BarIndex(over)))   // T-1082: a slot of the page shown
         {
             RowDrops++;
             EndGhostOn(over);

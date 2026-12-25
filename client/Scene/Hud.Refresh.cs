@@ -656,6 +656,7 @@ public sealed partial class Hud
         var ui = _session!.Ui;
         var world = _session.World;
         _hotbarVersion = _hotbarModel!.Version;
+        _arc.SetPage(_hotbarModel.Page, _hotbarModel.PageCount);   // T-1082: nothing to do unless the page changed
         _pendingShown = ui.PendingSkill;
         _hotbarStats = world.StatsVersion;
         _hotbarTarget = ui.Target ?? -1;
@@ -671,7 +672,7 @@ public sealed partial class Hud
         }
         for (var i = 0; i < slots; i++)
         {
-            var view = _hotbarModel.Slot(i);
+            var view = _hotbarModel.Slot(_hotbarModel.BarIndex(i));   // T-1082: slot i of the page shown
             if (view.IsEmpty)
             {
                 if (_slotText.Changed(i, null, 0)) HotbarTextWrites++;

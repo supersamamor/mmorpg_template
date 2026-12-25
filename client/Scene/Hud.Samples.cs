@@ -198,9 +198,11 @@ public sealed partial class Hud
         foreach (var id in _bundle?.SkillIds ?? [])
             if (_bundle!.Skill(id) is { Passive: false }) skills.Add(id);
         var busyStates = new[] { SlotState.NoSp, SlotState.TooFar, SlotState.Cooldown, SlotState.Ready, SlotState.Waiting, SlotState.Empty };
+        _arc.SetPage(_hotbarModel?.Page ?? 0, _hotbarModel?.PageCount ?? 1);   // T-1082: the page shown, with its own skills
         for (var i = 0; i < _arc.Slots.Count; i++)
         {
-            var skill = skills.Count > 0 ? _bundle!.Skill(skills[i % skills.Count]) : null;
+            var bar = _hotbarModel?.BarIndex(i) is >= 0 and var b ? b : i;
+            var skill = skills.Count > 0 ? _bundle!.Skill(skills[bar % skills.Count]) : null;
             var slotState = busy ? busyStates[i % busyStates.Length] : SlotState.Ready;
             if (slotState == SlotState.Empty)
             {
