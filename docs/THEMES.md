@@ -18,7 +18,7 @@ phone-sized view (ADR-003 point 7).
 
 | Rule | Value | Check |
 |------|-------|-------|
-| Format | glTF 2.0 binary (`.glb`), one buffer, textures embedded | **checked** (a file that is not glTF is an error; `themeimport` also reads `.gltf` and embeds its files) |
+| Format | glTF 2.0 binary (`.glb`), one buffer, textures embedded, except a theme's one character image, which its parts name by a file `uri` (§1.9, T-1089) | **checked** (a file that is not glTF is an error; `themeimport` also reads `.gltf` and embeds its files; an image `uri` must be a file of the same theme) |
 | Mesh names | The mesh node is `Body_LOD0`; a cheaper `Body_LOD1` is optional | **checked** (`theme.model`) |
 | Materials | 1 material per model (one draw call per character, two with the outline; §9) | **checked** (`theme.budget`) |
 | Texture size | Each texture ≤ 1024 × 1024 (§9) | **checked** (`theme.budget`) |
@@ -144,6 +144,13 @@ pixels encoded twice differently are a warning the client does not need (it comp
 **Why a rule and not an atlas built at load:** packing the parts' textures into one atlas on the phone would need a texture as big as all of them (up to 1024² per part, so 4 MB each uncompressed,
 more than the 1024² §9 allows a character), re-written texture coordinates in every part, mipmaps that bleed between neighbours, and the GPU-compressed formats (ETC2, ASTC) decompressed and
 compressed again, at every start, on a worker; a texture that changes with every look also defeats the cache shared by every character. An artist packs the atlas once, in Blender, at no cost on the phone.
+
+**One file, named by every part (T-1089).** Embedding the atlas in every file makes each file carry a copy (a 1024 image in 70 parts is tens of MB) and the engine
+imports each copy as a texture of its own. So a theme may instead keep its character image as **one PNG** and have every character part name it with a relative
+`uri` (`"images": [{ "uri": "../character.png" }]`): the engine imports it once and every part gets the same texture, so the parts merge by path as well as by
+content, and only one copy is in memory. `validate` reads the named file (its size counts against the 1024 limit, its bytes are the image's identity) and fails an
+image `uri` that is not a file of the same theme. The image's import settings are part of it: commit its `.import` file (mipmaps on, `detect_3d/compress_to=0`),
+which `.gitignore` otherwise leaves out. `office` does this (§7, "The character image").
 
 **Testing it:** `dotnet run --project tools/themegen -- --textured <name> [--other key,key]` writes `themes/<name>`, a textured copy of `default`'s character parts (one atlas in every file, another
 image for the keys after `--other`), which ignores itself in Git and is left out of exports; `validate --theme <name>` shows the warnings, `--set theme=<name>` draws it, and `run-e2e.ps1 -Run textured`
@@ -682,7 +689,8 @@ dotnet run --project tools/meshgen -- concept --key model.monster.exhaust_cloud 
 . ~/.config/meshy/env && dotnet run --project tools/meshgen -- generate --key model.monster.exhaust_cloud --credit-cap 400   # ONE generation
 . ~/.config/meshy/env && dotnet run --project tools/meshgen -- generate --keys k1,k2,... --credit-cap N [--parallel 8]   # a batch (T-1036 full run)
 dotnet run --project tools/meshgen -- process --key <key> --task <id>                # build and check an earlier generation again, no credits
-dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records
+dotnet run --project tools/meshgen -- pack                                           # the worn pieces onto the character image (T-1089), no network
+dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records, and the pack
 godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> ...    # a contact sheet: each model from the front and at 3/4 (needs a display)
 ```
 
@@ -722,8 +730,23 @@ godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> .
   in the bone's space: `-z` for a blade held forward, `+y` for a staff), and either `grip` (the fraction of its length from the bottom of the drawing that sits at
   the bone) or `center` (where its middle sits: caps, glasses, shields); `height` is its length along `axis`. A generated piece has an image of its own, while a
   character draws one image (§1.9, §1.12), so the tool writes the file and its record **but not a manifest entry**, and sets the plan row to `generated`: once
-  it is painted onto the character image, a person adds the entry (`file`, `attach`, `hides_hair`; never `"outline": false`) and sets the row to `in_game`.
+  it is on the character image, `meshgen pack` writes the entry (`file`, `attach`, `hides_hair`; never `"outline": false`) and sets the row to `in_game` (next point).
   Placements follow today's placeholder body and are checked again on the hand-built chibi bodies.
+- **The character image** (T-1089, `meshgen pack`, no network, no credits): the generated worn pieces that content draws (a manifest-worthy piece: `default` has a
+  worn entry for its key, and its plan row is not `planned_for`) are packed onto `office`'s one character image, `character/character.png` (1024 x 1024, cells of
+  128: cell 0 is plain white, then one cell a piece in key order, 63 at most). Each piece's texture is scaled into its cell (a 256 texture averaged down, a 64 one
+  repeated up) and its texture coordinates moved into the cell, half a texel inside its edge; its embedded image is dropped and it names the character image by
+  `uri` (§1.9). The pieces go to `character/worn/`, with the manifest entry (`file`, `attach`, `hides_hair` from the card, the same as `default`'s; never
+  `"outline": false`), their record's hand work says "packed", and their plan row moves to `in_game`. **Why the placeholders are copied too:** `office` has no
+  bodies of its own yet, and a textured piece on `default`'s untextured body would split every dressed character into two surfaces. So `default`'s bodies, faces,
+  hairstyles, outfit pieces and the gear with no art yet are copied to `character/placeholder/`, reading the white cell (so vertex colour times white is their
+  old colour exactly) with the same material settings. They are still the placeholders: the asset plan does not count a file there as the game's art
+  (`ThemeContract.CharacterPlaceholderFolder`). **Lit, for now:** a character's parts are all lit or all unlit (§1.12); the placeholder bodies are lit, so the
+  packed pieces drop `KHR_materials_unlit` and take the bodies' roughness and metallic; with the hand-built bodies (unlit) the pack turns unlit again.
+  **Why meshgen and not themegen:** meshgen owns the worn pieces (their cards, records and plan rows) and reads their PNGs; the pack is the last step of their
+  route. `meshgen check` (and `CharacterImageTests`) compare the theme with a fresh pack byte for byte (the image is written with the canonical deflate), so a
+  regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. The job pieces of D-1038 keep their own image until a job
+  wears them; 20 cells are left (the second jobs will need a second page or smaller cells, D-1072's finding).
 - **The plan follows:** when a model is written, its row in `asset-plan.yaml` moves from `designed` to `in_game`, or to `generated` for a row planned ahead of its
   content (`planned_for`, §8) or a worn piece.
 - **Retries** are for a model that fails a check, the theme's contract included: a word or a mark on a model (ADR-005 point 4) is a failure even when the

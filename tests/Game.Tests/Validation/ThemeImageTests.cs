@@ -168,6 +168,49 @@ public class ThemeImageTests : IClassFixture<ThemeImageTests.Pack>
         textured.ImageBytes(0).ShouldBe(TexturedTheme.Atlas);
     }
 
+    /// <summary>Points every textured part's image at one file of the theme, <c>models/atlas.png</c>, by uri (T-1089: a theme's character image named, not embedded).</summary>
+    private void NameOneImageFile()
+    {
+        File.WriteAllBytes(FileOf("models/atlas.png"), TexturedTheme.Atlas);
+        foreach (var path in Directory.GetFiles(Path.Combine(_pack.Themes, Theme, "models"), "*.glb", SearchOption.AllDirectories))
+        {
+            var file = GltfFile.FromGlb(File.ReadAllBytes(path));
+            file.Json["images"] = new JsonArray { new JsonObject { ["uri"] = "../atlas.png", ["mimeType"] = "image/png" } };
+            File.WriteAllBytes(path, file.ToGlb());
+        }
+    }
+
+    [Fact]
+    public void Parts_that_name_one_image_file_of_the_theme_merge_and_its_size_is_measured()
+    {
+        Check().ShouldBeEmpty();
+        NameOneImageFile();
+        ThemeCheck.Check(_pack.Database, _pack.Themes, Theme).ShouldBeEmpty();
+        var body = ModelFacts.Of(GltfFile.Load(FileOf("models/char/body_female.glb")));
+        var cap = ModelFacts.Of(GltfFile.Load(FileOf("models/equip/leather_cap.glb")));
+        body.ExternalImages.ShouldHaveSingleItem().Path.ShouldBe(Path.GetFullPath(FileOf("models/atlas.png")));
+        body.MaterialGroups.Values.ShouldHaveSingleItem().ShouldStartWith("image:");
+        cap.MaterialGroups.Values.ShouldBe(body.MaterialGroups.Values, "the same file named from two folders is one image");
+        body.Textures.ShouldHaveSingleItem().Width.ShouldBe(64, "the named file is read, so the 1024 limit still applies");
+    }
+
+    [Theory]
+    [InlineData("../nothing.png")]
+    [InlineData("../../../../elsewhere.png")]
+    public void An_image_named_by_a_file_that_is_not_in_the_theme_is_an_error(string uri)
+    {
+        Check();
+        NameOneImageFile();
+        File.WriteAllBytes(Path.Combine(_pack.Themes, "..", "elsewhere.png"), TexturedTheme.Atlas);
+        var file = GltfFile.FromGlb(File.ReadAllBytes(FileOf("models/equip/leather_cap.glb")));
+        file.Json["images"]![0]!["uri"] = uri;
+        File.WriteAllBytes(FileOf("models/equip/leather_cap.glb"), file.ToGlb());
+        var errors = ThemeCheck.Check(_pack.Database, _pack.Themes, Theme).Where(i => i.Severity == ValidationSeverity.Error).ToList();
+        var issue = errors.ShouldHaveSingleItem();
+        issue.Code.ShouldBe(ValidationCodes.ThemeModel);
+        issue.Message.ShouldStartWith("model.equip.leather_cap: image 0 names the file '" + uri + "', which is not a file of this theme");
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

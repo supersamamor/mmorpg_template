@@ -317,28 +317,28 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.blue_light_glasses (an empty-slot proposal, made as T-1041) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.blue_light_glasses]
   - key: model.equip.blueprint_tube
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.blueprint_tube (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.blueprint_tube]
   - key: model.equip.bone_dirk
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.bone_dirk (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.cat6_whip
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.cat6_whip (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.commute_mask
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.commute_mask (an empty-slot proposal, made as T-1041) (approved)"
-    route: meshy
+    route: hand
     status: designed
     shared_with: [item.commute_mask]
   - key: model.equip.desk_tsinelas
@@ -353,167 +353,167 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.employee_handbook (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.giant_calculator
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_calculator (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.giant_calculator]
   - key: model.equip.giant_thermometer
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_thermometer (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.invoice_chains
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.invoice_chains (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.invoice_chains]
   - key: model.equip.twin_box_cutters
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.twin_box_cutters (Twin Box Cutters) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.twin_box_cutters]
   - key: model.equip.rack_rail_blade
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_rail_blade (Rack Rail Blade) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.rack_rail_blade]
   - key: model.equip.printing_calculator
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.printing_calculator (Printing Calculator) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.printing_calculator]
   - key: model.equip.embosser_mace
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.embosser_mace (Embosser Mace) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.embosser_mace]
   - key: model.equip.ergonomic_keyboard
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.ergonomic_keyboard (Ergonomic Keyboard) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.ergonomic_keyboard]
   - key: model.equip.antenna_pike
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.antenna_pike (Antenna Pike) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.antenna_pike]
   - key: model.equip.label_gun_crossbow
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.label_gun_crossbow (Label-Gun Crossbow) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.label_gun_crossbow]
   - key: model.equip.binder_clip_knuckles
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.binder_clip_knuckles (Binder Clip Knuckles) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.binder_clip_knuckles]
   - key: model.equip.facilities_hard_hat
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.facilities_hard_hat (Facilities Hard Hat) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.facilities_hard_hat]
   - key: model.equip.safety_goggles
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.safety_goggles (Safety Goggles) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.safety_goggles]
   - key: model.equip.acid_proof_respirator
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.acid_proof_respirator (Acid-Proof Respirator) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.acid_proof_respirator]
   - key: model.equip.rack_panel_shield
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-22-35.html), item.rack_panel_shield (Rack Panel Shield) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.rack_panel_shield]
   - key: model.equip.ticket_punch_daggers
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.ticket_punch_daggers (Ticket Punch Daggers) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.ticket_punch_daggers]
   - key: model.equip.track_gauge_blade
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.track_gauge_blade (Track Gauge Blade) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.track_gauge_blade]
   - key: model.equip.boom_gate_greatsword
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.boom_gate_greatsword (Boom Gate Greatsword) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.boom_gate_greatsword]
   - key: model.equip.station_bell_mace
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.station_bell_mace (Station Bell Mace) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.station_bell_mace]
   - key: model.equip.signal_lamp_staff
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lamp_staff (Signal Lamp Staff) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.signal_lamp_staff]
   - key: model.equip.overhead_wire_lance
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.overhead_wire_lance (Overhead Wire Lance) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.overhead_wire_lance]
   - key: model.equip.fare_scanner_bow
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.fare_scanner_bow (Fare Scanner Bow) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.fare_scanner_bow]
   - key: model.equip.strap_handle_knuckles
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.strap_handle_knuckles (Strap Handle Knuckles) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.strap_handle_knuckles]
   - key: model.equip.conductor_cap
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.conductor_cap (Conductor Cap) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.conductor_cap]
   - key: model.equip.signal_lens_visor
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.signal_lens_visor (Signal Lens Visor) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.signal_lens_visor]
   - key: model.equip.cooling_fan_mask
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.cooling_fan_mask (Cooling Fan Mask) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.cooling_fan_mask]
   - key: model.equip.barrier_gate_shield
     kind: model
     source: "D-1072 round 1 (.task-queue/designs/1072/tier-35-50.html), item.barrier_gate_shield (Barrier Gate Shield) (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.barrier_gate_shield]
   - key: model.equip.wanderer_backpack
     kind: model
@@ -638,30 +638,31 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.iron_blade (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.iron_blade]
   - key: model.equip.laser_crossbow
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.laser_crossbow (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.laser_crossbow]
   - key: model.equip.leather_cap
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.leather_cap (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.leather_cap]
   - key: model.equip.noise_headset
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.noise_headset (approved)"
     route: meshy
     status: designed
+    notes: "D-1040 card: 'Made: reuse', the Customer Service head piece (model.equip.warden_headset, generated) hung on the forearm at hand_l, no model of its own; switched on with that job piece (shared_with lists content ids only, so the reuse is recorded here)"
   - key: model.equip.oak_staff
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.oak_staff (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.oak_staff]
   - key: model.equip.office_blanket
     kind: model
@@ -683,40 +684,40 @@ assets:
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.process_flowchart (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.purchase_order_cannon
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.purchase_order_cannon (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.ring_light_daggers
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.ring_light_daggers (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.ring_light_daggers]
   - key: model.equip.router_shield
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.router_shield (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.router_shield]
   - key: model.equip.rubber_stamp_hammer
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.rubber_stamp_hammer (approved)"
     route: meshy
-    status: generated
+    status: in_game
     shared_with: [item.rubber_stamp_hammer]
   - key: model.equip.steel_clipboard
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.steel_clipboard (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.equip.wooden_buckler
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.wooden_buckler (approved)"
     route: meshy
-    status: generated
+    status: in_game
   - key: model.outfit.harvest_sash
     kind: model
     route: hand

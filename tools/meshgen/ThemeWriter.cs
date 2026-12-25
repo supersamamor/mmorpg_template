@@ -46,6 +46,9 @@ public static class ThemeWriter
     /// <summary>The hand work every generated model still waits for (ADR-006 point 7), until a person has done it and changed the record.</summary>
     public const string HandWorkWorn = "not done: to be painted onto the shared character image (THEMES §1.9, one draw call a character), then named in the manifest with its attach point; small details by hand (ADR-006 point 7)";
 
+    /// <summary>A worn piece once <c>meshgen pack</c> has put it on the character image (T-1089): what is still left for a person.</summary>
+    public const string HandWorkPacked = "packed onto the character image by meshgen pack (T-1089: its texture scaled into a 128 cell of character/character.png); still to do: small details by hand (ADR-006 point 7) and its placement checked on the hand-built chibi bodies";
+
     public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
 
     /// <summary>Tables in a manifest that are not asset keys; they keep their place at the end.</summary>
@@ -59,11 +62,14 @@ public static class ThemeWriter
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, glb);
         // A worn piece merges into its character, which draws one image (THEMES §1.9, §1.12): a generated piece has its own, so it waits beside the theme,
-        // recorded, until it is painted onto the character image; only then does the manifest name it (a person adds the entry).
+        // recorded, until it is painted onto the character image; only then does the manifest name it (meshgen pack, T-1089: CharacterImage).
         if (!spec.Worn) WriteManifest(themeDir, spec);
-        var records = Load(themeDir).Where(r => r.Key != record.Key).Append(record).OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
-        File.WriteAllText(Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar)), Format(records));
+        SaveRecords(themeDir, Load(themeDir).Where(r => r.Key != record.Key).Append(record));
     }
+
+    /// <summary>Writes the theme's records, in key order.</summary>
+    public static void SaveRecords(string themeDir, IEnumerable<ModelRecord> records) =>
+        File.WriteAllText(Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar)), Format(records.OrderBy(r => r.Key, StringComparer.Ordinal)));
 
     /// <summary>The manifest entry for a model: its file, and for a living model its rig and library; the outline off when the card says so.</summary>
     public static JsonObject Entry(AssetSpec spec)
@@ -77,14 +83,17 @@ public static class ThemeWriter
         return entry;
     }
 
-    private static void WriteManifest(string themeDir, AssetSpec spec)
+    private static void WriteManifest(string themeDir, AssetSpec spec) => WriteEntries(themeDir, keys => keys[spec.Key] = Entry(spec));
+
+    /// <summary>Changes the theme manifest's asset entries through <paramref name="change"/> and writes it the way themegen does (keys in order, the tables last).</summary>
+    public static void WriteEntries(string themeDir, Action<SortedDictionary<string, JsonNode?>> change)
     {
         var path = Path.Combine(themeDir, "asset-manifest.json");
         var old = File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path))!.AsObject() : new JsonObject();
         var keys = new SortedDictionary<string, JsonNode?>(StringComparer.Ordinal);
         foreach (var (key, node) in old)
             if (!Tables.Contains(key)) keys[key] = node?.DeepClone();
-        keys[spec.Key] = Entry(spec);
+        change(keys);
         var manifest = new JsonObject();
         foreach (var (key, node) in keys) manifest[key] = node;
         foreach (var table in Tables)
@@ -113,6 +122,24 @@ public static class ThemeWriter
         var at = match.Groups[1].Index + status.Groups[1].Index;
         File.WriteAllText(path, text[..at] + next + text[(at + status.Groups[1].Length)..]);
         return next;
+    }
+
+    /// <summary>
+    /// Moves a worn piece's plan row from <c>generated</c> to <c>in_game</c> once <c>meshgen pack</c> has put it on the character image and in the manifest (T-1089).
+    /// Edited as text, like <see cref="MarkPlan"/>. Returns true when it changed.
+    /// </summary>
+    public static bool MarkInGame(string themeDir, string key)
+    {
+        var path = Path.Combine(themeDir, AssetPlan.FileName);
+        if (!File.Exists(path)) return false;
+        var text = File.ReadAllText(path);
+        var match = new System.Text.RegularExpressions.Regex(@"(?m)^  - key: " + System.Text.RegularExpressions.Regex.Escape(key) + @"\n((?:    .*\n)*)").Match(text);
+        if (!match.Success) return false;
+        var status = System.Text.RegularExpressions.Regex.Match(match.Groups[1].Value, @"(?m)^    status: (\S+)$");
+        if (!status.Success || status.Groups[1].Value != Game.Shared.Vocabulary.AssetPlanStatuses.Generated) return false;
+        var at = match.Groups[1].Index + status.Groups[1].Index;
+        File.WriteAllText(path, text[..at] + Game.Shared.Vocabulary.AssetPlanStatuses.InGame + text[(at + status.Groups[1].Length)..]);
+        return true;
     }
 
     public static List<ModelRecord> Load(string themeDir)

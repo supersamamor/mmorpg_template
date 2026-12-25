@@ -123,7 +123,11 @@ public static class Png
         return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
     }
 
-    public static byte[] Write(Picture picture)
+    /// <summary>
+    /// The picture as PNG. <paramref name="canonical"/>: compressed with <see cref="Game.Content.Themes.CanonicalZlib"/>, the same bytes on every OS and runtime, for a file
+    /// a <c>check</c> compares exactly (T-1089, the character image); otherwise the runtime's smallest zlib.
+    /// </summary>
+    public static byte[] Write(Picture picture, bool canonical = false)
     {
         var opaque = true;
         for (var i = 3; i < picture.Rgba.Length; i += 4) if (picture.Rgba[i] != 255) { opaque = false; break; }
@@ -143,8 +147,14 @@ public static class Png
                     raw[o + 1 + x * channels + c] = (byte)(value - left);
                 }
         }
-        using var compressed = new MemoryStream();
-        using (var z = new ZLibStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true)) z.Write(raw);
+        byte[] deflated;
+        if (canonical) deflated = Game.Content.Themes.CanonicalZlib.Zlib(raw);
+        else
+        {
+            using var compressed = new MemoryStream();
+            using (var z = new ZLibStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true)) z.Write(raw);
+            deflated = compressed.ToArray();
+        }
 
         using var output = new MemoryStream();
         output.Write(Signature);
@@ -154,7 +164,7 @@ public static class Png
         header[8] = 8;
         header[9] = (byte)(opaque ? 2 : 6);
         Chunk(output, "IHDR", header);
-        Chunk(output, "IDAT", compressed.ToArray());
+        Chunk(output, "IDAT", deflated);
         Chunk(output, "IEND", Array.Empty<byte>());
         return output.ToArray();
     }

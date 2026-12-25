@@ -1071,6 +1071,267 @@
     "file": "icons/page_2.png",
     "region": [704, 604, 96, 96]
   },
+  "model.char.body_female": {
+    "file": "character/placeholder/body_female.glb",
+    "rig": "humanoid",
+    "anims": "anim.humanoid"
+  },
+  "model.char.body_male": {
+    "file": "character/placeholder/body_male.glb",
+    "rig": "humanoid",
+    "anims": "anim.humanoid"
+  },
+  "model.char.face_female_bright": {
+    "file": "character/placeholder/face_female_bright.glb",
+    "rig": "humanoid"
+  },
+  "model.char.face_female_calm": {
+    "file": "character/placeholder/face_female_calm.glb",
+    "rig": "humanoid"
+  },
+  "model.char.face_female_sly": {
+    "file": "character/placeholder/face_female_sly.glb",
+    "rig": "humanoid"
+  },
+  "model.char.face_male_calm": {
+    "file": "character/placeholder/face_male_calm.glb",
+    "rig": "humanoid"
+  },
+  "model.char.face_male_keen": {
+    "file": "character/placeholder/face_male_keen.glb",
+    "rig": "humanoid"
+  },
+  "model.char.face_male_wry": {
+    "file": "character/placeholder/face_male_wry.glb",
+    "rig": "humanoid"
+  },
+  "model.char.hair_female_bob": {
+    "file": "character/placeholder/hair_female_bob.glb",
+    "attach": "head"
+  },
+  "model.char.hair_female_braid": {
+    "file": "character/placeholder/hair_female_braid.glb",
+    "attach": "head"
+  },
+  "model.char.hair_female_curls": {
+    "file": "character/placeholder/hair_female_curls.glb",
+    "attach": "head"
+  },
+  "model.char.hair_female_ponytail": {
+    "file": "character/placeholder/hair_female_ponytail.glb",
+    "attach": "head"
+  },
+  "model.char.hair_male_crop": {
+    "file": "character/placeholder/hair_male_crop.glb",
+    "attach": "head"
+  },
+  "model.char.hair_male_long": {
+    "file": "character/placeholder/hair_male_long.glb",
+    "attach": "head"
+  },
+  "model.char.hair_male_swept": {
+    "file": "character/placeholder/hair_male_swept.glb",
+    "attach": "head"
+  },
+  "model.char.hair_male_topknot": {
+    "file": "character/placeholder/hair_male_topknot.glb",
+    "attach": "head"
+  },
+  "model.equip.acid_proof_respirator": {
+    "file": "character/worn/acid_proof_respirator.glb",
+    "attach": "head"
+  },
+  "model.equip.antenna_pike": {
+    "file": "character/worn/antenna_pike.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.barrier_gate_shield": {
+    "file": "character/worn/barrier_gate_shield.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.binder_clip_knuckles": {
+    "file": "character/worn/binder_clip_knuckles.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.blue_light_glasses": {
+    "file": "character/worn/blue_light_glasses.glb",
+    "attach": "head"
+  },
+  "model.equip.blueprint_tube": {
+    "file": "character/worn/blueprint_tube.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.bone_dirk": {
+    "file": "character/worn/bone_dirk.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.boom_gate_greatsword": {
+    "file": "character/worn/boom_gate_greatsword.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.cat6_whip": {
+    "file": "character/worn/cat6_whip.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.commute_mask": {
+    "file": "character/placeholder/commute_mask.glb",
+    "attach": "head"
+  },
+  "model.equip.conductor_cap": {
+    "file": "character/worn/conductor_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.cooling_fan_mask": {
+    "file": "character/worn/cooling_fan_mask.glb",
+    "attach": "head"
+  },
+  "model.equip.desk_tsinelas": {
+    "file": "character/placeholder/desk_tsinelas.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.embosser_mace": {
+    "file": "character/worn/embosser_mace.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.employee_handbook": {
+    "file": "character/worn/employee_handbook.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.ergonomic_keyboard": {
+    "file": "character/worn/ergonomic_keyboard.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.facilities_hard_hat": {
+    "file": "character/worn/facilities_hard_hat.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.fare_scanner_bow": {
+    "file": "character/worn/fare_scanner_bow.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.giant_calculator": {
+    "file": "character/worn/giant_calculator.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.giant_thermometer": {
+    "file": "character/worn/giant_thermometer.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.invoice_chains": {
+    "file": "character/worn/invoice_chains.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.iron_blade": {
+    "file": "character/worn/iron_blade.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.label_gun_crossbow": {
+    "file": "character/worn/label_gun_crossbow.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.laser_crossbow": {
+    "file": "character/worn/laser_crossbow.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.leather_cap": {
+    "file": "character/worn/leather_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.noise_headset": {
+    "file": "character/placeholder/noise_headset.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.oak_staff": {
+    "file": "character/worn/oak_staff.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.office_blanket": {
+    "file": "character/placeholder/office_blanket.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.overhead_wire_lance": {
+    "file": "character/worn/overhead_wire_lance.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.padded_vest": {
+    "file": "character/placeholder/padded_vest.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.printing_calculator": {
+    "file": "character/worn/printing_calculator.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.process_flowchart": {
+    "file": "character/worn/process_flowchart.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.purchase_order_cannon": {
+    "file": "character/worn/purchase_order_cannon.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.rack_panel_shield": {
+    "file": "character/worn/rack_panel_shield.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.rack_rail_blade": {
+    "file": "character/worn/rack_rail_blade.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.ring_light_daggers": {
+    "file": "character/worn/ring_light_daggers.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.router_shield": {
+    "file": "character/worn/router_shield.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.rubber_stamp_hammer": {
+    "file": "character/worn/rubber_stamp_hammer.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.safety_goggles": {
+    "file": "character/worn/safety_goggles.glb",
+    "attach": "head"
+  },
+  "model.equip.signal_lamp_staff": {
+    "file": "character/worn/signal_lamp_staff.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.signal_lens_visor": {
+    "file": "character/worn/signal_lens_visor.glb",
+    "attach": "head"
+  },
+  "model.equip.station_bell_mace": {
+    "file": "character/worn/station_bell_mace.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.steel_clipboard": {
+    "file": "character/worn/steel_clipboard.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.strap_handle_knuckles": {
+    "file": "character/worn/strap_handle_knuckles.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.ticket_punch_daggers": {
+    "file": "character/worn/ticket_punch_daggers.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.track_gauge_blade": {
+    "file": "character/worn/track_gauge_blade.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.twin_box_cutters": {
+    "file": "character/worn/twin_box_cutters.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.wooden_buckler": {
+    "file": "character/worn/wooden_buckler.glb",
+    "attach": "hand_l"
+  },
   "model.monster.aircon_compressor": {
     "file": "models/monster/aircon_compressor.glb",
     "rig": "quadruped",
@@ -1262,6 +1523,35 @@
     "rig": "blob",
     "anims": "anim.blob",
     "outline": false
+  },
+  "model.outfit.harvest_sash": {
+    "file": "character/placeholder/harvest_sash.glb",
+    "skinned": "humanoid"
+  },
+  "model.outfit.harvest_wreath": {
+    "file": "character/placeholder/harvest_wreath.glb",
+    "attach": "head"
+  },
+  "model.outfit.rain_cape": {
+    "file": "character/placeholder/rain_cape.glb",
+    "skinned": "humanoid"
+  },
+  "model.outfit.rain_coat_female": {
+    "file": "character/placeholder/rain_coat_female.glb",
+    "skinned": "humanoid"
+  },
+  "model.outfit.rain_coat_male": {
+    "file": "character/placeholder/rain_coat_male.glb",
+    "skinned": "humanoid"
+  },
+  "model.outfit.rain_hood": {
+    "file": "character/placeholder/rain_hood.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.outfit.visitor_vest": {
+    "file": "character/placeholder/visitor_vest.glb",
+    "skinned": "humanoid"
   },
   "model.prop.antenna_mast": {
     "file": "models/prop/antenna_mast.glb",

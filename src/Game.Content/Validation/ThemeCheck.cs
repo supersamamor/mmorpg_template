@@ -640,6 +640,11 @@ public static class ThemeCheck
             foreach (var (image, width, height) in facts.Textures)
                 if (width > ThemeContract.MaxTextureSize || height > ThemeContract.MaxTextureSize)
                     Error(manifest, key, ValidationCodes.ThemeBudget, $"texture {image} is {width}x{height}, over {ThemeContract.MaxTextureSize}x{ThemeContract.MaxTextureSize} (§9); scale it down");
+            // T-1089: an image named by a file uri (the theme's shared character image, docs/THEMES.md 1.9) must be a file of the same theme.
+            var themeDir = Path.GetFullPath(manifest.ThemeDir) + Path.DirectorySeparatorChar;
+            foreach (var (image, uri, path) in facts.ExternalImages)
+                if (path is null || !path.StartsWith(themeDir, StringComparison.Ordinal) || !File.Exists(path))
+                    Error(manifest, key, ValidationCodes.ThemeModel, $"image {image} names the file '{uri}', which is not a file of this theme; embed the image, or point at the theme's character image");
 
             // The toon look (T-222).
             if (materials.Any(facts.SeeThroughMaterials.Contains))

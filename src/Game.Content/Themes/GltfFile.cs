@@ -28,6 +28,12 @@ public sealed class GltfFile
     /// <summary>The single binary buffer (buffer 0).</summary>
     public byte[] Bin { get; private set; }
 
+    /// <summary>
+    /// The folder of the <c>.glb</c> it was loaded from (<see cref="Load"/>), or null: where an image given by a relative <c>uri</c> is read from (T-1089: the
+    /// character image of a theme is one file that its character parts name, docs/THEMES.md 1.9).
+    /// </summary>
+    public string? Folder { get; private set; }
+
     /// <summary>The <c>nodes</c> array (empty when there is none).</summary>
     public JsonArray Nodes => Array("nodes");
 
@@ -44,7 +50,12 @@ public sealed class GltfFile
     public static GltfFile Load(string path)
     {
         var bytes = File.ReadAllBytes(path);
-        if (bytes.Length >= 12 && BitConverter.ToUInt32(bytes, 0) == Magic) return FromGlb(bytes, path);
+        if (bytes.Length >= 12 && BitConverter.ToUInt32(bytes, 0) == Magic)
+        {
+            var glb = FromGlb(bytes, path);
+            glb.Folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            return glb;
+        }
         var text = Encoding.UTF8.GetString(bytes).TrimStart('﻿');
         if (!text.TrimStart().StartsWith("{", StringComparison.Ordinal)) throw new InvalidDataException($"{path} is neither a binary glTF (.glb) nor a glTF JSON (.gltf)");
         return FromGltf(text, Path.GetDirectoryName(Path.GetFullPath(path))!, path);
@@ -240,7 +251,17 @@ public sealed class GltfFile
         return result;
     }
 
-    /// <summary>The bytes of an image (by image index), from its buffer view; null for an external or missing one.</summary>
+    /// <summary>
+    /// Where an image given by a relative file <c>uri</c> lies (by image index), resolved against <see cref="Folder"/>; null for an embedded or <c>data:</c> image,
+    /// or when the file was not loaded from disk. The file may not exist.
+    /// </summary>
+    public string? ImagePath(int image)
+    {
+        if (Folder is null || Json["images"]?[image]?["uri"]?.GetValue<string>() is not { } uri || uri.StartsWith("data:", StringComparison.Ordinal)) return null;
+        return Path.GetFullPath(Path.Combine(Folder, Uri.UnescapeDataString(uri).Replace('/', Path.DirectorySeparatorChar)));
+    }
+
+    /// <summary>The bytes of an image (by image index), from its buffer view, a <c>data:</c> URI or the file its <c>uri</c> names (<see cref="ImagePath"/>); null for a missing one.</summary>
     public byte[]? ImageBytes(int image)
     {
         var node = Json["images"]?[image];
@@ -252,7 +273,7 @@ public sealed class GltfFile
             return offset + length <= Bin.Length ? Bin.AsSpan(offset, length).ToArray() : null;
         }
         if (node?["uri"]?.GetValue<string>() is { } uri && uri.StartsWith("data:", StringComparison.Ordinal)) return Convert.FromBase64String(uri[(uri.IndexOf(',') + 1)..]);
-        return null;
+        return ImagePath(image) is { } path && File.Exists(path) ? File.ReadAllBytes(path) : null;
     }
 
     /// <summary>A node's local matrix (row-vector convention, as <see cref="Matrix4x4"/> uses): its <c>matrix</c>, else scale, then rotation, then translation.</summary>

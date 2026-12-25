@@ -22,6 +22,21 @@ public class ThemeAtlasTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_themes, "office", "ui"));
         File.Copy(Path.Combine(source, "asset-manifest.json"), Path.Combine(_themes, "office", "asset-manifest.json"));
         File.Copy(Path.Combine(source, "ui", "atlas.png"), Path.Combine(_themes, "office", "ui", "atlas.png"));
+        // T-1089: the character image and the parts drawn on it, which the manifest names for every worn piece and appearance part, and default behind it (the
+        // bodies play its humanoid library): the shipped chain, as the client reads it.
+        var defaults = Path.Combine(RepoRoot(), "themes", "default");
+        foreach (var file in Directory.GetFiles(defaults, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".import", StringComparison.Ordinal)))
+        {
+            var to = Path.Combine(_themes, "default", Path.GetRelativePath(defaults, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        foreach (var file in Directory.GetFiles(Path.Combine(source, Game.Content.Themes.ThemeContract.CharacterFolder), "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".import", StringComparison.Ordinal)))
+        {
+            var to = Path.Combine(_themes, "office", Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
     }
 
     public void Dispose()

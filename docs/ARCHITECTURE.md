@@ -3249,6 +3249,13 @@ thread over the run (once per texture). The job models are no longer preloaded: 
 (`run-e2e.ps1 -Run textured`, headless, where loading runs on the main thread: 0.06 s). The 80 ms worst frames are outside the changes (the crowd moving in, as in earlier runs); 30 fps throughout.
 A headless run of the same (no draw calls or triangles without a renderer) gave the same surfaces and 64.7 MB static memory dressed in outfits against 75.7 MB merged by file. Not run on a phone (ADR-002 row 112).
 
+**The game theme's character image (T-1089, THEMES.md §1.9 and §7), measured** on an integrated desktop GPU (Intel UHD, CML GT2), 1280x720 windowed, theme `office`, the starter map, the client's
+`--measure 3 --measure-dress` with all eight worn slots filled (level 10: Letter Opener blade set, router shield, Company Cap, Blue-Light Glasses, mask, vest, blanket, tsinelas; tier 22-35; tier 35-50):
+every entity one surface (14 to 18 meshes, 14 to 18 surfaces), so the dressed character is one draw call; draw calls average 41.7, 40.9 and 47.0 (peaks 49, 55 and 70 with effects up), triangles at most
+34.0k to 35.3k, 29.6 to 30.0 fps. One image for every character part: 1024 x 1024, RGBA8 with mipmaps, **5.6 MB** of video memory once (the parts name it, so the engine shares one texture), 760 KB on disk.
+The largest body, face and hairstyle with the largest piece of every slot is **3,803 triangles** at LOD0 (5,000); at LOD1 the pieces have no far mesh, so a fully geared far character is about
+2,300 (2,000): a follow-up (far meshes for worn pieces, or small head pieces left out far away). Not run on a phone (ADR-002 row 112).
+
 **Minimap (T-812, §7.4), measured** on the same machine, windowed 1280x720 off the screen (`run-e2e.ps1 -Run minimap -Windowed`): **3 draw calls** for the corner map (54 with it, 51 without, 30 fps):
 the background, the picture (one texture rectangle) and every mark with the border as one triangle array; drawing each mark with its own primitive had cost 22 (the Mobile renderer did not batch them).
 Headless (`-Run ui`): the per-frame refresh 7.9 µs with 19 marks, redrawn only when a mark or the window moved by a pixel (29 redraws in 61 frames with monsters walking in view); collecting the marks

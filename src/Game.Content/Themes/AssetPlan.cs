@@ -187,14 +187,18 @@ public sealed class ThemeChain
         return null;
     }
 
-    /// <summary>True when a theme other than <c>default</c> answers <paramref name="key"/> (the game's own asset, not the template's placeholder).</summary>
-    public bool InGameTheme(string key) => Find(key) is { } found && found.Theme != AssetPlan.DefaultTheme;
+    /// <summary>
+    /// True when a theme other than <c>default</c> answers <paramref name="key"/> (the game's own asset, not the template's placeholder). A copy of default's
+    /// placeholder on the theme's character image (T-1089, <see cref="ThemeContract.CharacterPlaceholderFolder"/>) is still the placeholder.
+    /// </summary>
+    public bool InGameTheme(string key) => Find(key) is { } found && found.Theme != AssetPlan.DefaultTheme && !ThemeContract.IsPlaceholderCopy(Text(found.Entry, "file"));
 
     /// <summary>What the client plays for <paramref name="key"/> now: <c>office: models/monster/x.glb</c>, <c>default: variant of model.monster.y</c>, or <c>missing</c>.</summary>
     public string Now(string key)
     {
         if (Find(key) is not { } found) return "missing";
-        if (Text(found.Entry, "file") is { } file) return $"{found.Theme}: {file}";
+        if (Text(found.Entry, "file") is { } file)
+            return ThemeContract.IsPlaceholderCopy(file) ? $"{found.Theme}: {file} (default's placeholder on the character image)" : $"{found.Theme}: {file}";
         if (found.Entry.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array && files.GetArrayLength() > 0)
             return $"{found.Theme}: {files[0].GetString()}{(files.GetArrayLength() > 1 ? $" and {files.GetArrayLength() - 1} more" : "")}";
         return Text(found.Entry, "variant_of") is { } of ? $"{found.Theme}: variant of {of}" : found.Theme;

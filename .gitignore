@@ -21,6 +21,8 @@ export_presets.cfg
 /client/themes
 # Godot writes import settings next to each asset it reads through the mounted themes folder
 /themes/**/*.import
+# ... except the game theme's character image (T-1089): its import settings are part of it (mipmaps on, no switch to a 3D preset; docs/THEMES.md 1.9)
+!/themes/office/character/character.png.import
 # ... and the textures it extracts from a model's .glb beside it (T-1036: a generated model embeds its one image; the .glb is the source)
 /themes/*/models/**/*.png
 # Art packs and trial themes (docs/THEMES.md, docs/FORKING.md): pack files are never committed, and themes written for evaluation are eval-*

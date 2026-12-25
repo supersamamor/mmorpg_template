@@ -79,6 +79,9 @@ public sealed class ModelFacts
     /// <summary>The names of the nodes animations move.</summary>
     public IReadOnlySet<string> AnimatedNodes { get; private init; } = new HashSet<string>();
 
+    /// <summary>The images given by a file <c>uri</c> instead of embedded (T-1089), by image index: the uri and where it resolves (null when the file was not loaded from disk).</summary>
+    public IReadOnlyList<(int Image, string Uri, string? Path)> ExternalImages { get; private init; } = System.Array.Empty<(int, string, string?)>();
+
     /// <summary>Every texture's size, by image index.</summary>
     public IReadOnlyList<(int Image, int Width, int Height)> Textures { get; private init; } = System.Array.Empty<(int, int, int)>();
 
@@ -218,9 +221,14 @@ public sealed class ModelFacts
             }
 
         var textures = new List<(int, int, int)>();
+        var external = new List<(int, string, string?)>();
         if (file.Json["images"] is JsonArray images)
             for (var i = 0; i < images.Count; i++)
+            {
+                if (images[i]?["bufferView"] is null && images[i]?["uri"]?.GetValue<string>() is { } uri && !uri.StartsWith("data:", StringComparison.Ordinal))
+                    external.Add((i, uri, file.ImagePath(i)));
                 if (file.ImageBytes(i) is { } bytes && GltfFile.ImageSize(bytes) is { } size) textures.Add((i, size.Width, size.Height));
+            }
 
         var seeThrough = new HashSet<int>();
         if (file.Json["materials"] is JsonArray materialList)
@@ -242,6 +250,7 @@ public sealed class ModelFacts
             Animations = animations,
             AnimatedNodes = animated,
             Textures = textures,
+            ExternalImages = external,
             SeeThroughMaterials = seeThrough,
         };
     }

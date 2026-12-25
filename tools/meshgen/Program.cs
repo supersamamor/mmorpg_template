@@ -36,7 +36,12 @@ namespace Game.MeshGen
                                                           stops new ones
               process --key k --task id                   check and write an earlier generation of k again (no credits; from the
                                                           download kept in meshgen-out/, else from the service while it keeps the files)
-              check                                       the theme's generated models against the list and their records (no network)
+              pack                                        put the generated worn pieces on the theme's one character image (T-1089, THEMES §7):
+                                                          character/character.png, the pieces with their texture coordinates moved
+                                                          into their cells, default's placeholder parts copied onto it, the manifest
+                                                          entries, and the pieces' plan rows to in_game (no network, no credits)
+              check                                       the theme's generated models against the list and their records, and the
+                                                          character image against a fresh pack (no network)
 
             Everywhere: [--list tools/meshgen/assets.yaml] [--ledger tools/meshgen/ledger.json] [--theme office] [--themes <dir>]
                         [--content <dir>] [--out meshgen-out]
@@ -71,6 +76,7 @@ namespace Game.MeshGen
                     "generate" => new[] { "key", "keys", "credit-cap", "parallel" },
                     "process" => new[] { "key", "task" },
                     "check" => Array.Empty<string>(),
+                    "pack" => Array.Empty<string>(),
                     _ => throw new MeshGenException($"unknown command '{command}'; run with --help"),
                 };
                 var options = Options(args, allowed.Concat(new[] { "list", "ledger", "theme", "themes", "content", "out" }).ToHashSet());
@@ -101,6 +107,8 @@ namespace Game.MeshGen
                         return options.TryGetValue("keys", out var keys)
                             ? run.Generate(keys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), Number(cap, "--credit-cap"), parallel, batch: true)
                             : run.Generate(new[] { Key(options) }, Number(cap, "--credit-cap"), 1, batch: false);
+                    case "pack":
+                        return run.Pack();
                     case "process":
                         return run.Process(Key(options), options.GetValueOrDefault("task") ?? throw new MeshGenException("name the task: --task <id> (from the ledger)"));
                     default:
@@ -491,6 +499,16 @@ namespace Game.MeshGen
                 else File.WriteAllBytes(path, bytes);
         }
 
+        /// <summary>Packs the theme's character image and writes it (T-1089, <see cref="CharacterImage"/>).</summary>
+        public int Pack()
+        {
+            var pack = CharacterImage.Generate(_themes, Theme, _list, AssetPlanOrNull());
+            var changed = CharacterImage.Write(ThemeDir, pack);
+            foreach (var region in pack.Regions) _log($"  {region.Key}: cell {region.X},{region.Y} ({region.Size}x{region.Size})");
+            _log($"packed {pack.Regions.Count} worn piece(s) and {pack.Placeholders.Count} placeholder part(s) onto themes/{Theme}/{ThemeContract.CharacterImageFile}; {changed} file(s) written or removed");
+            return 0;
+        }
+
         public int Check()
         {
             var records = ThemeWriter.Load(ThemeDir);
@@ -527,6 +545,17 @@ namespace Game.MeshGen
                     _log($"  FAIL {problem}");
                     failures++;
                 }
+            // T-1089: the character image against a fresh pack, once the theme has one or has a piece to put on it.
+            if (Directory.Exists(Path.Combine(ThemeDir, ThemeContract.CharacterFolder)) || CharacterImage.HasPieces(_themes, Theme, _list, AssetPlanOrNull()))
+            {
+                var pack = CharacterImage.Generate(_themes, Theme, _list, AssetPlanOrNull());
+                foreach (var problem in CharacterImage.Differences(ThemeDir, pack, AssetPlanOrNull()))
+                {
+                    _log($"  FAIL {problem}");
+                    failures++;
+                }
+                _log($"  the character image: {pack.Regions.Count} worn piece(s) and {pack.Placeholders.Count} placeholder part(s) on {ThemeContract.CharacterImageFile}");
+            }
             _log(failures == 0 ? $"{records.Count} generated model(s), all recorded and inside their budgets" : $"FAILED: {failures}");
             return failures == 0 ? 0 : 1;
         }

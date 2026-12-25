@@ -59,6 +59,24 @@ public static class ThemeContract
     /// <summary>The key prefixes a variant may have: models drawn whole (worn pieces merge into their character's mesh, where a tint or scale cannot apply).</summary>
     public static readonly IReadOnlyList<string> VariantPrefixes = new[] { "model.monster.", "model.npc.", "model.char.", "model.prop." };
 
+    /// <summary>
+    /// T-1089 (docs/THEMES.md 1.9): the folder of a textured theme that holds its one character image and every character part drawn on it, so a dressed
+    /// character is one surface. The parts name the image by a file <c>uri</c>, so the engine imports it once and every part shares the one texture.
+    /// </summary>
+    public const string CharacterFolder = "character";
+
+    /// <summary>The character image itself, inside <see cref="CharacterFolder"/>.</summary>
+    public const string CharacterImageFile = CharacterFolder + "/character.png";
+
+    /// <summary>
+    /// The copies of <c>default</c>'s placeholder parts (bodies, faces, hairstyles, outfit pieces, the gear with no art yet) drawn on the character image, so they
+    /// merge with the theme's own pieces. They are still the template's placeholders: the asset plan does not count them as the game's art.
+    /// </summary>
+    public const string CharacterPlaceholderFolder = CharacterFolder + "/placeholder/";
+
+    /// <summary>True when a manifest <c>file</c> is a placeholder copy on the character image (<see cref="CharacterPlaceholderFolder"/>).</summary>
+    public static bool IsPlaceholderCopy(string? file) => file is not null && file.StartsWith(CharacterPlaceholderFolder, StringComparison.Ordinal);
+
     /// <summary>Keys whose model is a worn piece or an appearance part rather than a whole entity.</summary>
     public static bool IsPiece(string key, string? attach, string? skinned, string? rig, string? anims) =>
         key.StartsWith("model.equip.", StringComparison.Ordinal) || attach is not null || skinned is not null || (rig is not null && anims is null);
