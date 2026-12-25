@@ -211,7 +211,7 @@ public class GearTierBalanceTests
     /// Why the tiers exist. At 28 the 22-35 tier is at least as good as the level-10 kit for every archetype in every fight of the window (the rooftop stays
     /// as it was tuned: the level-10 kit already meets its bands). At 42 the level-10 kit loses: the tank wins 63%, 26% and 2% of the three stand-in fights
     /// (below the 60% band twice), the melee job 25%, 6% and 3%; the 22-35 tier is fair there but costly (the tank keeps 22 to 37% of its HP, the ranged job
-    /// wins 10% against the plated tank); the 35-50 tier puts every archetype back in its bands.
+    /// wins 84% against the plated tank, from range: T-1083); the 35-50 tier puts every archetype back in its bands.
     /// </summary>
     [Fact]
     public void Each_tier_is_an_upgrade_and_the_35_50_tier_is_what_makes_level_42_fair()
@@ -233,7 +233,8 @@ public class GearTierBalanceTests
             foreach (var job in Jobs)
                 Fight(job, 42, Tier35, monster).Result.WinRate.ShouldBeGreaterThanOrEqualTo(Fight(job, 42, Tier22, monster).Result.WinRate, job + " / " + monster + " at 42");
         }
-        Fight(Ranged, 42, Tier22, "monster.tank_overflow").Result.WinRate.ShouldBe(0.103, 1e-9);
+        // T-1083 (BALANCING §17): 0.103 before the duel opened at range; the bow now gets six shots in while the tank walks four cells at 1.5 a second.
+        Fight(Ranged, 42, Tier22, "monster.tank_overflow").Result.WinRate.ShouldBe(0.838, 1e-9);
     }
 
     /// <summary>The stand-ins: the rooftop's ladder moved up fourteen levels into the 35-50 tier, each stronger than its original by the ladder's own growth.</summary>

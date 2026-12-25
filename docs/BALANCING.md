@@ -146,6 +146,7 @@ a shop (T-601 NPCs) is the place for them.
 
 **Known limits.** The duel does not model kiting or potions, so a Spellbinder (ranged, magic) is not measured by it: a level 7 Spellbinder with the Bone Dirk and Ember Bolt 3
 wins 0% against the beetle in melee, because the model never keeps it at range. The leveling estimate counts Second Wind only inside fights.
+(T-1083: the duel now opens at the character's longest attack range and the monster walks in, section 17; this case was not re-measured.)
 
 
 ## 6. Thistle Hollow's monsters (T-407)
@@ -239,7 +240,9 @@ a little longer each time (8 to 13 minutes), never a wall. A pigeon alone gives 
   Two characters at once are outside the tool. Its stand-in: two attackers halve the fight, so the tank is put against a copy with half the HP while still
   taking every hit: 78.2% (the damage job 46.5%, the nurse 0%). The taunt that holds it on the tank (`taunt_resist` 0.2), the slam landing on both, heals, potions,
   an interrupt and the strip of its shield are not in that number; the server tests run the interrupt and the strip with the real content.
-- *Slows, roots and knockbacks* do nothing in a duel (nobody moves in one), and a ranged monster is fought as if it stood beside the character.
+- *Slows, roots and knockbacks* do nothing in a duel (nobody moves in one), and a ranged monster is fought as if it stood beside the character. (T-1083,
+  section 17: the monster now walks in from the character's longest attack range, so a slow or a root on it counts while it comes; the melee characters of
+  this section open in melee and their numbers did not move.)
   `SkywalkMapTests` runs each on the real combat pipeline: the slow slows by 30% and Clear Blocker ends it, the burn ticks every second until Gamot Bless, the root
   holds through a move order, NTE ends the trolley's wind-up and an unanswered charge throws its target three cells, Whip Lash does not move the turnstile, Req
   Gathering strips the escalator's shield.
@@ -520,23 +523,25 @@ throw, the lasso's pull, the stun the next hit breaks) is run by `RooftopMapTest
 Targets as on the skywalk: the tank wins 60 to 85% of on-level fights and a won fight costs it more than 40% of its HP; the melee job wins 40 to 65% and always
 fewer than the tank; the tank's blows take 10 to 25 seconds. All nine are inside them.
 
-**The archetypes at 22, 28 and 35** (win rates against the monsters of each level window; the healer is 0 everywhere):
+**The archetypes at 22, 28 and 35** (win rates against the monsters of each level window; the healer is 0 everywhere). Re-measured by T-1083 with the
+duel's range model (section 17); the T-1065 numbers, measured in melee from the first second, are in brackets where they moved:
 
 | Level | Monster | Tank | Melee | Ranged | Caster |
 |---|---|---|---|---|---|
-| 22 | Rooftop Crow | 83.7% | 55.5% | 67.2% | 100% |
-| 28 | Loose Satellite Dish | 95.9% | 69.4% | 67.5% | 98.4% |
-| 28 | Runaway Compressor | 88.0% | 55.9% | 29.3% | 0% |
-| 28 | Water Tank Overflow | 84.9% | 47.5% | 0.3% | 0% |
-| 35 | Blue Screen Bot | 93.7% | 61.9% | 39.6% | 0% |
-| 35 | Sentient Ticket Queue | 95.4% | 83.8% | 72.4% | 45.4% |
+| 22 | Rooftop Crow | 83.7% | 55.5% | 85.7% (67.2%) | 100% |
+| 28 | Loose Satellite Dish | 95.9% | 69.4% | 98.6% (67.5%) | 100% (98.4%) |
+| 28 | Runaway Compressor | 88.0% | 55.9% | 96.6% (29.3%) | 0% |
+| 28 | Water Tank Overflow | 84.9% | 47.5% | 76.8% (0.3%) | 0% |
+| 35 | Blue Screen Bot | 93.7% | 61.9% | 98.5% (39.6%) | 0.3% (0%) |
+| 35 | Sentient Ticket Queue | 95.4% | 83.8% | 98.8% (72.4%) | 100% (45.4%) |
 
 What is asserted: the tank (60%+) and melee (40%+) win against everything of their level; the blows of the tank, melee and ranged take 25 s at most; the ranged
 job and the caster each have a fight of 40% or better at every level (the soft and the evasive for the bow; the ones its fire suits for the caster); the
-healer wins none alone. **This is the duel's measure, and it is harsh on three archetypes**: it stands every character next to its monster from the first second,
-never steps back and never regenerates SP. So the bow loses to the plated monsters (DEF 22 and 28 bounce its shots), the caster runs dry after five to seven
-casts and its fire does little to water and shadow, and the healer (heals below half HP, a thermometer for a weapon) is a party job, as it was on the skywalk
-(sections 7 and 8). None of the three can kite in the duel; a real player can. A duel model for range and SP is a follow-up.
+healer wins none alone. *Until T-1083 the duel stood every character next to its monster from the first second*, and the bow lost to the plated monsters
+(DEF 22 and 28 bounce its shots). With the range model (section 17) the bow shoots two to six times before the monster arrives and wins 77% or more of every
+fight here. The caster gets one or two casts in, which is not enough where its fire does little (water, shadow): it dies with SP left, so neither range nor
+regeneration is what it lacks there. The healer (heals below half HP, a thermometer for a weapon) is a party job, as it was on the skywalk (sections 7 and 8).
+Nobody kites in the duel; a real player can.
 
 **Elites.** No on-level character of any archetype wins either alone (0 of 2,000). The stand-in for a party (sections 7, 8): the tank against a copy with its share
 of the HP, taking every hit. The UPS Battery Bank is a fight for three (the tank wins 85.5% against a third, 3.6% against a half), the Legacy Mainframe one for
@@ -649,20 +654,24 @@ element, speed and mechanic kept). The dish, the compressor and the tank arrive 
 | 28, tier 22-35 | Loose Satellite Dish (25) | 100%, 59%, 8.2 s | 99.3% | 100% | 100% | 0% |
 | 28, tier 22-35 | Runaway Compressor (27) | 99.95%, 53%, 14.1 s | 99.3% | 100% | 0% | 0% |
 | 28, tier 22-35 | Water Tank Overflow (28) | 99.95%, 52%, 19.5 s | 100% | 100% | 0% | 0% |
-| 28, level-10 kit (section 15) | the same three | 95.9%, 88.0%, 84.9% | 69.4%, 55.9%, 47.5% | 67.5%, 29.3%, 0.3% | 98.4%, 0%, 0% | 0% |
+| 28, level-10 kit (section 15) | the same three | 95.9%, 88.0%, 84.9% | 69.4%, 55.9%, 47.5% | 98.6%, 96.6%, 76.8% | 100%, 0%, 0% | 0% |
 | 42, tier 35-50 | stand-in dish (39) | 100%, 64%, 10.7 s | 99.95% | 100% | 100% | 0% |
 | 42, tier 35-50 | stand-in compressor (41) | 100%, 59%, 17.8 s | 99.95% | 100% | 0% | 0% |
 | 42, tier 35-50 | stand-in tank (42) | 100%, 59%, 23.8 s | 100% | 100% | 0% | 0% |
-| 42, tier 22-35 | the same three | 99.4%, 96.5%, 99.1% (HP left 37%, 27%, 22%) | 89.1%, 87.7%, 95.9% | 92.5%, 49.6%, 10.3% | 100%, 0%, 0% | 0% |
-| 42, level-10 kit | the same three | 63.5%, 25.8%, 1.7% | 25.2%, 6.4%, 3.4% | 0.9%, 0%, 0% | 1.2%, 0%, 0% | 0% |
+| 42, tier 22-35 | the same three | 99.4%, 96.5%, 99.1% (HP left 37%, 27%, 22%) | 89.1%, 87.7%, 95.9% | 99.5%, 95.6%, 83.8% | 100%, 0%, 0% | 0% |
+| 42, level-10 kit | the same three | 63.5%, 25.8%, 1.7% | 25.2%, 6.4%, 3.4% | 19.1%, 0.7%, 0% | 6.5%, 0%, 0% | 0% |
+
+(T-1083 re-measured this table with the duel's range model, section 17. Only the ranged and caster cells of the level-10 kit and the 22-35 tier at 42 moved;
+before: ranged 67.5%, 29.3%, 0.3% and caster 98.4% at 28 in the level-10 kit; ranged 92.5%, 49.6%, 10.3% at 42 in the 22-35 tier; ranged 0.9%, 0%, 0% and
+caster 1.2% at 42 in the level-10 kit. The tier rows were 100% / 0% already.)
 
 What is asserted: in the tier's gear the tank (60%+) and the melee job (40%+) win every fight of their window, the blows of the tank, melee and ranged take
 25 s at most (the bow against the stand-in tank: 24.05 s), the ranged job and the caster each have a fight of 40% or better, the healer wins none alone (the
 archetype bands of section 15); a won fight still costs the tank a third of its HP (it keeps 52% to 64%); each tier is at least as good as the gear below it
 for every archetype; at 42 the level-10 kit misses the tank band twice. **What this says**: the gear makes the duel comfortable for the tank, melee and
 ranged jobs (above the 85% the section 7 ladder aims an on-level tank at, which section 15's archetype table already passed with the level-10 kit against the
-softer monsters). The caster still runs dry against the plated monsters and the healer is still a party job, as in sections 7, 8 and 15: the duel neither
-kites nor regenerates SP. When #1069 adds the station's real monsters, they are tuned against the 35-50 tier (the stand-ins are only the rooftop's
+softer monsters). The caster still runs dry against the plated monsters and the healer is still a party job, as in sections 7, 8 and 15: opening at range
+(section 17) buys the caster one or two casts, and natural regeneration is paused through a fight of steady blows, as on the server. When #1069 adds the station's real monsters, they are tuned against the 35-50 tier (the stand-ins are only the rooftop's
 curve continued), and these numbers are the starting point.
 
 **No arbitrage** (`GearTierTests.Nothing_bought_or_turned_in_sells_for_more_than_it_cost`): a catalogue piece sells back for 30% of its price as all gear; a
@@ -673,3 +682,60 @@ materials for 5,170); a requisition or rare piece sells for less than the catalo
 level 50 and 99 rows of `derived_stats.json` and `damage.json` now hold the 35-50 weapon of each job, and the rows of `monster_ttk.json` for the 17 monsters
 whose expected player level is 22 or more hold the 22-35 or 35-50 weapon. No other row moved. Sections 5 to 15 and their tests are as they were (the
 rooftop's drop test now lets its two elites drop the three rare pieces). No change to `formulas.yaml`, `balance.yaml`, jobs, skills or monsters.
+
+## 17. The duel model: range and regeneration (T-1083, the game's branch)
+
+Until T-1083 the seeded duel (`Duel.Run`, sections 5, 7, 15, 16) stood both fighters side by side from the first second, so a bow or a caster was measured as
+a melee character with a weaker swing (#1065, #1071, D-1067 F3). The duel now has one number of geometry and runs natural regeneration as the server does.
+Code: `src/Game.Content/Simulation/Duel.cs`, `DuelWorld.cs`; the regeneration step is the server's own, moved to `Game.Shared.Stats.Regeneration` so the
+combat tick and the duel share one copy. Tests: `tests/Game.Tests/Golden/DuelModelTests.cs`.
+
+**Range.** The duel keeps the cells between the two bodies, edge to edge (the server's reach, so a monster's `hit_radius` is in it).
+
+- The fight **opens at the player's longest attack range**: the weapon's `attack_range` (unarmed: `combat.player_attack_range`) or the range of an attack
+  skill in its rotation that a full SP pool pays for (`target.range` plus `skill_range`). A melee character with no ranged skill opens at 1, as before.
+- The monster **walks in** one cell every 1 / `move_speed` seconds (its sheet's value when the step starts, so a slow counts; a `prevents_move` status holds
+  it) until it stands within its `attack_range`. Its attack cadence starts when it arrives (as the AI: nothing banked from the walk); its skills need their
+  own range, as on the server.
+- **The player does not walk away** (no kiting). While the monster comes it casts what reaches and auto-attacks once its weapon does; with nothing in reach
+  it waits. It walks in itself only when the monster does not come (a monster that stopped at a longer range than the player's, or one that is held).
+- A player skill with a `teleport` of mode `behind_target` (Cold Call) closes the gap to melee. Knockback and pull still move nobody; the formula variable
+  `distance` and a status's range read the gap.
+- At one moment, in order: status ticks, the player's cast that ends, a step, the player's swing, a monster cast that ends, the monster's action. Tick
+  rounding, the AI's think and repath delays and an aggressive monster that engages first are not modelled: the player always pulls.
+- The expected-value columns (`ExpectedSwings`, `ExpectedSeconds`, `ExpectedHpLeftFraction`) stay the melee auto-attack model; only the simulation has range.
+
+**Regeneration.** Both fighters regenerate HP (`hp_regen`) and the player SP (`sp_regen`, `formulas.yaml`, unchanged), paused for
+`regen.out_of_combat_delay_ms` (5 s) after every resolved hit dealt or taken, a miss too; a status tick pauses only its bearer. That is the server's rule
+(`CombatSystem.Land`), and in a fight of steady blows the pause never ends: **in the duel, as in the game, a fight is paid from the SP it starts with.**
+`DuelOptions.RegenDelayMs` overrides the delay for a test of the regeneration itself. What a delay of 0 would change (regeneration through the fight, not a
+rule of the game): the caster against the rooftop's compressor and water tank at 28 still wins 0% (it gets back 16 and 28 SP over the fight at 1.13 SP a
+second) and the healer still 0% everywhere. SP is not what those two archetypes lack.
+
+**What the model shows** (the full tables are in sections 15 and 16):
+
+- **Ranged** gains most: the Procurement bow opens at 7 (Canvass & Bid), shoots two to six times before contact (six against the Water Tank, which walks four
+  cells at 1.5 a second) and now wins 77 to 99% of the rooftop's fights, the plated ones included (the Water Tank 0.3% -> 76.8%).
+- **Caster**: the Spellbinder opens at 7 (Hotfix) but Hotfix 5 takes up to 1.3 s to cast, so it lands one or two casts before contact. It wins what its fire
+  suits (the dish, the queue: now 100%) and still loses to water and shadow (compressor, water tank, the bot: 0 to 0.3%), dying with SP left.
+- **Healer**: unchanged, 0% alone everywhere. The Company Nurse opens in melee (the thermometer; its rotation's skills are heals); its blows alone would take
+  22 to 133 s and it dies first, with SP left. A party job, as in sections 7, 8 and 15.
+- **Tank and melee**: unchanged in every pinned number (sections 5 to 16). Sales and Marketing opens at 5 with Cold Call, which closes the gap at once.
+
+**Golden changes**, every one from the range model (no content, formula or balance change; SP regeneration moved nothing):
+
+| Test | Number | Before | After | Why |
+|---|---|---|---|---|
+| `RooftopBalanceTests` archetypes | ranged at 22, crow | 0.6715 | 0.857 | two shots before the crow (speed 4) walks six cells |
+| | ranged at 28, dish | 0.675 | 0.986 | opens at 7: two shots while the dish walks to its range of 4 |
+| | ranged at 28, compressor | 0.2925 | 0.966 | three to four shots while it walks six cells at 3 a second |
+| | ranged at 28, water tank | 0.0025 | 0.768 | six shots while it walks six cells at 1.5 a second |
+| | ranged at 35, bot | 0.3955 | 0.9845 | three to four shots before contact |
+| | ranged at 35, queue | 0.7235 | 0.9875 | the same |
+| | caster at 28, dish | 0.9835 | 1 | one Hotfix before the dish is in its range |
+| | caster at 35, bot | 0 | 0.003 | one cast before contact; fire still does little to it |
+| | caster at 35, queue | 0.454 | 1 | one cast before contact decides a close race |
+| `GearTierBalanceTests` | ranged at 42, tier 22-35, stand-in tank | 0.103 | 0.838 | six shots while the tank walks in |
+
+Not modelled and left for later: kiting (stepping back while the monster comes; a flag on `DuelOptions` is where it would go), knockback and pull, a slow that
+starts in the middle of a step, and the monster engaging first.

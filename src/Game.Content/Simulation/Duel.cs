@@ -30,28 +30,62 @@ namespace Game.Content.Simulation;
 /// <param name="MeanStatusesApplied">Mean statuses the player received (started, stacked or refreshed) per fight.</param>
 /// <param name="MeanPlayerSkillCasts">Mean player skill casts per simulated fight (T-404).</param>
 /// <param name="MeanSecondsOnWin">Mean fight length in seconds in the won fights (T-404; 0 when none).</param>
+/// <param name="OpeningReach">Cells between the two bodies when the fight starts (T-1083): the player's longest attack range; 1 is melee.</param>
+/// <param name="MeanActionsBeforeContact">Mean player swings and casts per fight made before the monster first stood within its attack range (T-1083).</param>
+/// <param name="MeanSpSpent">Mean SP the player spent on skills per fight (T-1083).</param>
+/// <param name="MeanSpRegenerated">Mean SP the player regenerated per fight (T-1083; only outside the out-of-combat delay, as on the server).</param>
 public sealed record DuelResult(int PlayerHp, int MonsterHp, double PlayerAspd, double MonsterAspd, double PlayerHitChance,
     double PlayerAvgHit, double MonsterHitChance, double MonsterAvgHit, double ExpectedSwings, double ExpectedSeconds,
     double ExpectedHpLeftFraction, int Fights, double WinRate, double MeanSwingsOnWin, double MeanHpLeftFractionOnWin,
     double MeanSkillCasts = 0, double MeanSkillDamage = 0, double MeanStatusDamage = 0, double MeanStatusesApplied = 0,
-    double MeanPlayerSkillCasts = 0, double MeanSecondsOnWin = 0);
+    double MeanPlayerSkillCasts = 0, double MeanSecondsOnWin = 0, int OpeningReach = 1, double MeanActionsBeforeContact = 0,
+    double MeanSpSpent = 0, double MeanSpRegenerated = 0);
+
+/// <summary>What a duel may be told beyond the content (T-1083). Each null takes the model's own value.</summary>
+public sealed record DuelOptions
+{
+    /// <summary>The model as documented on <see cref="Duel"/>.</summary>
+    public static readonly DuelOptions Default = new();
+
+    /// <summary>Cells between the bodies at the start instead of the player's longest attack range.</summary>
+    public int? OpeningReach { get; init; }
+
+    /// <summary>The out-of-combat delay of natural regeneration in ms instead of <c>regen.out_of_combat_delay_ms</c> (a test of the regeneration itself).</summary>
+    public int? RegenDelayMs { get; init; }
+}
 
 /// <summary>
-/// One player against one monster, no player skills: both sides auto-attack at their <c>aspd</c> (the server's Ready() cadence, ignoring tick
-/// rounding), no regeneration, no movement. The expected-value part models auto-attacks only, with the resolver's exact hit/crit chances. The
-/// simulation draws every swing through the real <see cref="CombatResolver"/> with a seeded <see cref="Pcg32Random"/>, and models the monster's
-/// <c>ai.skills</c> as the server's AI does (T-501, ADR-002 row 118): when its attack is due, the first skill off cooldown whose chance roll wins is
-/// cast instead (cast time = <c>cast_time_ms</c> × <c>cast_time_mod</c>, cooldown from the end of the cast), and its effects and the statuses they
-/// apply (poison ticks, its DEF modifier) run through the real <see cref="EffectRunner"/>. At one moment, in order: status ticks, the player's
-/// swing, a cast that ends, the monster's action. Both sides act at t = 0, the player first. The server resolves a cast one tick after it ends;
-/// the duel ignores that rounding too. A monster's <c>phases</c> (T-1018) are not modelled: none fires, and an <c>ai.skills</c> entry with a
-/// <c>from_phase</c> above 0 is never cast.
+/// One player against one monster: both sides auto-attack at their <c>aspd</c> (the server's Ready() cadence, ignoring tick rounding). The expected-value
+/// part models auto-attacks only, with the resolver's exact hit/crit chances, and no range. The simulation draws every swing through the real
+/// <see cref="CombatResolver"/> with a seeded <see cref="Pcg32Random"/>, and models the monster's <c>ai.skills</c> as the server's AI does (T-501, ADR-002
+/// row 118): when its attack is due, the first skill off cooldown, in range, whose chance roll wins is cast instead (cast time = <c>cast_time_ms</c> ×
+/// <c>cast_time_mod</c>, cooldown from the end of the cast), and its effects and the statuses they apply (poison ticks, its DEF modifier) run through the
+/// real <see cref="EffectRunner"/>. A monster's <c>phases</c> (T-1018) are not modelled: none fires, and an <c>ai.skills</c> entry with a <c>from_phase</c>
+/// above 0 is never cast.
+/// <para>
+/// <b>Range</b> (T-1083, BALANCING §17). One number of geometry: the cells between the two bodies, edge to edge (the server's <c>Reach</c>, so a monster's
+/// <c>hit_radius</c> is in it). The fight starts at the player's longest attack range: its weapon's <c>attack_range</c> (unarmed
+/// <c>combat.player_attack_range</c>) or the range of an attack skill of its rotation it can pay for. The monster walks at its <c>move_speed</c> (a cell
+/// each 1 / move_speed s, not while a <c>prevents_move</c> status holds it) until it stands within its <c>attack_range</c>; its attack cadence starts
+/// then. The player does not walk away (no kiting): while the monster comes it casts what reaches and auto-attacks when the weapon reaches; with nothing in
+/// reach it waits, and walks in itself only when the monster does not come (it stopped at a longer range, or is held). A <c>teleport</c> with mode
+/// <c>behind_target</c> in a player skill puts it next to the monster. Knockback and pull still move nobody. At one moment, in order: status ticks, the
+/// player's cast that ends, a step, the player's swing, a monster cast that ends, the monster's action.
+/// </para>
+/// <para>
+/// <b>Regeneration</b> (T-1083). Both fighters regenerate HP (<c>hp_regen</c>) and the player SP (<c>sp_regen</c>) as the server does
+/// (<see cref="Regeneration"/>), paused for <c>regen.out_of_combat_delay_ms</c> after every resolved hit dealt or taken (a miss too; a status tick
+/// pauses its bearer only). In a fight of steady blows that pause never ends, so SP is in practice the full pool at the start: as in the game.
+/// </para>
 /// </summary>
 public static class Duel
 {
     private const double Epsilon = 1e-9;
 
-    public static DuelResult Run(BalanceSimulator sim, SimCharacter player, MonsterDef monster, int fights, ulong seed)
+    public static DuelResult Run(BalanceSimulator sim, SimCharacter player, MonsterDef monster, int fights, ulong seed) =>
+        Run(sim, player, monster, fights, seed, DuelOptions.Default);
+
+    public static DuelResult Run(BalanceSimulator sim, SimCharacter player, MonsterDef monster, int fights, ulong seed, DuelOptions options)
     {
         var monsterSheet = sim.Monster(monster);
         var playerAttack = Profile(sim, player.Sheet, monsterSheet, player.Weapon?.Equip?.WeaponAtk ?? 0, player.Refine,
@@ -78,16 +112,21 @@ public static class Duel
         const long P = DuelWorld.PlayerId, M = DuelWorld.MonsterId;
         var pSkills = PlayerSkills(sim, player, world, monster, playerHp);
         world.Runner = runner;   // the damage intake (T-1002) runs on the fight's own runner and random source
+        world.RegenDelayMs = options.RegenDelayMs ?? sim.Db.Balance.Regen.OutOfCombatDelayMs;
         var pReady = new double[pSkills.Length];
         var maxSp = player.Sheet.GetInt("max_sp");
+        var pRange = player.Weapon?.Equip is { } weapon ? Math.Max(1, weapon.AttackRange) : sim.Db.Balance.Combat.PlayerAttackRange;
+        var mRange = Math.Max(0, monster.AttackRange);
+        var opening = options.OpeningReach ?? OpeningReach(pSkills, pRange, maxSp);
         var wins = 0;
         long playerCasts = 0;
         double winSeconds = 0;
-        long winSwings = 0, casts = 0, skillDamage = 0, statusDamage = 0, statuses = 0;
+        long winSwings = 0, casts = 0, skillDamage = 0, statusDamage = 0, statuses = 0, beforeContact = 0, spSpent = 0, spRegenerated = 0;
         double winHp = 0;
         for (var i = 0; i < fights; i++)
         {
             world.Reset(playerHp, monsterHp);
+            world.SetReach(opening);
             Array.Clear(ready);
             Array.Clear(pReady);
             var sp = maxSp;
@@ -99,12 +138,23 @@ public static class Duel
             var casting = -1;
             var pSwings = 0;
             var endT = 0.0;
+            var contact = double.PositiveInfinity;   // when the monster first stood within its attack range
+            var mStep = double.PositiveInfinity;     // when the monster's step in progress ends
+            var pStep = double.PositiveInfinity;     // when the player's step in progress ends (it walks in only when the monster does not come)
+            var waiting = false;                     // the player has nothing in reach: no swing is due until something changes
+            long lastMs = 0;
+            double pHpFraction = 0, pSpFraction = 0, mHpFraction = 0;
+            Refresh(0);
             while (world.Hp(P) > 0 && world.Hp(M) > 0)
             {
                 var statusMs = Math.Min(world.NextStatusEvent(P), world.NextStatusEvent(M));
                 var statusAt = statusMs == long.MaxValue ? double.PositiveInfinity : statusMs / 1000.0;
-                var t = Math.Min(Math.Min(Math.Min(pNext, pCastEnd), castEnd), Math.Min(casting < 0 ? mNext : double.PositiveInfinity, statusAt));
-                world.NowMs = (long)Math.Floor(t * 1000 + Epsilon);
+                var monsterAct = casting < 0 && world.Reach <= mRange ? mNext : double.PositiveInfinity;
+                var t = Math.Min(Math.Min(Math.Min(pNext, pCastEnd), castEnd), Math.Min(Math.Min(monsterAct, statusAt), Math.Min(mStep, pStep)));
+                if (double.IsPositiveInfinity(t)) break;   // nobody can act or move any more: no winner
+                var nowMs = (long)Math.Floor(t * 1000 + Epsilon);
+                world.NowMs = nowMs;
+                Regenerate(nowMs);
                 endT = t;
                 if (statusAt <= t)
                 {
@@ -115,16 +165,25 @@ public static class Duel
                 {
                     var ps = pSkills[pCasting];
                     runner.Run(ps.Skill.Effects, world.Actor(P), ps.Self ? P : M, null, ps.Level);
+                    if (ps.Closes) world.SetReach(Math.Min(world.Reach, 1));
                     pReady[pCasting] = t + ps.CooldownS;
                     sp -= ps.SpCost;
+                    spSpent += ps.SpCost;
                     pCasting = -1;
                     pCastEnd = double.PositiveInfinity;
                     pNext = t + 1.0 / pAspd;
                 }
-                else if (pNext <= t && PickPlayerSkill(pSkills, pReady, t, sp, world.Hp(P), playerHp) is var pick and >= 0)
+                else if (mStep <= t || pStep <= t)
+                {
+                    world.SetReach(world.Reach - 1);
+                    if (mStep <= t) mStep = double.PositiveInfinity;
+                    else pStep = double.PositiveInfinity;
+                }
+                else if (pNext <= t && PickPlayerSkill(pSkills, pReady, t, sp, world.Hp(P), playerHp, world.Reach) is var pick and >= 0)
                 {
                     pSwings++;
                     playerCasts++;
+                    if (t < contact) beforeContact++;
                     var ps = pSkills[pick];
                     if (ps.CastS > 0)
                     {
@@ -135,17 +194,25 @@ public static class Duel
                     else
                     {
                         runner.Run(ps.Skill.Effects, world.Actor(P), ps.Self ? P : M, null, ps.Level);
+                        if (ps.Closes) world.SetReach(Math.Min(world.Reach, 1));
                         pReady[pick] = t + ps.CooldownS;
                         sp -= ps.SpCost;
+                        spSpent += ps.SpCost;
                         pNext = t + 1.0 / pAspd;
                     }
                 }
-                else if (pNext <= t)
+                else if (pNext <= t && world.Reach <= pRange)
                 {
                     pSwings++;
+                    if (t < contact) beforeContact++;
                     world.Hit(M, resolver.Resolve(Context(player.Sheet, monsterSheet, player.Weapon?.Equip?.WeaponAtk ?? 0, player.Refine,
                         player.Weapon?.Equip?.Element, monster.Element, monster.Size, monster.Race)).Damage);
                     pNext += 1.0 / pAspd;
+                }
+                else if (pNext <= t)
+                {
+                    waiting = true;   // nothing reaches: the swing stays due and comes as soon as something does (Refresh)
+                    pNext = double.PositiveInfinity;
                 }
                 else if (castEnd <= t)
                 {
@@ -159,7 +226,7 @@ public static class Duel
                 else
                 {
                     mNext += 1.0 / mAspd;
-                    casting = PickSkill(skills, ready, t, rng);
+                    casting = PickSkill(skills, ready, t, rng, world.Reach);
                     if (casting >= 0)
                     {
                         casts++;
@@ -170,6 +237,7 @@ public static class Duel
                         world.Hit(P, resolver.Resolve(Context(monsterSheet, player.Sheet, 0, 0, monster.Element, null, null, null)).Damage);
                     }
                 }
+                Refresh(t);
             }
             if (world.Hp(M) <= 0)
             {
@@ -183,16 +251,88 @@ public static class Duel
             statuses += world.StatusesApplied;
             runner.EndAll(P, StatusEndReasons.Died);   // takes the statuses' modifiers off the shared player sheet for the next fight
             runner.EndAll(M, StatusEndReasons.Died);
+
+            // After each moment: the monster's arrival, who walks, and whether a waiting player has something in reach again.
+            void Refresh(double now)
+            {
+                var inRange = world.Reach <= mRange;
+                if (inRange && double.IsPositiveInfinity(contact))
+                {
+                    contact = now;
+                    if (mNext < now) mNext = now;   // as the AI: its attack cadence starts when it is in range, nothing banked from the walk
+                }
+                var mSpeed = monsterSheet.Get(DerivedStats.MoveSpeed);
+                var mWalks = !inRange && casting < 0 && mSpeed > 0 && world.StatusesOf(M, false) is not { PreventsMove: true };
+                if (!mWalks) mStep = double.PositiveInfinity;
+                else if (double.IsPositiveInfinity(mStep)) mStep = now + 1.0 / mSpeed;
+                if (!waiting)
+                {
+                    pStep = double.PositiveInfinity;
+                    return;
+                }
+                if (world.Reach <= pRange || PickPlayerSkill(pSkills, pReady, now, sp, world.Hp(P), playerHp, world.Reach) >= 0)
+                {
+                    waiting = false;
+                    pNext = now;
+                    pStep = double.PositiveInfinity;
+                    return;
+                }
+                pNext = NextReady(pSkills, pReady, now, sp, world.Reach);   // a cooldown that ends may bring a skill that reaches
+                var pSpeed = player.Sheet.Get(DerivedStats.MoveSpeed);
+                var pWalks = mWalks == false && world.Reach > 0 && pSpeed > 0 && world.StatusesOf(P, false) is not { PreventsMove: true };
+                if (!pWalks) pStep = double.PositiveInfinity;
+                else if (double.IsPositiveInfinity(pStep)) pStep = now + 1.0 / pSpeed;
+            }
+
+            // Natural regeneration from the last moment to this one, outside each fighter's out-of-combat delay.
+            void Regenerate(long nowMs)
+            {
+                var from = Math.Max(lastMs, world.RegenResumeMs(P));
+                if (nowMs > from)
+                {
+                    world.Regenerated(P, Regeneration.Step(ref pHpFraction, player.Sheet.Get(DerivedStats.HpRegen), nowMs - from, world.Hp(P), playerHp));
+                    var before = sp;
+                    sp = Regeneration.Step(ref pSpFraction, player.Sheet.Get(DerivedStats.SpRegen), nowMs - from, sp, maxSp);
+                    spRegenerated += sp - before;
+                }
+                from = Math.Max(lastMs, world.RegenResumeMs(M));
+                if (nowMs > from)
+                    world.Regenerated(M, Regeneration.Step(ref mHpFraction, monsterSheet.Get(DerivedStats.HpRegen), nowMs - from, world.Hp(M), monsterHp));
+                lastMs = nowMs;
+            }
         }
 
         double PerFight(long total) => fights > 0 ? total / (double)fights : 0;
         return new DuelResult(playerHp, monsterHp, pAspd, mAspd, playerAttack.Hit, playerAttack.Avg, monsterAttack.Hit, monsterAttack.Avg,
             swings, seconds, hpLeft, fights, fights > 0 ? wins / (double)fights : 0,
             wins > 0 ? winSwings / (double)wins : 0, wins > 0 ? winHp / wins : 0,
-            PerFight(casts), PerFight(skillDamage), PerFight(statusDamage), PerFight(statuses), PerFight(playerCasts), wins > 0 ? winSeconds / wins : 0);
+            PerFight(casts), PerFight(skillDamage), PerFight(statusDamage), PerFight(statuses), PerFight(playerCasts), wins > 0 ? winSeconds / wins : 0,
+            opening, PerFight(beforeContact), PerFight(spSpent), PerFight(spRegenerated));
     }
 
-    private sealed record PlayerSkill(CompiledSkill Skill, int Level, double CastS, double CooldownS, int SpCost, bool Self, bool Heal, double Estimate);
+    /// <summary>The longest of the weapon's range and the ranges of the rotation's attack skills that a full SP pool pays for.</summary>
+    private static int OpeningReach(PlayerSkill[] skills, int weaponRange, int maxSp)
+    {
+        var reach = weaponRange;
+        foreach (var s in skills)
+            if (!s.Self && !s.Heal && s.SpCost <= maxSp) reach = Math.Max(reach, s.Range);
+        return reach;
+    }
+
+    /// <summary>The earliest time after <paramref name="t"/> a skill the player can pay for and that reaches comes off cooldown, or infinity.</summary>
+    private static double NextReady(PlayerSkill[] skills, double[] ready, double t, int sp, int reach)
+    {
+        var next = double.PositiveInfinity;
+        for (var i = 0; i < skills.Length; i++)
+        {
+            var s = skills[i];
+            if (ready[i] > t + Epsilon && s.SpCost <= sp && (s.Self || s.Range >= reach)) next = Math.Min(next, ready[i]);
+        }
+        return next;
+    }
+
+    private sealed record PlayerSkill(CompiledSkill Skill, int Level, double CastS, double CooldownS, int SpCost, bool Self, bool Heal, double Estimate,
+        int Range, bool Closes);
 
     /// <summary>
     /// The player's usable active skills, in the order the rotation tries them: attack skills by estimated damage per cast, highest first (the
@@ -237,9 +377,21 @@ public static class Duel
                 }
                 estimate = total / (double)Samples;
             }
-            list.Add(new PlayerSkill(skill, pair.Value, cast / 1000, cooldown / 1000, cost, self, !damaging, estimate));
+            list.Add(new PlayerSkill(skill, pair.Value, cast / 1000, cooldown / 1000, cost, self, !damaging, estimate,
+                Game.Shared.Skills.SkillRules.Range(skill.Def.Target, player.Sheet), HasTeleportBehind(skill.Effects)));
         }
         return list.OrderBy(s => s.Heal).ThenByDescending(s => s.Estimate).ToArray();
+    }
+
+    /// <summary>A <c>teleport</c> with mode <c>behind_target</c>: the skill puts its caster next to the target (T-1083).</summary>
+    private static bool HasTeleportBehind(IReadOnlyList<CompiledEffect> effects)
+    {
+        foreach (var e in effects)
+        {
+            if (e.Def is TeleportEffect { Mode: TeleportModes.BehindTarget }) return true;
+            if (e is CompiledArea area && HasTeleportBehind(area.Children)) return true;
+        }
+        return false;
     }
 
     private static bool HasEffect(IReadOnlyList<CompiledEffect> effects, string type)
@@ -252,20 +404,23 @@ public static class Duel
         return false;
     }
 
-    /// <summary>The rotation: the first attack skill that is off cooldown and affordable; a heal only below half HP; else -1 (auto-attack).</summary>
-    private static int PickPlayerSkill(PlayerSkill[] skills, double[] ready, double t, int sp, int hp, int maxHp)
+    /// <summary>
+    /// The rotation: the first attack skill that is off cooldown, affordable and reaches <paramref name="reach"/> (T-1083); a heal only below half HP; else
+    /// -1 (auto-attack).
+    /// </summary>
+    private static int PickPlayerSkill(PlayerSkill[] skills, double[] ready, double t, int sp, int hp, int maxHp, int reach)
     {
         for (var i = 0; i < skills.Length; i++)
         {
             var s = skills[i];
-            if (t + Epsilon < ready[i] || s.SpCost > sp) continue;
+            if (t + Epsilon < ready[i] || s.SpCost > sp || (!s.Self && s.Range < reach)) continue;
             if (s.Heal && hp * 2 >= maxHp) continue;
             return i;
         }
         return -1;
     }
 
-    private sealed record DuelSkill(CompiledSkill Skill, int Level, double Chance, double CastS, double CooldownS, bool Self);
+    private sealed record DuelSkill(CompiledSkill Skill, int Level, double Chance, double CastS, double CooldownS, bool Self, int Range);
 
     /// <summary>The monster's <c>ai.skills</c> with their cast time and cooldown worked out once (they depend on the skill level and the monster's stats only).</summary>
     private static DuelSkill[] MonsterSkills(EffectLibrary effects, MonsterDef monster, Game.Shared.Stats.StatSheet sheet)
@@ -283,17 +438,20 @@ public static class Duel
             var cast = Math.Max(0, Math.Floor(skill.CastTimeMs.Evaluate(f) * sheet.Get(DerivedStats.CastTimeMod) + Epsilon));
             var cooldown = Math.Max(0, Math.Floor(skill.CooldownMs.Evaluate(f) + Epsilon));
             var self = !skill.Def.Target.Ground && skill.Def.Target.Range <= 0;
-            list.Add(new DuelSkill(skill, level, entry.Chance, cast / 1000, cooldown / 1000, self));
+            list.Add(new DuelSkill(skill, level, entry.Chance, cast / 1000, cooldown / 1000, self, Game.Shared.Skills.SkillRules.Range(skill.Def.Target, sheet)));
         }
         return list.ToArray();
     }
 
-    /// <summary>As the AI: the first skill off cooldown whose chance roll wins (a roll only for a chance strictly between 0 and 1), or -1.</summary>
-    private static int PickSkill(DuelSkill[] skills, double[] ready, double t, IRandom rng)
+    /// <summary>
+    /// As the AI: the first skill off cooldown that reaches <paramref name="reach"/> (a self skill always does) and whose chance roll wins (a roll only for a
+    /// chance strictly between 0 and 1), or -1.
+    /// </summary>
+    private static int PickSkill(DuelSkill[] skills, double[] ready, double t, IRandom rng, int reach)
     {
         for (var i = 0; i < skills.Length; i++)
         {
-            if (t + Epsilon < ready[i]) continue;
+            if (t + Epsilon < ready[i] || (!skills[i].Self && skills[i].Range < reach)) continue;
             var chance = skills[i].Chance;
             if (!(chance > 0) || (chance < 1 && rng.NextDouble() >= chance)) continue;
             return i;

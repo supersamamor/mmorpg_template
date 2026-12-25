@@ -9,7 +9,9 @@ namespace Game.Content.Simulation;
 /// <summary>
 /// The two fighters of a <see cref="Duel"/> as an <see cref="IEffectWorld"/>, so monster skills and the statuses they apply run through the real
 /// <see cref="EffectRunner"/>. No geometry: knockback, pull, teleport and summon do nothing here; an area holds the caster (friendly) or the other
-/// fighter (hostile). HP is tracked here; damage taken from skills and from status ticks is counted for the report.
+/// fighter (hostile). HP is tracked here; damage taken from skills and from status ticks is counted for the report. T-1083: the gap between the two bodies
+/// (<see cref="Reach"/>) is the one geometry: the monster stands that many cells east of the player, so the formula variable <c>distance</c> and a status's
+/// range read it; and every resolved hit pauses natural regeneration as the server's combat does (<see cref="RegenResumeMs"/>).
 /// </summary>
 internal sealed class DuelWorld : IEffectWorld
 {
@@ -20,6 +22,7 @@ internal sealed class DuelWorld : IEffectWorld
     private readonly StatusSet[] _statuses = [new(), new(), new()];
     private readonly int[] _hp = new int[3];
     private readonly int[] _maxHp = new int[3];
+    private readonly long[] _regenResumeMs = new long[3];
 
     public DuelWorld(StatSheet player, int weaponAtk, int refine, string? weaponElement, StatSheet monster, MonsterDef def)
     {
@@ -28,6 +31,32 @@ internal sealed class DuelWorld : IEffectWorld
     }
 
     public long NowMs { get; set; }
+
+    /// <summary><c>regen.out_of_combat_delay_ms</c>: how long after a resolved hit dealt or taken a fighter does not regenerate (T-1083).</summary>
+    public int RegenDelayMs { get; set; }
+
+    /// <summary>Cells between the two bodies, edge to edge (T-1083): 1 is melee. Moves the monster's actor; set it with <see cref="SetReach"/>.</summary>
+    public int Reach { get; private set; } = 1;
+
+    /// <summary>No natural regeneration for <paramref name="id"/> before this time (the out-of-combat delay after its last resolved hit, as the server).</summary>
+    public long RegenResumeMs(long id) => _regenResumeMs[id];
+
+    /// <summary>Puts the monster <paramref name="reach"/> cells (at least 0) from the player.</summary>
+    public void SetReach(int reach)
+    {
+        Reach = Math.Max(0, reach);
+        var a = _actors[MonsterId];
+        _actors[MonsterId] = new EffectActor(a.Id, a.Stats, new GridCell(Reach, 0), a.Facing, false, a.Player, a.AttackElement, a.DefenseElement, a.Race, a.Size,
+            a.WeaponAtk, a.Refine);
+    }
+
+    /// <summary>Sets a living fighter's HP from natural regeneration (the caller keeps it at or below max).</summary>
+    public void Regenerated(long id, int hp)
+    {
+        if (_hp[id] > 0) _hp[id] = Math.Min(_maxHp[id], hp);
+    }
+
+    public int MaxHp(long id) => _maxHp[id];
 
     public MapGrid? Grid => null;
 
@@ -51,6 +80,10 @@ internal sealed class DuelWorld : IEffectWorld
     /// <summary>Damage through the intake (shields, immunity, redirect, cheat death), then HP, then the reactions, as the server's combat does it.</summary>
     private void Take(long attacker, long target, int damage, bool fromStatus, bool redirected, bool attack)
     {
+        // As the server's combat (CombatSystem.Land): any resolved hit, a miss too, is combat for both; a status tick only for its bearer.
+        var resume = NowMs + RegenDelayMs;
+        if (!fromStatus) _regenResumeMs[attacker] = resume;
+        _regenResumeMs[target] = resume;
         var runner = Runner;
         var intake = runner is null ? new DamageIntake(damage) : runner.TakeDamage(attacker, target, damage, fromStatus, redirected);
         var before = _hp[target];
@@ -67,6 +100,8 @@ internal sealed class DuelWorld : IEffectWorld
         _hp[PlayerId] = _maxHp[PlayerId] = playerHp;
         _hp[MonsterId] = _maxHp[MonsterId] = monsterHp;
         NowMs = 0;
+        Array.Clear(_regenResumeMs);
+        SetReach(1);
         SkillDamage = 0;
         StatusDamage = 0;
         StatusesApplied = 0;

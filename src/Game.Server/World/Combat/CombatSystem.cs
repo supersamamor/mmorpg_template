@@ -61,7 +61,6 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private static readonly int HpRegenStat = StatIndex.IndexOf(DerivedStats.HpRegen);
     private static readonly int SpRegenStat = StatIndex.IndexOf(DerivedStats.SpRegen);
     private static readonly int ExpGainStat = StatIndex.IndexOf(DerivedStats.ExpGain);
-    private const double FloorTolerance = 1e-9;   // as StatSheet: a sum of 0.1 steps that is 4.9999999999 means 5
 
     private CombatContent _content;
     private readonly IPlayerProgressionStore _progressions;
@@ -230,29 +229,14 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private void Regenerate(Combatant c, Vitals vitals, StatSheet stats, int deltaMs)
     {
         if (_nowMs < c.RegenResumeMs) return;
-        var hp = Step(ref c.HpFraction, stats.Get(HpRegenStat), deltaMs, vitals.Hp, vitals.MaxHp);
+        var hp = Regeneration.Step(ref c.HpFraction, stats.Get(HpRegenStat), deltaMs, vitals.Hp, vitals.MaxHp);
         if (hp != vitals.Hp)
         {
             vitals.Hp = hp;
             // Healed back to full: for a monster the damage race restarts, as when a hit leaves it at full HP.
             if (hp >= vitals.MaxHp && c.Entity.Kind == EntityKind.Monster) ReleaseLog(c);
         }
-        vitals.Sp = Step(ref c.SpFraction, stats.Get(SpRegenStat), deltaMs, vitals.Sp, vitals.MaxSp);
-    }
-
-    private static int Step(ref double fraction, double rate, int deltaMs, int current, int max)
-    {
-        if (current >= max || !(rate > 0))
-        {
-            fraction = 0;   // nothing banked while full or not regenerating
-            return current;
-        }
-        var total = fraction + rate * deltaMs / 1000.0;
-        var whole = Math.Floor(total + FloorTolerance);
-        fraction = Math.Max(0, total - whole);
-        var next = (int)Math.Min(max, current + whole);
-        if (next >= max) fraction = 0;
-        return next;
+        vitals.Sp = Regeneration.Step(ref c.SpFraction, stats.Get(SpRegenStat), deltaMs, vitals.Sp, vitals.MaxSp);
     }
 
     /// <summary>

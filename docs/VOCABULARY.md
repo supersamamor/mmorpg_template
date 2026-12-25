@@ -536,7 +536,8 @@ cell change, and `prevents_move` does not stop it. Other entities never block a 
 All moves of one tick are applied at its end, each from the cells of that moment: a skill that blinks and then hits resolves its hit from where the caster
 stood, and when two forced moves reach one entity in the same tick the later one decides the cell. "Cold Call" (teleport behind the target, guaranteed
 crit) is `[{ type: teleport, mode: behind_target }, { type: damage, always_crit: true }]`; a hook is `[{ type: pull, cells: 5 }, { type: apply_status, ... }]`.
-`stats --duel` has no map and ignores all of them.
+`stats --duel` has no map: its one geometry is the gap between the two fighters (T-1083, BALANCING §17), which a player's `behind_target` closes to
+melee; it ignores every other forced move.
 
 ## Monster phases (T-1018)
 A **phase** is "when the monster's HP first falls to a share of its maximum, it does this, once". All data: an enrage clock, a shield at 70%, a call for help at

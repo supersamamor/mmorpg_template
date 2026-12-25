@@ -192,20 +192,23 @@ public class RooftopBalanceTests
     public static TheoryData<int, string, double, double, double, double, double> Archetypes => new()
     {
         // character level, monster (within three levels below it); win rates of the tank, melee, ranged, caster and healer
-        { 22, "monster.rooftop_crow", 0.837, 0.5545, 0.6715, 1, 0 },
-        { 28, "monster.satellite_dish", 0.959, 0.694, 0.675, 0.9835, 0 },
-        { 28, "monster.aircon_compressor", 0.88, 0.559, 0.2925, 0, 0 },
-        { 28, "monster.tank_overflow", 0.849, 0.4745, 0.0025, 0, 0 },
-        { 35, "monster.blue_screen_bot", 0.937, 0.619, 0.3955, 0, 0 },
-        { 35, "monster.ticket_queue", 0.9535, 0.838, 0.7235, 0.454, 0 },
+        // T-1083 (BALANCING §17): the duel opens at range now; the ranged and caster columns moved (before: 0.6715 / 1, 0.675 / 0.9835, 0.2925 / 0,
+        // 0.0025 / 0, 0.3955 / 0, 0.7235 / 0.454), the tank, melee and healer columns did not.
+        { 22, "monster.rooftop_crow", 0.837, 0.5545, 0.857, 1, 0 },
+        { 28, "monster.satellite_dish", 0.959, 0.694, 0.986, 1, 0 },
+        { 28, "monster.aircon_compressor", 0.88, 0.559, 0.966, 0, 0 },
+        { 28, "monster.tank_overflow", 0.849, 0.4745, 0.768, 0, 0 },
+        { 35, "monster.blue_screen_bot", 0.937, 0.619, 0.9845, 0.003, 0 },
+        { 35, "monster.ticket_queue", 0.9535, 0.838, 0.9875, 1, 0 },
     };
 
     /// <summary>
     /// Characters of level 22, 28 and 35 of each archetype against the map's monsters of their level window, pinned. The tank and the melee job win every one of
-    /// them (60% and 40% at least), and the blows of the tank, the melee and the ranged job take at most 25 seconds. The duel stands every character next to its
-    /// monster from the first second, never steps back and never regenerates SP, so the three other archetypes are measured at their worst: the ranged job loses
-    /// to the plated monsters (the Water Tank's DEF 22 bounces its shots) and the caster to the ones its fire spells do little to (water, shadow). Each of the two
-    /// has a fight of its own in every window (below). The healer wins none alone: it is the party's, as on the skywalk (BALANCING §7, §8).
+    /// them (60% and 40% at least), and the blows of the tank, the melee and the ranged job take at most 25 seconds. Since T-1083 the duel opens at the
+    /// character's longest attack range and the monster walks in (BALANCING §17): the bow gets two to six shots in first and wins 77% or more everywhere; the
+    /// caster gets one or two casts in, which does not change its fights against the ones its fire spells do little to (water, shadow): it still dies with SP
+    /// left. Natural regeneration runs as on the server and is paused through a fight of steady blows. The healer wins none alone: it is the party's, as on the
+    /// skywalk (BALANCING §7, §8).
     /// </summary>
     [Theory]
     [MemberData(nameof(Archetypes))]
