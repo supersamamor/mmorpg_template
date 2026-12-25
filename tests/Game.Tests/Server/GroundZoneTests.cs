@@ -136,7 +136,8 @@ public class GroundZoneTests
 
         var placed = Place(rig, caster, PingSpike, 8, 3);
 
-        placed.Event.ShouldBe(new ZonePlaced(1, caster, true, new GridCell(8, 3), 1, GroundZoneSides.Enemies, true, placed.Event.ArmsAtMs, placed.Event.ArmsAtMs + 20000, null));
+        placed.Event.ShouldBe(new ZonePlaced(1, caster, true, new GridCell(8, 3), 1, GroundZoneSides.Enemies, true, placed.Event.ArmsAtMs, placed.Event.ArmsAtMs + 20000, null)
+            { CasterSide = 1 });   // T-1081: the players' side outside a team fight
         rig.Zones.Count.ShouldBe(1);
         rig.Ticks(3);
         rig.Of<ZoneArmed>().ShouldBeEmpty();           // 500 ms: five ticks
@@ -714,27 +715,40 @@ public class GroundZoneTests
         sink.Deltas.SelectMany(d => d.Changed).ShouldAllBe(c => known.Contains(c.View.Id));
         sink.Deltas.ShouldAllBe(d => d.Hits == null || d.Hits.Count == 0);   // the trap dealt no damage, so nothing points at its cell
         string.Join("\n", sink.Detailed()).ShouldNotContain("zone", Case.Insensitive);
+        // T-1081: zones are shown now, but a hidden one is never kept by the AOI, so no snapshot or delta carries it.
+        sink.Snapshots.SelectMany(s => s.Zones!).ShouldBeEmpty();
+        sink.Deltas.SelectMany(d => d.Zones!).ShouldBeEmpty();
+        sink.Deltas.SelectMany(d => d.ZonesGone!).ShouldBeEmpty();
     }
 
     [Fact]
-    public void Nothing_that_talks_to_a_client_knows_of_ground_zones()
+    public void Only_the_aoi_hears_ground_zones_and_never_what_they_do()
     {
-        // The tripwire for whoever wires zones to the client: the gateway, the view writer, the AOI and the wire protocol do not mention a
-        // ground zone today, so a hidden one cannot leak. Sending them needs ZonePlaced.MayBeShownTo for every observer (ARCHITECTURE §6.3).
+        // The tripwire (T-1008, narrowed by T-1081 when zones were wired to the client): the AOI alone hears where a zone lies (ZonePlaced, ZoneEnded) and
+        // drops a hidden one; the gateway, the view writer and the wire protocol only see the AOI's ZoneView. Nothing that talks to a client touches what a
+        // zone does (its compiled effects, its triggers, the request), so no effect, number or hidden trap can leak (hard rule 11).
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "Game.sln"))) root = root.Parent;
         root.ShouldNotBeNull();
-        string[] folders = ["src/Game.Server/Net", "src/Game.Server/World/Aoi", "src/Game.Shared/Protocol"];
-        string[] terms = [nameof(ZonePlaced), nameof(ZoneArmed), nameof(ZoneTriggered), nameof(ZoneEnded), nameof(ZoneRequested), "GroundZone", nameof(CompiledZone)];
+        string[] wire = ["src/Game.Server/Net", "src/Game.Shared/Protocol"];
+        string[] everyTerm = [nameof(ZonePlaced), nameof(ZoneArmed), nameof(ZoneTriggered), nameof(ZoneEnded), nameof(ZoneRequested), "GroundZone", nameof(CompiledZone)];
+        string[] whatZonesDo = [nameof(ZoneArmed), nameof(ZoneTriggered), nameof(ZoneRequested), nameof(CompiledZone)];
 
-        var files = folders.SelectMany(f => Directory.GetFiles(Path.Combine(root.FullName, f), "*.cs", SearchOption.AllDirectories)).ToList();
+        var wireFiles = wire.SelectMany(f => Directory.GetFiles(Path.Combine(root.FullName, f), "*.cs", SearchOption.AllDirectories)).ToList();
+        var aoiFiles = Directory.GetFiles(Path.Combine(root.FullName, "src/Game.Server/World/Aoi"), "*.cs", SearchOption.AllDirectories);
 
-        files.Count.ShouldBeGreaterThan(10);
-        foreach (var file in files)
+        wireFiles.Count.ShouldBeGreaterThan(10);
+        foreach (var file in wireFiles)
         {
             var text = File.ReadAllText(file);
-            foreach (var term in terms) text.ShouldNotContain(term, customMessage: $"{file} mentions {term}");
+            foreach (var term in everyTerm) text.ShouldNotContain(term, customMessage: $"{file} mentions {term}");
         }
+        foreach (var file in aoiFiles)
+        {
+            var text = File.ReadAllText(file);
+            foreach (var term in whatZonesDo) text.ShouldNotContain(term, customMessage: $"{file} mentions {term}");
+        }
+        File.ReadAllText(Path.Combine(root.FullName, "src/Game.Server/World/Aoi/AoiSystem.cs")).ShouldContain("if (e.Hidden) return;");
     }
 
     // ---- order and determinism ----

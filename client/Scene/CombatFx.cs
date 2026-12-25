@@ -112,6 +112,17 @@ public sealed partial class CombatFx
         SpawnPath(path, x, z, Clocks.View(), _config.LongEffectSeconds, 1.2f, y);
     }
 
+    /// <summary>
+    /// T-1081: a ground zone showed: play its skill's vfx key once at its centre, resolved like a status's (a key no theme has plays nothing). It takes only half
+    /// the effect pool, as the fights of others do, so zones cannot crowd out the player's own hits.
+    /// </summary>
+    public void OnZoneShown(string? vfxKey, float x, float y, float z)
+    {
+        if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
+        if (_active.Count >= _config.MaxEffects / 2) return;
+        SpawnPath(path, x, z, Clocks.View(), _config.LongEffectSeconds, 1.2f, y);
+    }
+
     /// <summary>A death became visible: play the death effect where the body lies.</summary>
     public void OnDeath(float x, float y, float z) => Spawn(EffectNames.Death, x, z, Clocks.View(), _config.LongEffectSeconds, 1.4f, y);
 

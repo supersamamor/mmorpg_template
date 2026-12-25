@@ -56,6 +56,19 @@ public readonly record struct HitView(EntityId Attacker, EntityId Target, int Am
 /// <summary>A cast that began (<c>Ms</c> above 0) or, with a <c>Result</c>, ended (T-502); seen by whoever sees the caster.</summary>
 public readonly record struct CastView(EntityId Caster, string Skill, int Ms, string? Result);
 
+/// <summary>
+/// A ground zone (T-1008) as one observer is told of it when it comes into view (T-1081): where it lies, how large, whose side it is from the observer's
+/// point of view, how long it has left and what shows it. Nothing else: never its effects, triggers, numbers or caster. A hidden zone never becomes one.
+/// </summary>
+/// <param name="Id">The zone's id on its map instance.</param>
+/// <param name="Center">Its centre cell.</param>
+/// <param name="Radius">Cells from the centre (Chebyshev).</param>
+/// <param name="Friend">Its caster is on the observer's side.</param>
+/// <param name="Ms">Milliseconds left until it ends by time, at the message's tick.</param>
+/// <param name="ArmMs">Milliseconds until it arms; 0 once armed.</param>
+/// <param name="Vfx">Its <c>vfx_asset_key</c>, or null.</param>
+public readonly record struct ZoneView(long Id, GridCell Center, int Radius, bool Friend, int Ms, int ArmMs, string? Vfx);
+
 /// <summary>The parts of an <see cref="EntityView"/> that changed (VOCABULARY "View fields").</summary>
 [Flags]
 public enum ViewFields
@@ -116,6 +129,7 @@ public readonly record struct EntityChange(ViewFields Fields, EntityView View);
 public sealed class ViewSnapshot
 {
     internal readonly List<EntityView> EntityList = new();
+    internal readonly List<ZoneView> ZoneList = new();
 
     internal ViewSnapshot()
     {
@@ -135,6 +149,9 @@ public sealed class ViewSnapshot
 
     /// <summary>The observer's own HP and SP, or null when it has no <see cref="Entity.Vitals"/>.</summary>
     public OwnVitals? Vitals { get; internal set; }
+
+    /// <summary>Every ground zone in view (T-1081), by zone id.</summary>
+    public IReadOnlyList<ZoneView> Zones => ZoneList;
 }
 
 /// <summary>
@@ -150,6 +167,8 @@ public sealed class ViewDelta
     internal readonly List<HitView> HitList = new();
     internal readonly List<CastView> StartList = new();
     internal readonly List<CastView> EndList = new();
+    internal readonly List<ZoneView> ZoneList = new();
+    internal readonly List<long> ZoneGoneList = new();
 
     internal ViewDelta()
     {
@@ -185,7 +204,14 @@ public sealed class ViewDelta
     /// <summary>The observer's own HP and SP when one of them changed this tick, else null.</summary>
     public OwnVitals? Vitals { get; internal set; }
 
-    internal bool IsEmpty => AppearedList.Count == 0 && ChangedList.Count == 0 && DisappearedList.Count == 0 && HitList.Count == 0 && StartList.Count == 0 && EndList.Count == 0 && Vitals is null;
+    /// <summary>Ground zones that came into view this tick (T-1081): placed, or the observer came near; by zone id.</summary>
+    public IReadOnlyList<ZoneView> Zones => ZoneList;
+
+    /// <summary>Ids of ground zones that ended or went out of view this tick (T-1081), ascending.</summary>
+    public IReadOnlyList<long> ZonesGone => ZoneGoneList;
+
+    internal bool IsEmpty => AppearedList.Count == 0 && ChangedList.Count == 0 && DisappearedList.Count == 0 && HitList.Count == 0 && StartList.Count == 0 && EndList.Count == 0 && Vitals is null
+        && ZoneList.Count == 0 && ZoneGoneList.Count == 0;
 
     internal void Clear()
     {
@@ -195,6 +221,8 @@ public sealed class ViewDelta
         HitList.Clear();
         StartList.Clear();
         EndList.Clear();
+        ZoneList.Clear();
+        ZoneGoneList.Clear();
         Vitals = null;
     }
 }

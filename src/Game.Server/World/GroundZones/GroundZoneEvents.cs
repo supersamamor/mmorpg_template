@@ -20,13 +20,20 @@ public sealed record ZoneRequested(EntityId Caster, CompiledZone Zone, GridCell 
 /// <c>ZonePlaced</c> (T-1008): the ground zone <c>ZoneId</c> (unique on its map instance) of <c>Caster</c> lies around <c>Center</c> with
 /// <c>Radius</c>. It acts on <c>Side</c> (a "Ground zone sides" term, relative to the caster's side, which is <c>CasterOnPlayerSide</c>), arms
 /// at <c>ArmsAtMs</c> and ends at <c>EndsAtMs</c> at the latest (simulated time of the instance). <c>VfxAssetKey</c> is what shows it.
-/// It stays on the server's bus today: nothing sends a ground zone to a client. Whoever does must ask <see cref="MayBeShownTo"/> first.
+/// T-1081: the AOI hears it and shows the zone to the observers in view, as friend or foe by <see cref="CasterSide"/>, unless it is <c>Hidden</c>: a hidden
+/// zone is never sent to any client (ARCHITECTURE §6.3).
 /// </summary>
 public sealed record ZonePlaced(long ZoneId, EntityId Caster, bool CasterOnPlayerSide, GridCell Center, int Radius, string Side, bool Hidden, long ArmsAtMs,
     long EndsAtMs, string? VfxAssetKey) : IGameEvent
 {
     /// <inheritdoc />
     public string Name => EventNames.ZonePlaced;
+
+    /// <summary>
+    /// T-1081: the caster's <c>Entity.Side</c> when it placed the zone (0 the monsters', 1 plus the team for the players'), the side the zone acts for. An
+    /// observer of the same side is told it is a friendly zone.
+    /// </summary>
+    public int CasterSide { get; init; }
 
     /// <summary>True when the side the zone acts on is the players' side (players and their summons), false when it is the monsters'.</summary>
     public bool TargetsPlayerSide => string.Equals(Side, GroundZoneSides.Allies, StringComparison.Ordinal) == CasterOnPlayerSide;

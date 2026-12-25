@@ -77,6 +77,15 @@ internal sealed class AoiGrid
         return false;
     }
 
+    /// <summary>True when <paramref name="other"/> is one of the buckets of the window around <paramref name="bucket"/> (T-1081: a ground zone's bucket).</summary>
+    public bool InWindow(int bucket, int other)
+    {
+        Window(bucket, out var x0, out var y0, out var x1, out var y1);
+        var ox = other % Columns;
+        var oy = other / Columns;
+        return ox >= x0 && ox <= x1 && oy >= y0 && oy <= y1;
+    }
+
     /// <summary>Appends every entity in the window around <paramref name="bucket"/> to <paramref name="into"/> (in no particular order).</summary>
     public void Gather(int bucket, List<AoiEntry> into)
     {
@@ -165,4 +174,26 @@ internal sealed class ObserverState
     public bool SnapshotPending = true;
     public OwnVitals? Vitals;   // the own HP/SP last sent
     public bool Capped;         // the crowd cap is cutting this view (VisibleCap)
+    public List<long> KnownZones = new();   // T-1081: the ids of the ground zones of its last snapshot or delta, ascending (ids: zones are pooled)
+    public List<long> ZoneScratch = new();
+}
+
+/// <summary>
+/// T-1081: the AOI's record of one ground zone that may be shown (not hidden), from <c>ZonePlaced</c> until <c>ZoneEnded</c>. Seen by an observer whose window
+/// holds the bucket of its centre cell.
+/// </summary>
+internal sealed class AoiZone
+{
+    public long Id;
+    public GridCell Center;
+    public int Radius;
+    public int CasterSide;
+    public long ArmsAtMs;
+    public long EndsAtMs;
+    public string? Vfx;
+    public int Bucket = -1;   // set by the AOI's phase 5, once its grid exists
+
+    /// <summary>What <paramref name="observerSide"/> is told at <paramref name="nowMs"/>.</summary>
+    public ZoneView ToView(int observerSide, long nowMs) =>
+        new(Id, Center, Radius, observerSide == CasterSide, (int)Math.Clamp(EndsAtMs - nowMs, 0, int.MaxValue), (int)Math.Clamp(ArmsAtMs - nowMs, 0, int.MaxValue), Vfx);
 }

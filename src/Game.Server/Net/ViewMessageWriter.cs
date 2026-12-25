@@ -50,6 +50,7 @@ public sealed class ViewMessageWriter
         for (var i = 0; i < entities.Count; i++) Record(entities[i], observer, snapshot.Tick);
         w.WriteEndArray();
         if (snapshot.Vitals is { } own) ProtocolJson.WriteVitals(w, own.Hp, own.MaxHp, own.Sp, own.MaxSp);
+        Zones(snapshot.Zones);
         w.WriteEndObject();
         return End();
     }
@@ -116,8 +117,30 @@ public sealed class ViewMessageWriter
             w.WriteEndArray();
         }
         if (delta.Vitals is { } own) ProtocolJson.WriteVitals(w, own.Hp, own.MaxHp, own.Sp, own.MaxSp);
+        Zones(delta.Zones);
+        var zonesGone = delta.ZonesGone;
+        if (zonesGone.Count > 0)
+        {
+            w.WriteStartArray(ProtocolJson.ZonesGoneKey);
+            for (var i = 0; i < zonesGone.Count; i++) w.WriteNumberValue(zonesGone[i]);
+            w.WriteEndArray();
+        }
         w.WriteEndObject();
         return End();
+    }
+
+    /// <summary>T-1081: a snapshot's or delta's <c>zones</c>, left out when empty.</summary>
+    private void Zones(IReadOnlyList<ZoneView> zones)
+    {
+        if (zones.Count == 0) return;
+        var w = _writer;
+        w.WriteStartArray(ProtocolJson.ZonesKey);
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            ProtocolJson.WriteZone(w, z.Id, z.Center, z.Radius, z.Friend, z.Ms, z.ArmMs, z.Vfx);
+        }
+        w.WriteEndArray();
     }
 
     /// <summary>The <c>hp</c> fraction of a view (a whole percentage over 100), or null for an entity without HP.</summary>

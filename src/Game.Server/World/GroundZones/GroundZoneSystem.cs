@@ -10,7 +10,8 @@ namespace Game.Server.World.GroundZones;
 /// Ground zones (T-1008, ARCHITECTURE §6.3): the timed areas the effect <c>zone</c> leaves on a map. This system keeps them, and only decides:
 /// when one arms, who enters it, when it ticks and when it ends. It asks combat to run the effects with <see cref="ZoneTriggered"/>, the way
 /// the trigger system asks for a trigger's (hard rule 7: it hears <see cref="ZoneRequested"/> on the bus and calls nobody). It owns no intents
-/// and changes no entity. A ground zone is not an entity either: the AOI never sees one, so nothing of it reaches a client.
+/// and changes no entity. A ground zone is not an entity either; the AOI hears <see cref="ZonePlaced"/> and <see cref="ZoneEnded"/> and shows the zones that
+/// are not hidden to the observers in view (T-1081).
 /// </summary>
 /// <remarks>
 /// <para><b>Life of a zone.</b> Placed on the tick after its skill resolved (<see cref="ZonePlaced"/>); armed <c>arm_delay_ms</c> later
@@ -188,7 +189,7 @@ public sealed class GroundZoneSystem : ITickSystem, Reload.IContentReloadable
             _zones.Add(zone);
             Placed++;
             context.Publish(new ZonePlaced(zone.Id, zone.Caster, zone.CasterOnPlayerSide, zone.Center, def.Radius, def.Zone.Side, def.Zone.Hidden, zone.ArmsAtMs,
-                zone.EndsAtMs, def.Zone.VfxAssetKey));
+                zone.EndsAtMs, def.Zone.VfxAssetKey) { CasterSide = zone.CasterSide });
         }
         _requests.Clear();
     }

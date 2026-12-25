@@ -14,6 +14,8 @@ public sealed partial class AutoRun
     private const string TourAttack = "attack";
     private const string TourWait = "wait=";
     private const string TourBehind = "behind";
+    private const string TourZone = "zone";
+    private const double TourZoneSeconds = 60;
 
     /// <summary>
     /// A new character walks to each stop the run names, in order, and at each takes a picture (windowed) and the frame's draw calls and triangles. A stop is
@@ -21,6 +23,8 @@ public sealed partial class AutoRun
     /// map's dressing from the game's own camera and to measure it (ARCHITECTURE §9); it checks only that every stop was reached.
     /// T-1043: every stop also says where the camera is (a camera zone's scale) and, for each tall model in view, whether all of it is on screen; the stop
     /// <c>wait=&lt;seconds&gt;</c> stands still that long; <c>behind</c> walks to the cell north of the nearest tall monster (where the camera cannot see past it); <c>attack</c> auto-attacks the nearest living tall monster (else the nearest monster) and says from how many cells away the character swung (a wide body is attacked from its edge).
+    /// T-1081: the stop <c>zone</c> (or <c>zone=&lt;display key&gt;</c>, which first attacks the nearest living monster drawn with that key, so it answers) waits until a ground
+    /// zone is drawn, then says what is drawn and takes a picture.
     /// </summary>
     private async Task TourRunAsync(string[] stops)
     {
@@ -36,6 +40,11 @@ public sealed partial class AutoRun
             if (stop == TourAttack)
             {
                 await TourAttackAsync();
+                continue;
+            }
+            if (stop == TourZone || stop.StartsWith(TourZone + "=", StringComparison.Ordinal))
+            {
+                await TourZoneAsync(stop.Length > TourZone.Length ? stop[(TourZone.Length + 1)..] : null);
                 continue;
             }
             if (stop == TourBehind)
@@ -128,6 +137,40 @@ public sealed partial class AutoRun
         Check(clock.Elapsed.TotalSeconds < 30, $"the first hit on {target.DisplayKey} landed within 30 s (at {Own().Cell}, it at {target.Cell})");
         Print($"tour: attacked {target.DisplayKey} at {target.Cell} from {Own().Cell}: {from} cell(s) from its cell, never nearer than {Math.Min(nearest, from)}; {(Own().IsWalking ? "still walking" : "standing")}");
         await ShotAsync("-attack-" + (target.DisplayKey ?? "monster").Split('.')[^1]);
+    }
+
+    /// <summary>
+    /// T-1081: waits until a ground zone the server showed is drawn as a decal, attacking the nearest living monster drawn as <paramref name="provoke"/> (a display key of the
+    /// run's) when one is named, so a monster that only hits back lays its zone. Says what is drawn (side, time left, armed) and the frame's cost, and takes a picture.
+    /// </summary>
+    private async Task TourZoneAsync(string? provoke)
+    {
+        var decals = _main.ZoneDecals!;
+        var clock = Stopwatch.StartNew();
+        while (decals.Count == 0 && clock.Elapsed.TotalSeconds < TourZoneSeconds)
+        {
+            if (Session.Ui.Dead)
+            {
+                Print("tour: died while waiting for a zone, respawning");
+                _main.Hud!.PressPanelButton();
+                await SecondsAsync(1);
+            }
+            if (provoke is not null && !Own().IsWalking)
+            {
+                var own = Own();
+                var target = Session.World.Entities.Where(e => e.Kind == Game.Shared.Protocol.EntityKinds.Monster && !e.Dead && e.DisplayKey == provoke)
+                    .OrderBy(e => GridDistance.Chebyshev(e.Cell, own.Cell)).ThenBy(e => e.Id).FirstOrDefault();
+                if (target is not null) Session.TapEntity(target.Id);
+            }
+            await SecondsAsync(0.5);
+        }
+        Check(decals.Count > 0, $"a ground zone was drawn within {TourZoneSeconds:0} s");
+        await SecondsAsync(0.7);   // past its fade-in
+        var now = Clocks.View();
+        foreach (var zone in Session.World.Zones)
+            Print($"tour: zone {zone.Id} at {zone.Cell} radius {zone.Radius}, {(zone.Friend ? "a friend's" : "a foe's")}, {(zone.Armed(now) ? "armed" : "arming")}, {zone.Remaining(now):0.0} s left ({zone.FractionLeft(now):P0}), opacity {zone.Opacity(now):0.00}, vfx {zone.Vfx ?? "none"}");
+        Print($"tour: {decals.Count} zone decal(s) drawn, own cell {Own().Cell}; {await RenderCostAsync()}");
+        await ShotAsync("-zone");
     }
 
     /// <summary>T-1043: walks behind the nearest tall living monster (the cell north of it, else its own cell) and says whether it is drawn see-through. No content id.</summary>

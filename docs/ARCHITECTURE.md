@@ -912,13 +912,19 @@ New *kind* of behavior = new effect type + tests.
     zone for a zone that acts on enemies. `on_enter` keeps, per zone, the sorted ids that fired during their current stay: an id that is no longer inside is dropped, so
     coming back fires again. `only_moving` / `only_casting` ask the system who walks and who casts; it learns that from `MovementStarted` / `MovementStopped` and
     `SkillCastStarted` / `SkillCastEnded` (a tick late, like every event), and keeps nothing when no zone of the content asks (`EffectLibrary.HasZoneFilters`).
-  - *Not an entity, and not on the wire.* A ground zone is state of the zone system, not an `Entity`: the AOI builds an observer's view from entities only, the view
-    writer maps a closed set of entity kinds, and the gateway forwards a fixed list of events, none of them a zone's. So **no client is told of any ground zone today**,
-    which is also how a `hidden` zone is kept from the side it acts on (hard rule 11; a test holds an observer's view to the entities it knows, and another fails when
-    `Net/**`, the AOI or the protocol mention a zone). Showing zones is a later, narrow change in the restricted `Net/**`: the gateway subscribes to `ZonePlaced`,
-    `ZoneArmed` and `ZoneEnded` and posts a zone message to the sessions whose observer is in view of the zone's cell **and for which `ZonePlaced.MayBeShownTo` is
-    true** (a hidden zone only to the side it does not act on), remembering which zones it showed for the two follow-up events; the bundle would then carry the skill's
-    zone radius for the targeting ring. `ZoneTriggered` carries compiled effects and is never for a client.
+  - *Not an entity; on the wire through the AOI* (T-1081). A ground zone is state of the zone system, not an `Entity`. The AOI hears `ZonePlaced` and `ZoneEnded`
+    and keeps the zones that are **not `hidden`** (a hidden one is dropped there and reaches no client at all, not even its caster's side: hard rule 11; a test
+    holds every observer's snapshots and deltas free of it, and a tripwire keeps `ZoneTriggered`, `ZoneRequested`, `ZoneArmed` and the compiled zone out of the
+    AOI, and every zone event out of `Net/**` and the protocol). Visibility is the entities' AOI rule, without the crowd cap: an observer sees a zone while the
+    bucket of its centre cell is in its window. A zone is told once, in full, in the `zones` of the snapshot or delta in which it comes into view (placed, or the
+    observer came near): its id, centre, radius, `friend` (the caster's `Side` when it placed the zone, the same as the observer's when it is told: an observer
+    whose side changes keeps the flag until the zone leaves its view; sides change only on arrival on a map, which sends a new snapshot), the milliseconds left to its
+    end by time, the milliseconds until it arms and the skill's vfx key. It is told by id in `zones_gone` when it ends (any reason) or leaves view, and never in
+    between. A placed or ended zone touches its AOI bucket, so quiet views keep the fast path; zones are pooled; a hot reload drops them (the zone system drops
+    its zones without an event, and every observer gets a new snapshot). The display bundle is unchanged (the client needs nothing of the skill's zone to draw
+    one); a targeting ring for a zone skill would need the radius there later. Measured (`GroundZoneViewTests`): a zone coming into view costs about 42 bytes,
+    one going about 6; one observer with 6 to 7 zones placed and ended per second in its view receives 0.31 KB/s of zone data, 3% of the §9 budget. The client
+    draws them as procedural decals (§7.4, `GroundZoneDecals`).
   - *Cost.* A zone with `on_enter` walks the instance's entities once per tick, one with only `on_tick` once per interval, one with only `on_expire` never (combat
     collects its area when it runs). `zones.max_per_instance` (64) bounds that. Nothing is allocated while zones lie there (pooled zones, reused lists; a test holds
     it at 0 bytes with three zones and seventy entities); what a zone does allocates its events. With no zone and no request a tick is two comparisons.
@@ -2555,6 +2561,18 @@ The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its r
   never for a cooldown frame (`SkillBook.JobListVersion` and `BarVersion`, not `Version`). **§9:** the tree, the bar and the table are painted controls (`KitCanvas`), a
   handful of draw calls each plus one for each different icon in view; see the §9 entry. **Cast bars:** one amber bar above any caster in view (the player's own and monsters'), a
   second multimesh next to the HP bars (one draw call, none while nobody casts), filled by the cast time the server sent and closed by `cast_ends`, death or leaving view.
+- **Ground zones on the floor** (T-1081; view model `WorldView.Zones` / `client/Core/World/GroundZoneMark.cs`, drawn by `client/Scene/GroundZoneDecals.cs`). Every ground
+  zone the server shows (§6.3: never a hidden one) is a flat procedural decal over its square of cells, slightly above the ground and the stall and war tiles: no asset,
+  one multimesh with one shader (one draw call, none while no zone is in view; two comparisons a frame then). Its side is a colour **and** a pattern: a foe's zone is
+  red-orange with diagonal stripes, a friend's teal and plain. Its time left is the rim, which drains clockwise from the top (from when it armed, or from when it came
+  into view for one seen late: the record says what is left, not how long it lasted), the drained part faint. Before it arms its fill is faint and pulses. It fades in
+  over 0.4 s, fades out over its last 0.4 s, or at once over 0.4 s when the server says it is gone (spent, its caster left, out of view); a mark whose `zones_gone`
+  never comes is dropped 2 s after its end. When a zone first shows, its skill's vfx key plays once at its centre (`CombatFx.OnZoneShown`, half the effect pool, as
+  others' fights). A snapshot replaces the set (a zone still in view keeps its mark); another map clears it. Per frame with zones: one pass, no allocation (the view
+  model's part is a test; `Sync` writes the multimesh in place). Measured in the running client (Linux, Intel UHD integrated, 1280x720 windowed, Mobile renderer, a
+  content copy whose monsters hit for 1 and a Drip Tray that cannot die; `--e2e-tour "before@12,10;zone=monster.drip_tray"`, the tour's new `zone` stop): standing
+  by the trays 37 draw calls, then fighting a tray with two puddles drawn 46 avg / 48 peak and 23.2k triangles, the rise being the fight (target frame, HP bars,
+  numbers, the puddle's vfx) as much as the decals, which are one multimesh by construction (budget 100). Not run on a phone.
 - **Job list** (T-1031; view model `client/Core/Skills/JobChoices.cs`, in `SkillPanel`; T-1046: the rows are painted by `SkillTreeView` with the kit's list-row look, the offer is
   in the detail sheet and the question is a `ConfirmSheet`). Under the skills, as the last section of the same scrolling tree (or list), the heading "CHANGE JOB" and one row for
   every job that follows the player's own in the bundle (`DisplayBundle.ChildJobs`), as many as the data has: it replaced a fixed row of four buttons that hid the rest. A job
@@ -3708,8 +3726,8 @@ imports it outside the editor (a headless import kept it lossless, so a desktop 
   | `guild_deposit` | C→S | `entry` and `quantity`, or `currency` (exactly one of the two; `storage_deposit`): answered by `guild_storage` once it landed, or `guild_refused` (T-905) |
   | `guild_withdraw` | C→S | `entry` and `quantity` (`storage_items`), or `currency` (`storage_currency`): as `guild_deposit` (T-905) |
   | `welcome` | S→C | `version`, `id` (your entity), `map`, `tick_rate`, `content` (the server's content hash, §5.4), `token` (a new resume token) |
-  | `snapshot` | S→C | `tick`, `map`, `id`, `entities` (view records), `vitals` (own `hp`, `max_hp`, `sp`, `max_sp`). Replaces the view; a new `map` means you changed maps. A monster's record has `phase` when one of its phases has begun (T-1046, below) |
-  | `delta` | S→C | `tick`, `appeared` (records), `changed` (id + changed fields; `"next":null` = stopped), `disappeared` (ids), `hits` (`[attacker,target,amount,"hit"|"crit"|"miss"]`), `casts` (`[caster,"skill",ms]`: a cast with a cast time began in view; never costs or numbers), `cast_ends` (`[caster,"skill","done"|"cancelled"|"interrupted"]`), `vitals` (when changed); empty ones left out |
+  | `snapshot` | S→C | `tick`, `map`, `id`, `entities` (view records), `vitals` (own `hp`, `max_hp`, `sp`, `max_sp`). Replaces the view; a new `map` means you changed maps. A monster's record has `phase` when one of its phases has begun (T-1046, below). `zones` (T-1081): every ground zone in view, as in a delta |
+  | `delta` | S→C | `tick`, `appeared` (records), `changed` (id + changed fields; `"next":null` = stopped), `disappeared` (ids), `hits` (`[attacker,target,amount,"hit"|"crit"|"miss"]`), `casts` (`[caster,"skill",ms]`: a cast with a cast time began in view; never costs or numbers), `cast_ends` (`[caster,"skill","done"|"cancelled"|"interrupted"]`), `vitals` (when changed), `zones` (T-1081: ground zones that came into view, `[id,x,y,radius,friend,ms,arm_ms,"vfx"|null]`: centre cell, radius in cells (a square, Chebyshev), `friend` when its caster is on your side, ms left to its end by time, ms until it arms, the skill's vfx key; never its effects, numbers or caster, and never a `hidden` zone), `zones_gone` (ids of zones that ended or left view); empty ones left out |
   | `rejected` | S→C | `intent` (`move`, `attack`, an item intent, or `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`), `reason` (a `MoveRejected`, "Attack reasons", "Item reasons", "Skill reasons" or "Dialogue reasons" term), `cell` (move), `target` (attack, `pick_up`, `use_skill`, `talk`), `entry` (`use_item`, `equip`, `drop_item`; the equipment entry for `insert_card`, `refine`), `slot` (`equip`, `unequip`), `skill` (the skill, or for `change_job` the job), `quest` (a refused quest start, `intent` `dialogue_choice`, or `abandon_quest`; a "Quest reasons" term, T-602), `item` (a refused `shop_buy`, T-603) |
   | `attack_stopped` | S→C (owner) | `target`, `reason` (an "Attack reasons" term) |
   | `exp` | S→C (owner) | `base_level`, `base_exp`, `base_next`, `job_level`, `job_exp`, `job_next` (`*_next` = EXP the level needs, 0 at the cap) |

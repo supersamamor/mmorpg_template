@@ -16,10 +16,11 @@ public sealed class RecordingSink : IViewSink
     public readonly List<SnapshotCopy> Snapshots = new();
     public readonly List<DeltaCopy> Deltas = new();
 
-    public sealed record SnapshotCopy(long Tick, string MapId, EntityId Observer, List<EntityView> Entities, OwnVitals? Vitals = null);
+    public sealed record SnapshotCopy(long Tick, string MapId, EntityId Observer, List<EntityView> Entities, OwnVitals? Vitals = null, List<ZoneView>? Zones = null);
 
     public sealed record DeltaCopy(long Tick, string MapId, EntityId Observer, List<EntityView> Appeared, List<EntityChange> Changed, List<EntityId> Disappeared,
-        List<HitView>? Hits = null, OwnVitals? Vitals = null, List<CastView>? Casts = null, List<CastView>? CastEnds = null);
+        List<HitView>? Hits = null, OwnVitals? Vitals = null, List<CastView>? Casts = null, List<CastView>? CastEnds = null, List<ZoneView>? Zones = null,
+        List<long>? ZonesGone = null);
 
     public int Count => Lines.Count;
 
@@ -28,19 +29,21 @@ public sealed class RecordingSink : IViewSink
 
     public void OnSnapshot(ViewSnapshot snapshot)
     {
-        Snapshots.Add(new SnapshotCopy(snapshot.Tick, snapshot.MapId, snapshot.Observer, snapshot.Entities.ToList(), snapshot.Vitals));
-        Lines.Add($"t{snapshot.Tick} snap {snapshot.MapId} " + string.Join(" ", snapshot.Entities.Select(e => e.Id)));
+        Snapshots.Add(new SnapshotCopy(snapshot.Tick, snapshot.MapId, snapshot.Observer, snapshot.Entities.ToList(), snapshot.Vitals, snapshot.Zones.ToList()));
+        Lines.Add($"t{snapshot.Tick} snap {snapshot.MapId} " + string.Join(" ", snapshot.Entities.Select(e => e.Id).Cast<object>().Concat(snapshot.Zones.Select(z => "z" + z.Id))));
     }
 
     public void OnDelta(ViewDelta delta)
     {
         Deltas.Add(new DeltaCopy(delta.Tick, delta.MapId, delta.Observer, delta.Appeared.ToList(), delta.Changed.ToList(), delta.Disappeared.ToList(),
-            delta.Hits.ToList(), delta.Vitals, delta.Casts.ToList(), delta.CastEnds.ToList()));
+            delta.Hits.ToList(), delta.Vitals, delta.Casts.ToList(), delta.CastEnds.ToList(), delta.Zones.ToList(), delta.ZonesGone.ToList()));
         var parts = delta.Appeared.Select(e => "+" + e.Id)
             .Concat(delta.Changed.Select(c => $"~{c.View.Id}[{Fields(c.Fields)}]"))
             .Concat(delta.Disappeared.Select(id => "-" + id))
             .Concat(delta.Hits.Select(h => $"!{h.Attacker}>{h.Target}"))
-            .Concat(delta.Vitals is { } v ? [$"hp{v.Hp}/{v.MaxHp}"] : []);
+            .Concat(delta.Vitals is { } v ? [$"hp{v.Hp}/{v.MaxHp}"] : [])
+            .Concat(delta.Zones.Select(z => "z+" + z.Id))
+            .Concat(delta.ZonesGone.Select(id => "z-" + id));
         Lines.Add($"t{delta.Tick} " + string.Join(" ", parts));
     }
 

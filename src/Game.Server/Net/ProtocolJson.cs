@@ -557,6 +557,12 @@ public static class ProtocolJson
                 foreach (var e in snapshot.Entities) WriteRecord(w, e);
                 w.WriteEndArray();
                 if (snapshot.Vitals is { } own) WriteVitals(w, own.Hp, own.MaxHp, own.Sp, own.MaxSp);
+                if (snapshot.Zones is { Count: > 0 } shownZones)   // T-1081
+                {
+                    w.WriteStartArray(ZonesKey);
+                    foreach (var z in shownZones) WriteZone(w, z.Id, z.Cell, z.Radius, z.Friend, z.Ms, z.ArmMs, z.Vfx);
+                    w.WriteEndArray();
+                }
                 break;
             case DeltaMessage delta:
                 w.WriteNumber("tick", delta.Tick);
@@ -597,6 +603,18 @@ public static class ProtocolJson
                     w.WriteEndArray();
                 }
                 if (delta.Vitals is { } vitals) WriteVitals(w, vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp);
+                if (delta.Zones is { Count: > 0 } zones)   // T-1081
+                {
+                    w.WriteStartArray(ZonesKey);
+                    foreach (var z in zones) WriteZone(w, z.Id, z.Cell, z.Radius, z.Friend, z.Ms, z.ArmMs, z.Vfx);
+                    w.WriteEndArray();
+                }
+                if (delta.ZonesGone is { Count: > 0 } zonesGone)
+                {
+                    w.WriteStartArray(ZonesGoneKey);
+                    foreach (var zoneId in zonesGone) w.WriteNumberValue(zoneId);
+                    w.WriteEndArray();
+                }
                 break;
             case SkillsMessage skills:
                 w.WriteString("job", skills.Job);
@@ -1473,6 +1491,8 @@ public static class ProtocolJson
             List<HitRecord>? hits = null;
             List<CastRecord>? casts = null;
             List<CastEndRecord>? castEnds = null;
+            List<ZoneRecord>? zoneRecords = null;   // T-1081
+            List<long>? zonesGone = null;
             List<(string, int)>? levels = null, cooldowns = null, derived = null;
             List<StatRecord>? statRows = null;
             string? stat = null;
@@ -1586,6 +1606,12 @@ public static class ProtocolJson
                     case "hits": hits = ReadHits(ref reader); break;
                     case "casts": casts = ReadCasts(ref reader); break;
                     case "cast_ends": castEnds = ReadCastEnds(ref reader); break;
+                    case ZonesKey: zoneRecords = ReadZones(ref reader); break;
+                    case ZonesGoneKey:
+                        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+                        zonesGone = new List<long>();
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray) zonesGone.Add(reader.GetInt64());
+                        break;
                     case "skill": skill = String(ref reader); break;
                     case "job": job = String(ref reader); break;
                     case "points": points = reader.GetInt32(); break;
@@ -1688,8 +1714,8 @@ public static class ProtocolJson
             ServerMessage? message = type switch
             {
                 MessageTypes.Welcome => map is null ? null : new WelcomeMessage(version, id, map, tickRate, content, token),
-                MessageTypes.Snapshot => map is null ? null : new SnapshotMessage(tick, map, id, entities, vitals),
-                MessageTypes.Delta => new DeltaMessage(tick, entities, changed, gone, hits, vitals, casts, castEnds),
+                MessageTypes.Snapshot => map is null ? null : new SnapshotMessage(tick, map, id, entities, vitals, zoneRecords),
+                MessageTypes.Delta => new DeltaMessage(tick, entities, changed, gone, hits, vitals, casts, castEnds, zoneRecords, zonesGone),
                 MessageTypes.Rejected => intent is null || reason is null ? null : new RejectedMessage(intent, reason, cell, target, entry, slot, skill, stat, quest, item),
                 MessageTypes.AttackStopped => target is null || reason is null ? null : new AttackStoppedMessage(target.Value, reason),
                 MessageTypes.Exp => baseLevel is null || jobLevel is null ? null : new ExpMessage(baseLevel.Value, baseExp, baseNext, jobLevel.Value, jobExp, jobNext),
@@ -2446,6 +2472,28 @@ public static class ProtocolJson
         w.WriteEndArray();
     }
 
+    /// <summary>The key of a snapshot's or delta's ground zones (T-1081).</summary>
+    internal const string ZonesKey = "zones";
+
+    /// <summary>The key of a delta's ground zones that ended or left view (T-1081).</summary>
+    internal const string ZonesGoneKey = "zones_gone";
+
+    /// <summary>One ground zone in view (T-1081): <c>[id,x,y,radius,friend,ms,arm_ms,vfx]</c>, the vfx key or null.</summary>
+    internal static void WriteZone(Utf8JsonWriter w, long id, GridCell cell, int radius, bool friend, int ms, int armMs, string? vfx)
+    {
+        w.WriteStartArray();
+        w.WriteNumberValue(id);
+        w.WriteNumberValue(cell.X);
+        w.WriteNumberValue(cell.Y);
+        w.WriteNumberValue(radius);
+        w.WriteBooleanValue(friend);
+        w.WriteNumberValue(ms);
+        w.WriteNumberValue(armMs);
+        if (vfx is null) w.WriteNullValue();
+        else w.WriteStringValue(vfx);
+        w.WriteEndArray();
+    }
+
     internal static void WriteCastEnd(Utf8JsonWriter w, long caster, string skill, string result)
     {
         w.WriteStartArray();
@@ -2647,6 +2695,35 @@ public static class ProtocolJson
             var ms = reader.GetInt32();
             if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
             list.Add(new CastRecord(caster, skill, ms));
+        }
+        return list;
+    }
+
+    /// <summary><c>[[id,x,y,radius,friend,ms,arm_ms,"vfx"|null],...]</c> (T-1081).</summary>
+    private static List<ZoneRecord> ReadZones(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        var list = new List<ZoneRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.StartArray)
+        {
+            reader.Read();
+            var id = reader.GetInt64();
+            reader.Read();
+            var x = reader.GetInt32();
+            reader.Read();
+            var y = reader.GetInt32();
+            reader.Read();
+            var radius = reader.GetInt32();
+            reader.Read();
+            var friend = reader.GetBoolean();
+            reader.Read();
+            var ms = reader.GetInt32();
+            reader.Read();
+            var armMs = reader.GetInt32();
+            reader.Read();
+            var vfx = String(ref reader);
+            if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
+            list.Add(new ZoneRecord(id, new GridCell(x, y), radius, friend, ms, armMs, vfx));
         }
         return list;
     }

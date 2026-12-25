@@ -667,6 +667,21 @@ namespace Game.Shared.Protocol
     /// </summary>
     public sealed record VitalsRecord(int Hp, int MaxHp, int Sp, int MaxSp);
 
+    /// <summary>
+    /// A ground zone in view (T-1081): a puddle, trap or field a skill left on the map (T-1008), in a snapshot's or delta's <c>zones</c> as a compact array
+    /// <c>[id, x, y, radius, friend, ms, arm_ms, vfx]</c>, e.g. <c>[3,12,7,1,false,7900,400,"vfx.skill.shockwave"]</c>. Sent once, when the zone comes into
+    /// view; it leaves view or ends with an id in <c>zones_gone</c>. Never its effects, numbers, triggers or the caster: only where it lies and for how long.
+    /// A zone whose skill says <c>hidden</c> is never sent.
+    /// </summary>
+    /// <param name="Id">The zone's id, unique on its map instance; the key of <c>zones_gone</c>.</param>
+    /// <param name="Cell">The centre cell.</param>
+    /// <param name="Radius">Cells from the centre (Chebyshev), so the zone covers a square of side <c>2 * radius + 1</c>.</param>
+    /// <param name="Friend">True when its caster is on the receiver's side (a friendly zone), false when on the other side.</param>
+    /// <param name="Ms">Milliseconds it has left at the message's tick, counted to its end by time (it may end sooner: <c>zones_gone</c> says so).</param>
+    /// <param name="ArmMs">Milliseconds until it arms (0: armed); it does nothing before.</param>
+    /// <param name="Vfx">The skill's <c>vfx_asset_key</c> for the zone, or null.</param>
+    public sealed record ZoneRecord(long Id, GridCell Cell, int Radius, bool Friend, int Ms, int ArmMs, string? Vfx);
+
     /// <summary>A cast that began in view (T-502): <c>[caster, skill, ms]</c>, the cast time in milliseconds (above 0). Never costs or numbers.</summary>
     public sealed record CastRecord(long Caster, string Skill, int Ms);
 
@@ -683,7 +698,9 @@ namespace Game.Shared.Protocol
     /// <param name="Id">The client's own entity id (always among <see cref="Entities"/>).</param>
     /// <param name="Entities">Every visible entity, ordered by id.</param>
     /// <param name="Vitals">The client's own HP and SP, or null for a character without them.</param>
-    public sealed record SnapshotMessage(long Tick, string MapId, long Id, IReadOnlyList<EntityRecord> Entities, VitalsRecord? Vitals = null) : ServerMessage
+    /// <param name="Zones">Every ground zone in view (T-1081), ordered by id; null or empty when none.</param>
+    public sealed record SnapshotMessage(long Tick, string MapId, long Id, IReadOnlyList<EntityRecord> Entities, VitalsRecord? Vitals = null,
+        IReadOnlyList<ZoneRecord>? Zones = null) : ServerMessage
     {
         /// <inheritdoc />
         public override string Type => MessageTypes.Snapshot;
@@ -701,8 +718,11 @@ namespace Game.Shared.Protocol
     /// <param name="Vitals">The client's own HP and SP when they changed this tick, else null.</param>
     /// <param name="Casts">Casts that began this tick whose caster is in view (cast bars); null or empty when none.</param>
     /// <param name="CastEnds">Casts that ended this tick whose caster is in view; null or empty when none.</param>
+    /// <param name="Zones">Ground zones that came into view this tick (T-1081), ordered by id; null or empty when none.</param>
+    /// <param name="ZonesGone">Ids of ground zones that ended or went out of view this tick (<c>zones_gone</c>); null or empty when none.</param>
     public sealed record DeltaMessage(long Tick, IReadOnlyList<EntityRecord> Appeared, IReadOnlyList<ChangeRecord> Changed, IReadOnlyList<long> Disappeared,
-        IReadOnlyList<HitRecord>? Hits = null, VitalsRecord? Vitals = null, IReadOnlyList<CastRecord>? Casts = null, IReadOnlyList<CastEndRecord>? CastEnds = null)
+        IReadOnlyList<HitRecord>? Hits = null, VitalsRecord? Vitals = null, IReadOnlyList<CastRecord>? Casts = null, IReadOnlyList<CastEndRecord>? CastEnds = null,
+        IReadOnlyList<ZoneRecord>? Zones = null, IReadOnlyList<long>? ZonesGone = null)
         : ServerMessage
     {
         /// <inheritdoc />

@@ -19,6 +19,7 @@ public sealed class WorldView
     private readonly Stack<EntityView> _pool = new Stack<EntityView>();
     private readonly HashSet<long> _seen = new HashSet<long>();
     private readonly List<CastBar> _casts = new List<CastBar>();
+    private readonly List<GroundZoneMark> _zones = new List<GroundZoneMark>();   // T-1081, by arrival
     private double _renderDelay;
     private double _lastAdvance = double.NaN;
     private readonly MovePrediction _prediction = new MovePrediction();
@@ -67,6 +68,15 @@ public sealed class WorldView
 
     /// <summary>Counts changes to <see cref="Casts"/> (a bar opened or closed).</summary>
     public int CastVersion { get; private set; }
+
+    /// <summary>
+    /// T-1081: the ground zones in view (puddles, traps, fields), and those fading out after the server said they are gone, in the order they arrived. A hidden
+    /// zone is never among them: the server does not send it.
+    /// </summary>
+    public IReadOnlyList<GroundZoneMark> Zones => _zones;
+
+    /// <summary>Counts changes to <see cref="Zones"/> (a zone came, was said gone, or was dropped).</summary>
+    public int ZoneVersion { get; private set; }
 
     /// <summary>Entities that left the view since <see cref="ClearRemoved"/>; the presenter releases their visuals.</summary>
     public IReadOnlyList<EntityView> Removed => _removed;
@@ -166,6 +176,7 @@ public sealed class WorldView
     /// <summary><c>snapshot</c>: replaces the view. A new map id means the character changed maps.</summary>
     public void ApplySnapshot(SnapshotMessage snapshot, double now)
     {
+        var sameMap = MapId == snapshot.MapId;
         Tick = snapshot.Tick;
         OwnId = snapshot.Id;
         MapId = snapshot.MapId;
@@ -186,6 +197,7 @@ public sealed class WorldView
             CastVersion++;
         }
         if (snapshot.Vitals is { } vitals) SetVitals(vitals);
+        ReplaceZones(snapshot.Zones, sameMap, now);
     }
 
     /// <summary><c>delta</c>: one tick's changes. Appeared, then changed, then disappeared, so an id in both lists ends up gone. A change to an unknown id is ignored.</summary>
@@ -210,6 +222,10 @@ public sealed class WorldView
         if (delta.CastEnds is { Count: > 0 } ends)
             for (var i = 0; i < ends.Count; i++) CloseCast(ends[i].Caster);
         if (delta.Vitals is { } vitals) SetVitals(vitals);
+        if (delta.Zones is { Count: > 0 } zones)
+            for (var i = 0; i < zones.Count; i++) AddZone(zones[i], now);
+        if (delta.ZonesGone is { Count: > 0 } zonesGone)
+            for (var i = 0; i < zonesGone.Count; i++) ZoneGone(zonesGone[i], now);
     }
 
     /// <summary>
@@ -246,6 +262,7 @@ public sealed class WorldView
             EndPrediction(own, now, correct: false);   // drawn on the cell the server stopped on: back to the server's steps
         }
         Combat.Advance(now);
+        DropFinishedZones(now);
         return moved;
     }
 
@@ -310,6 +327,8 @@ public sealed class WorldView
         for (var i = _entities.Count - 1; i >= 0; i--) Remove(_entities[i].Id);
         _casts.Clear();
         CastVersion++;
+        _zones.Clear();
+        ZoneVersion++;
         MapId = null;
         OwnId = 0;
         Tick = 0;
@@ -355,6 +374,65 @@ public sealed class WorldView
             _casts.RemoveAt(i);
             CastVersion++;
             return;
+        }
+    }
+
+    /// <summary>T-1081: a snapshot's zones replace the view's. On the same map a zone still in view keeps its mark (no new fade-in, no second vfx).</summary>
+    private void ReplaceZones(IReadOnlyList<ZoneRecord>? zones, bool sameMap, double now)
+    {
+        if (_zones.Count == 0 && (zones is null || zones.Count == 0)) return;
+        for (var i = _zones.Count - 1; i >= 0; i--)
+        {
+            var keep = false;
+            if (sameMap && zones is not null && _zones[i].GoneAt is null)
+                for (var j = 0; j < zones.Count && !keep; j++) keep = zones[j].Id == _zones[i].Id;
+            if (!keep) _zones.RemoveAt(i);
+        }
+        if (zones is not null)
+            for (var i = 0; i < zones.Count; i++) AddZone(zones[i], now);
+        ZoneVersion++;
+    }
+
+    private void AddZone(ZoneRecord record, double now)
+    {
+        if (FindZone(record.Id) is { GoneAt: null }) return;   // told twice: the first one stands
+        RemoveZone(record.Id);   // one fading out under the same id (it left view and came back): the new one replaces it
+        _zones.Add(new GroundZoneMark(record, now));
+        ZoneVersion++;
+    }
+
+    private void ZoneGone(long id, double now)
+    {
+        if (FindZone(id) is not { } zone) return;
+        zone.Gone(now);
+        ZoneVersion++;
+    }
+
+    private GroundZoneMark? FindZone(long id)
+    {
+        for (var i = 0; i < _zones.Count; i++)
+            if (_zones[i].Id == id) return _zones[i];
+        return null;
+    }
+
+    private void RemoveZone(long id)
+    {
+        for (var i = 0; i < _zones.Count; i++)
+        {
+            if (_zones[i].Id != id) continue;
+            _zones.RemoveAt(i);
+            return;
+        }
+    }
+
+    /// <summary>Drops the marks that faded out. Allocates nothing.</summary>
+    private void DropFinishedZones(double now)
+    {
+        for (var i = _zones.Count - 1; i >= 0; i--)
+        {
+            if (!_zones[i].Finished(now)) continue;
+            _zones.RemoveAt(i);
+            ZoneVersion++;
         }
     }
 

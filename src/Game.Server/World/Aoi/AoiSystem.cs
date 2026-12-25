@@ -1,6 +1,7 @@
 using Game.Server.Events;
 using Game.Server.World.Effects;
 using Game.Server.World.Combat;
+using Game.Server.World.GroundZones;
 using Game.Server.World.Monsters;
 using Game.Shared.Definitions;
 using Game.Shared.Stats;
@@ -50,8 +51,14 @@ public sealed record AttachView(EntityId Entity, IViewSink? Sink) : IIntent;
 /// who is chasing whom, and <c>AggroLost</c> clears that too. Allocation after
 /// warm-up: none per tick (entries are created when an entity joins, observer state when an observer starts; the messages and lists are
 /// reused).</para>
+/// <para><b>Ground zones</b> (T-1081, ARCHITECTURE §6.3): the AOI keeps the ground zones of its instance that may be shown, from <c>ZonePlaced</c> (never
+/// one that is <c>Hidden</c>) to <c>ZoneEnded</c>, and an observer sees a zone while the bucket of its centre cell is in the observer's window: the
+/// entities' enter and leave rule, without the crowd cap (an instance has at most <c>zones.max_per_instance</c>). A zone is told once, in full, when it
+/// comes into view (a snapshot's or delta's <c>zones</c>: centre, radius, friend or foe by the observer's side, time left, time to arm, vfx key), and by id
+/// when it ends or leaves view (<c>zones_gone</c>); it never changes in between. A placed or ended zone touches its bucket, so quiet windows stay on the
+/// fast path. Zones are pooled; a hot reload drops them all (the zone system drops its zones without an event then, and every observer gets a new snapshot).</para>
 /// </remarks>
-public sealed class AoiSystem : ITickSystem, IOutboundPhase
+public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentReloadable
 {
     private static readonly int MoveSpeedStat = StatIndex.IndexOf(DerivedStats.MoveSpeed);
     private static readonly IReadOnlyCollection<Type> Owned = [typeof(RequestSnapshot), typeof(AttachView)];
@@ -69,6 +76,10 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
     private readonly List<HitView> _hits = new();           // this tick's DamageDealt, in raise order
     private readonly List<long> _relinked = new();          // entities whose attack link changed this tick
     private readonly VisibleCap _cap;
+    private readonly List<AoiZone> _zones = new();          // T-1081: ground zones that may be shown, by zone id
+    private readonly List<GridCell> _zoneTouches = new();   // centres of zones placed or ended since the last phase 5
+    private readonly Stack<AoiZone> _zonePool = new();
+    private readonly List<AoiZone> _zoneWindow = new();     // the zones of the observer being sent, by zone id
     private AoiGrid? _grid;
     private EventBus? _subscribed;
 
@@ -121,6 +132,17 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
     /// <summary>Times an observer's window was gathered, that is, it did not take the fast path.</summary>
     public long WindowsGathered { get; private set; }
 
+    /// <summary>Ground zones the AOI may show on the instance now (T-1081; hidden ones are never counted).</summary>
+    public int ZoneCount => _zones.Count;
+
+    /// <summary>T-801: the zone system drops every zone on a reload without an event, so the AOI drops them too; the observers come back with a snapshot.</summary>
+    public void Reload(Reload.ServerContent next)
+    {
+        foreach (var zone in _zones) _zonePool.Push(zone);
+        _zones.Clear();
+        _zoneTouches.Clear();
+    }
+
     /// <inheritdoc />
     public void Tick(TickContext context)
     {
@@ -140,9 +162,16 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         var instance = context.Instance;
         var tick = context.TickNumber;
         Subscribe(instance);
-        if (_grid is null || !ReferenceEquals(_grid.Grid, instance.Grid)) _grid = new AoiGrid(instance.Grid, _bucketSize, _viewRadius);
+        if (_grid is null || !ReferenceEquals(_grid.Grid, instance.Grid))
+        {
+            _grid = new AoiGrid(instance.Grid, _bucketSize, _viewRadius);
+            foreach (var zone in _zones) zone.Bucket = _grid.BucketOf(zone.Center);
+        }
 
         Sweep(instance, tick, context.SimTimeMs);
+        // T-1081: a zone placed or ended is news for whoever sees its centre.
+        foreach (var cell in _zoneTouches) _grid.Touch(_grid.BucketOf(cell), tick);
+        _zoneTouches.Clear();
         // A hit is news for whoever sees either side, even when it changed nothing visible (a miss, a scratch within the same percent).
         foreach (var hit in _hits)
         {
@@ -204,6 +233,59 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         {
             if (_healOnReturn && _byId.TryGetValue(e.Monster.Value, out var entry)) entry.PhaseNow = 0;   // healed at home: the fight starts over
         });
+        // T-1081: the ground zones observers may see. A hidden one is never kept, so it can reach no client (hard rule 11).
+        _subscribed.Subscribe<ZonePlaced>(OnZonePlaced);
+        _subscribed.Subscribe<ZoneEnded>(OnZoneEnded);
+    }
+
+    private void OnZonePlaced(ZonePlaced e)
+    {
+        if (e.Hidden) return;
+        var zone = _zonePool.Count > 0 ? _zonePool.Pop() : new AoiZone();
+        zone.Id = e.ZoneId;
+        zone.Center = e.Center;
+        zone.Radius = e.Radius;
+        zone.CasterSide = e.CasterSide;
+        zone.ArmsAtMs = e.ArmsAtMs;
+        zone.EndsAtMs = e.EndsAtMs;
+        zone.Vfx = e.VfxAssetKey;
+        zone.Bucket = _grid?.BucketOf(e.Center) ?? -1;
+        var index = IndexOfZone(e.ZoneId);
+        _zones.Insert(index < 0 ? ~index : index, zone);   // ids grow, so this is an append
+        _zoneTouches.Add(e.Center);
+    }
+
+    private void OnZoneEnded(ZoneEnded e)
+    {
+        var index = IndexOfZone(e.ZoneId);
+        if (index < 0) return;   // a hidden zone, never kept
+        var zone = _zones[index];
+        _zones.RemoveAt(index);
+        _zoneTouches.Add(zone.Center);
+        _zonePool.Push(zone);
+    }
+
+    private int IndexOfZone(long id)
+    {
+        int lo = 0, hi = _zones.Count - 1;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) >>> 1;
+            var at = _zones[mid].Id;
+            if (at == id) return mid;
+            if (at < id) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return ~lo;
+    }
+
+    /// <summary>T-1081: the zones in the window around <paramref name="bucket"/>, by zone id, into <paramref name="into"/>.</summary>
+    private void GatherZones(int bucket, List<AoiZone> into)
+    {
+        into.Clear();
+        var grid = _grid!;
+        for (var i = 0; i < _zones.Count; i++)
+            if (grid.InWindow(bucket, _zones[i].Bucket)) into.Add(_zones[i]);
     }
 
     private void OnAggroLost(AggroLost e)
@@ -424,6 +506,16 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
         var known = observer.Known;
         observer.Known = visible;
         observer.Scratch = known;
+        var zonesNow = _zoneWindow;
+        GatherZones(entry.Bucket, zonesNow);
+        var zonesBefore = observer.KnownZones;
+        var zoneIds = observer.ZoneScratch;
+        zoneIds.Clear();
+        foreach (var zone in zonesNow) zoneIds.Add(zone.Id);
+        observer.KnownZones = zoneIds;
+        observer.ZoneScratch = zonesBefore;
+        var side = entry.Entity.Side;
+        var nowMs = context.SimTimeMs;
 
         if (observer.SnapshotPending)
         {
@@ -435,6 +527,8 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
             snapshot.Vitals = vitals;
             snapshot.EntityList.Clear();
             foreach (var seen in visible) snapshot.EntityList.Add(seen.ToView());
+            snapshot.ZoneList.Clear();
+            foreach (var zone in zonesNow) snapshot.ZoneList.Add(zone.ToView(side, nowMs));
             if (Deliver(context, entry, snapshot, null)) SnapshotsSent++;
             return;
         }
@@ -469,6 +563,27 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase
             if (Sees(visible, cast.Caster.Value)) delta.StartList.Add(cast);
         foreach (var cast in _castEnds)
             if (Sees(visible, cast.Caster.Value)) delta.EndList.Add(cast);
+        int zi = 0, zj = 0;
+        while (zi < zonesBefore.Count || zj < zonesNow.Count)
+        {
+            var before = zi < zonesBefore.Count ? zonesBefore[zi] : -1;
+            var now = zj < zonesNow.Count ? zonesNow[zj] : null;
+            if (now is null || (before >= 0 && before < now.Id))
+            {
+                delta.ZoneGoneList.Add(before);
+                zi++;
+            }
+            else if (before < 0 || now.Id < before)
+            {
+                delta.ZoneList.Add(now.ToView(side, nowMs));
+                zj++;
+            }
+            else
+            {
+                zi++;
+                zj++;
+            }
+        }
         if (vitalsChanged) delta.Vitals = vitals;
         if (delta.IsEmpty) return;
         delta.Tick = tick;

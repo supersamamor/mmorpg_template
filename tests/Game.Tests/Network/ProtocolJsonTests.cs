@@ -221,6 +221,18 @@ public class ProtocolJsonTests
             """{"type":"delta","tick":7,"casts":[[7,"skill.ember_bolt",993]],"cast_ends":[[9,"skill.venom_sting","done"]]}"""
         },
         {
+            // T-1081: a ground zone in view (a foe's puddle arming in 400 ms, 7.9 s left) and a friend's field without a vfx key.
+            "snapshot with ground zones",
+            new SnapshotMessage(150, "map.tower_rooftop", 42, [Standing], null,
+                [new ZoneRecord(3, new GridCell(12, 7), 1, false, 7900, 400, "vfx.skill.shockwave"), new ZoneRecord(4, new GridCell(2, 3), 2, true, 1200, 0, null)]),
+            """{"type":"snapshot","tick":150,"map":"map.tower_rooftop","id":42,"entities":[{"id":42,"kind":"player","cell":[12,12],"facing":"n"}],"zones":[[3,12,7,1,false,7900,400,"vfx.skill.shockwave"],[4,2,3,2,true,1200,0,null]]}"""
+        },
+        {
+            "delta with a zone that came into view and two that are gone",
+            new DeltaMessage(151, [], [], [], Zones: [new ZoneRecord(5, new GridCell(30, 20), 1, true, 20000, 500, "vfx.skill.buff")], ZonesGone: [3, 4]),
+            """{"type":"delta","tick":151,"zones":[[5,30,20,1,true,20000,500,"vfx.skill.buff"]],"zones_gone":[3,4]}"""
+        },
+        {
             "skills", new SkillsMessage("job.wanderer", 3, [new SkillLevelRecord("skill.second_wind", 2)], [new SkillCooldownRecord("skill.second_wind", 4000)], ["job.spellbinder"]),
             """{"type":"skills","job":"job.wanderer","points":3,"levels":[["skill.second_wind",2]],"cooldowns":[["skill.second_wind",4000]],"jobs":["job.spellbinder"]}"""
         },
@@ -552,6 +564,17 @@ public class ProtocolJsonTests
     public void A_war_message_of_the_wrong_shape_is_malformed(string json, bool server) =>
         (server ? ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error : ProtocolJson.ReadClient(Encoding.UTF8.GetBytes(json)).Error).ShouldBe(ByeReasons.Malformed);
 
+    [Theory]   // T-1081: ground zones of the wrong shape are malformed
+    [InlineData("""{"type":"delta","tick":1,"zones":7}""")]
+    [InlineData("""{"type":"delta","tick":1,"zones":[[1,2,3,1,false,100,0]]}""")]                       // no vfx slot
+    [InlineData("""{"type":"delta","tick":1,"zones":[[1,2,3,1,false,100,0,null,9]]}""")]                 // one too many
+    [InlineData("""{"type":"delta","tick":1,"zones":[[1,2,3,1,"yes",100,0,null]]}""")]                   // friend is a boolean
+    [InlineData("""{"type":"delta","tick":1,"zones":[[1,2,3,1,true,100,0,7]]}""")]                       // vfx is a key or null
+    [InlineData("""{"type":"delta","tick":1,"zones_gone":7}""")]
+    [InlineData("""{"type":"snapshot","tick":1,"map":"map.a","id":1,"entities":[],"zones":[[1,2,3]]}""")]
+    public void A_ground_zone_of_the_wrong_shape_is_malformed(string json) =>
+        ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
+
     [Theory]   // T-1025: a channels message without its data, and a switch that does not say where to, are malformed
     [InlineData("""{"type":"channels"}""", true)]
     [InlineData("""{"type":"channels","channels":7}""", true)]
@@ -833,7 +856,7 @@ public class ProtocolJsonTests
         public void OnSnapshot(ViewSnapshot snapshot)
         {
             var message = new SnapshotMessage(snapshot.Tick, snapshot.MapId, snapshot.Observer.Value, snapshot.Entities.Select(v => Record(v, snapshot.Observer)).ToList(),
-                Vitals(snapshot.Vitals));
+                Vitals(snapshot.Vitals), snapshot.Zones.Select(Zone).ToList());
             Pairs.Add((Encoding.UTF8.GetString(_writer.Write(snapshot)), Encoding.UTF8.GetString(ProtocolJson.ToBytes(message))));
         }
 
@@ -843,7 +866,8 @@ public class ProtocolJsonTests
                 delta.Changed.Select(c => new ChangeRecord(c.View.Id.Value, ViewMessageWriter.FieldsOf(c.Fields), c.View.Cell, c.View.Facing, c.View.Next,
                     c.View.Speed, c.View.DisplayKey, ViewMessageWriter.HpFraction(c.View) ?? 0, c.View.Dead, ViewMessageWriter.Mine(c.View, delta.Observer) ?? false)).ToList(),
                 delta.Disappeared.Select(id => id.Value).ToList(),
-                delta.Hits.Select(h => new HitRecord(h.Attacker.Value, h.Target.Value, h.Amount, h.Result)).ToList(), Vitals(delta.Vitals));
+                delta.Hits.Select(h => new HitRecord(h.Attacker.Value, h.Target.Value, h.Amount, h.Result)).ToList(), Vitals(delta.Vitals),
+                Zones: delta.Zones.Select(Zone).ToList(), ZonesGone: delta.ZonesGone.ToList());
             Pairs.Add((Encoding.UTF8.GetString(_writer.Write(delta)), Encoding.UTF8.GetString(ProtocolJson.ToBytes(message))));
         }
 
@@ -852,5 +876,7 @@ public class ProtocolJsonTests
                 v.Quantity, ViewMessageWriter.Mine(v, observer));
 
         private static VitalsRecord? Vitals(OwnVitals? v) => v is { } own ? new VitalsRecord(own.Hp, own.MaxHp, own.Sp, own.MaxSp) : null;
+
+        private static ZoneRecord Zone(ZoneView z) => new(z.Id, z.Center, z.Radius, z.Friend, z.Ms, z.ArmMs, z.Vfx);
     }
 }

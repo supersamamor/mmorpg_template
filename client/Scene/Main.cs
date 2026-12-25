@@ -23,6 +23,7 @@ public partial class Main : Node3D
     private GodotSocket? _socket;
     private WorldPresenter? _presenter;
     private WarMarks? _warMarks;   // T-1026: a guild war's zones on the ground and its team marks
+    private GroundZoneDecals? _zoneDecals;   // T-1081: the ground zones in view (puddles, traps, fields)
     private ThemedEntities? _entities;
     private ToonLook? _look;
     private FollowCamera? _camera;
@@ -51,6 +52,9 @@ public partial class Main : Node3D
 
     /// <summary>The guild war's drawings (T-1026; for the scripted run and measuring).</summary>
     public WarMarks? WarMarks => _warMarks;
+
+    /// <summary>The ground zones' decals (T-1081; for the scripted run and measuring).</summary>
+    public GroundZoneDecals? ZoneDecals => _zoneDecals;
 
     /// <summary>The theme's entity visuals (for measuring).</summary>
     public ThemedEntities? Entities => _entities;
@@ -134,6 +138,7 @@ public partial class Main : Node3D
         _entities = new ThemedEntities(this, _config, _bundle!, catalog, _look);
         _presenter = new WorldPresenter(this, _config, _session.World, _session.Ui, _entities, _map.Ground) { Quests = _session.Quests };
         _warMarks = new WarMarks(this, _session.World, _session.War, _map.Ground);   // T-1026
+        _zoneDecals = new GroundZoneDecals(this, _session.World, _map.Ground);   // T-1081
         var sounds = SoundLoader.Load(_config);
         _audio = new AudioDriver(this, _config, sounds, _bundle!, _session.World, new Pcg32Random((ulong)System.Random.Shared.NextInt64()), UserPrefsStore.Load());
         _session.LevelUpReceived += _audio.OnLevelUp;
@@ -152,6 +157,7 @@ public partial class Main : Node3D
         _fx = new CombatFx(this, _config, _session, _camera, _hud, catalog);
         _presenter.DeathShown += _fx.OnDeath;
         _presenter.StatusStarted += (status, x, y, z, own) => _fx.OnStatusStarted(_bundle?.Status(status)?.VfxKey, x, y, z, own);
+        _zoneDecals.Shown += _fx.OnZoneShown;   // T-1081: a zone's vfx plays once where it lies
         _input = new InputRouter(_config, _session, _bundle!, _camera, _hud, () => _mapData, _map.Ground);
 
         GD.Print($"[client] bundle format {_bundle!.FormatVersion}, hash {_bundle.ContentHash}; server {_config.ServerUrl}; {(OS.IsDebugBuild() ? "debug" : "release")} build, cleartext {(_config.AllowCleartext ? "allowed" : "refused")}; renderer {RenderingServer.GetCurrentRenderingMethod()}");
@@ -172,6 +178,7 @@ public partial class Main : Node3D
         if (_loadedMap != world.MapId) LoadMap(world.MapId);
         _presenter!.Sync(delta);
         _warMarks?.Sync();   // T-1026: after the presenter, whose sizes it reads
+        _zoneDecals?.Sync(Clocks.View());   // T-1081
         _entities!.WatchGear(world, _session.Inventory);
         _fx!.Update(Clocks.View(), _map!.Ground);
         if (world.Own is { } own)

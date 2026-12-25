@@ -762,10 +762,11 @@ the skill resolves (a skill aimed at an entity) or its caster's cell (a skill on
 - **When.** A zone is placed on the tick after its skill resolved, and what it decides runs on the tick after that: a trap goes off two ticks after the step into it.
 - **Order** (no random number is drawn): zones in the order they were placed; `on_enter` and `on_tick` targets by entity id; `on_expire` targets by distance from the
   zone's cell, then entity id.
-- **Hidden zones and the client.** Ground zones are **server only today**: they are not entities, the AOI does not know them and no message carries them, so no
-  client is told of any zone, hidden or not. `ZonePlaced` carries what a later wire change needs, and the rule that change must keep: `ZonePlaced.MayBeShownTo`
-  says a hidden zone may be shown only to the side it does **not** act on (a player's trap to players; a monster's trap to no player). The zone's lists, numbers and
-  `max_triggers` are never for a client, and none of it is in the client bundle.
+- **Hidden zones and the client.** Since T-1081 the AOI shows every zone that is **not** `hidden` to the observers in view, in a snapshot's or delta's `zones`
+  (`[id,x,y,radius,friend,ms,arm_ms,vfx]`) and `zones_gone` (ids; ARCHITECTURE §6.3, §10). A `hidden` zone is never sent to any client, not even to its caster's
+  side. (`ZonePlaced.MayBeShownTo`, the T-1008 rule that would let a hidden trap be shown to the side it does not act on, is not used by the wire: showing a hidden
+  trap to its own side would be a later, deliberate change.) The zone's lists, numbers and `max_triggers` are never for a client, and none of it is in the client
+  bundle.
 - **Not built: projectiles.** Ranged hits are instant in this simulation, so there is nothing for a wall to block. A "firewall" is a burning barrier: a zone with `on_tick` damage.
 - `stats --duel` has no ground: a `zone` places nothing there.
 
@@ -1073,9 +1074,11 @@ skill cost in SP (server bus only),
 over from another bearer or level), `AuraUncovered` (no aura covers the entity with that status any more: target, status; combat ends it with `StatusRemoved` `aura_ended`).
 Both stay on the server's bus,
 `ZoneRequested` (T-1008: a `zone` effect ran: caster, the zone, its cell, level, duration; the ground zone system places it on its next tick), `ZonePlaced` (a ground
-zone lies there: zone id, caster and its side, cell, radius, side, hidden, when it arms and ends, vfx key), `ZoneArmed` (its `arm_delay_ms` is over), `ZoneTriggered`
+zone lies there: zone id, caster and its side (`CasterOnPlayerSide`, and since T-1081 `CasterSide`, the caster's `Side` for friend or foe), cell, radius, side,
+hidden, when it arms and ends, vfx key), `ZoneArmed` (its `arm_delay_ms` is over), `ZoneTriggered`
 (it acts: zone id, a "Ground zone phases" term, the entity for `enter` and `tick`; combat runs that list on its next tick), `ZoneEnded` (zone id and a "Ground zone end
-reasons" term). All five stay on the server's bus: nothing sends a ground zone to a client, and `ZonePlaced.MayBeShownTo` is the rule for whoever does. None of them
+reasons" term). All five are server events; since T-1081 the AOI hears `ZonePlaced` and `ZoneEnded` and shows a zone that is not hidden to the observers in view
+(as a view record, never the event). None of them
 is the map's `ZoneEntered`, which is about a map zone,
 `ScheduleStarted` (T-1014: a schedule became active on this instance's calendar view: schedule id), `ScheduleEnded` (it stopped being active: schedule id), `DailyReset`
 (a new game day began: the game day), `WeeklyReset` (a new game week began: the game week; right after the `DailyReset` that began it). Raised by each instance's calendar
