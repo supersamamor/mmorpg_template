@@ -292,6 +292,7 @@ its id, its requirements (base level 5, job level 5, no quest) and its four temp
 | `quest.hr_regularization` | HR Regularization | | Unlocks `job.human_resources` |
 | `quest.analyst_regularization` | Analyst Regularization | | Unlocks `job.business_analyst` |
 | `quest.network_regularization` | Network Regularization | | Unlocks `job.network_engineer` |
+| `quest.dev_regularization` | Bug Bash | | Unlocks `job.spellbinder` (T-1076: 5 Lamp Moths, given by `npc.dev_lead`; the job asked for no quest before) |
 
 These four quests were given by `npc.trainer` as well until T-1032.
 
@@ -311,7 +312,7 @@ team has a desk there, and its lead gives and takes the team's regularization qu
 | `npc.network_lead` | Kuya Jun, Network Team | Server racks, north-east corner (41,3) | `quest.network_regularization` |
 | `npc.sales_lead` | Sir Migs, Sales and Marketing | First pod from the west (5,16) | `quest.sales_regularization` |
 | `npc.qa_lead` | TL Bea, Quality Assurance | Second pod from the west (15,16) | `quest.qa_regularization` |
-| `npc.dev_lead` | TL Paolo, Software Development | First pod east of the main aisle (31,16) | Explains `job.spellbinder`'s requirements (base 5, job 5); it has no quest |
+| `npc.dev_lead` | TL Paolo, Software Development | First pod east of the main aisle (31,16) | `quest.dev_regularization` ("Bug Bash", T-1076; until then `job.spellbinder` asked for base 5, job 5 and no quest) |
 | `npc.analyst_lead` | Ate Sheila, Business Analysis | Easternmost pod (41,16) | `quest.analyst_regularization` |
 | `npc.finance_lead` | Sir Arnel, Project Accounting | Finance counter, south-west corner (4,25) | `quest.accountant_regularization` |
 | `npc.payables_lead` | Ma'am Cora, Accounts Payable | Finance counter (7,25) | `quest.payables_regularization` |

@@ -54,7 +54,7 @@ public class ContentLoaderTests
         db.Items.Count.ShouldBe(119);    // T-1071: the two gear tiers' 35 pieces and the station's five materials;   // T-1065: five materials;    // T-1041: one piece for each of the four slots that had none (glasses, mask, blanket, slippers); T-1018: ten trophies   // T-1015: the Tipid Meal, the Sweldo IOU and the Sweldo Envelope; T-1017: the Company ID and the thermos's three
         db.Monsters.Count.ShouldBe(41);  // T-1065: the rooftop's eleven; // T-1018: nine bosses, the Christmas Inaanak and three that are only summoned
         db.Statuses.Count.ShouldBe(78);  // T-1065: thirteen of the rooftop's monsters; // T-1026: Gardening Leave, the guild war's respawn protection   // T-1023: Burnout   // T-1019: Tandem, the duo bond's shared-EXP status; T-1018: twelve of the bosses'   // T-1017: Cleared Inspection and Visitor
-        db.Quests.Count.ShouldBe(32);   // T-1071: Kuya Rodel's eight requisitions;   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In; T-1020: its sixth, the Dungeon Run
+        db.Quests.Count.ShouldBe(33);   // T-1076: the Software Developer's Bug Bash;   // T-1071: Kuya Rodel's eight requisitions;   // T-1015: three raket bounties; T-1016: the DTR's four daily quests; T-1019: its fifth, the Duo Check-In; T-1020: its sixth, the Dungeon Run
         db.Npcs.Count.ShouldBe(22);     // T-1016: the timekeeper; T-1017: the four guards
         db.Dialogue.Count.ShouldBe(22);  // T-1017: one for each guard
         db.Shops.Count.ShouldBe(4);      // T-1071: the Procurement Catalogue;   // T-1017: the night watchman's thermos

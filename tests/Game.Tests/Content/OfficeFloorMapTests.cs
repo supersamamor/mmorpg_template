@@ -60,6 +60,8 @@ internal static class OfficeFloor
         ["job.human_resources"] = "npc.hr_officer",
         ["job.business_analyst"] = "npc.analyst_lead",
         ["job.network_engineer"] = "npc.network_lead",
+        // T-1076: the Software Developer's regularization ("Bug Bash") is TL Paolo's, like every other team's.
+        ["job.spellbinder"] = DeveloperLead,
     };
 
     /// <summary>The words of the choice that takes each job's quest at its lead's desk.</summary>
@@ -76,6 +78,7 @@ internal static class OfficeFloor
         ["job.human_resources"] = "HR?",
         ["job.business_analyst"] = "The analysts?",
         ["job.network_engineer"] = "Network team?",
+        ["job.spellbinder"] = "Dev team?",
     };
 
     /// <summary>A walk up to a desk from the lift may cross the whole floor: the ticks a test allows for it (a test below holds it above the longest walk).</summary>
@@ -205,7 +208,7 @@ public class OfficeFloorMapTests
     [Fact]
     public void Every_team_has_a_desk_npc_that_faces_the_camera_and_can_be_walked_to_from_the_lift()
     {
-        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.DeveloperLead).Append(OfficeFloor.Receptionist).Append(OfficeFloor.Timekeeper).Append("npc.gatekeeper").ToList();   // T-1016: and the timekeeper; T-1017: and the turnstile guard
+        var expected = OfficeFloor.Leads.Values.Append(OfficeFloor.Receptionist).Append(OfficeFloor.Timekeeper).Append("npc.gatekeeper").ToList();   // T-1016: and the timekeeper; T-1017: and the turnstile guard; T-1076: TL Paolo is one of the leads
         Floor.Npcs.Select(n => n.NpcId).ShouldBe(expected, ignoreOrder: true);
         var talkRange = Db.Balance.Dialogue.TalkRange;
         var longest = 0;
@@ -401,20 +404,27 @@ public class OfficeFloorMapTests
     }
 
     [Fact]
-    public void The_developers_lead_tells_a_trainee_what_the_job_asks_for_and_gives_no_quest()
+    public void The_developers_lead_gives_the_bug_bash_like_every_other_lead_and_a_developer_is_greeted_as_a_colleague()
     {
+        // T-1076 (D-1067 §5): until then TL Paolo only said "base level five and job level five" and gave no quest.
         var job = Db.Jobs.Get("job.spellbinder");
+        (job.Requirements!.MinBaseLevel, job.Requirements.MinJobLevel, job.Requirements.RequiresUnlock).ShouldBe((10, 8, true));
+        job.Requirements.QuestIds.ShouldBe(["quest.dev_regularization"]);
+        Db.Dialogue.Get("dialogue.dev_lead_intro").Nodes.Values.ShouldNotContain(n => n.Text.Contains("job level five", StringComparison.Ordinal), "nothing tells of the old rule");
+
         var rig = new QuestRig();
         var player = rig.Join();
         OfficeFloor.GoUp(rig, player);
-        var greet = rig.Talk(player, OfficeFloor.DeveloperLead, OfficeFloor.WalkTicks);
-        greet.Choices.Select(c => c.Text).ShouldBe(["What does it take to be a developer?", "Maybe later."]);
-        rig.Choose(player, "developer");
-        var line = rig.Of<DialogueShown>().Last(e => e.Player == player).Text;
-        line.ShouldContain("base level five");
-        line.ShouldContain("job level five");
-        (job.Requirements.MinBaseLevel, job.Requirements.MinJobLevel, job.Requirements.QuestIds.Count, job.Requirements.RequiresUnlock).ShouldBe((5, 5, 0, false), "what he says is what the job asks for");
-        rig.Progress(player).ActiveQuests.ShouldBeEmpty();
+        rig.Talk(player, OfficeFloor.DeveloperLead, OfficeFloor.WalkTicks).Choices.Select(c => c.Text).ShouldBe(["What does it take to join?", "Maybe later."]);
+        rig.Close(player);
+
+        // A character who is already a Software Developer (an older save: base 5 at least, the old rule) is greeted as one and offered nothing to apply for.
+        var developer = rig.Join();
+        rig.Progress(developer).JobId = "job.spellbinder";
+        rig.Progress(developer).BaseLevel = 5;
+        OfficeFloor.GoUp(rig, developer);
+        rig.Talk(developer, OfficeFloor.DeveloperLead, OfficeFloor.WalkTicks).Choices.Select(c => c.Text).ShouldBe(["How is the sprint, TL?", "Maybe later."]);
+        rig.Progress(developer).ActiveQuests.ShouldBeEmpty();
     }
 
     [Fact]

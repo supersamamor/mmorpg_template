@@ -5,9 +5,13 @@ description: A keyboard scholar who ships hotfixes and hotspots from a safe dist
 # What the job fills in the dungeon queue (T-1021, VOCABULARY "Job roles"): brings the enemy down.
 role: damage
 parent_job_id: job.wanderer
+# The same unlock rule as the other twelve office jobs (T-1076, D-1067 §5): base 10, job 8 and the regularization quest at TL Paolo's desk.
+# Requirements are read only at a change, so a character who is already a Software Developer keeps the job.
 requirements:
-  min_base_level: 5
-  min_job_level: 5
+  min_base_level: 10
+  min_job_level: 8
+  quest_ids: [quest.dev_regularization]
+  requires_unlock: true
 job_exp_table_id: exp.job
 skills:
   - skill_id: skill.ember_bolt

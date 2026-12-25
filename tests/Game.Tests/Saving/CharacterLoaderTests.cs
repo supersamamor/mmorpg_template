@@ -58,6 +58,35 @@ public class CharacterLoaderTests
     }
 
     [Fact]
+    public void A_software_developer_who_changed_job_under_the_old_base_five_rule_loads_as_one()
+    {
+        // T-1076: the job now asks for base 10, job 8, "Bug Bash" and an unlock; requirements are read only at a change, so an older Software Developer keeps the job.
+        var saved = Full() with
+        {
+            BaseLevel = 6,
+            JobId = "job.spellbinder",
+            JobLevel = 4,
+            Skills = new Dictionary<string, int> { ["skill.ember_bolt"] = 3 },
+            SkillCooldowns = new Dictionary<string, long>(),
+            CompletedQuests = [],
+            UnlockedJobs = [],
+            OwedRewards = [],
+        };
+        var job = TestGrids.SampleContent.Jobs.Get("job.spellbinder");
+        saved.BaseLevel.ShouldBeLessThan(job.Requirements.MinBaseLevel, "a character the new rule would refuse");
+        job.Requirements.QuestIds.ShouldNotBeEmpty();
+
+        var loaded = Load(saved);
+        loaded.Notes.ShouldBeEmpty();
+        var p = loaded.Progression;
+        (p.JobId, p.BaseLevel, p.JobLevel).ShouldBe(("job.spellbinder", 6, 4));
+        p.Skills.ShouldBe(new Dictionary<string, int> { ["skill.ember_bolt"] = 3 });
+        p.CompletedQuests.ShouldBeEmpty();
+        p.UnlockedJobs.ShouldBeEmpty();
+        loaded.Aside.ShouldNotContain(a => a.Kind == SetAsideKinds.Job && a.Id == "job.spellbinder");
+    }
+
+    [Fact]
     public void An_item_that_is_gone_is_set_aside_and_comes_back_with_the_item()
     {
         var saved = Full();

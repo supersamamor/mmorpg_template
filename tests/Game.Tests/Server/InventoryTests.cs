@@ -305,8 +305,11 @@ public class InventoryTests
         rig.Ticks();
         rig.State(player).InSlot(EquipSlots.Shield)!.Id.ShouldBe(buckler);
         rig.Progressions.TryGet(player, out var progress).ShouldBeTrue();
-        progress.BaseLevel = 5;
-        progress.JobLevel = 5;
+        // T-1076: the Software Developer asks for base 10, job 8, its regularization quest and an unlock (base 5, job 5 before).
+        progress.BaseLevel = 10;
+        progress.JobLevel = 8;
+        progress.CompletedQuests.Add("quest.dev_regularization");
+        progress.UnlockedJobs.Add("job.spellbinder");
 
         rig.Send(new ChangeJob(player, "job.spellbinder"));
         rig.Ticks(3);

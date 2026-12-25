@@ -40,6 +40,7 @@ public class OfficeJobsMagicTests
     private const string Analyst = "job.business_analyst";
     private const string Network = "job.network_engineer";
     private const string Trainee = "job.wanderer";
+    private const string LampMoth = "monster.duskwing_moth";
 
     private const string Bolt = "skill.m_bolt";
     private const string Poke = "skill.m_poke";
@@ -67,6 +68,7 @@ public class OfficeJobsMagicTests
 
     private static readonly IReadOnlyDictionary<string, string> ChangeQuests = new Dictionary<string, string>
     {
+        [Developer] = "quest.dev_regularization",   // T-1076: "Bug Bash", like every other office job
         [Billing] = "quest.billing_regularization",
         [Hr] = "quest.hr_regularization",
         [Analyst] = "quest.analyst_regularization",
@@ -76,6 +78,7 @@ public class OfficeJobsMagicTests
     /// <summary>Each new job's starter weapon with its type, and its second piece of gear with the slots it fits.</summary>
     private static readonly IReadOnlyDictionary<string, (string Item, string Type, string Second, string[] Slots)> Gear = new Dictionary<string, (string, string, string, string[])>
     {
+        [Developer] = ("item.oak_staff", WeaponTypes.Staff, "item.dual_monitor_cape", [EquipSlots.Accessory1, EquipSlots.Accessory2]),   // the template's "Loud Keyboard"
         [Billing] = ("item.invoice_chains", WeaponTypes.Knuckle, "item.barcode_scanner", [EquipSlots.Accessory1, EquipSlots.Accessory2]),
         [Hr] = ("item.employee_handbook", WeaponTypes.Staff, "item.red_ink_pen", [EquipSlots.Accessory1, EquipSlots.Accessory2]),
         [Analyst] = ("item.process_flowchart", WeaponTypes.Staff, "item.laser_stylus", [EquipSlots.Accessory1, EquipSlots.Accessory2]),
@@ -85,6 +88,9 @@ public class OfficeJobsMagicTests
     public static TheoryData<string> Jobs => new() { Developer, Billing, Hr, Analyst, Network };
 
     public static TheoryData<string> NewJobs => new() { Billing, Hr, Analyst, Network };
+
+    /// <summary>T-1076: the jobs earned through a regularization quest; since then the Software Developer is one of them.</summary>
+    public static TheoryData<string> RegularizedJobs => new() { Developer, Billing, Hr, Analyst, Network };
 
     // ---- the rig: the real content's skills and statuses, plus the probes ----
 
@@ -269,13 +275,14 @@ public class OfficeJobsMagicTests
     }
 
     [Fact]
-    public void The_Software_Developer_keeps_its_requirements_and_its_four_template_skills_and_gains_the_four_of_the_brief()
+    public void The_Software_Developer_asks_what_every_office_job_asks_keeps_its_four_template_skills_and_gains_the_four_of_the_brief()
     {
         var job = Db.Jobs.Get(Developer);
         job.Name.ShouldBe("Software Developer");
         job.ParentJobId.ShouldBe(Trainee);
-        (job.Requirements!.MinBaseLevel, job.Requirements.MinJobLevel, job.Requirements.RequiresUnlock).ShouldBe((5, 5, false));
-        job.Requirements.QuestIds.ShouldBeEmpty();
+        // T-1076 (D-1067 §5): base 10, job 8, its regularization quest and an unlock, as the other twelve; it asked for base 5, job 5 and no quest before.
+        (job.Requirements!.MinBaseLevel, job.Requirements.MinJobLevel, job.Requirements.RequiresUnlock).ShouldBe((10, 8, true));
+        job.Requirements.QuestIds.ShouldBe([ChangeQuests[Developer]]);
         job.Skills.Select(s => s.SkillId).ShouldBe([.. TemplateDeveloperSkills, .. BriefSkills[Developer]]);
         job.Skills.Take(4).Select(s => s.MaxLevel).ShouldBe([10, 5, 1, 3]);
 
@@ -361,7 +368,7 @@ public class OfficeJobsMagicTests
     // ---- the job change ----
 
     [Theory]
-    [MemberData(nameof(NewJobs))]
+    [MemberData(nameof(RegularizedJobs))]
     public void A_trainee_that_meets_the_requirements_changes_job_and_one_that_was_not_unlocked_does_not(string jobId)
     {
         var rig = Rig();
@@ -388,26 +395,61 @@ public class OfficeJobsMagicTests
     }
 
     [Fact]
-    public void A_trainee_still_becomes_a_Software_Developer_at_level_five_without_a_quest()
+    public void A_trainee_becomes_a_Software_Developer_only_at_base_ten_and_job_eight_with_the_bug_bash_done_and_the_job_unlocked()
     {
+        // T-1076: replaces "a trainee still becomes a Software Developer at level five without a quest"; each requirement is refused by its own reason, in order.
         var rig = Rig();
         var player = Player(rig, 2, 2);
         rig.Ticks();
         var state = State(rig, player);
-        (state.BaseLevel, state.JobLevel) = (5, 4);
 
+        void Refused(string reason)
+        {
+            var before = rig.Of<JobChangeRefused>().Count;
+            rig.Send(new ChangeJob(player, Developer));
+            rig.Ticks(2);
+            rig.Of<JobChangeRefused>().Count.ShouldBe(before + 1);
+            rig.Of<JobChangeRefused>().Last().Reason.ShouldBe(reason);
+            state.JobId.ShouldBe(Trainee);
+        }
+
+        (state.BaseLevel, state.JobLevel) = (5, 5);
+        Refused(SkillReasons.BaseLevelTooLow);   // the old rule's level is no longer enough
+        (state.BaseLevel, state.JobLevel) = (9, 8);
+        Refused(SkillReasons.BaseLevelTooLow);
+        (state.BaseLevel, state.JobLevel) = (10, 7);
+        Refused(SkillReasons.JobLevelTooLow);
+        state.JobLevel = 8;
+        Refused(SkillReasons.QuestNotCompleted);
+        state.CompletedQuests.Add(ChangeQuests[Developer]);
+        Refused(SkillReasons.NotUnlocked);
+
+        state.UnlockedJobs.Add(Developer);   // what the quest's unlock_job reward does
+        var refusals = rig.Of<JobChangeRefused>().Count;
         rig.Send(new ChangeJob(player, Developer));
         rig.Ticks(2);
-        rig.Of<JobChangeRefused>().Count.ShouldBe(1, "job level 4 is one short");
-        state.JobId.ShouldBe(Trainee);
-
-        state.JobLevel = 5;
-        rig.Send(new ChangeJob(player, Developer));
-        rig.Ticks(2);
-
         state.JobId.ShouldBe(Developer);
         state.JobLevel.ShouldBe(1);
-        rig.Of<JobChangeRefused>().Count.ShouldBe(1);
+        rig.Of<JobChangeRefused>().Count.ShouldBe(refusals);
+    }
+
+    [Fact]
+    public void The_bug_bash_is_the_regularization_of_the_others_with_five_lamp_moths_of_the_basement_parking()
+    {
+        var bash = Db.Quests.Get(ChangeQuests[Developer]);
+        var other = Db.Quests.Get(ChangeQuests[Network]);
+        bash.Name.ShouldBe("Bug Bash");
+        bash.GiverNpcId.ShouldBe("npc.dev_lead");
+        bash.Repeatable.ShouldBeFalse();
+        bash.Prerequisites.MinBaseLevel.ShouldBe(other.Prerequisites.MinBaseLevel);
+        bash.Prerequisites.JobIds.ShouldBe(other.Prerequisites.JobIds);
+        bash.Steps[0].Objectives.OfType<LevelObjective>().Single().BaseLevel.ShouldBe(Db.Jobs.Get(Developer).Requirements!.MinBaseLevel);
+        var kill = bash.Steps[^1].Objectives.OfType<KillObjective>().Single();
+        (kill.MonsterId, kill.Count).ShouldBe((LampMoth, 5));
+        Db.Monsters.Get(LampMoth).Name.ShouldBe("Lamp Moth");
+        Db.GetGrid("map.thistle_hollow").Spawns.ShouldContain(s => s.MonsterId == LampMoth, "the moths are found in the Basement Parking");
+        Db.Maps.Get("map.thistle_hollow").Name.ShouldBe("Basement Parking");
+        bash.Rewards.OfType<ExpReward>().Select(r => (r.Base, r.Job)).ShouldBe(other.Rewards.OfType<ExpReward>().Select(r => (r.Base, r.Job)), "the same EXP as the other regularizations");
     }
 
     [Theory]
@@ -442,7 +484,7 @@ public class OfficeJobsMagicTests
     }
 
     [Theory]
-    [MemberData(nameof(NewJobs))]
+    [MemberData(nameof(RegularizedJobs))]
     public void A_trainee_earns_the_job_through_its_regularization_quest_at_its_team_s_desk_on_the_office_floor(string jobId)
     {
         var quest = ChangeQuests[jobId];
@@ -458,7 +500,15 @@ public class OfficeJobsMagicTests
         // The work is on the plaza: down the lift.
         OfficeFloor.GoDown(rig, player);
         var collected = jobId switch { Billing => "item.gel_glob", Network => "item.mossy_fiber", _ => null };
-        if (collected is not null)
+        if (jobId == Developer)
+        {
+            // T-1076: the bug bash, five Lamp Moths (their home is the Basement Parking; the kill counts wherever the moth falls).
+            rig.Boost(player);
+            rig.Send(new MoveTo(player, QuestRig.Field));   // outside the safe zone: attacks work there
+            rig.TickUntil(() => rig.Get(player).Cell.Equals(QuestRig.Field), 400, "the walk out");
+            for (var i = 0; i < 5; i++) rig.Kill(player, LampMoth);
+        }
+        else if (collected is not null)
         {
             rig.PickUp(player, collected, 3);
         }

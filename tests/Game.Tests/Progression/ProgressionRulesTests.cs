@@ -17,6 +17,7 @@ public class ProgressionRulesTests
     private const string Wanderer = "job.wanderer";
     private const string Warden = "job.warden";
     private const string Spellbinder = "job.spellbinder";
+    private const string DevRegularization = "quest.dev_regularization";
 
     private static readonly Lazy<ContentDatabase> Db = new(() =>
     {
@@ -284,6 +285,34 @@ public class ProgressionRulesTests
     }
 
     [Fact]
+    public void The_software_developer_is_refused_at_the_old_base_five_job_five_for_every_requirement_it_shares_with_the_other_jobs()
+    {
+        // T-1076 (D-1067 §5): one unlock rule for the thirteen first jobs.
+        var rules = Rules();
+        var state = rules.NewCharacter(Wanderer);
+        state.BaseLevel = 5;
+        state.JobLevel = 5;
+        var check = rules.CanChangeJob(state, Spellbinder);
+        check.Failures.Select(f => f.Kind).ShouldBe(new[]
+        {
+            JobChangeFailureKind.BaseLevelTooLow,
+            JobChangeFailureKind.JobLevelTooLow,
+            JobChangeFailureKind.QuestNotCompleted,
+            JobChangeFailureKind.NotUnlocked,
+        });
+        check.Failures[0].Detail.ShouldBe("5/10");
+        check.Failures[1].Detail.ShouldBe("5/8");
+        check.Failures[2].Detail.ShouldBe(DevRegularization);
+
+        state.BaseLevel = 10;
+        state.JobLevel = 8;
+        state.CompletedQuests.Add(DevRegularization);
+        rules.CanChangeJob(state, Spellbinder).Failures.Select(f => f.Kind).ShouldBe(new[] { JobChangeFailureKind.NotUnlocked });
+        state.UnlockedJobs.Add(Spellbinder);
+        rules.CanChangeJob(state, Spellbinder).Allowed.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Job_change_rejects_unknown_same_and_wrong_parent()
     {
         var rules = Rules();
@@ -304,8 +333,11 @@ public class ProgressionRulesTests
     {
         var rules = Rules();
         var state = rules.NewCharacter(Wanderer);
-        state.BaseLevel = 5;
-        state.JobLevel = 5;
+        // T-1076: the Software Developer asks what every office job asks (it was base 5, job 5 and nothing else before).
+        state.BaseLevel = 10;
+        state.JobLevel = 8;
+        state.CompletedQuests.Add(DevRegularization);
+        state.UnlockedJobs.Add(Spellbinder);
         state.JobExp = 12;
         state.SkillPoints = 3;
         state.Skills["skill.second_wind"] = 2;

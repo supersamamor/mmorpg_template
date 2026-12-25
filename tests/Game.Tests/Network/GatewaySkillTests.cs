@@ -37,11 +37,16 @@ public class GatewaySkillTests
         learned.Points.ShouldBe(5);
         learned.Levels.Single().ShouldBe(new SkillLevelRecord("skill.second_wind", 1));
 
-        // job change: refused below the levels, then done
+        // job change: refused below the levels, then without the regularization quest, then done.
+        // T-1076: the Software Developer asks for base 10, job 8, "Bug Bash" and an unlock, as every office job (base 5, job 5 before).
         await me.SendAsync(new ChangeJobMessage("job.spellbinder"));
         (await me.WaitForAsync<RejectedMessage>(r => r.Intent == MessageTypes.ChangeJob)).Reason.ShouldBe(SkillReasons.BaseLevelTooLow);
-        state.BaseLevel = 5;
-        state.JobLevel = 5;
+        state.BaseLevel = 10;
+        state.JobLevel = 8;
+        await me.SendAsync(new ChangeJobMessage("job.spellbinder"));
+        await me.WaitForAsync<RejectedMessage>(r => r.Intent == MessageTypes.ChangeJob && r.Reason == SkillReasons.QuestNotCompleted);
+        state.CompletedQuests.Add("quest.dev_regularization");   // what turning the quest in leaves, with its unlock_job reward
+        state.UnlockedJobs.Add("job.spellbinder");
         await me.SendAsync(new ChangeJobMessage("job.spellbinder"));
         var changed = await me.WaitForAsync<SkillsMessage>(m => m.Job == "job.spellbinder");
         changed.Points.ShouldBe(5);   // unspent points and learned skills stay

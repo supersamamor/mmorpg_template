@@ -266,6 +266,11 @@ function Get-SkillsContent {
     $balance = Join-Path $script:skillsTemp "content/balance.yaml"
     $text = [IO.File]::ReadAllText($balance) -replace 'skill_points_per_job_level: "1"', 'skill_points_per_job_level: "3"'
     [IO.File]::WriteAllText($balance, $text)
+    # T-1076: the Software Developer asks for its regularization quest and an unlock since then, as every office job; the run reaches it by levels alone
+    # (base 10 and job 8, about five kills), as it reached the old base 5 / job 5. Requirements are server-only data: the bundle hash does not change.
+    $developer = Join-Path $script:skillsTemp "content/jobs/spellbinder.yaml"
+    $text = [IO.File]::ReadAllText($developer) -replace '(?m)^  quest_ids: .*\r?\n', '' -replace '(?m)^  requires_unlock: .*\r?\n', ''
+    [IO.File]::WriteAllText($developer, $text)
     return (Join-Path $script:skillsTemp "content")
 }
 

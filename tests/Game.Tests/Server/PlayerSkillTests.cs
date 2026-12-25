@@ -129,8 +129,11 @@ public class PlayerSkillTests
     public void Job_change_swaps_the_job_keeps_skills_and_points_and_restarts_the_job_level()
     {
         var (rig, player, _, state) = Duo();
-        state.BaseLevel = 5;
-        state.JobLevel = 6;
+        // T-1076: the Software Developer asks for base 10, job 8, its regularization quest and an unlock (base 5, job 5 before); job 9 is one over, as job 6 was.
+        state.BaseLevel = 10;
+        state.JobLevel = 9;
+        state.CompletedQuests.Add("quest.dev_regularization");
+        state.UnlockedJobs.Add("job.spellbinder");
         state.JobExp = 40;
         state.SkillPoints = 3;
         state.Skills.Clear();
@@ -142,7 +145,7 @@ public class PlayerSkillTests
         (state.JobLevel, state.JobExp).ShouldBe((1, 0L));
         state.SkillPoints.ShouldBe(3);
         state.SkillLevel("skill.second_wind").ShouldBe(2);
-        state.BaseLevel.ShouldBe(5);
+        state.BaseLevel.ShouldBe(10);
         var entity = rig.Get(player);
         entity.DefinitionId.ShouldBe("job.spellbinder");
         entity.Stats!.Modifiers.HasSource("job:job.spellbinder").ShouldBeTrue();
@@ -151,8 +154,9 @@ public class PlayerSkillTests
     }
 
     [Theory]
-    [InlineData("job.spellbinder", 4, 5, SkillReasons.BaseLevelTooLow)]
-    [InlineData("job.spellbinder", 5, 4, SkillReasons.JobLevelTooLow)]
+    [InlineData("job.spellbinder", 9, 8, SkillReasons.BaseLevelTooLow)]   // T-1076: one under base 10 / job 8 (was 4/5 and 5/4 under the old 5/5)
+    [InlineData("job.spellbinder", 10, 7, SkillReasons.JobLevelTooLow)]
+    [InlineData("job.spellbinder", 10, 8, SkillReasons.QuestNotCompleted)]
     [InlineData("job.warden", 10, 8, SkillReasons.QuestNotCompleted)]
     [InlineData("job.wanderer", 10, 8, SkillReasons.SameJob)]
     [InlineData("job.nobody", 10, 8, SkillReasons.UnknownJob)]

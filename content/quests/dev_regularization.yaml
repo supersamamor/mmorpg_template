@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/quest.schema.json
+id: quest.dev_regularization
+name: Bug Bash
+description: Earn a regular post as a software developer.
+giver_npc_id: npc.dev_lead
+repeatable: false
+# The Software Developer's regularization (T-1076, D-1067 §5), the same shape as the other twelve office jobs' quests.
+prerequisites:
+  min_base_level: 5
+  job_ids: [job.wanderer]
+steps:
+  - description: Reach base level 10.
+    objectives:
+      - { type: level, base_level: 10 }
+  # The Lamp Moths of the Basement Parking are the bugs to squash.
+  - description: Squash 5 Lamp Moths in the basement, then report to TL Paolo.
+    objectives:
+      - { type: kill, monster_id: monster.duskwing_moth, count: 5 }
+      - { type: talk, npc_id: npc.dev_lead }
+rewards:
+  - { type: exp, base: 300, job: 150 }
+  - { type: item, item_id: item.oak_staff }
+  - { type: unlock_job, job_id: job.spellbinder }
