@@ -44,7 +44,7 @@ public class OfficeThemePackTests
     /// <summary>
     /// The generator's files: everything but the engine's <c>.import</c> files (gitignored), the sounds in <c>audio/</c>, which <c>tools/soundgen</c> chooses into
     /// the theme with their licence record and which have their own budget, the sound sheet's (T-1049, <see cref="Game.Tests.Tools.MusicTrackTests"/>), and the
-    /// models in <c>models/</c>, which <c>tools/meshgen</c> writes with their records and checks against their cards (T-1036, <see cref="Game.Tests.Tools.MeshGenTests"/>).
+    /// models in <c>models/</c>, which <c>tools/meshgen</c> writes with their records and checks against their cards (T-1036, <see cref="Game.Tests.Tools.MeshGenTests"/>), and the asset plan (T-1085).
     /// </summary>
     private static IEnumerable<string> ShippedFiles() =>
         Directory.EnumerateFiles(Office, "*", SearchOption.AllDirectories)
@@ -54,7 +54,10 @@ public class OfficeThemePackTests
 
     private const string ModelsFolder = "models/";
 
-    private static readonly string[] OtherTools = { AudioFolder, ModelsFolder };
+    /// <summary>The theme's asset plan (T-1085, <see cref="Game.Tests.Tools.AssetPlanTests"/>): a development file the client never reads, like the sound sheet.</summary>
+    private const string AssetPlanFile = Game.Content.Themes.AssetPlan.FileName;
+
+    private static readonly string[] OtherTools = { AudioFolder, ModelsFolder, AssetPlanFile };
 
     private const string ModelPrefix = "model.";
 

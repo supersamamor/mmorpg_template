@@ -160,7 +160,27 @@ namespace Game.MeshGen
             }
             var left = _list.Assets.Sum(a => Math.Max(0, service.MaxGenerationsPerAsset - _ledger.Tries(a.Key))) * service.CreditsPerGeneration;
             _log($"counted so far: {_ledger.Spent} credit(s); every try left would cost {left} more" + (cap is { } c ? $"; the cap {c} leaves {c - _ledger.Spent}" : ""));
+            if (AssetPlanOrNull() is { } plan)
+            {
+                var waiting = PlanLink.Waiting(plan, _list);
+                _log($"the asset plan ({AssetPlanCheck.DisplayPath(Theme)}): {waiting.Count} key(s) with route meshy and an approved card have no entry in the list yet");
+                foreach (var row in waiting) _log($"  {row.Key}  {row.Source}");
+            }
             return 0;
+        }
+
+        /// <summary>The theme's asset plan (T-1085), or null when the theme has none.</summary>
+        private Game.Shared.Definitions.AssetPlanDef? AssetPlanOrNull()
+        {
+            var path = AssetPlan.PathFor(_themes, Theme);
+            try
+            {
+                return File.Exists(path) ? AssetPlan.Load(path) : null;
+            }
+            catch (InvalidDataException e)
+            {
+                throw new MeshGenException(e.Message);
+            }
         }
 
         public int Concept(string key, string godot)
@@ -375,6 +395,12 @@ namespace Game.MeshGen
                 _log($"  FAIL {orphan}: a model without a provenance record");
                 failures++;
             }
+            if (AssetPlanOrNull() is { } plan)
+                foreach (var problem in PlanLink.Problems(plan, _list, records.Select(r => r.Key), AssetPlanCheck.DisplayPath(Theme)))
+                {
+                    _log($"  FAIL {problem}");
+                    failures++;
+                }
             _log(failures == 0 ? $"{records.Count} generated model(s), all recorded and inside their budgets" : $"FAILED: {failures}");
             return failures == 0 ? 0 : 1;
         }

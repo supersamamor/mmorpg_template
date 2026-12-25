@@ -119,6 +119,19 @@ public static class ValidationCodes
     /// <summary>A theme has an audio file without a complete licence record, or one that is not the file its record was written for (T-813).</summary>
     public const string ThemeAudioLicence = "theme.audio_licence";
 
+    /// <summary>A model, scene, animation, effect, sound or music key the content uses has no row in the theme's <c>asset-plan.yaml</c> (T-1085).</summary>
+    public const string AssetPlanMissing = "plan.missing";
+    /// <summary>A row of the asset plan is malformed: a duplicate key, a term outside its vocabulary, a kind that does not match the key, no source past <c>needs_design</c> (T-1085).</summary>
+    public const string AssetPlanRow = "plan.row";
+    /// <summary>A row of the asset plan names a key no content uses and no sound sheet lists (T-1085).</summary>
+    public const string AssetPlanUnused = "plan.unused";
+    /// <summary>A key more than one definition uses is neither generic nor lists each of them in <c>shared_with</c> or <c>borrowed_by</c>, or lists one that does not use it (T-1085).</summary>
+    public const string AssetPlanShared = "plan.shared";
+    /// <summary>A row's status disagrees with the theme: <c>in_game</c> with no file in the game's theme, or a file there with a status before <c>generated</c> (T-1085).</summary>
+    public const string AssetPlanStatus = "plan.status";
+    /// <summary>A skill's <c>animation_id</c> is not a clip of a rig that uses the skill, and its row does not record the gap (T-1085).</summary>
+    public const string AssetPlanClip = "plan.clip";
+
     /// <summary>Warning: a sound a theme uses whose record does not confirm commercial use (T-813).</summary>
     public const string WarnAudioLicence = "warn.audio_licence";
 

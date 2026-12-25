@@ -41,6 +41,7 @@ public sealed class SchemaGenerator
         ("balance", typeof(BalanceDef)),
         ("appearance", typeof(AppearanceDef)),
         ("refine", typeof(RefineDef)),
+        ("asset_plan", typeof(AssetPlanDef)),   // T-1085: a theme's asset-plan.yaml, not content
     };
 
     private static readonly JsonSerializerOptions OutputOptions = new()

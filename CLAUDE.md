@@ -56,4 +56,5 @@ If a request conflicts with these rules, stop and say so instead of working arou
 - Run `dotnet build` and `dotnet test` before declaring done.
 - Run `dotnet run --project src/Game.Tools -- validate` after any content change.
 - If you add a vocabulary term (stat, effect type, event, element), add it to VOCABULARY.md in the same change.
+- A new asset key in content needs a row in `themes/office/asset-plan.yaml` (route and status).
 - Use original names and art only. Ragnarok is inspiration for systems; never copy its names, data tables, or assets.

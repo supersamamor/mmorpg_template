@@ -2969,6 +2969,10 @@ kind and equipment slot, active or passive skill in its job's cloth colour, buff
 a status icon carries its own frame (`UiSkin.IconHasPlate`). The HUD ID card shows the job's emblem, 20 dp, before the name. Memory: three pages, about 10 MB
 uncompressed (estimated from the image sizes, not measured on a phone), within §9's 1 GB; draw calls measured in THEMES.md §6.4 (none added).
 
+**The asset plan** (T-1085, THEMES.md §8). `themes/office/asset-plan.yaml` has one row per model, scene, animation clip, effect, sound and music key the content
+uses (route: Meshy, ElevenLabs, hand, code, CC0; status: needs_design to in_game). `validate --theme office` and `AssetPlanTests` fail on a key without a row, so new
+content cannot pass with its art unplanned; `validate --theme office --assets` prints the work list. A development file: the client never reads it and it is not exported.
+
 **Entity visuals** (T-207; a player with looks is drawn on its own body instead of its job's model, §7.5.1): `display_key` -> the bundle's model key (a job's `model`, a monster's or NPC's `model`, an item's `ground`) -> the theme's file -> a pooled scene
 instance. The pure part (`client/Core/Theme`: manifest parser, `ThemeCatalog` fallback chain) is tested; `client/Scene/Theme` loads and shows. Model contract: faces -Z (north at
 yaw 0), origin on the ground, meshes named `Body_LOD0` and optionally `Body_LOD1` (one material); a rigged model has `Armature/Skeleton3D`, and its clips live in the `anim.*`

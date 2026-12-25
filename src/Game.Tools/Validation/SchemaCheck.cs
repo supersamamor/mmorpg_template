@@ -92,6 +92,20 @@ public static class SchemaCheck
         return issues;
     }
 
+    /// <summary>
+    /// Checks one YAML file outside the content folder against one schema (T-1085: a theme's <c>asset-plan.yaml</c> against <c>asset_plan.schema.json</c>).
+    /// <paramref name="display"/> is the file as findings name it.
+    /// </summary>
+    public static IReadOnlyList<ValidationIssue> CheckFile(string fullPath, string display, string schemaFile)
+    {
+        var issues = new List<ValidationIssue>();
+        if (!File.Exists(schemaFile))
+            issues.Add(Error(display, 0, 0, "", $"schema '{schemaFile}' does not exist; run the schema command"));
+        else
+            CheckDocuments(fullPath, display, JsonSchema.FromText(File.ReadAllText(schemaFile)), issues);
+        return issues;
+    }
+
     /// <summary>The schema every <c>maps/*.grid.json</c> is checked against.</summary>
     private const string GridSchema = "map-grid";
 

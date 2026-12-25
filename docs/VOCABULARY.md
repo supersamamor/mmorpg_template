@@ -77,6 +77,20 @@ lower-case letters, digits and underscores after the prefix, 40 characters in al
 Distances, ranges and AoE sizes are in **cells** (1 cell = 1 world unit, Chebyshev distance).
 `move_speed` is in **cells per second**.
 
+## Asset plan kinds
+`model`, `scene`, `animation`, `vfx`, `sfx`, `ambience`, `music` — the `kind` of a row of a theme's asset plan (T-1085, THEMES.md §8), from the key's prefix
+(`model.`, `scene.`, `anim.`, `vfx.`, `sfx.`, `ambience.`, `music.`). An `animation` row names a clip a skill's `animation_id` needs on a rig's library:
+`<library key>.<animation id>` (`anim.blob.cast`). Icons are not in the plan: T-1061's coverage check holds them.
+
+## Asset routes
+`meshy`, `elevenlabs`, `hand`, `code`, `cc0`, `placeholder_ok` — how a planned asset is made (T-1085): Meshy's image-to-3D through `tools/meshgen`; ElevenLabs'
+sound-effects API through `tools/soundgen`; by hand (a skinned part, a keyed clip, a built effect); by a generator in the repository (`tools/themegen`,
+`tools/mapgen`); a free CC0 asset imported with the owner's approval; or the template's placeholder, accepted for release.
+
+## Asset plan statuses
+`needs_design`, `designed`, `generated`, `in_game` — how far a planned asset is (T-1085), in order: no approved card or sound line yet; a card or line is
+approved; made but not chosen into the game's theme; the game's theme ships it (an animation: the rig's library has the clip).
+
 ## Audio buses
 `music`, `sfx`, `ui`, `ambient` — the bus a sound plays on (ARCHITECTURE §7.8). Without a `bus`, a manifest sound follows its key prefix: `music.` → `music`, `ambience.` → `ambient`, `sfx.` → `sfx`.
 

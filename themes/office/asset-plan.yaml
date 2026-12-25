@@ -1,0 +1,1007 @@
+# yaml-language-server: $schema=../../schemas/asset_plan.schema.json
+# T-1085: the asset plan of the game's theme (docs/THEMES.md §8). One row for every model, scene, animation clip, effect, sound and music key the content uses.
+# The tests fail when content uses a key with no row here (AssetPlanTests), so a new monster, skill, item, job or map cannot pass until its art and sounds are planned.
+# The work list: dotnet run --project src/Game.Tools -- validate --theme office --assets
+#   route:  meshy | elevenlabs | hand | code | cc0 | placeholder_ok     status: needs_design -> designed -> generated -> in_game
+#   generic: any content may use the key. shared_with: ids that use it on purpose. borrowed_by: ids that use it as a stand-in and need their own asset.
+version: 1
+assets:
+
+  # ---- Models (model.*): monsters, player parts, job bodies, equipment, outfits, NPCs, props ----
+  - key: model.monster.aircon_compressor
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 4 Runaway Compressor (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.blue_screen_bot
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 9 Blue Screen Bot (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.broken_turnstile
+    kind: model
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Broken Turnstile (single design) (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.cable_tangle
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Cable Tangle; by hand (thin parts) (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.change_request
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Change Request; the notes by hand (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.christmas_inaanak
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Christmas Inaanak; made from the player kit by hand (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.dewhare
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Basement Rat (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.drip_tray
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 2 Drip Tray (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.duskwing_moth
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Lamp Moth (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.exhaust_cloud
+    kind: model
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card 2 Exhaust Cloud, option A \"Soot cloud on a tailpipe\" (approved)"
+    route: meshy
+    status: in_game
+    notes: "T-1036 pilot: generated with Meshy and in themes/office (models/licences.json); the face and small details are still to be painted by hand (ADR-006 point 7)"
+  - key: model.monster.feral_lan_cable
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 6 Feral LAN Cable (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.gel_slime
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Coffee Spill (approved)"
+    route: meshy
+    status: designed
+    shared_with: [monster.gel_slime]
+    borrowed_by: [monster.rubber_duck]
+    notes: "monster.rubber_duck borrows it: D-1042 monsters.html draws its own model.monster.rubber_duck (the decoy Rubber Duck)"
+  - key: model.monster.ghosting_trainee
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 1 Ghosting Trainee, AWOL; a person: the player kit by hand with generated menace pieces (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.gridlock_leviathan
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 7 Dagsa Gridlock Leviathan (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.karen
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 4 Karen, Destroyer of CSAT; a person: the player kit by hand with generated menace pieces (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.legacy_mainframe
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 11 The Legacy Mainframe (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.loose_rumor
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Loose Rumor (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.manager_on_duty
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Manager on Duty; made from the player kit by hand (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.marites
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 2 Marites, Pantry Queen; a person: the player kit by hand with generated menace pieces (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.mossling
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Desk Plant (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.per_my_last_email
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 5 Mamser Per My Last Email; a person: the player kit by hand with generated menace pieces (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.rock_beetle
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Jammed Printer (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.rooftop_crow
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 1 Rooftop Crow (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.runaway_trolley
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Runaway Trolley; the basket grid painted (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.rush_pigeon
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rush-Hour Pigeon (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.satellite_dish
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 3 Loose Satellite Dish (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.server_rack
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 7 Overheating Server Rack (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.sting_wasp
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Plaza Mosquito (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.stray_umbrella
+    kind: model
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Stray Umbrella, option A (open) (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.stuck_escalator
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Stuck Escalator; steps and face painted (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.sudden_scope_creep
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 8 The Sudden Scope Creep (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.tank_overflow
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 5 Water Tank Overflow (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.tax_season_dragon
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 9 Tax-Season Dragon (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.thistle_burr
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Traffic Cone (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.thornback_boar
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rogue Pushcart (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.ticket_queue
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 8 Sentient Ticket Queue (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.unmuted_micromanager
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 3 Un-Muted Micromanager; a person: the player kit by hand with generated menace pieces (approved)"
+    route: hand
+    status: designed
+  - key: model.monster.ups_battery
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 10 UPS Battery Bank (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.urgent_revision
+    kind: model
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 6 4:59 PM Urgent Revision (approved)"
+    route: meshy
+    status: designed
+  - key: model.monster.wet_floor_sign
+    kind: model
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Wet Floor Sign (single design) (approved)"
+    route: meshy
+    status: designed
+  - key: model.char.body_female
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html), \"Two bodies\" (approved): one shared humanoid body per gender, built by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.body_male
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html), \"Two bodies\" (approved): one shared humanoid body per gender, built by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_female_bright
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_female_calm
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_female_sly
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_male_calm
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_male_keen
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.face_male_wry
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): one thin face shell with six painted face cells, painted by hand (ADR-006 point 6)"
+    route: hand
+    status: designed
+  - key: model.char.hair_female_bob
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.hair_female_braid
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.hair_female_curls
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "D-1038 draws six of the eight hairstyles; this one exists in content but is not drawn yet"
+  - key: model.char.hair_female_ponytail
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.hair_male_crop
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.hair_male_long
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "D-1038 draws six of the eight hairstyles; this one exists in content but is not drawn yet"
+  - key: model.char.hair_male_swept
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.hair_male_topknot
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
+    route: hand
+    status: designed
+  - key: model.char.spellbinder
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the job's uniform built by hand on the shared body, its weapon and rigid pieces through Meshy"
+    route: hand
+    status: designed
+    shared_with: [job.spellbinder]
+    borrowed_by: [job.billing_collection, job.business_analyst, job.company_nurse, job.human_resources, job.network_engineer, job.procurement, job.project_accountant, job.quality_assurance]
+    notes: "a template whole-character model; each job that borrows it needs its own look (look.pieces in content, which no job has yet)"
+  - key: model.char.wanderer
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the job's uniform built by hand on the shared body, its weapon and rigid pieces through Meshy"
+    route: hand
+    status: designed
+  - key: model.char.warden
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the job's uniform built by hand on the shared body, its weapon and rigid pieces through Meshy"
+    route: hand
+    status: designed
+    shared_with: [job.warden]
+    borrowed_by: [job.accounts_payable, job.project_manager, job.sales_marketing]
+    notes: "a template whole-character model; each job that borrows it needs its own look (look.pieces in content, which no job has yet)"
+  - key: model.equip.blue_light_glasses
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.blue_light_glasses (an empty-slot proposal, made as T-1041) (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.blue_light_glasses]
+    borrowed_by: [item.safety_goggles, item.signal_lens_visor]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.blueprint_tube
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.blueprint_tube (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.blueprint_tube]
+    borrowed_by: [item.antenna_pike, item.overhead_wire_lance]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.bone_dirk
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.bone_dirk (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.cat6_whip
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.cat6_whip (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.commute_mask
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.commute_mask (an empty-slot proposal, made as T-1041) (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.commute_mask]
+    borrowed_by: [item.acid_proof_respirator, item.cooling_fan_mask]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.desk_tsinelas
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.desk_tsinelas (an empty-slot proposal, made as T-1041) (approved)"
+    route: hand
+    status: designed
+    shared_with: [item.desk_tsinelas]
+    borrowed_by: [item.platform_boots, item.safety_shoes]
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.employee_handbook
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.employee_handbook (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.giant_calculator
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_calculator (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.giant_calculator]
+    borrowed_by: [item.boom_gate_greatsword, item.printing_calculator]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.giant_thermometer
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_thermometer (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.invoice_chains
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.invoice_chains (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.invoice_chains]
+    borrowed_by: [item.binder_clip_knuckles, item.strap_handle_knuckles]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.iron_blade
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.iron_blade (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.iron_blade]
+    borrowed_by: [item.rack_rail_blade, item.track_gauge_blade]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.laser_crossbow
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.laser_crossbow (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.laser_crossbow]
+    borrowed_by: [item.fare_scanner_bow, item.label_gun_crossbow]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.leather_cap
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.leather_cap (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.leather_cap]
+    borrowed_by: [item.conductor_cap, item.facilities_hard_hat]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.noise_headset
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.noise_headset (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.oak_staff
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.oak_staff (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.oak_staff]
+    borrowed_by: [item.ergonomic_keyboard, item.signal_lamp_staff]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.office_blanket
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.office_blanket (an empty-slot proposal, made as T-1041) (approved)"
+    route: hand
+    status: designed
+    shared_with: [item.office_blanket]
+    borrowed_by: [item.anti_static_drape, item.commuter_poncho]
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.padded_vest
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.padded_vest (approved)"
+    route: hand
+    status: designed
+    shared_with: [item.padded_vest]
+    borrowed_by: [item.cold_aisle_parka, item.hi_vis_rail_vest, item.night_line_overcoat, item.server_room_fleece]
+    notes: "a garment skinned to the body: built by hand (ADR-006 point 6). the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.process_flowchart
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.process_flowchart (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.purchase_order_cannon
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.purchase_order_cannon (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.ring_light_daggers
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.ring_light_daggers (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.ring_light_daggers]
+    borrowed_by: [item.ticket_punch_daggers, item.twin_box_cutters]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.router_shield
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.router_shield (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.router_shield]
+    borrowed_by: [item.barrier_gate_shield, item.rack_panel_shield]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.rubber_stamp_hammer
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.rubber_stamp_hammer (approved)"
+    route: meshy
+    status: designed
+    shared_with: [item.rubber_stamp_hammer]
+    borrowed_by: [item.embosser_mace, item.station_bell_mace]
+    notes: "the 22-50 tier items that borrow it get their own model.equip.<item> key from D-1072 (.task-queue/designs/1072/)"
+  - key: model.equip.steel_clipboard
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.steel_clipboard (approved)"
+    route: meshy
+    status: designed
+  - key: model.equip.wooden_buckler
+    kind: model
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.wooden_buckler (approved)"
+    route: meshy
+    status: designed
+  - key: model.outfit.harvest_sash
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.harvest_wreath
+    kind: model
+    route: meshy
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.rain_cape
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.rain_coat_female
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.rain_coat_male
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.rain_hood
+    kind: model
+    route: meshy
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.outfit.visitor_vest
+    kind: model
+    route: hand
+    status: needs_design
+    notes: "no design sheet yet (outfits are planned for D-1068)"
+  - key: model.npc.guard
+    kind: model
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "every guard NPC wears it on purpose; NPCs are made from the player kit (D-1042 left NPCs out)"
+  - key: model.npc.guide
+    kind: model
+    route: hand
+    status: needs_design
+    shared_with: [npc.guide]
+    borrowed_by: [npc.clinic_nurse, npc.hr_officer, npc.merchant, npc.network_lead, npc.payables_lead, npc.pmo_lead, npc.qa_lead, npc.receptionist]
+    notes: "no design sheet yet (D-1042 left NPCs out); NPCs are made from the player kit"
+  - key: model.npc.trainer
+    kind: model
+    route: hand
+    status: needs_design
+    shared_with: [npc.trainer]
+    borrowed_by: [npc.analyst_lead, npc.billing_lead, npc.dev_lead, npc.finance_lead, npc.procurement_lead, npc.sales_lead, npc.smith, npc.timekeeper]
+    notes: "no design sheet yet (D-1042 left NPCs out); NPCs are made from the player kit"
+  - key: model.prop.loot_bag
+    kind: model
+    route: meshy
+    status: needs_design
+    generic: true
+    notes: "every dropped item shows it on the ground (ground_asset_key); no card yet"
+
+  # ---- Map scenes (scene.*) ----
+  - key: scene.map.after_hours_floor
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.boardroom_floor
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.coffee_break
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.dagsa_underpass
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.office_floor
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.skywalk
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.starter_meadow
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.thistle_hollow
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+  - key: scene.map.tower_rooftop
+    kind: scene
+    source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved); its props in D-1066"
+    route: code
+    status: designed
+    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+
+  # ---- Animation clips a skill's animation_id needs on each rig that uses the skill: <library key>.<animation id> ----
+  - key: anim.blob.attack
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.blob (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+  - key: anim.blob.cast
+    kind: animation
+    route: code
+    status: needs_design
+    notes: "anim.blob has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+  - key: anim.humanoid.attack
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+  - key: anim.humanoid.cast
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+    notes: "the client plays only idle, walk, attack, hit and die today (client/Core/Animation/AnimationDriver.cs)"
+  - key: anim.humanoid.sit
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+    notes: "the client plays only idle, walk, attack, hit and die today (client/Core/Animation/AnimationDriver.cs)"
+  - key: anim.insect.attack
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.insect (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+  - key: anim.insect.cast
+    kind: animation
+    route: code
+    status: needs_design
+    notes: "anim.insect has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+  - key: anim.quadruped.attack
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.quadruped (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+  - key: anim.quadruped.cast
+    kind: animation
+    route: code
+    status: needs_design
+    notes: "anim.quadruped has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+  - key: anim.sprout.attack
+    kind: animation
+    source: "tools/themegen: the placeholder clip of anim.sprout (docs/THEMES.md §1.5)"
+    route: code
+    status: in_game
+  - key: anim.sprout.cast
+    kind: animation
+    route: code
+    status: needs_design
+    notes: "anim.sprout has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+
+  # ---- Effects (vfx.*) ----
+  - key: vfx.skill.buff
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.skill.ember_bolt
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [skill.ember_bolt]
+    borrowed_by: [skill.cc_everyone, skill.chismis, skill.deploy_on_friday, skill.final_demand_letter, skill.firewall, skill.infinite_loop, skill.late_penalty, skill.per_my_last, skill.signal_beam, skill.smog_puff]
+    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
+  - key: vfx.skill.heal
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.skill.mana_font
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [skill.mana_font]
+    borrowed_by: [skill.cost_reallocation]
+    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
+  - key: vfx.skill.shockwave
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [skill.shockwave]
+    borrowed_by: [skill.audit_trail, skill.batch_job, skill.bulk_order_barrage, skill.bumper_jam, skill.compressor_surge, skill.drip_puddle, skill.empathy_statement, skill.fatal_exception, skill.filing_cabinet_ram, skill.fwd_fwd_fwd, skill.gap_analysis, skill.mandatory_seminar, skill.need_by_eod, skill.quick_sync, skill.rubber_duck_squeak, skill.rush_hour, skill.step_slam, skill.total_gridlock, skill.trolley_charge, skill.turnstile_spin, skill.unmuted_rant, skill.viral_campaign]
+    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
+  - key: vfx.skill.slash
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.skill.sting
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [skill.venom_sting]
+    borrowed_by: [skill.auto_fail_compliance, skill.cable_lasso, skill.cable_snag, skill.canvass_and_bid, skill.defect_spotter, skill.dusting_scales, skill.feature_creep, skill.garnish_assets, skill.hold_please, skill.legacy_lock_in, skill.namamasko, skill.notice_to_explain, skill.one_star_review, skill.performance_improvement_plan, skill.requirement_gathering, skill.sudden_reply, skill.thirty_day_past_due, skill.wet_floor_splash, skill.zero_tolerance_shot]
+    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
+  - key: vfx.skill.summon
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.skill.warp
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.status.iron_skin
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [status.iron_skin]
+    borrowed_by: [status.backup_tape, status.bedside_calm, status.budget_cap, status.empathy_shield, status.escalated, status.failover, status.gardening_leave, status.left_on_read, status.red_tape, status.safety_cover, status.scope_grown, status.sick_leave, status.sup_call, status.thicker_skin, status.ups_charge, status.ups_failsafe]
+    notes: "the template placeholder scene today; no effect design yet"
+  - key: vfx.status.poison
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [status.poison]
+    borrowed_by: [status.audited, status.bulk_buried, status.burning_ears, status.cold_draft, status.dented, status.garnished, status.hot_aisle, status.kulit, status.lagging, status.micromanaged, status.non_compliant, status.on_pip, status.paper_cut, status.past_due, status.scalded, status.soaked, status.sticky_floor, status.surcharge, status.technical_debt, status.thermal_buildup, status.underdeliver]
+    notes: "the template placeholder scene today; no effect design yet"
+  - key: vfx.status.stun
+    kind: vfx
+    route: hand
+    status: needs_design
+    generic: true
+    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
+  - key: vfx.status.swift
+    kind: vfx
+    route: hand
+    status: needs_design
+    shared_with: [status.swift]
+    borrowed_by: [status.accrued_interest, status.busog, status.call_stack, status.critical_path, status.deadline_fury, status.defect_spotted, status.duo_tandem, status.extra_budget, status.fast_lane, status.final_final, status.hovering, status.insight, status.iv_drip, status.overflowing, status.overheating, status.overpromise, status.restocked, status.scope_creep, status.tax_savings, status.ticket_intake, status.trending, status.uat_link, status.ups_recharging, status.zero_variance]
+    notes: "the template placeholder scene today; no effect design yet"
+
+  # ---- Sound effects (sfx.*), with the sound sheet's keys the client plays ----
+  - key: sfx.event.item_acquired
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.event.job_level_up
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.event.level_up
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.event.quest_complete
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.item.equip.cloth
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.item.equip.metal
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.item.use.potion
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [item.healing_draught, item.realign_tonic]
+    borrowed_by: [item.boiled_peanuts, item.night_crackers, item.tipid_meal]
+  - key: sfx.monster.aggro.generic
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+    notes: "the default creature voice: a small creature, so bosses and people want their own (the ElevenLabs list, queue #1039)"
+  - key: sfx.monster.aggro.wasp
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [monster.sting_wasp]
+    borrowed_by: [monster.rush_pigeon]
+  - key: sfx.monster.die.generic
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+    notes: "the default creature voice: a small creature, so bosses and people want their own (the ElevenLabs list, queue #1039)"
+  - key: sfx.monster.die.slime
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [monster.gel_slime, monster.drip_tray, monster.tank_overflow]
+    borrowed_by: [monster.exhaust_cloud, monster.rubber_duck]
+  - key: sfx.monster.hit.generic
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+    notes: "the default creature voice: a small creature, so bosses and people want their own (the ElevenLabs list, queue #1039)"
+  - key: sfx.monster.hit.slime
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [monster.gel_slime, monster.drip_tray, monster.tank_overflow]
+    borrowed_by: [monster.exhaust_cloud, monster.rubber_duck]
+  - key: sfx.skill.buff
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.skill.fire
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [skill.ember_bolt]
+    borrowed_by: [skill.cc_everyone, skill.chismis, skill.deploy_on_friday, skill.firewall, skill.infinite_loop, skill.late_penalty, skill.per_my_last, skill.signal_beam, skill.smog_puff]
+  - key: sfx.skill.heal
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.skill.slam
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.skill.slash
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.skill.summon
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [skill.call_seedling]
+    borrowed_by: [skill.emergency_restock, skill.get_the_manager, skill.one_more_thing, skill.ping_spike, skill.spill_the_tea]
+  - key: sfx.skill.warp
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    generic: true
+  - key: sfx.ui.close
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.ui.error
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.ui.open
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.ui.tap
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.impact.blunt
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.impact.pierce
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.impact.slash
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.swing.heavy
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.swing.light
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+  - key: sfx.weapon.swing.shot
+    kind: sfx
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    notes: "not named by content: the client plays it (manifest audio.events / audio.defaults)"
+
+  # ---- Ambience loops (ambience.*) ----
+  - key: ambience.map.starter_meadow
+    kind: ambience
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [map.starter_meadow]
+    borrowed_by: [map.after_hours_floor, map.boardroom_floor, map.coffee_break, map.office_floor, map.skywalk, map.tower_rooftop]
+  - key: ambience.map.thistle_hollow
+    kind: ambience
+    source: "the sound sheet line in themes/default/audio/sounds.yaml"
+    route: elevenlabs
+    status: designed
+    shared_with: [map.thistle_hollow]
+    borrowed_by: [map.dagsa_underpass]
+
+  # ---- Music (music.*) ----
+  - key: music.map.boss_room
+    kind: music
+    source: "T-1049: the boss room brief in the sound sheet (docs/THEMES.md §5.5)"
+    route: cc0
+    status: designed
+    notes: "no map uses it yet: music that changes during a boss fight is a later task; plays default's silence"
+  - key: music.map.break_room
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.commute
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.dungeon
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.field
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.office
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.plaza
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"
+  - key: music.map.war
+    kind: music
+    source: "T-1049: the track list in docs/THEMES.md §5.5; licence in themes/office/audio/licences.json"
+    route: cc0
+    status: in_game
+    generic: true
+    notes: "maps share music by kind of map (T-1049)"

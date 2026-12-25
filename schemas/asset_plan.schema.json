@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssetPlanDef",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The file's format version (1)."
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The asset key as content names it (model.monster.exhaust_cloud), or for an animation the clip of a rig's library a skill asks for: the library's key and the animation id (anim.blob.cast)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "model",
+              "scene",
+              "animation",
+              "vfx",
+              "sfx",
+              "ambience",
+              "music"
+            ],
+            "description": "An \"Asset plan kinds\" term; must match the key's prefix."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the look or the sound is decided: the approved design card (D-1042 monsters.html, Coffee Spill), or for a sound its one-line description. Needed from designed on."
+          },
+          "route": {
+            "type": "string",
+            "enum": [
+              "meshy",
+              "elevenlabs",
+              "hand",
+              "code",
+              "cc0",
+              "placeholder_ok"
+            ],
+            "description": "An \"Asset routes\" term: how the finished asset is made."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "needs_design",
+              "designed",
+              "generated",
+              "in_game"
+            ],
+            "description": "An \"Asset plan statuses\" term: how far it is."
+          },
+          "generic": {
+            "type": "boolean",
+            "description": "True for a deliberately generic key that any content may use (sfx.monster.hit.generic); then shared_with and borrowed_by stay empty."
+          },
+          "shared_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Content ids that use the key on purpose, the one it was made for included. Needed when more than one definition uses a key that is not generic."
+          },
+          "borrowed_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Content ids that use the key only as a stand-in: each needs an asset of its own (a new key), and the report lists it as still to design."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anything else worth knowing (what is still to do by hand, why a placeholder is fine)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One asset key of the plan.",
+        "required": [
+          "key",
+          "kind",
+          "route",
+          "status"
+        ]
+      },
+      "description": "One row per key, grouped by kind for reading; the order does not matter."
+    }
+  },
+  "additionalProperties": false,
+  "description": "The root of a theme's asset plan, themes/<theme>/asset-plan.yaml (T-1085, docs/THEMES.md §8): one row for every model, scene, animation clip, effect, sound and music key the content uses, saying how the finished asset is made and how far it is. A development file: the game never reads it, and the tests fail when content uses a key without a row."
+}

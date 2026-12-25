@@ -41,7 +41,14 @@ internal static class SchemaRules
         : declaringType == typeof(ZoneEffect) && name == nameof(ZoneEffect.Side) ? GroundZoneSides.All         // and a ground zone's (T-1008)
         : declaringType == typeof(LiveEventBonusDef) && name == nameof(LiveEventBonusDef.Kind) ? BonusKinds.All // and a live event bonus's "kind" (T-1015)
         : declaringType == typeof(QuestDef) && name == nameof(QuestDef.Reset) ? QuestResets.All                // and a quest's "reset" (T-1016)
+        : declaringType == typeof(AssetPlanRowDef) ? AssetPlanVocabulary(name)                                // a theme's asset plan (T-1085)
         : Enums.GetValueOrDefault(name);
+
+    private static VocabularySet? AssetPlanVocabulary(string name) =>
+        name == nameof(AssetPlanRowDef.Kind) ? AssetPlanKinds.All
+        : name == nameof(AssetPlanRowDef.Route) ? AssetRoutes.All
+        : name == nameof(AssetPlanRowDef.Status) ? AssetPlanStatuses.All
+        : null;
 
     /// <summary>(declaring type, property) → vocabulary per dictionary nesting level, for the keys.</summary>
     public static readonly IReadOnlyDictionary<(Type Type, string Property), VocabularySet[]> DictionaryKeys =

@@ -527,7 +527,7 @@ The approved HUD and panel design (D-1045, direction A, office stationery) needs
 at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **Decision:** the UI art lives in the game's own theme pack, `themes/office`
 (ADR-006: "a new theme pack for the game, a theme folder of its own with its own size budget"). `default` gets no new file and its budget and test are unchanged.
 
-- **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4), and since T-1036 the generated models (§7); the client finds every other key in `default` (the chain of the introduction). Models, icons,
+- **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4), and since T-1036 the generated models (§7), and the asset plan (§8, T-1085); the client finds every other key in `default` (the chain of the introduction). Models, icons,
   sounds and maps move into it as the game's art arrives, key by key, with no code change.
 - **The client's setting** `theme` in `client/client_settings.json` is `office`, so the game and the scripted runs use it. `--set theme=default` (or `test`) still
   works: a theme without the UI keys is drawn with flat boxes in the same colours, built in code (`client/Scene/Kit/UiSkin.cs`). A missing `ui.*` key is never an error.
@@ -703,3 +703,62 @@ dotnet run --project tools/meshgen -- check                                     
   stays exact. When Godot imports a model it extracts the embedded image beside it (`<name>_0.png`); those files are git-ignored, the `.glb` is the source.
 - **Not decided here:** the theme pack's size budget for models (ARCHITECTURE §9 has the first measurement), whether a theme's textures are imported VRAM-compressed
   outside the editor, and the clean-up painting itself.
+
+## 8. The asset plan: every key the content uses, planned (T-1085)
+
+New monsters, skills, items, jobs and maps name their art and sounds by key, and a key `default` already has (a re-tint, the placeholder effect, silence) validates
+and ships quietly. **`themes/office/asset-plan.yaml`** closes that gap: one row for every **model, scene, animation clip, effect, sound and music** key the content
+uses, saying how the finished asset is made and how far it is. The suite fails on a key without a row, so content cannot pass with its art unplanned.
+
+- **Where, and why there.** In the game's theme beside its sound records and models, because the plan is about what that theme will ship, and `default` (the
+  template's) has none. It is a development file like the sound sheet: the client never reads it, the export's `include_filter` takes only `asset-manifest.json`
+  from a theme folder, and `OfficeThemePackTests` leaves it out of the pack's budget. Its JSON Schema, `schemas/asset_plan.schema.json`, is generated from
+  `AssetPlanDef` (`src/Game.Shared/Definitions/AssetPlanDef.cs`) with the content schemas (`dotnet run --project src/Game.Tools -- schema`).
+- **A row:**
+
+  ```yaml
+  - key: vfx.skill.ember_bolt          # the asset key, or for an animation <library key>.<animation id>: anim.blob.cast
+    kind: vfx                          # model | scene | animation | vfx | sfx | ambience | music (VOCABULARY "Asset plan kinds"), from the prefix
+    source: "D-1066 monsters.html ..." # the approved design card, or a sound's one-line description; needed from designed on
+    route: hand                        # meshy | elevenlabs | hand | code | cc0 | placeholder_ok ("Asset routes")
+    status: needs_design               # needs_design -> designed -> generated -> in_game ("Asset plan statuses")
+    shared_with: [skill.ember_bolt]    # ids that use the key on purpose (or generic: true: any content may use it)
+    borrowed_by: [skill.signal_beam]   # ids that use it as a stand-in: each needs an asset (a key) of its own
+    notes: "..."
+  ```
+
+- **What is checked** (`AssetPlanCheck`, run by `validate --theme office` and `AssetPlanTests`; codes `plan.*`):
+  - every key a definition names in a tracked field has a row (`plan.missing`; the message names the key, the definition, the field, the content file and the
+    plan). The fields are those of the content walker (`ContentWalker.Assets`: models of jobs, job pieces, monsters, NPCs, equipment visuals, ground models,
+    outfit pieces; skill, status and ground-zone effects; skill, monster and item sounds; map scenes, music and ambience) and the body, face and hair models of
+    `appearance.yaml`. A field added to a definition is added to the walker once, as the walker's own rule says, and the plan follows;
+  - **animations:** for every skill with an `animation_id`, the clip on the library of each rig that uses it: the players' body rig for a skill a job teaches (or
+    that no monster uses), the monster's model's rig for a monster skill, as the theme chain resolves it. A clip the library lacks needs a row that records the gap
+    (any status but `in_game`); a row that says `in_game` for a missing clip fails (`plan.clip`), and so does a `code` row still short of `in_game` once the
+    clip exists. The client plays only idle, walk, attack, hit and die today (`AnimationDriver`), so a cast clip is planned, not yet seen;
+  - **shared keys:** a key that more than one definition uses must be `generic: true` or list every one of them in `shared_with` or `borrowed_by`, and a listed id
+    must still use it (`plan.shared`). A new skill that reuses a fire bolt therefore fails until someone decides: on purpose, or a stand-in to replace;
+  - **statuses against the theme:** `in_game` needs the game's theme to answer the key (not `default`), except a `placeholder_ok` row; a key the game's theme ships
+    cannot stay `needs_design` or `designed` (`plan.status`);
+  - **rows nothing uses fail** (`plan.unused`), except keys of the sound sheet (the interface, event and weapon sounds the client plays, and `music.map.boss_room`):
+    a stale row would put an asset nobody shows on Meshy's or ElevenLabs' list. Malformed rows (duplicates, terms outside the vocabulary, a kind that does not
+    match the key, no source past `needs_design`) fail as `plan.row`, and the file must match its schema.
+- **Adding content:** give each new key a row in the same change, `needs_design` until a card or a sound line is approved. A monster on an existing key it does
+  not own goes into that row's `borrowed_by` (or `shared_with` if the reuse is meant). Then the owner's standing rule queues the companion design task, and the
+  work list shows the key.
+- **The work list:**
+
+  ```
+  dotnet run --project src/Game.Tools -- validate --theme office --assets
+  ```
+
+  Counts by kind, route and status, then what Meshy still has to make (with the card), what ElevenLabs still has to make (with each sound's line from the sound
+  sheet, the text `soundgen` sends), what is left by hand and in code (the missing clips flagged `NO CLIP`), the stand-ins (who borrows which key), and what is in
+  the game. Each line shows what the client plays now (`office: <file>`, `default: variant of <key>`, `default: audio/silence.ogg`).
+- **Meshy and ElevenLabs take their lists from it.** `meshgen plan` prints the plan's `meshy` keys with an approved card that `tools/meshgen/assets.yaml` has no
+  entry for yet; `meshgen check` (and `AssetPlanTests`) fail when a list entry's row is not `meshy` or still `needs_design`, or a generated model's row is not
+  `generated` or `in_game`. Set the row to `in_game` when a model or sound is chosen into the theme. The ElevenLabs list is the `elevenlabs` section of the report;
+  a new sound key also gets a line in the sound sheet (§5) so `soundgen` can make it.
+- **Seeded 2026-12-25** from the content, the manifests and the approved sheets (D-1035, D-1038, D-1040, D-1042, D-1066, D-1072, D-1074): 167 rows. Every monster
+  key has an approved card; one model (the Exhaust Cloud) and seven music tracks are in the game; every effect is the template's placeholder scene and every sound
+  but the music is silence; creature rigs have no cast clip. Run the report for today's numbers.

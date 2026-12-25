@@ -10,6 +10,9 @@ public class VocabularyTests
     {
         { "Id namespaces", IdPrefixes.All, ["job.", "skill.", "item.", "monster.", "status.", "quest.", "npc.", "dialogue.", "shop.", "outfit.", "schedule.", "event.", "track.", "risk_mode.", "war.", "map.", "drop.", "exp."] },
         { "Asset key prefixes", AssetKeyPrefixes.All, ["model.", "anim.", "scene.", "tex.", "mat.", "vfx.", "sprite.", "icon.", "ui.", "portrait.", "sfx.", "music.", "font.", "ambience."] },
+        { "Asset plan kinds", AssetPlanKinds.All, ["model", "scene", "animation", "vfx", "sfx", "ambience", "music"] },   // T-1085
+        { "Asset routes", AssetRoutes.All, ["meshy", "elevenlabs", "hand", "code", "cc0", "placeholder_ok"] },
+        { "Asset plan statuses", AssetPlanStatuses.All, ["needs_design", "designed", "generated", "in_game"] },
         { "Audio buses", AudioBuses.All, ["music", "sfx", "ui", "ambient"] },
         { "Audio default categories", AudioCategories.Fixed, ["monster.aggro", "monster.hit", "monster.die", "item.use", "item.equip", "ui.tap", "ui.open", "ui.close", "ui.error"] },
         { "Directions", Directions.All, ["n", "ne", "e", "se", "s", "sw", "w", "nw"] },
