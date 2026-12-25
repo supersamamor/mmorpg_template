@@ -1751,6 +1751,11 @@
     "file": "models/prop/parked_hatchback.glb",
     "outline": false
   },
+  "model.prop.parked_train_car": {
+    "file": "models/prop/parked_train_car.glb",
+    "outline": false,
+    "size_class": "large"
+  },
   "model.prop.pigeon_lamp_post": {
     "file": "models/prop/pigeon_lamp_post.glb",
     "outline": false

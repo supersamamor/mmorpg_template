@@ -73,13 +73,14 @@ public static class ThemeWriter
     public static void SaveRecords(string themeDir, IEnumerable<ModelRecord> records) =>
         File.WriteAllText(Path.Combine(themeDir, RecordsPath.Replace('/', Path.DirectorySeparatorChar)), Format(records.OrderBy(r => r.Key, StringComparer.Ordinal)));
 
-    /// <summary>The manifest entry for a model: its file, and for a living model its rig and library; the outline off when the card says so.</summary>
+    /// <summary>The manifest entry for a model: its file, and for a living model its rig and library; the outline off when the card says so; a prop's size class (T-1104).</summary>
     public static JsonObject Entry(AssetSpec spec)
     {
         var entry = new JsonObject { ["file"] = spec.File };
         if (spec.Rig is not null) entry["rig"] = spec.Rig;
         if (spec.Anims is not null) entry["anims"] = spec.Anims;
         if (spec.Outline == false) entry["outline"] = false;
+        if (spec.SizeClass is not null) entry[ThemeContract.SizeClassField] = spec.SizeClass;
         if (spec.Attach is not null) entry["attach"] = spec.Attach;
         if (spec.HidesHair) entry["hides_hair"] = true;
         return entry;

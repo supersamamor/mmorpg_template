@@ -44,8 +44,38 @@ public static class ThemeContract
     /// </summary>
     public const float MinLivingHeight = 0.1f, MaxLivingHeight = 8f;
 
-    /// <summary>The largest a piece or prop may be, in world units.</summary>
+    /// <summary>The largest a piece or prop may be, in world units (a prop of a size class: that class's limits).</summary>
     public const float MaxPieceSize = 4f;
+
+    /// <summary>The key prefix of a scenery prop (a whole static model), the only kind of model that can take a <see cref="SizeClassField"/>.</summary>
+    public const string PropPrefix = "model.prop.";
+
+    /// <summary>
+    /// T-1104 (docs/THEMES.md 1.1): the manifest field that puts a prop in a size class with limits of its own. Without it a prop keeps the 4-unit rule
+    /// (<see cref="MaxPieceSize"/>) and the prop budget (<see cref="PropTriangles"/>).
+    /// </summary>
+    public const string SizeClassField = "size_class";
+
+    /// <summary>The large prop class (VOCABULARY "Prop size classes"): big scenery such as a parked train car, few on a map, seen from afar.</summary>
+    public const string LargeSizeClass = "large";
+
+    /// <summary>The size classes a prop may declare.</summary>
+    public static readonly IReadOnlyList<string> SizeClasses = new[] { LargeSizeClass };
+
+    /// <summary>A large prop: its longest side on the ground, and its height, in world units.</summary>
+    public const float MaxLargePropLength = 16f, MaxLargePropHeight = 4f;
+
+    /// <summary>A large prop's near mesh (<c>Body_LOD0</c>): more than a prop, since few stand on a map.</summary>
+    public const int LargePropTriangles = 3000;
+
+    /// <summary>A large prop's far mesh (<c>Body_LOD1</c>), which it must have: it is seen from far across the map.</summary>
+    public const int LargePropFarTriangles = 1500;
+
+    /// <summary>A large prop's largest texture side.</summary>
+    public const int LargePropMaxTexture = 512;
+
+    /// <summary>True when a manifest or list entry puts the prop <paramref name="key"/> in the large class.</summary>
+    public static bool IsLargeProp(string key, string? sizeClass) => sizeClass == LargeSizeClass && key.StartsWith(PropPrefix, StringComparison.Ordinal);
 
     /// <summary>How far below or above the ground a living model's lowest point may be, as a share of its height (origin on the ground, ARCHITECTURE §7.7).</summary>
     public const float GroundTolerance = 0.35f;

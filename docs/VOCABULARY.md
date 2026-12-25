@@ -74,6 +74,10 @@ lower-case letters, digits and underscores after the prefix, 40 characters in al
 | `ambience.` | Ambience loop (a map's background sound)           |
 | `minimap.`  | A map's minimap picture (T-812): `minimap.` + the map's id (`minimap.map.starter_meadow`), drawn by the map export; never named in content |
 
+## Prop size classes
+`large` — a theme manifest entry's `size_class` (T-1104, THEMES.md §1.1), on a whole static prop (`model.prop.*`) only: big scenery with its own limits (16 units
+long, 4 high, near mesh 3,000 triangles, a far mesh of at most 1,500 required, texture 512). Without it a prop is at most 4 units across. Theme data, not content.
+
 ## World units
 Distances, ranges and AoE sizes are in **cells** (1 cell = 1 world unit, Chebyshev distance).
 `move_speed` is in **cells per second**.

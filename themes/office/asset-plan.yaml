@@ -1099,7 +1099,7 @@ assets:
     kind: model
     source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P1 Parked train car, model.prop.parked_train_car (approved, option A: image to 3D from the sketch)"
     route: meshy
-    status: designed
+    status: generated
     planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
     notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
   - key: model.prop.signal_gantry

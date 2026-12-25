@@ -24,6 +24,7 @@ phone-sized view (ADR-003 point 7).
 | Texture size | Each texture ≤ 1024 × 1024 (§9) | **checked** (`theme.budget`) |
 | Atlas | A character's parts share one atlas image, so a dressed character merges into one surface (ADR-003 point 5, §7.5, §1.9) | **checked** as a warning for every character part (§1.9) |
 | Scale | 1 cell = 1 world unit. A living model is 0.1 to 8 units tall; a worn piece or prop is at most 4 units across | **checked** (`theme.model`, with the `scale` to set) |
+| Large props (T-1104) | Big scenery (a parked train car) declares `"size_class": "large"` on its manifest entry and has the large class's limits instead: at most 16 units in its longest direction on the ground and 4 high, `Body_LOD0` at most 3,000 triangles, a far mesh `Body_LOD1` **required** at most 1,500, textures at most 512. Only a whole static prop (`model.prop.*`, no rig, not a worn piece, not a variant) can declare it. Every other prop keeps the 4-unit rule and the 2,000-triangle prop budget | **checked** (`theme.model`, `theme.budget`; meshgen checks the same) |
 | Origin | On the ground under the model: its lowest point within 35 % of its height of the origin | **checked** as a warning (`warn.theme_look`) |
 | Facing | Faces **-Z** (north at yaw 0) | **checked** for the humanoid rig (its right hand must be on +X); *by eye* for other rigs |
 | Opaque | Materials are opaque (`alphaMode` `OPAQUE`). The toon look and the outline leave blended and cut-out materials alone | **checked** as a warning |
@@ -728,6 +729,10 @@ cd client && godot --path . --script ../tools/meshgen/pilot_preview.gd -- <out.p
 - **Far meshes:** an entry with `lod1: N` gets a `Body_LOD1` of at most N triangles made from the generated mesh (vertex clustering inside each texture
   island, the finest grid that fits), on the same material, image and bone; its `triangle_limit` may then be the near limit (5,000; §1.2). The elites and
   bosses use it.
+- **Large props** (T-1104, §1.1): a `prop` entry with `size_class: large` must have `lod1` (at most 1,500, fewer than `triangles`), a `triangle_limit` up
+  to 3,000, a texture up to 512 and a height up to 4; the built model is checked at most 16 cells long and 4 high (every other prop: at most 4 across), and its
+  manifest entry gets `"size_class": "large"`. The parked train car (D-1070) is one: rebuilt with `process` from its kept try (no credits) at 1.69 high,
+  9.97 long, 1.36 wide, 1,941 triangles near and 964 far, 512 texture.
 - **Worn pieces** (`kind: equip`, ADR-006 point 6: rigid pieces only): no rig; `attach` (the manifest's attach point), `axis` (where the top of the drawing points
   in the bone's space: `-z` for a blade held forward, `+y` for a staff), and either `grip` (the fraction of its length from the bottom of the drawing that sits at
   the bone) or `center` (where its middle sits: caps, glasses, shields); `height` is its length along `axis`. A generated piece has an image of its own, while a

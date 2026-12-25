@@ -741,6 +741,80 @@ public sealed class MeshGenTests : IDisposable
             .Message.ShouldContain("without a far mesh");
     }
 
+    // ---------------- T-1104: large props ----------------
+
+    private const string TrainCar = "model.prop.parked_train_car";
+
+    private static AssetSpec Car(Action<AssetSpec>? change = null)
+    {
+        var spec = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml")).Asset(TrainCar);
+        change?.Invoke(spec);
+        return spec;
+    }
+
+    [Fact]
+    public void The_list_refuses_a_large_prop_outside_its_class()
+    {
+        var yaml = File.ReadAllText(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml")).ReplaceLineEndings("\n");
+        const string entry = "    triangle_limit: 3000\n    texture: 512\n    height: 1.69\n    size_class: large\n    lod1: 1000\n";
+        yaml.ShouldContain(entry);
+        string Refused(string to) => Should.Throw<MeshGenException>(() => AssetList.Parse(yaml.Replace(entry, to))).Message;
+        Refused(entry.Replace("    lod1: 1000\n", "")).ShouldContain("a large prop needs lod1");
+        Refused(entry.Replace("lod1: 1000", "lod1: 1600")).ShouldContain("a large prop needs lod1");
+        Refused(entry.Replace("texture: 512", "texture: 1024")).ShouldContain("a large prop's texture is at most 512");
+        Refused(entry.Replace("height: 1.69", "height: 4.5")).ShouldContain("at most 4 cells high");
+        Refused(entry.Replace("triangle_limit: 3000", "triangle_limit: 3500")).ShouldContain("inside the contract's 3000 for a large prop");
+        Refused(entry.Replace("size_class: large", "size_class: huge")).ShouldContain("size_class must be one of large");
+        Refused(entry.Replace("    size_class: large\n", "")).ShouldContain("inside the contract's 2000 for a prop");
+        Should.Throw<MeshGenException>(() => AssetList.Parse(yaml.Replace("    bind_bone: body\n    max_file_kb", "    bind_bone: body\n    size_class: large\n    max_file_kb")))
+            .Message.ShouldContain("size_class is for a prop");
+    }
+
+    [Fact]
+    public void A_prop_is_checked_at_most_4_cells_across_unless_it_is_large()
+    {
+        var spec = Car(s => (s.Height, s.Triangles, s.Lod1) = (3.5, 1900, 1000));
+        var good = Build(spec, GeneratedModel(3.5f, 20));
+        ModelCheck.Run(good, spec, null).Problems.ShouldBeEmpty();
+        ModelBuilder.Build(ModelBuilder.Read(GltfFile.FromGlb(GeneratedModel(3.5f, 20)), () => null), spec, null).ShouldBe(good);
+
+        var normal = Car(s => (s.SizeClass, s.Height, s.Lod1, s.TriangleLimit) = (null, 4.5, null, 2000));
+        ModelCheck.Run(Build(normal, GeneratedModel(4.5f, 20)), normal, null).Problems.ShouldContain(p => p.Contains("a prop is at most 4"));
+        var tall = Car(s => s.Height = 4.5); // a list entry would refuse it; the model check holds the line on its own
+        ModelCheck.Run(Build(tall, GeneratedModel(4.5f, 20)), tall, null).Problems.ShouldContain(p => p.Contains("a large prop is at most 16 long and 4 high"));
+        ThemeWriter.Entry(spec)[ThemeContract.SizeClassField]!.GetValue<string>().ShouldBe(ThemeContract.LargeSizeClass);
+        ThemeWriter.Entry(normal).ContainsKey(ThemeContract.SizeClassField).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void The_parked_train_car_is_a_large_prop_about_10_cells_long_with_a_far_mesh()
+    {
+        var office = Path.Combine(RepoRoot, "themes", "office");
+        var spec = Car();
+        spec.LargeProp.ShouldBeTrue();
+        var entry = JsonNode.Parse(File.ReadAllText(Path.Combine(office, "asset-manifest.json")))![TrainCar]!;
+        entry["file"]!.GetValue<string>().ShouldBe(spec.File);
+        entry[ThemeContract.SizeClassField]!.GetValue<string>().ShouldBe(ThemeContract.LargeSizeClass);
+        var facts = ModelFacts.Of(GltfFile.Load(Path.Combine(office, spec.File)));
+        var body = facts.Body0!;
+        var size = body.Max - body.Min;
+        Math.Max(size.X, size.Z).ShouldBe(10f, 0.1f, "the owner's 10 units long");
+        body.Height.ShouldBe(1.69f, 0.01f, "the generation's proportions kept (14.2 long at 2.4 high)");
+        Math.Min(size.X, size.Z).ShouldBeLessThan(1.6f);
+        body.Min.Y.ShouldBe(0f, 0.01f);
+        body.Triangles.ShouldBeLessThanOrEqualTo(ThemeContract.LargePropTriangles);
+        facts.Body1.ShouldNotBeNull();
+        facts.Body1!.Triangles.ShouldBeLessThanOrEqualTo(spec.Lod1!.Value);
+        facts.Body1.Triangles.ShouldBeLessThan(body.Triangles);
+        facts.Textures.ShouldHaveSingleItem().Width.ShouldBe(ThemeContract.LargePropMaxTexture);
+        ModelCheck.Run(File.ReadAllBytes(Path.Combine(office, spec.File)), spec, null).Problems.ShouldBeEmpty();
+        var plan = File.ReadAllText(Path.Combine(office, "asset-plan.yaml")).ReplaceLineEndings("\n");
+        var row = plan[plan.IndexOf($"  - key: {TrainCar}\n", StringComparison.Ordinal)..];
+        row = row[..row.IndexOf("\n  - key:", 1, StringComparison.Ordinal)];
+        row.ShouldContain("    status: generated\n");
+        row.ShouldContain("    planned_for: \"T-1069");
+    }
+
     private static AssetSpec Worn(Action<AssetSpec>? change = null) => Spec(s =>
     {
         (s.Rig, s.Anims, s.BindBone, s.Outline) = (null, null, null, null);

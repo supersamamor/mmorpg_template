@@ -270,6 +270,15 @@ public sealed class AssetSpec
     /// </summary>
     public double? HeadWidth { get; set; }
 
+    /// <summary>
+    /// T-1104: a prop's size class (THEMES 1.1, the manifest's <c>size_class</c>): <c>large</c> for big scenery, with its own limits (up to 16 cells long and 4
+    /// high, near mesh 3,000 triangles, a far mesh of at most 1,500 required, texture at most 512). Null: a prop of at most 4 cells.
+    /// </summary>
+    public string? SizeClass { get; set; }
+
+    /// <summary>True for a prop of the large class.</summary>
+    public bool LargeProp => Kind == "prop" && Key is not null && Game.Content.Themes.ThemeContract.IsLargeProp(Key, SizeClass);
+
     /// <summary>The outline: false turns the client's outline off for this model (ADR-006 point 4).</summary>
     public bool? Outline { get; set; }
 
@@ -321,10 +330,22 @@ public sealed class AssetSpec
         if (TriangleLimit < Triangles) yield return "triangle_limit (the contract's) must be at least triangles (the card's target)";
         var living = Rig is not null || Anims is not null || BindBone is not null;
         var nearLimit = Kind is "monster" or "npc" || Body ? (Lod1 is null ? Game.Content.Themes.ThemeContract.CharacterLod1Triangles : Game.Content.Themes.ThemeContract.CharacterLod0Triangles)
-            : Worn ? Game.Content.Themes.ThemeContract.PieceTriangles : Game.Content.Themes.ThemeContract.PropTriangles;
-        if (TriangleLimit > nearLimit) yield return $"triangle_limit must stay inside the contract's {nearLimit} for a {Kind}{(Lod1 is null && Kind is "monster" or "npc" ? " without a far mesh (lod1)" : "")}";
-        if (Lod1 is { } far && (!(Kind is "monster" or "npc" || Body) || far < service.MinPolycount || far > Game.Content.Themes.ThemeContract.CharacterLod1Triangles || far >= Triangles))
-            yield return $"lod1 (a far mesh) is for a living model: {service.MinPolycount} to {Game.Content.Themes.ThemeContract.CharacterLod1Triangles} triangles, fewer than triangles";
+            : Worn ? Game.Content.Themes.ThemeContract.PieceTriangles : LargeProp ? Game.Content.Themes.ThemeContract.LargePropTriangles : Game.Content.Themes.ThemeContract.PropTriangles;
+        if (TriangleLimit > nearLimit) yield return $"triangle_limit must stay inside the contract's {nearLimit} for a {(LargeProp ? "large prop" : Kind)}{(Lod1 is null && Kind is "monster" or "npc" ? " without a far mesh (lod1)" : "")}";
+        if (SizeClass is not null)
+        {
+            if (!Game.Content.Themes.ThemeContract.SizeClasses.Contains(SizeClass)) yield return $"size_class must be one of {string.Join(", ", Game.Content.Themes.ThemeContract.SizeClasses)} (or left out)";
+            else if (Kind != "prop") yield return "size_class is for a prop (kind prop)";
+        }
+        if (LargeProp)
+        {
+            if (Lod1 is not { } farProp || farProp < service.MinPolycount || farProp > Game.Content.Themes.ThemeContract.LargePropFarTriangles || farProp >= Triangles)
+                yield return $"a large prop needs lod1 (a far mesh): {service.MinPolycount} to {Game.Content.Themes.ThemeContract.LargePropFarTriangles} triangles, fewer than triangles (THEMES §1.1)";
+            if (Texture > Game.Content.Themes.ThemeContract.LargePropMaxTexture) yield return $"a large prop's texture is at most {Game.Content.Themes.ThemeContract.LargePropMaxTexture} (THEMES §1.1)";
+            if (Height > Game.Content.Themes.ThemeContract.MaxLargePropHeight) yield return $"a large prop is at most {Game.Content.Themes.ThemeContract.MaxLargePropHeight} cells high (THEMES §1.1)";
+        }
+        else if (Lod1 is { } far && (!(Kind is "monster" or "npc" || Body) || far < service.MinPolycount || far > Game.Content.Themes.ThemeContract.CharacterLod1Triangles || far >= Triangles))
+            yield return $"lod1 (a far mesh) is for a living model or a large prop: {service.MinPolycount} to {Game.Content.Themes.ThemeContract.CharacterLod1Triangles} triangles, fewer than triangles";
         if (!Limits.TextureSizes.Contains(Texture)) yield return $"texture must be one of {string.Join(", ", Limits.TextureSizes)}";
         if (Height is < 0.1 or > 8) yield return "height must be 0.1 to 8 cells (THEMES §1.1)";
         if (!Facings.Contains(Facing)) yield return $"facing must be one of {string.Join(", ", Facings)}";
@@ -368,7 +389,7 @@ public sealed class AssetSpec
 
     /// <summary>A short line for the plan.</summary>
     public string Describe() => string.Format(CultureInfo.InvariantCulture, "{0} {1}, {2} triangles (limit {3}){7}, {4}x{4} texture, {5} cells, {6}{8}",
-        Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is not null ? $"rig {Rig} bound to {BindBone ?? "the service's rig weights"}, {Anims}" : Worn ? $"worn on {Attach}" : "static",
+        LargeProp ? "large prop" : Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is not null ? $"rig {Rig} bound to {BindBone ?? "the service's rig weights"}, {Anims}" : Worn ? $"worn on {Attach}" : "static",
         Lod1 is { } far ? $", far mesh {far}" : "", FromText ? ", from the card's words (text to 3D)" : "");
 }
 

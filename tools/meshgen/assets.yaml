@@ -4000,8 +4000,9 @@ assets:
     outline: false
 
   # D-1070 mood board, hero prop P1 Parked train car: 6 x 2 cells, 2.4 high; the card's 2,400 triangles are over the contract's 2,000 for a prop (THEMES 1.2), so 1,900; 512 texture; image to 3D from the sketch (the owner's choice A).
-  # Try 1 came back 14.2 long at 2.4 high (the card: 6 x 2 cells); a prop is at most 4 units across (THEMES 1.1, theme.model), so the theme refused it
-  # and it is not written: kept in meshgen-out/ until the owner decides (a larger limit for hero props, or a shorter car).
+  # Try 1 came back 14.2 long at 2.4 high (the card: 6 x 2 cells); a prop is at most 4 units across (THEMES 1.1, theme.model), so the theme refused it.
+  # T-1104 (the owner, 2026-12-26: "train car 10"): a large prop (THEMES 1.1: up to 16 long and 4 high, a far mesh), rebuilt from try 1 with `process` (no
+  # credits) about 10 long at 1.69 high, the generation's proportions kept.
   - key: model.prop.parked_train_car
     source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P1 Parked train car, model.prop.parked_train_car (approved, option A: image to 3D from the sketch)"
     kind: prop
@@ -4023,9 +4024,11 @@ assets:
       cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
       several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
     triangles: 1900
-    triangle_limit: 2000
+    triangle_limit: 3000
     texture: 512
-    height: 2.4
+    height: 1.69
+    size_class: large
+    lod1: 1000
     facing: +z
     max_file_kb: 900
     outline: false

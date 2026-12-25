@@ -53,6 +53,7 @@ public static class ThemeCheck
                 if (entry.TryGetProperty("clips", out var clips) && clips.ValueKind == JsonValueKind.Object) CheckClips(manifest, key, clips, issues);
                 CheckRestyle(manifest, key, entry, issues);
                 CheckLookFields(manifest, key, entry, issues);
+                CheckSizeClass(manifest, key, entry, issues);
                 CheckRegion(manifest, key, entry, issues);
                 if (Text(entry, "variant_of") is not null) CheckVariant(chain, manifest, key, entry, issues);
             }
@@ -355,6 +356,25 @@ public static class ThemeCheck
             Error("region", $"the piece [{string.Join(", ", region)}] lies outside {manifest.RelativeFile(key)} ({width}x{height})");
     }
 
+    // ---------------- T-1104: prop size classes ----------------
+
+    /// <summary>
+    /// A prop's <c>size_class</c> (docs/THEMES.md 1.1): one of <see cref="ThemeContract.SizeClasses"/>, on a whole static prop (<c>model.prop.*</c>, no rig, not a
+    /// worn piece) with a file of its own; a variant takes its base's class. The class's limits are checked with the model (<see cref="ContractPass"/>).
+    /// </summary>
+    private static void CheckSizeClass(Manifest manifest, string key, JsonElement entry, List<ValidationIssue> issues)
+    {
+        if (!entry.TryGetProperty(ThemeContract.SizeClassField, out var value)) return;
+        void Error(string message) => issues.Add(Issue(ValidationSeverity.Error, manifest, key, key + "." + ThemeContract.SizeClassField, ValidationCodes.ThemeModel, $"{key}: {message}"));
+        if (value.ValueKind != JsonValueKind.String || !ThemeContract.SizeClasses.Contains(value.GetString()!))
+            Error($"'{ThemeContract.SizeClassField}' must be one of {string.Join(", ", ThemeContract.SizeClasses)} (or left out: a prop of at most {ThemeContract.MaxPieceSize} units)");
+        else if (!key.StartsWith(ThemeContract.PropPrefix, StringComparison.Ordinal) || Text(entry, "anims") is not null
+            || ThemeContract.IsPiece(key, Text(entry, "attach"), Text(entry, "skinned"), Text(entry, "rig"), Text(entry, "anims")))
+            Error($"only a whole static prop ({ThemeContract.PropPrefix}*) can have a '{ThemeContract.SizeClassField}'");
+        else if (Text(entry, "variant_of") is not null)
+            Error($"a variant takes its base's '{ThemeContract.SizeClassField}'; leave it out here");
+    }
+
     // ---------------- T-706: appearance ----------------
 
     /// <summary>The manifest fields of a character's looks: <c>recolor</c> (colour role to one painted colour or a list) on models, <c>hides_hair</c> on worn pieces.</summary>
@@ -608,6 +628,7 @@ public static class ThemeCheck
             var skinned = Text(entry, "skinned");
             var piece = ThemeContract.IsPiece(key, attach, skinned, rig, anims);
             var living = anims is not null;
+            var large = !living && !piece && ThemeContract.IsLargeProp(key, Text(entry, ThemeContract.SizeClassField));
 
             if (facts.Body0 is not { } body)
             {
@@ -627,6 +648,18 @@ public static class ThemeCheck
                     Error(manifest, key, ValidationCodes.ThemeBudget, $"{ModelFacts.Lod1} has {lod1.Triangles} triangles, over the {ThemeContract.CharacterLod1Triangles} budget (§9); decimate it further");
                 if (lod1 is null && body.Triangles > ThemeContract.CharacterLod1Triangles)
                     Error(manifest, key, ValidationCodes.ThemeBudget, $"has no {ModelFacts.Lod1}, so far characters draw {ModelFacts.Lod0}'s {body.Triangles} triangles, over the {ThemeContract.CharacterLod1Triangles} LOD1 budget (§9); add a decimated '{ModelFacts.Lod1}' (or 'meshes.lod1' in the import mapping)");
+            }
+            else if (large)
+            {
+                if (body.Triangles > ThemeContract.LargePropTriangles)
+                    Error(manifest, key, ValidationCodes.ThemeBudget, $"{ModelFacts.Lod0} has {body.Triangles} triangles, over the {ThemeContract.LargePropTriangles} budget for a large prop; decimate it in Blender");
+                if (lod1 is null)
+                    Error(manifest, key, ValidationCodes.ThemeBudget, $"a large prop needs a far mesh '{ModelFacts.Lod1}' of at most {ThemeContract.LargePropFarTriangles} triangles (it is seen from far across the map); add a decimated one");
+                else if (lod1.Triangles > ThemeContract.LargePropFarTriangles)
+                    Error(manifest, key, ValidationCodes.ThemeBudget, $"{ModelFacts.Lod1} has {lod1.Triangles} triangles, over the {ThemeContract.LargePropFarTriangles} budget of a large prop's far mesh; decimate it further");
+                foreach (var (image, width, height) in facts.Textures)
+                    if (width > ThemeContract.LargePropMaxTexture || height > ThemeContract.LargePropMaxTexture)
+                        Error(manifest, key, ValidationCodes.ThemeBudget, $"texture {image} is {width}x{height}, over {ThemeContract.LargePropMaxTexture}x{ThemeContract.LargePropMaxTexture} for a large prop; scale it down");
             }
             else
             {
@@ -660,9 +693,16 @@ public static class ThemeCheck
                 else if (Math.Abs(body.Min.Y) > ThemeContract.GroundTolerance * body.Height)
                     Warn(manifest, key, $"its lowest point is {body.Min.Y:0.##} units from its origin ({body.Height:0.##} tall); the origin should be on the ground under it (§7.7). Move the origin in Blender");
             }
+            else if (large)
+            {
+                var length = Math.Max(body.Max.X - body.Min.X, body.Max.Z - body.Min.Z);
+                if (length > ThemeContract.MaxLargePropLength || body.Height > ThemeContract.MaxLargePropHeight)
+                    Error(manifest, key, ValidationCodes.ThemeModel, $"is {length:0.##} units long and {body.Height:0.##} high; a large prop is at most {ThemeContract.MaxLargePropLength} long and {ThemeContract.MaxLargePropHeight} high (1 cell = 1 unit): build it smaller, or set 'scale' in the import mapping");
+            }
             else if (Math.Max(body.Height, Math.Max(body.Max.X - body.Min.X, body.Max.Z - body.Min.Z)) > ThemeContract.MaxPieceSize)
             {
-                Error(manifest, key, ValidationCodes.ThemeModel, $"is larger than {ThemeContract.MaxPieceSize} units; 1 cell = 1 unit, so the units are wrong: set 'scale' in the import mapping");
+                Error(manifest, key, ValidationCodes.ThemeModel, $"is larger than {ThemeContract.MaxPieceSize} units; 1 cell = 1 unit, so the units are wrong: set 'scale' in the import mapping"
+                    + (!piece && key.StartsWith(ThemeContract.PropPrefix, StringComparison.Ordinal) ? $" (big scenery: \"{ThemeContract.SizeClassField}\": \"{ThemeContract.LargeSizeClass}\", THEMES 1.1)" : ""));
             }
 
             // Skeleton.
