@@ -762,7 +762,7 @@ public class StallSystemTests
             var tickets = new[] { kit.Ada, kit.Bo, kit.Cy }.Select(id => kit.Rig.Tickets[id]).ToArray();
             foreach (var id in new[] { kit.Ada, kit.Bo, kit.Cy }) kit.Rig.World.Despawn(id);
             kit.Rig.TickUntil(() => kit.Rig.World.LocationOf(kit.Ada) is null && kit.Rig.World.LocationOf(kit.Bo) is null && kit.Rig.World.LocationOf(kit.Cy) is null, "leaving");
-            foreach (var ticket in tickets) await ticket.Gone.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            foreach (var ticket in tickets) await ticket.Gone.Task.WaitAsync(TestTimeouts.RealWait);
         }
         var saved = store.StateOf(StallKit.AdaId).ShouldNotBeNull();
         saved.Stall.ShouldBe(new SavedStall(57, StallEnds.Restart));

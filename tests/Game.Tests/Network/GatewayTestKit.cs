@@ -66,7 +66,7 @@ public sealed class GatewayRig : IAsyncDisposable
         var tokens = new ResumeTokens();
         if (accounts is not null)
         {
-            Accounts = new AccountService(accounts.Store, accounts.Hasher, new HashQueue(4, 64, TimeSpan.FromSeconds(10)), accounts.Limits, Content.Balance, Content.Appearance, Clock, accounts.Time, Log,
+            Accounts = new AccountService(accounts.Store, accounts.Hasher, new HashQueue(4, 64, TestTimeouts.RealWait), accounts.Limits, Content.Balance, Content.Appearance, Clock, accounts.Time, Log,
                 accounts.World) { Worlds = accounts.Worlds };
             login = new AccountLogin(Accounts, new DevLogin(options.Development, options.MaxNameLength, tokens));
         }
@@ -242,6 +242,7 @@ public sealed class TestClient : IDisposable
     private readonly List<ServerMessage> _messages = new();
     private readonly Dictionary<long, EntityRecord> _view = new();
     private readonly Task _receive;
+    private TaskCompletionSource _received = new(TaskCreationOptions.RunContinuationsAsynchronously);   // completed and replaced on every message (T-1087)
     private long _bytes;
     private long _frames;
     private long _wire;
@@ -257,7 +258,7 @@ public sealed class TestClient : IDisposable
         var socket = new ClientWebSocket();
         if (deflate) socket.Options.DangerousDeflateOptions = new WebSocketDeflateOptions();
         socket.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true; // the rig's throw-away self-signed certificate
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var timeout = new CancellationTokenSource(TestTimeouts.RealWait);
         await socket.ConnectAsync(endpoint, timeout.Token);
         return new TestClient(socket);
     }
@@ -315,13 +316,35 @@ public sealed class TestClient : IDisposable
 
     public async Task SendRawAsync(byte[] bytes, WebSocketMessageType type = WebSocketMessageType.Text)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var timeout = new CancellationTokenSource(TestTimeouts.RealWait);
         await _socket.SendAsync(bytes, type, true, timeout.Token);
     }
 
-    /// <summary>Waits for the first message of type <typeparamref name="T"/> matching <paramref name="match"/> (any received so far counts).</summary>
-    public Task<T> WaitForAsync<T>(Func<T, bool>? match = null, int timeoutMs = 10_000) where T : ServerMessage =>
-        Poll.UntilAsync(() => Messages.OfType<T>().FirstOrDefault(m => match?.Invoke(m) ?? true), m => m is not null, typeof(T).Name, timeoutMs)!;
+    /// <summary>
+    /// Waits for the first message of type <typeparamref name="T"/> matching <paramref name="match"/> (any received so far counts). T-1087: it wakes on every message
+    /// this client receives, not on a timer, and fails at once when the connection has closed without it (no message can come after that).
+    /// </summary>
+    public async Task<T> WaitForAsync<T>(Func<T, bool>? match = null, int timeoutMs = TestTimeouts.RealWaitMs) where T : ServerMessage
+    {
+        using var stop = new CancellationTokenSource();
+        var timeout = Task.Delay(timeoutMs, stop.Token);
+        try
+        {
+            while (true)
+            {
+                var received = Volatile.Read(ref _received).Task;   // taken before the look, so a message that lands after the look still wakes this wait
+                var closed = Closed;                               // likewise: once the receive loop has ended, Messages is complete
+                if (Messages.OfType<T>().FirstOrDefault(m => match?.Invoke(m) ?? true) is { } found) return found;
+                if (closed) throw new TimeoutException($"The connection closed (status {CloseStatus}) without a {typeof(T).Name}.");
+                if (timeout.IsCompleted) throw new TimeoutException($"Timed out after {timeoutMs} ms waiting for {typeof(T).Name}.");
+                await Task.WhenAny(received, _receive, timeout);
+            }
+        }
+        finally
+        {
+            stop.Cancel();
+        }
+    }
 
     public async Task<string> WaitForByeAsync()
     {
@@ -330,12 +353,19 @@ public sealed class TestClient : IDisposable
         return bye.Reason;
     }
 
-    public Task WaitClosedAsync(int timeoutMs = 10_000) => Poll.UntilAsync(() => Closed, c => c, "connection closed", timeoutMs);
+    /// <summary>Waits until the receive loop has ended (closed or dropped): it awaits the loop itself (T-1087).</summary>
+    public async Task WaitClosedAsync(int timeoutMs = TestTimeouts.RealWaitMs)
+    {
+        using var stop = new CancellationTokenSource();
+        await Task.WhenAny(_receive, Task.Delay(timeoutMs, stop.Token));
+        stop.Cancel();
+        if (!Closed) throw new TimeoutException($"Timed out after {timeoutMs} ms waiting for the connection to close.");
+    }
 
     /// <summary>Closes from the client side (a clean close handshake).</summary>
     public async Task CloseAsync()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var timeout = new CancellationTokenSource(TestTimeouts.RealWait);
         try
         {
             await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", timeout.Token);
@@ -383,6 +413,7 @@ public sealed class TestClient : IDisposable
                     _messages.Add(message);
                     Apply(message);
                 }
+                Interlocked.Exchange(ref _received, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
             }
         }
         catch (Exception e) when (e is WebSocketException or ObjectDisposedException or OperationCanceledException)
@@ -434,10 +465,13 @@ public sealed class TestClient : IDisposable
     }
 }
 
-/// <summary>Polling with a timeout instead of fixed sleeps.</summary>
+/// <summary>
+/// Polling with a timeout instead of fixed sleeps, for state no event announces (the gateway's counters, the world's locations, a client's view). The ceiling is
+/// <see cref="TestTimeouts.RealWaitMs"/> (T-1087): a passing poll returns as soon as the state is there; a short ceiling only made loaded runs fail.
+/// </summary>
 public static class Poll
 {
-    public static T Until<T>(Func<T> read, Func<T, bool> done, string what, int timeoutMs = 10_000)
+    public static T Until<T>(Func<T> read, Func<T, bool> done, string what, int timeoutMs = TestTimeouts.RealWaitMs)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
         while (true)
@@ -449,7 +483,7 @@ public static class Poll
         }
     }
 
-    public static async Task<T> UntilAsync<T>(Func<T> read, Func<T, bool> done, string what, int timeoutMs = 10_000)
+    public static async Task<T> UntilAsync<T>(Func<T> read, Func<T, bool> done, string what, int timeoutMs = TestTimeouts.RealWaitMs)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
         while (true)

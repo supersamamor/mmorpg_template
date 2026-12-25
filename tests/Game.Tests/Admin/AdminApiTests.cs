@@ -280,7 +280,7 @@ public class AdminApiTests
         var result = body.GetProperty("result");
         (result.GetProperty("was_online").GetBoolean(), result.GetProperty("sessions_ended").GetInt32()).ShouldBe((true, 2));
         (await client.WaitForByeAsync()).ShouldBe(ByeReasons.Kicked);
-        (await left.Task.WaitAsync(TimeSpan.FromSeconds(10))).Entity.ShouldBe(entity);
+        (await left.Task.WaitAsync(TestTimeouts.RealWait)).Entity.ShouldBe(entity);
         rig.Game.Gateway.HoldsCharacter(Guid.Parse(character)).ShouldBeFalse();
         (await (await rig.Game.ResumeAsync(token)).WaitForByeAsync()).ShouldBe(ByeReasons.ResumeFailed, "the resume token is dead");
         (await (await rig.Game.PlayAsync(session, character)).WaitForByeAsync()).ShouldBe(ByeReasons.LoginRefused, "the session is dead");

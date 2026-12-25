@@ -70,7 +70,7 @@ public class GatewayCombatTests
         await WalkOutAsync(me);
         var target = await NearestSlimeAsync(me);
         await me.SendAsync(new AttackMessage(target));
-        await Poll.UntilAsync(() => me.Hits.Count(h => h.Attacker == me.Id), n => n > 0, "my first hit", 20_000);
+        await Poll.UntilAsync(() => me.Hits.Count(h => h.Attacker == me.Id), n => n > 0, "my first hit");
 
         await me.SendAsync(new StopMessage());
         await me.WaitForAsync<AttackStoppedMessage>(m => m.Target == target && m.Reason == AttackReasons.Cancelled);
@@ -144,7 +144,7 @@ public class GatewayCombatTests
         await WalkOutAsync(first);
         var target = await NearestSlimeAsync(first);
         await first.SendAsync(new AttackMessage(target));
-        await Poll.UntilAsync(() => first.Hits.Count(h => h.Target == target), n => n > 0, "the fight started", 20_000);
+        await Poll.UntilAsync(() => first.Hits.Count(h => h.Target == target), n => n > 0, "the fight started");
 
         first.Dispose();   // the connection vanishes mid-fight
         await Poll.UntilAsync(() => rig.Gateway.LinkOf(new EntityId(first.Id)), l => l is { InGrace: true }, "grace period");
@@ -160,7 +160,7 @@ public class GatewayCombatTests
         // The grace period stopped the attack; the resumed client picks it up again and the hits flow to the new socket.
         var again = second.SeenIds.Contains(target) && second.Seen(target) is { Dead: false } ? target : await NearestSlimeAsync(second);
         await second.SendAsync(new AttackMessage(again));
-        await Poll.UntilAsync(() => second.Hits.Count(h => h.Attacker == second.Id || h.Target == second.Id), n => n > 0, "hits after the resume", 20_000);
+        await Poll.UntilAsync(() => second.Hits.Count(h => h.Attacker == second.Id || h.Target == second.Id), n => n > 0, "hits after the resume");
     }
 
     // ---- helpers ----
@@ -188,7 +188,7 @@ public class GatewayCombatTests
     private static async Task WalkOutAsync(TestClient client)
     {
         await client.SendAsync(new MoveMessage(OutsideSafeZone));
-        await Poll.UntilAsync(() => client.Seen(client.Id), r => r is { Next: null } && r.Cell.Equals(OutsideSafeZone), "out of the safe zone", 20_000);
+        await Poll.UntilAsync(() => client.Seen(client.Id), r => r is { Next: null } && r.Cell.Equals(OutsideSafeZone), "out of the safe zone");
     }
 
     /// <summary>The id of the nearest living gel slime the client sees (waits for one).</summary>
@@ -199,7 +199,7 @@ public class GatewayCombatTests
             var at = client.Seen(client.Id)?.Cell ?? OutsideSafeZone;
             return client.View.Where(e => e is { Kind: EntityKinds.Monster, DisplayKey: Slime, Dead: false })
                 .OrderBy(e => Math.Max(Math.Abs(e.Cell.X - at.X), Math.Abs(e.Cell.Y - at.Y))).FirstOrDefault();
-        }, s => s is not null, "a gel slime in view", 20_000);
+        }, s => s is not null, "a gel slime in view");
         return slime!.Id;
     }
 
@@ -212,7 +212,7 @@ public class GatewayCombatTests
         if (client.Seen(client.Id) is { Dead: true })
         {
             await client.SendAsync(new RespawnMessage());
-            await Poll.UntilAsync(() => client.Seen(client.Id), r => r is { Dead: false }, "respawned", 20_000);
+            await Poll.UntilAsync(() => client.Seen(client.Id), r => r is { Dead: false }, "respawned");
         }
         await WalkOutAsync(client);
         var target = await NearestSlimeAsync(client);

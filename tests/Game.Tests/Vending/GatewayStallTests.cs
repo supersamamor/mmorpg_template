@@ -150,7 +150,7 @@ public class GatewayStallTests
         await seller.WaitForByeAsync();
         seller.Dispose();
         Poll.Until(() => rig.Gateway.OfflineStalls, n => n == 1, "the stall without its owner");
-        Poll.Until(() => rig.World.LocationOf(new EntityId(id)), where => where is null, "the stall expired and the character left", 20_000);
+        Poll.Until(() => rig.World.LocationOf(new EntityId(id)), where => where is null, "the stall expired and the character left");
         rig.Gateway.OfflineStalls.ShouldBe(0);
         rig.Gateway.CharacterCount.ShouldBe(1);
         // The same name logs in as a new character now: nothing of the old stall is found.

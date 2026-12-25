@@ -310,7 +310,7 @@ public sealed class ServiceRig
     public ServiceRig(IPasswordHasher? hasher = null, AccountLimits? limits = null, IAccountStore? store = null)
     {
         Hasher = hasher ?? new FakeHasher();
-        Service = new AccountService(store ?? Memory, Hasher, new HashQueue(4, 64, TimeSpan.FromSeconds(10)), limits ?? new AccountLimits(), TestGrids.SampleContent.Balance, TestGrids.SampleContent.Appearance, Clock, Time, Log);
+        Service = new AccountService(store ?? Memory, Hasher, new HashQueue(4, 64, TestTimeouts.RealWait), limits ?? new AccountLimits(), TestGrids.SampleContent.Balance, TestGrids.SampleContent.Appearance, Clock, Time, Log);
     }
 
     public IPasswordHasher Hasher { get; }

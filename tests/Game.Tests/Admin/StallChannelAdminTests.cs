@@ -46,7 +46,7 @@ public class StallChannelAdminTests
     /// <summary>Asks for the stalls until the board (made at the end of a tick) shows what the test waits for.</summary>
     private static async Task BoardAsync(AdminRig rig, Func<JsonElement, bool> done, string what)
     {
-        for (var deadline = Environment.TickCount64 + 10_000; ; await Task.Delay(20))
+        for (var deadline = Environment.TickCount64 + TestTimeouts.RealWaitMs; ; await Task.Delay(20))
         {
             var (status, body, _) = await rig.Http.GetAsync(AdminPaths.Stalls);
             if (status == 200 && done(body.GetProperty("items"))) return;

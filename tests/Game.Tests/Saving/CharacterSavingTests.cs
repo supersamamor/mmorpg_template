@@ -228,7 +228,7 @@ public class CharacterSavingTests
         var id = rig.World.Spawn(EntityKind.Player, start.MapId, start.Cell, start.Facing, _ => throw new InvalidOperationException("must not run"), entered.Ticket);
         rig.World.Despawn(id);   // before its instance ticked
         rig.Ticks(2);
-        await entered.Ticket!.Gone.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await entered.Ticket!.Gone.Task.WaitAsync(TestTimeouts.RealWait);
         rig.Saves.Holds(Ada).ShouldBeFalse();
         store.IsHeld(Ada).ShouldBeFalse();
         store.StateOf(Ada).ShouldBeNull();
@@ -251,7 +251,7 @@ public class CharacterSavingTests
         rig.Ticks(5);
         rig.World.Despawn(id);
         rig.Ticks(3);
-        await entered.Ticket!.Gone.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await entered.Ticket!.Gone.Task.WaitAsync(TestTimeouts.RealWait);
         store.StateOf(Ada)!.BaseLevel.ShouldBe(14);
         store.VersionOf(Ada).ShouldBe(1);
     }

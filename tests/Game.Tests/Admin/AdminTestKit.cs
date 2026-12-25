@@ -153,7 +153,7 @@ public sealed class AdminRig : IAsyncDisposable
     /// over the same accounts).
     /// </summary>
     public static async Task<AdminRig> StartAsync(Func<AdminOptions, AdminOptions>? configure = null, IAdminStore? store = null, AccountRigOptions? accounts = null,
-        IEnumerable<IAdminCommand>? commands = null, IReadOnlyDictionary<string, string>? table = null, IModerationStore? moderation = null, int saveWaitMs = 10_000,
+        IEnumerable<IAdminCommand>? commands = null, IReadOnlyDictionary<string, string>? table = null, IModerationStore? moderation = null, int saveWaitMs = TestTimeouts.RealWaitMs,
         Game.Server.Chat.IChatStore? chat = null, Game.Content.Registry.ContentDatabase? content = null)
     {
         var time = accounts?.Time as FakeTime ?? new FakeTime { Now = DateTimeOffset.UtcNow };   // one clock for accounts and the admin road
@@ -161,8 +161,9 @@ public sealed class AdminRig : IAsyncDisposable
         var game = await GatewayRig.StartAsync(content: content, accounts: accounts ?? new AccountRigOptions(memory!, new FakeHasher(), new AccountLimits(), time));
         store ??= new MemoryAdminStore(memory);
         // T-808: the step timeout runs on a real timer (FakeTime keeps the system's timers), so it is a wait for the instance's next tick on this machine. 3 s was overrun under load,
-        // and the kick was refused with timeout. 8 s stays inside the 10 s request limit; the stalled-world test sets its own 300 ms.
-        var options = new AdminOptions { Development = true, Port = 0, StepTimeoutMs = 8_000 };
+        // and the kick was refused with timeout; so was 8 s (T-1087). The step and the save wait are each one real-wait ceiling and the request limit holds both and more, so a
+        // passing command never meets them; the stalled-world test sets its own 300 ms step and the not-yet-saved tests their own 1 ms save wait.
+        var options = new AdminOptions { Development = true, Port = 0, StepTimeoutMs = TestTimeouts.RealWaitMs, RequestTimeoutMs = TestTimeouts.OuterWaitMs };
         if (configure is not null) options = configure(options);
         var log = new CountingLog(game.Log);
         var events = new AdminEvents(log);
@@ -209,7 +210,7 @@ public sealed class AdminHttp : IDisposable
     public AdminHttp(Uri endpoint)
     {
         var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true, AllowAutoRedirect = false };   // a test's throw-away certificate
-        _http = new HttpClient(handler) { BaseAddress = endpoint };
+        _http = new HttpClient(handler) { BaseAddress = endpoint, Timeout = TestTimeouts.OuterWait + TestTimeouts.RealWait };   // past the API's own request limit (T-1087)
     }
 
     public string? Credential { get; set; } = AdminRig.Credential;

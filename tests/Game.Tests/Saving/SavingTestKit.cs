@@ -267,7 +267,7 @@ public sealed class SaveRig : IAsyncDisposable
         var ticket = Tickets[id];
         World.Despawn(id);
         TickUntil(() => World.LocationOf(id) is null, "leaving");
-        await ticket.Gone.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await ticket.Gone.Task.WaitAsync(TestTimeouts.RealWait);
     }
 
     /// <summary>Asks for a copy now, and waits until it has landed.</summary>

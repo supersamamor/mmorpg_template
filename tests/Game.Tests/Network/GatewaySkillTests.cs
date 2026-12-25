@@ -53,11 +53,11 @@ public class GatewaySkillTests
 
         // cast it on a gel slime
         await me.SendAsync(new MoveMessage(OutsideSafeZone));
-        await Poll.UntilAsync(() => me.Seen(me.Id), r => r is { Next: null } && r.Cell.Equals(OutsideSafeZone), "out of the safe zone", 20_000);
+        await Poll.UntilAsync(() => me.Seen(me.Id), r => r is { Next: null } && r.Cell.Equals(OutsideSafeZone), "out of the safe zone");
         var slime = await Poll.UntilAsync(() => me.View.FirstOrDefault(e => e is { Kind: EntityKinds.Monster, DisplayKey: "monster.gel_slime", Dead: false }),
-            e => e is not null, "a gel slime in view", 20_000);
+            e => e is not null, "a gel slime in view");
         await me.SendAsync(new UseSkillMessage("skill.ember_bolt", null, slime!.Id));
-        var cooldown = await me.WaitForAsync<CooldownMessage>(m => m.Skill == "skill.ember_bolt", 20_000);
+        var cooldown = await me.WaitForAsync<CooldownMessage>(m => m.Skill == "skill.ember_bolt");
         cooldown.Ms.ShouldBe(500);
 
         // The cooldown is a message of its own and goes out before the tick's delta with the cast's end, so that delta may not be here yet.
@@ -65,7 +65,7 @@ public class GatewaySkillTests
         var deltas = me.Messages.OfType<DeltaMessage>().ToList();
         deltas.SelectMany(d => d.Casts ?? []).ShouldContain(c => c.Caster == me.Id && c.Skill == "skill.ember_bolt" && c.Ms > 800 && c.Ms <= 1000);
         deltas.SelectMany(d => d.CastEnds ?? []).ShouldContain(c => c.Caster == me.Id && c.Skill == "skill.ember_bolt" && c.Result == CastResults.Done);
-        await Poll.UntilAsync(() => me.Hits.Where(h => h.Attacker == me.Id && h.Target == slime.Id).ToList(), h => h.Count > 0, "the bolt hits", 10_000);
+        await Poll.UntilAsync(() => me.Hits.Where(h => h.Attacker == me.Id && h.Target == slime.Id).ToList(), h => h.Count > 0, "the bolt hits");
         await Poll.UntilAsync(() => me.Messages.OfType<SnapshotMessage>().Last().Vitals, v => v is not null, "vitals");
         rig.Log.Lines.Where(l => l.StartsWith("ERROR")).ShouldBeEmpty();
     }

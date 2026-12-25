@@ -556,7 +556,7 @@ public class ClientSessionTests
             {
                 session.Update(Now(), Now());
                 return condition();
-            }, done => done, what, 15_000);
+            }, done => done, what);
         }
 
         session.Login("Tester", Now());
@@ -614,7 +614,7 @@ public class ClientSessionTests
             {
                 session.Update(Now(), Now());
                 return condition();
-            }, done => done, what, 15_000);
+            }, done => done, what);
         }
 
         session.Login("Predictor", Now());

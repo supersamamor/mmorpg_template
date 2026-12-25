@@ -84,6 +84,9 @@ public sealed class PanelRig : IAsyncDisposable
             ["AdminPanel:DevelopmentSignIn"] = "true",
             ["AdminPanel:ContentDirectory"] = ContentDirectory,
             ["Server:Url"] = server.GetLeftPart(UriPartial.Authority),
+            // T-1087: the panel's wait for the server is a real wait; at its 12 s default a loaded run showed "did not answer in time" for a fake server that answers at once.
+            // A test about that timeout sets its own.
+            ["Server:TimeoutMs"] = TestTimeouts.RealWaitMs.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["Logging:LogLevel:Default"] = "Trace",
             ["Logging:LogLevel:Microsoft.AspNetCore"] = "Trace",
             ["Logging:LogLevel:System.Net.Http"] = "Trace",
@@ -152,7 +155,7 @@ public sealed class PanelBrowser : IDisposable
     {
         Cookies = cookies ?? new CookieContainer();
         var handler = new HttpClientHandler { CookieContainer = Cookies, AllowAutoRedirect = false, ServerCertificateCustomValidationCallback = (_, _, _, _) => true };
-        _http = new HttpClient(handler) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(30) };
+        _http = new HttpClient(handler) { BaseAddress = address, Timeout = TestTimeouts.OuterWait };   // a page may call the server more than once (T-1087)
     }
 
     public CookieContainer Cookies { get; }
