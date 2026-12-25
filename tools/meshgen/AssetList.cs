@@ -25,6 +25,9 @@ public sealed class AssetList
     public ServiceSettings Service { get; set; } = new();
     public List<AssetSpec> Assets { get; set; } = new();
 
+    /// <summary>T-1098: over-layer shells made by <c>meshgen pack</c> from a generated body (an outfit's uniform, a garment), no generation, no credits.</summary>
+    public List<ShellSpec> Shells { get; set; } = new();
+
     /// <summary>The entry for <paramref name="key"/>, or a readable error naming the keys there are.</summary>
     public AssetSpec Asset(string key) =>
         Assets.FirstOrDefault(a => a.Key == key) ?? throw new MeshGenException($"'{key}' is not in the asset list; it has: {string.Join(", ", Assets.Select(a => a.Key))}");
@@ -60,6 +63,11 @@ public sealed class AssetList
         foreach (var group in Assets.GroupBy(a => a.Key).Where(g => g.Count() > 1)) yield return $"assets: '{group.Key}' is listed {group.Count()} times";
         foreach (var asset in Assets)
             foreach (var p in asset.Problems(Service)) yield return $"{asset.Key ?? "(an asset without a key)"}: {p}";
+        foreach (var shell in Shells)
+            foreach (var p in shell.Problems(Assets)) yield return $"shells: {shell.Key ?? "(a shell without a key)"}: {p}";
+        foreach (var group in Shells.GroupBy(s => s.Key).Where(g => g.Count() > 1 || Assets.Any(a => a.Key == g.Key))) yield return $"shells: '{group.Key}' is listed twice";
+        if (Assets.Any(a => a.AutoRig) && (Service.CreditsPerRig <= 0 || Service.RigBones.Count == 0))
+            yield return "service: an auto-rigged body needs credits_per_rig (the price of a rig) and rig_bones (the service's bones mapped onto the rig's)";
     }
 }
 
@@ -91,6 +99,18 @@ public sealed class ServiceSettings
     public int MinPolycount { get; set; }
     public int MaxPolycount { get; set; }
 
+    /// <summary>T-1098: the price of one automatic rig (docs.meshy.ai/en/api/pricing: "Automatic rigging: 5 per request"); 0 when the list rigs nothing.</summary>
+    public int CreditsPerRig { get; set; }
+
+    /// <summary>T-1098: the height the service scales a body to before it rigs it, in metres (its default for a biped is 1.7).</summary>
+    public double RigHeightMeters { get; set; } = 1.7;
+
+    /// <summary>
+    /// T-1098: the service's rig bones (its <c>meshyrig</c> template) mapped onto the theme's humanoid bones (THEMES 1.3). A vertex's weights on the service's bones
+    /// are added up on the bone each maps to; a service bone that is not listed is an error, so a changed skeleton is noticed, not guessed.
+    /// </summary>
+    public Dictionary<string, string> RigBones { get; set; } = new(StringComparer.Ordinal);
+
     internal IEnumerable<string> Problems()
     {
         if (string.IsNullOrWhiteSpace(AiModel)) yield return "ai_model is missing";
@@ -103,6 +123,8 @@ public sealed class ServiceSettings
         if (string.IsNullOrWhiteSpace(Name)) yield return "name is missing";
         if (string.IsNullOrWhiteSpace(Licence) || string.IsNullOrWhiteSpace(LicenceRead)) yield return "licence and licence_read (where and when the licence was read) are required";
         if (MinPolycount < 1 || MaxPolycount < MinPolycount) yield return "min_polycount and max_polycount must be a range above 0";
+        if (CreditsPerRig < 0) yield return "credits_per_rig cannot be below 0";
+        if (RigHeightMeters is <= 0 or > 5) yield return "rig_height_meters must be above 0 and at most 5";
     }
 }
 
@@ -154,7 +176,8 @@ public sealed class AssetSpec
 
     /// <summary>
     /// <c>monster</c>, <c>npc</c> or <c>prop</c>: a whole model; <c>equip</c>: a rigid worn piece (a weapon, a shield, a head piece) on one bone. Garments, bodies
-    /// and other player parts are built by hand (ADR-006 point 6), not here.
+    /// and other player parts are built by hand (ADR-006 point 6), except the T-1098 pilot's <c>char</c> parts: a generated player body (<see cref="AutoRig"/>:
+    /// rigged by the service, then bound to the theme's humanoid rig, <see cref="HumanoidBinder"/>) or a generated hairstyle (<see cref="Attach"/>: a rigid piece).
     /// </summary>
     public string Kind { get; set; } = "";
 
@@ -212,18 +235,66 @@ public sealed class AssetSpec
     /// <summary>The largest file allowed, in KB.</summary>
     public int MaxFileKb { get; set; }
 
+    /// <summary>
+    /// T-1098 (a <c>char</c> body): the pose the service generates the character in (<c>a-pose</c>, <c>t-pose</c>; docs.meshy.ai/en/api/v2/image-to-3d
+    /// <c>pose_mode</c>), so its limbs stand clear of the body for the rig. Null: the drawing's own pose.
+    /// </summary>
+    public string? Pose { get; set; }
+
+    /// <summary>
+    /// T-1098 (a <c>char</c> body): after the generation the service rigs it (docs.meshy.ai/en/api/rigging-and-animation, <see cref="ServiceSettings.CreditsPerRig"/>
+    /// credits), and the tool binds the rigged mesh to the theme's <see cref="Rig"/> by the service's bone weights mapped onto the rig's bones
+    /// (<see cref="ServiceSettings.RigBones"/>). No <see cref="BindBone"/>: the weights say which bone moves each vertex.
+    /// </summary>
+    public bool AutoRig { get; set; }
+
+    /// <summary>
+    /// T-1098 (a <c>char</c> body): the generated texture's colours and the appearance colour role each stands for (THEMES 1.7): <c>skin</c> (takes the skin tone),
+    /// <c>cloth</c> (takes the job's colour) or <c>keep</c> (stays as painted: trousers, shoes, eyes). Each triangle takes the role of the colour nearest its own;
+    /// a triangle of a role is painted with the contract's paint by vertex colour and its texels become shading only, so the client's recolouring applies.
+    /// Empty: the body keeps its painted colours (no skin tone, no job colour).
+    /// </summary>
+    public List<PaintSpec> Paint { get; set; } = new();
+
+    /// <summary>
+    /// T-1098 (a <c>char</c> body): how far under the top of the head the head bone is put, in cells. The head bone does not turn in any clip, so where it sits only
+    /// matters for what is attached to it: the head pieces and hairstyles are placed in its space, and today's are placed for the placeholder head, whose head bone
+    /// is 0.55 under its top. Null: at the service's neck joint.
+    /// </summary>
+    public double? HeadTop { get; set; }
+
+    /// <summary>
+    /// T-1098 (a <c>char</c> body with <see cref="HeadTop"/>): the width of the head today's head pieces are placed for (the placeholder head: 0.7). A generated head
+    /// of another width gets a head bone scaled by its width over this one, so every head piece and hairstyle on the bone grows with the head; the head's own
+    /// vertices are bound with the same scale and do not change. Null: no scale.
+    /// </summary>
+    public double? HeadWidth { get; set; }
+
     /// <summary>The outline: false turns the client's outline off for this model (ADR-006 point 4).</summary>
     public bool? Outline { get; set; }
 
     /// <summary>Where in the theme the model goes, relative to the theme folder (the themegen layout: models/monster/&lt;name&gt;.glb).</summary>
     public string File => $"models/{Kind}/{Key[(Key.LastIndexOf('.') + 1)..]}.glb";
 
-    internal static readonly string[] Kinds = { "monster", "npc", "prop", "equip" };
+    internal static readonly string[] Kinds = { "monster", "npc", "prop", "equip", CharKind };
+    internal static readonly string[] Poses = { "a-pose", "t-pose" };
+
+    /// <summary>T-1098: a generated player part (pilot): a body, or a hairstyle when it names <see cref="Attach"/>.</summary>
+    public const string CharKind = "char";
     internal static readonly string[] Facings = { "-z", "+z", "-x", "+x" };
     internal static readonly string[] Axes = { "-z", "+z", "-x", "+x", "+y", "-y" };
 
-    /// <summary>True for a rigid worn piece.</summary>
-    public bool Worn => Kind == "equip";
+    /// <summary>True for a rigid worn piece: equipment, or a generated hairstyle (a <c>char</c> part on a bone).</summary>
+    public bool Worn => Kind == "equip" || (Kind == CharKind && Attach is not null);
+
+    /// <summary>T-1098: a generated player body (a <c>char</c> part that is not on a bone).</summary>
+    public bool Body => Kind == CharKind && Attach is null;
+
+    /// <summary>
+    /// True for a part a character merges, which draws one image (THEMES 1.9): it is written with its record but without a manifest entry, and goes into the game
+    /// only through <c>meshgen pack</c>.
+    /// </summary>
+    public bool Packed => Worn || Body;
 
     internal IEnumerable<string> Problems(ServiceSettings service)
     {
@@ -248,18 +319,37 @@ public sealed class AssetSpec
         if (Triangles < service.MinPolycount || Triangles > service.MaxPolycount)
             yield return $"triangles must be {service.MinPolycount} to {service.MaxPolycount} (what the service takes)";
         if (TriangleLimit < Triangles) yield return "triangle_limit (the contract's) must be at least triangles (the card's target)";
-        var nearLimit = Kind is "monster" or "npc" ? (Lod1 is null ? Game.Content.Themes.ThemeContract.CharacterLod1Triangles : Game.Content.Themes.ThemeContract.CharacterLod0Triangles)
+        var living = Rig is not null || Anims is not null || BindBone is not null;
+        var nearLimit = Kind is "monster" or "npc" || Body ? (Lod1 is null ? Game.Content.Themes.ThemeContract.CharacterLod1Triangles : Game.Content.Themes.ThemeContract.CharacterLod0Triangles)
             : Worn ? Game.Content.Themes.ThemeContract.PieceTriangles : Game.Content.Themes.ThemeContract.PropTriangles;
         if (TriangleLimit > nearLimit) yield return $"triangle_limit must stay inside the contract's {nearLimit} for a {Kind}{(Lod1 is null && Kind is "monster" or "npc" ? " without a far mesh (lod1)" : "")}";
-        if (Lod1 is { } far && (Kind is not ("monster" or "npc") || far < service.MinPolycount || far > Game.Content.Themes.ThemeContract.CharacterLod1Triangles || far >= Triangles))
+        if (Lod1 is { } far && (!(Kind is "monster" or "npc" || Body) || far < service.MinPolycount || far > Game.Content.Themes.ThemeContract.CharacterLod1Triangles || far >= Triangles))
             yield return $"lod1 (a far mesh) is for a living model: {service.MinPolycount} to {Game.Content.Themes.ThemeContract.CharacterLod1Triangles} triangles, fewer than triangles";
         if (!Limits.TextureSizes.Contains(Texture)) yield return $"texture must be one of {string.Join(", ", Limits.TextureSizes)}";
         if (Height is < 0.1 or > 8) yield return "height must be 0.1 to 8 cells (THEMES §1.1)";
         if (!Facings.Contains(Facing)) yield return $"facing must be one of {string.Join(", ", Facings)}";
         if (MaxFileKb <= 0) yield return "max_file_kb must be above 0";
-        var living = Rig is not null || Anims is not null || BindBone is not null;
-        if (living && (string.IsNullOrWhiteSpace(Rig) || string.IsNullOrWhiteSpace(Anims) || string.IsNullOrWhiteSpace(BindBone)))
+        if (AutoRig)
+        {
+            if (!Body) yield return "auto_rig is for a generated body (kind char without attach)";
+            if (string.IsNullOrWhiteSpace(Rig) || string.IsNullOrWhiteSpace(Anims)) yield return "an auto-rigged body names the rig and anims it is bound to";
+            if (BindBone is not null) yield return "an auto-rigged body is bound by the service's weights: no bind_bone";
+            if (Concept is null) yield return "an auto-rigged body is made from a drawing (concept)";
+        }
+        else if (living && (string.IsNullOrWhiteSpace(Rig) || string.IsNullOrWhiteSpace(Anims) || string.IsNullOrWhiteSpace(BindBone)))
             yield return "a living model names rig, anims and bind_bone together (or none of them for a static prop)";
+        if (Body && !AutoRig) yield return "a generated body is rigged by the service: auto_rig: true";
+        foreach (var paint in Paint)
+        {
+            if (!Body) { yield return "paint is for a generated body"; break; }
+            if (paint.Color is not { Length: 7 } c || c[0] != '#' || !int.TryParse(c.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)) yield return $"paint colour '{paint.Color}' must be #rrggbb";
+            if (!PaintSpec.Roles.Contains(paint.Role)) yield return $"paint role '{paint.Role}' must be one of {string.Join(", ", PaintSpec.Roles)}";
+        }
+        if (HeadWidth is { } width && (!Body || HeadTop is null || width <= 0 || width > 4)) yield return "head_width is for a generated body with head_top: above 0, at most 4";
+        if (HeadTop is { } top && (!Body || top <= 0 || top >= Height)) yield return "head_top is for a generated body: above 0 and below its height";
+        if (Pose is not null && (!Body || !Poses.Contains(Pose))) yield return $"pose is for a generated body: one of {string.Join(", ", Poses)}";
+        if (Kind == CharKind && Key is not null && !Key.StartsWith("model.char.pilot_", StringComparison.Ordinal))
+            yield return "a generated player part is a T-1098 pilot part for now: key model.char.pilot_<name> (ADR-006 point 6 keeps the game's own parts by hand)";
         if (Kind is "monster" or "npc" && !living) yield return $"a {Kind} moves: name its rig, anims and bind_bone";
         if (Worn)
         {
@@ -278,6 +368,64 @@ public sealed class AssetSpec
 
     /// <summary>A short line for the plan.</summary>
     public string Describe() => string.Format(CultureInfo.InvariantCulture, "{0} {1}, {2} triangles (limit {3}){7}, {4}x{4} texture, {5} cells, {6}{8}",
-        Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is not null ? $"rig {Rig} bound to {BindBone}, {Anims}" : Worn ? $"worn on {Attach}" : "static",
+        Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is not null ? $"rig {Rig} bound to {BindBone ?? "the service's rig weights"}, {Anims}" : Worn ? $"worn on {Attach}" : "static",
         Lod1 is { } far ? $", far mesh {far}" : "", FromText ? ", from the card's words (text to 3D)" : "");
+}
+
+/// <summary>T-1098: a colour of a generated body's texture and the appearance colour role it stands for (<see cref="AssetSpec.Paint"/>).</summary>
+public sealed class PaintSpec
+{
+    public const string Keep = "keep";
+
+    public static readonly string[] Roles = { Game.Shared.Vocabulary.AppearanceColorRoles.Skin, Game.Shared.Vocabulary.AppearanceColorRoles.Cloth, Keep };
+
+    public string Color { get; set; } = "";
+    public string Role { get; set; } = "";
+}
+
+/// <summary>
+/// T-1098: an over-layer shell over a generated body (an outfit's uniform, a garment such as the Aircon Jacket): the body's far mesh where the listed bones carry
+/// it, pushed out along its averaged normals by <see cref="Offset"/>, each vertex keeping the bones and weights of the body vertex it was made from (so it bends
+/// with the body exactly), painted by vertex colour per bone, on the character image's white cell. Made by <c>meshgen pack</c>.
+/// </summary>
+public sealed class ShellSpec
+{
+    public string Key { get; set; } = null!;
+
+    /// <summary>The design it follows.</summary>
+    public string Source { get; set; } = "";
+
+    /// <summary>The generated body (an asset of the list, <see cref="AssetSpec.Body"/>) it is made from.</summary>
+    public string Body { get; set; } = "";
+
+    /// <summary>How far outside the body, in cells.</summary>
+    public double Offset { get; set; }
+
+    /// <summary>Only triangles with a vertex above this height (cells): leaves the shoes out of trousers.</summary>
+    public double Above { get; set; }
+
+    /// <summary>Only triangles the body paints with one of these roles (<see cref="AssetSpec.Paint"/>: skin, cloth, keep); empty: any.</summary>
+    public List<string> Roles { get; set; } = new();
+
+    /// <summary>At most this many triangles (a worn piece's limit is 1,000, THEMES 1.8); more are reduced by vertex clustering.</summary>
+    public int Triangles { get; set; } = 800;
+
+    /// <summary>The humanoid bones it covers and the colour of each (sRGB <c>#rrggbb</c>); the contract's cloth paint takes the job's colour.</summary>
+    public Dictionary<string, string> Paint { get; set; } = new(StringComparer.Ordinal);
+
+    internal IEnumerable<string> Problems(IReadOnlyList<AssetSpec> assets)
+    {
+        if (string.IsNullOrWhiteSpace(Key) || !(Key.StartsWith("model.outfit.pilot_", StringComparison.Ordinal) || Key.StartsWith("model.equip.pilot_", StringComparison.Ordinal)))
+            yield return "a pilot shell has a key model.outfit.pilot_<name> or model.equip.pilot_<name>";
+        if (string.IsNullOrWhiteSpace(Source)) yield return "source (the design) is required";
+        if (assets.FirstOrDefault(a => a.Key == Body) is not { Body: true }) yield return $"body '{Body}' is not a generated body of the list";
+        if (Offset is <= 0 or > 0.2) yield return "offset must be above 0 and at most 0.2 cells";
+        if (Above < 0) yield return "above cannot be below 0";
+        if (Paint.Count == 0) yield return "paint names the bones it covers and their colours";
+        if (Triangles is < 12 or > Game.Content.Themes.ThemeContract.PieceTriangles) yield return $"triangles must be 12 to {Game.Content.Themes.ThemeContract.PieceTriangles} (a worn piece, THEMES 1.8)";
+        foreach (var role in Roles.Where(r => !PaintSpec.Roles.Contains(r))) yield return $"role '{role}' must be one of {string.Join(", ", PaintSpec.Roles)}";
+        foreach (var (bone, color) in Paint)
+            if (color is not { Length: 7 } c || c[0] != '#' || !int.TryParse(c.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
+                yield return $"paint of {bone}: '{color}' must be #rrggbb";
+    }
 }

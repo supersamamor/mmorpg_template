@@ -292,6 +292,62 @@ assets:
     source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the hairstyle drawn on the page, built by hand as a player part (a generator is a reference only for player parts)"
     route: hand
     status: designed
+  - key: model.char.pilot_hair_female_bob
+    kind: model
+    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), the hair of D-1038 round 2's female body (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "a generated rigid hairstyle on the head bone"
+  - key: model.char.pilot_hair_male_crop
+    kind: model
+    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), the hair of D-1038 round 2's male body (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "a generated rigid hairstyle on the head bone"
+  - key: model.char.pilot_trainee_female
+    kind: model
+    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), from D-1038 round 2 card 1 Trainee (approved), minimal clothes (owner, 2026-12-26)"
+    route: meshy
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "a generated base body, rigged by Meshy and bound to the humanoid rig"
+  - key: model.char.pilot_trainee_male
+    kind: model
+    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), from D-1038 round 2 card 1 Trainee (approved), minimal clothes (owner, 2026-12-26)"
+    route: meshy
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "a generated base body, rigged by Meshy and bound to the humanoid rig"
+  - key: model.equip.pilot_aircon_jacket_female
+    kind: model
+    source: "D-1040 (.task-queue/designs/1040/worn.html), Aircon Jacket, item.padded_vest (approved)"
+    route: code
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "the Aircon Jacket (D-1040) as an over-layer shell: made by meshgen pack from the generated body, weights copied from the body"
+  - key: model.equip.pilot_aircon_jacket_male
+    kind: model
+    source: "D-1040 (.task-queue/designs/1040/worn.html), Aircon Jacket, item.padded_vest (approved)"
+    route: code
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "the Aircon Jacket (D-1040) as an over-layer shell: made by meshgen pack from the generated body, weights copied from the body"
+  - key: model.outfit.pilot_trainee_uniform_female
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), card 1 Trainee, uniform (approved)"
+    route: code
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "the Trainee uniform (polo and trousers) as an outfit over-layer shell: made by meshgen pack from the generated body, weights copied from the body"
+  - key: model.outfit.pilot_trainee_uniform_male
+    kind: model
+    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), card 1 Trainee, uniform (approved)"
+    route: code
+    status: generated
+    planned_for: "T-1098 pilot only: shown by a temporary manifest swap for the screenshots; the owner decides from the pilot whether bodies are generated (ADR-006 point 6)"
+    notes: "the Trainee uniform (polo and trousers) as an outfit over-layer shell: made by meshgen pack from the generated body, weights copied from the body"
   - key: model.char.spellbinder
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html): the job's uniform built by hand on the shared body, its weapon and rigid pieces through Meshy"

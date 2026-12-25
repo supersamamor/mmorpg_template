@@ -49,6 +49,8 @@ public static class ThemeWriter
     /// <summary>A worn piece once <c>meshgen pack</c> has put it on the character image (T-1089): what is still left for a person.</summary>
     public const string HandWorkPacked = "packed onto the character image by meshgen pack (T-1089: its texture scaled into a 128 cell of character/character.png); still to do: small details by hand (ADR-006 point 7) and its placement checked on the hand-built chibi bodies";
 
+    public const string HandWorkBody = "not done: a T-1098 pilot body, bound to the humanoid rig by the service's rig weights; packed onto the character image by meshgen pack; the face and small details are to be painted by hand (ADR-006 point 7)";
+
     public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
 
     /// <summary>Tables in a manifest that are not asset keys; they keep their place at the end.</summary>
@@ -63,7 +65,7 @@ public static class ThemeWriter
         File.WriteAllBytes(path, glb);
         // A worn piece merges into its character, which draws one image (THEMES §1.9, §1.12): a generated piece has its own, so it waits beside the theme,
         // recorded, until it is painted onto the character image; only then does the manifest name it (meshgen pack, T-1089: CharacterImage).
-        if (!spec.Worn) WriteManifest(themeDir, spec);
+        if (!spec.Packed) WriteManifest(themeDir, spec);
         SaveRecords(themeDir, Load(themeDir).Where(r => r.Key != record.Key).Append(record));
     }
 

@@ -351,9 +351,9 @@ public static class ModelBuilder
         }
     }
 
-    private static float[] Flat(Vector3[] v) => v.SelectMany(x => new[] { x.X, x.Y, x.Z }).ToArray();
+    internal static float[] Flat(Vector3[] v) => v.SelectMany(x => new[] { x.X, x.Y, x.Z }).ToArray();
 
-    private static int Accessor(GltfFile file, byte[] data, int component, int count, string type, int? target)
+    internal static int Accessor(GltfFile file, byte[] data, int component, int count, string type, int? target)
     {
         var accessors = file.Array("accessors");
         accessors.Add(new JsonObject { ["bufferView"] = file.AddView(data, target), ["componentType"] = component, ["count"] = count, ["type"] = type });
@@ -361,7 +361,7 @@ public static class ModelBuilder
     }
 
     /// <summary>The outline direction of each vertex: the normal averaged over every vertex at the same place, so the client's outline hull stays closed at seams (THEMES §1.2).</summary>
-    private static float[] OutlineDirections(Vector3[] positions, Vector3[] normals)
+    internal static float[] OutlineDirections(Vector3[] positions, Vector3[] normals)
     {
         var sums = new Dictionary<(int, int, int), Vector3>();
         (int, int, int) At(Vector3 p) => ((int)MathF.Round(p.X * 10000), (int)MathF.Round(p.Y * 10000), (int)MathF.Round(p.Z * 10000));

@@ -34,8 +34,10 @@ namespace Game.MeshGen
                                                           skipped, a request the service turns down is reported and
                                                           the others go on; the first refusal by the cap or the balance
                                                           stops new ones
-              process --key k --task id                   check and write an earlier generation of k again (no credits; from the
-                                                          download kept in meshgen-out/, else from the service while it keeps the files)
+              process --key k --task id [--credit-cap N]  check and write an earlier generation of k again (no credits; from the
+                                                          download kept in meshgen-out/, else from the service while it keeps the files);
+                                                          an auto-rigged body (T-1098) not rigged yet is rigged first, which costs a rig
+                                                          and needs --credit-cap
               pack                                        put the generated worn pieces on the theme's one character image (T-1089, THEMES §7):
                                                           character/character.png, the pieces with their texture coordinates moved
                                                           into their cells, default's placeholder parts copied onto it, the manifest
@@ -74,7 +76,7 @@ namespace Game.MeshGen
                     "concept" => new[] { "key", "godot" },
                     "balance" => Array.Empty<string>(),
                     "generate" => new[] { "key", "keys", "credit-cap", "parallel" },
-                    "process" => new[] { "key", "task" },
+                    "process" => new[] { "key", "task", "credit-cap" },
                     "check" => Array.Empty<string>(),
                     "pack" => Array.Empty<string>(),
                     _ => throw new MeshGenException($"unknown command '{command}'; run with --help"),
@@ -110,7 +112,8 @@ namespace Game.MeshGen
                     case "pack":
                         return run.Pack();
                     case "process":
-                        return run.Process(Key(options), options.GetValueOrDefault("task") ?? throw new MeshGenException("name the task: --task <id> (from the ledger)"));
+                        return run.Process(Key(options), options.GetValueOrDefault("task") ?? throw new MeshGenException("name the task: --task <id> (from the ledger)"),
+                            options.TryGetValue("credit-cap", out var processCap) ? Number(processCap, "--credit-cap") : null);
                     default:
                         return run.Check();
                 }
@@ -234,6 +237,7 @@ namespace Game.MeshGen
         /// </summary>
         public int Generate(IReadOnlyList<string> keys, int cap, int parallel, bool batch)
         {
+            _cap = cap;
             var specs = keys.Select(_list.Asset).ToList();
             foreach (var group in specs.GroupBy(s => s.Key).Where(g => g.Count() > 1)) throw new MeshGenException($"{group.Key} is named twice");
             foreach (var spec in specs.Where(s => s.Concept is not null))
@@ -346,7 +350,7 @@ namespace Game.MeshGen
             {
                 var png = File.ReadAllBytes(FromRoot(concept.Image));
                 if (!Png.Is(png)) throw new MeshGenException($"{concept.Image} is not a PNG");
-                request = new MeshyRequest(Convert.ToBase64String(png), service.AiModel, service.TextureModel, spec.Triangles);
+                request = new MeshyRequest(Convert.ToBase64String(png), service.AiModel, service.TextureModel, spec.Triangles, Pose: spec.Pose);
             }
             else
             {
@@ -374,8 +378,9 @@ namespace Game.MeshGen
             return Accept(spec, task, api);
         }
 
-        public int Process(string key, string taskId)
+        public int Process(string key, string taskId, int? cap = null)
         {
+            _cap = cap;
             var spec = _list.Asset(key);
             var generation = _ledger.Find(taskId) ?? throw new MeshGenException($"task {taskId} is not in the ledger");
             if (generation.Key != key) throw new MeshGenException($"task {taskId} made {generation.Key}, not {key}");
@@ -391,6 +396,61 @@ namespace Game.MeshGen
                 _ledger.Update(taskId, g => g with { Status = task.Status, Credits = credits });
             }
             return Accept(spec, task, api);
+        }
+
+        /// <summary>The run's credit cap, for a rig bought on the way (T-1098); null in a run that may buy nothing.</summary>
+        private int? _cap;
+
+        /// <summary>The ledger's key for the rigs of a body: a rig is not a generation, so it does not count against the asset's tries, but it counts against the cap.</summary>
+        public static string RigLedgerKey(string key) => key + "#rig";
+
+        /// <summary>The ledger's model name for a rig (its estimate is <see cref="ServiceSettings.CreditsPerRig"/>).</summary>
+        public const string RigModel = "rigging";
+
+        private const string RiggedFileName = "rigged.glb";
+
+        /// <summary>
+        /// T-1098: the rigged body of generation <paramref name="taskId"/>: the kept download, else one automatic rig, bought after the same limits as a generation
+        /// (at most <see cref="ServiceSettings.MaxGenerationsPerAsset"/> rigs per asset, the run's cap, the account's balance), recorded in the ledger before it is
+        /// followed, and downloaded beside the generation.
+        /// </summary>
+        private byte[] Rigged(AssetSpec spec, string taskId, IMeshyApi? api)
+        {
+            var path = Path.Combine(WorkDir(spec.Key, taskId), RiggedFileName);
+            if (File.Exists(path)) return File.ReadAllBytes(path);
+            var service = _list.Service;
+            var cap = _cap ?? throw new MeshGenException($"{spec.Key}: generation {taskId} is not rigged yet; a rig costs {service.CreditsPerRig} credit(s): say the run's cap with --credit-cap N");
+            var ledgerKey = RigLedgerKey(spec.Key);
+            _ledger.Allow(ledgerKey, service.MaxGenerationsPerAsset, service.CreditsPerRig, cap);
+            api ??= _services.Api();
+            var balance = api.Balance();
+            if (balance.Balance < service.CreditsPerRig) throw new CreditRefusal($"the account has {balance.Balance} credit(s), a rig costs {service.CreditsPerRig}: nothing was asked");
+            var id = api.Rig(new RigRequest(File.ReadAllBytes(Path.Combine(WorkDir(spec.Key, taskId), ModelFileName)), service.RigHeightMeters));
+            _ledger.Add(new Generation(ledgerKey, id, Today(), RigModel, "meshyrig", service.CreditsPerRig, null, "PENDING", "rig of " + taskId));
+            _log($"{spec.Key}: rig {id} submitted for generation {taskId}; {_ledger.Spent} of the cap {cap} counted");
+            var deadline = _services.Now() + TimeSpan.FromMinutes(service.TimeoutMinutes);
+            while (true)
+            {
+                _services.Sleep(TimeSpan.FromSeconds(service.PollSeconds));
+                var rig = api.GetRig(id);
+                if (!rig.Finished)
+                {
+                    if (_services.Now() <= deadline) continue;
+                    _ledger.Update(id, g => g with { Status = rig.Status, Outcome = "not finished in time" });
+                    throw new MeshGenException($"rig {id} did not finish in {service.TimeoutMinutes} min; it still counts");
+                }
+                var credits = rig.Status == MeshyTask.Succeeded ? rig.ConsumedCredits ?? service.CreditsPerRig : rig.ConsumedCredits ?? 0;
+                _ledger.Update(id, g => g with { Status = rig.Status, Credits = credits });
+                if (rig.Status != MeshyTask.Succeeded || rig.GlbUrl is null)
+                {
+                    _ledger.Update(id, g => g with { Outcome = "failed: " + (rig.Error ?? rig.Status) });
+                    throw new MeshGenException($"rig {id} {rig.Status}: {rig.Error}; {credits} credit(s) charged (a failed rig is refunded)");
+                }
+                File.WriteAllBytes(path, api.Download(rig.GlbUrl));
+                _ledger.Update(id, g => g with { Outcome = "rigged: " + Path.GetRelativePath(_root, path) });
+                _log($"{spec.Key}: rig {id} done, {credits} credit(s)");
+                return File.ReadAllBytes(path);
+            }
         }
 
         private const string ModelFileName = "model.glb";
@@ -417,7 +477,15 @@ namespace Game.MeshGen
             _log($"{spec.Key}: generated {source.Indices.Length / 3} triangles, {source.Texture.Width}x{source.Texture.Height} texture ({source.TextureNote}); kept in {Path.GetRelativePath(_root, work)}");
 
             var library = Library(spec);
-            var glb = ModelBuilder.Build(source, spec, library is null ? null : ModelBuilder.RigOf(library));
+            byte[] glb;
+            if (spec.AutoRig)
+            {
+                var rigged = GltfFile.FromGlb(Rigged(spec, task.Id, api), spec.Key);
+                var bound = HumanoidBinder.Bind(rigged, source.Texture, spec, ModelBuilder.RigOf(library ?? throw new MeshGenException($"the animation library {spec.Anims} was not found")), _list.Service.RigBones);
+                foreach (var note in bound.Notes) _log("  bind: " + note);
+                glb = bound.Glb;
+            }
+            else glb = ModelBuilder.Build(source, spec, library is null ? null : ModelBuilder.RigOf(library));
             var report = ModelCheck.Run(glb, spec, library);
             _log($"  {ModelCheck.Describe(report, spec)}");
             foreach (var note in report.Notes) _log("  note: " + note);
@@ -435,7 +503,7 @@ namespace Game.MeshGen
                 spec.Concept is { } concept ? $"{concept.Sheet}#{concept.Symbol} -> {concept.Image}" : ThemeWriter.NoConcept,
                 spec.Concept is { } c ? ThemeWriter.Hash(File.ReadAllBytes(FromRoot(c.Image))) : "",
                 spec.Prompt.Trim(), spec.NegativePrompt.Trim(), spec.Concept is null ? ThemeWriter.SentTextPrompt : MeshyRequest.SentPrompt, $"{_list.Service.Licence.Trim()} (read {_list.Service.LicenceRead.Trim()})",
-                generation.Counted, report.Triangles, report.TextureSide, spec.Worn ? ThemeWriter.HandWorkWorn : ThemeWriter.HandWorkPending, ThemeWriter.Hash(glb));
+                generation.Counted + RigCredits(task.Id), report.Triangles, report.TextureSide, spec.Body ? ThemeWriter.HandWorkBody : spec.Worn ? ThemeWriter.HandWorkWorn : ThemeWriter.HandWorkPending, ThemeWriter.Hash(glb));
 
             // The theme's own contract check runs over the written model; on an error the theme is put back as it was.
             var saved = Snapshot(spec);
@@ -449,13 +517,16 @@ namespace Game.MeshGen
                 _log($"{spec.Key}: REJECTED by the theme check; the theme is unchanged");
                 return 1;
             }
-            if (ThemeWriter.MarkPlan(ThemeDir, spec.Key, shipped: !spec.Worn) is { } status) _log($"{spec.Key}: its row in {AssetPlanCheck.DisplayPath(Theme)} is now {status}");
+            if (ThemeWriter.MarkPlan(ThemeDir, spec.Key, shipped: !spec.Packed) is { } status) _log($"{spec.Key}: its row in {AssetPlanCheck.DisplayPath(Theme)} is now {status}");
             _ledger.Update(task.Id, g => g with { Outcome = "in theme " + Theme });
-            _log(spec.Worn
+            _log(spec.Packed
                 ? $"{spec.Key}: written to themes/{Theme}/{spec.File} and {ThemeWriter.RecordsPath}, not into the manifest: a worn piece is painted onto the character image first (THEMES §1.9)"
                 : $"{spec.Key}: written to themes/{Theme}/{spec.File}, its manifest entry and {ThemeWriter.RecordsPath}. Look at it in the client before it is kept; the face is still to be painted by hand.");
             return 0;
         }
+
+        /// <summary>The credits of the rigs made of generation <paramref name="taskId"/> (T-1098), so a body's record says what it cost in all.</summary>
+        private int RigCredits(string taskId) => _ledger.Generations.Where(g => g.AiModel == RigModel && g.Outcome.Contains(taskId, StringComparison.Ordinal)).Sum(g => g.Counted);
 
         /// <summary>The animation library file the model's clips come from, found through the theme chain (this theme, then default).</summary>
         private GltfFile? Library(AssetSpec spec)

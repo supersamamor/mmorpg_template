@@ -40,8 +40,8 @@ public class CharacterImageTests
     public void The_pieces_switched_on_are_the_level_10_and_tier_gear_and_the_job_pieces_wait()
     {
         var plan = Plan();
-        var packed = Packed.Value.Regions.Select(r => r.Key).ToList();
-        packed.Count.ShouldBe(43, "D-1040's 19 and D-1072's 24 generated pieces");
+        var packed = Packed.Value.Regions.Select(r => r.Key).Where(k => !PilotPack.IsPilot(k)).ToList();
+        packed.Count.ShouldBe(43, "D-1040's 19 and D-1072's 24 generated pieces (T-1098's pilot parts aside)");
         foreach (var row in plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.PlannedFor is not null))
         {
             packed.ShouldNotContain(row.Key, "a job piece no job wears yet keeps its own image");
@@ -77,7 +77,7 @@ public class CharacterImageTests
     {
         foreach (var region in Packed.Value.Regions)
         {
-            var file = GltfFile.FromGlb(Packed.Value.Files[CharacterImage.WornFolder + region.Key[(region.Key.LastIndexOf('.') + 1)..] + ".glb"]);
+            var file = GltfFile.FromGlb(Packed.Value.Files[Packed.Value.Entries[region.Key]["file"]!.GetValue<string>()]);
             var primitive = file.Json["meshes"]![0]!["primitives"]![0]!;
             var uvs = file.ReadFloats(primitive["attributes"]!["TEXCOORD_0"]!.GetValue<int>());
             uvs.Length.ShouldBeGreaterThan(0);
@@ -145,7 +145,7 @@ public class CharacterImageTests
     {
         var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
         var placeholders = Manifest("default");
-        foreach (var region in Packed.Value.Regions)
+        foreach (var region in Packed.Value.Regions.Where(r => !PilotPack.IsPilot(r.Key)))
         {
             var entry = Packed.Value.Entries[region.Key];
             var spec = list.Asset(region.Key);

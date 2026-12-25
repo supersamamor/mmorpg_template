@@ -11,7 +11,7 @@ namespace Game.MeshGen;
 /// prompt, at most <see cref="MaxTextPrompt"/> characters, and no negative prompt; <c>meshy-n1</c> then paints from the reference image Meshy makes from the prompt.
 /// Both cost the same (docs.meshy.ai/en/api/pricing: meshy-t2.5 with meshy-n1, 15 credits).
 /// </remarks>
-public sealed record MeshyRequest(string? ImagePng64, string AiModel, string TextureModel, int TargetPolycount, string? Prompt = null)
+public sealed record MeshyRequest(string? ImagePng64, string AiModel, string TextureModel, int TargetPolycount, string? Prompt = null, string? Pose = null)
 {
     public const string SentPrompt = "none: image to 3D takes the concept image only; the card's prompt and negative prompt are recorded, not sent";
 
@@ -36,6 +36,8 @@ public sealed record MeshyRequest(string? ImagePng64, string AiModel, string Tex
         body["target_polycount"] = TargetPolycount;
         body["target_formats"] = new JsonArray("glb");
         if (!FromText) body["multi_view_thumbnails"] = true;
+        // T-1098: a body in a pose whose limbs stand clear of it, for the rig (pose_mode: a-pose or t-pose).
+        if (Pose is not null) body["pose_mode"] = Pose;
         return body;
     }
 }
@@ -73,6 +75,43 @@ public sealed record MeshyTask(string Id, string Status, int Progress, int? Cons
     }
 }
 
+/// <summary>
+/// T-1098: one automatic rig of a generated body (docs.meshy.ai/en/api/rigging-and-animation, <c>POST /openapi/v1/rigging</c>): the generated model as a data URI
+/// (so nothing is published at a URL), the height the service scales it to, the default <c>meshyrig</c> skeleton without fingers. 5 credits (docs.meshy.ai/en/api/pricing).
+/// </summary>
+public sealed record RigRequest(byte[] Glb, double HeightMeters)
+{
+    /// <summary>The largest model the service takes as a data URI ("100 MB as a data URI").</summary>
+    public const int MaxDataUriBytes = 100 * 1024 * 1024;
+
+    public JsonObject Body()
+    {
+        if (Glb.Length > MaxDataUriBytes) throw new MeshGenException($"the model is {Glb.Length / 1024 / 1024} MB; the rig takes at most 100 MB as a data URI");
+        return new JsonObject
+        {
+            ["model_url"] = "data:model/gltf-binary;base64," + Convert.ToBase64String(Glb),
+            ["animation_type"] = "biped",
+            ["height_meters"] = HeightMeters,
+        };
+    }
+
+    /// <summary>
+    /// A rig task as the service reports it (<c>result.rigged_character_glb_url</c>) read into a <see cref="MeshyTask"/>: its <see cref="MeshyTask.GlbUrl"/> is the
+    /// rigged character. The walking and running clips it also makes are not used: the theme's own library animates the body.
+    /// </summary>
+    public static MeshyTask Parse(JsonNode node)
+    {
+        string? Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+        var error = node["task_error"] is JsonObject e ? Text(e["message"]) ?? Text(e["code"]) ?? "failed" : null;
+        return new MeshyTask(
+            Text(node["id"]) ?? throw new MeshGenException("meshy: a rig task without an id in the answer"),
+            Text(node["status"]) ?? "UNKNOWN",
+            node["progress"] is JsonValue p && p.TryGetValue<int>(out var progress) ? progress : 0,
+            node["consumed_credits"] is JsonValue c && c.TryGetValue<int>(out var credits) ? credits : null,
+            Text(node["result"]?["rigged_character_glb_url"]), null, null, new Dictionary<string, string>(), error);
+    }
+}
+
 /// <summary>The account's credits (docs.meshy.ai/en/api/balance).</summary>
 public sealed record MeshyBalance(int Balance, int Monthly, int Permanent);
 
@@ -83,6 +122,11 @@ public interface IMeshyApi
     MeshyTask Create(MeshyRequest request);
     MeshyTask Get(string taskId);
     byte[] Download(string url);
+
+    /// <summary>T-1098: asks for an automatic rig; the answer holds only the new task's id (<c>{"result": id}</c>), then <see cref="GetRig"/> follows it.</summary>
+    string Rig(RigRequest request);
+
+    MeshyTask GetRig(string taskId);
 }
 
 /// <summary>
@@ -99,6 +143,7 @@ public sealed class MeshyApi : IMeshyApi
     public const string TextPath = "openapi/v2/text-to-3d";
     public const string TaskPath = "openapi/v2/tasks/";
     public const string BalancePath = "openapi/v1/balance";
+    public const string RigPath = "openapi/v1/rigging";
 
     /// <summary>The only host result files are fetched from (docs.meshy.ai/en/api/asset-retention: "The URLs ... point at assets.meshy.ai").</summary>
     public const string AssetHost = "assets.meshy.ai";
@@ -145,6 +190,18 @@ public sealed class MeshyApi : IMeshyApi
     {
         if (taskId.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-'))) throw new MeshGenException("meshy: a task id is letters, digits and dashes");
         return MeshyTask.Parse(Call(HttpMethod.Get, TaskPath + taskId, null, "task " + taskId));
+    }
+
+    public string Rig(RigRequest request)
+    {
+        var node = Call(HttpMethod.Post, RigPath, request.Body(), "rig");
+        return node["result"] is JsonValue v && v.TryGetValue<string>(out var id) && id.Length > 0 ? id : throw new MeshGenException("meshy: rig: the answer has no task id");
+    }
+
+    public MeshyTask GetRig(string taskId)
+    {
+        if (taskId.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-'))) throw new MeshGenException("meshy: a task id is letters, digits and dashes");
+        return RigRequest.Parse(Call(HttpMethod.Get, RigPath + "/" + taskId, null, "rig " + taskId));
     }
 
     public byte[] Download(string url)

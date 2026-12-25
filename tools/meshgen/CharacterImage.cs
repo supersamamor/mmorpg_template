@@ -61,7 +61,7 @@ public static class CharacterImage
     {
         var planned = plan?.Assets.Where(r => r.PlannedFor is not null).Select(r => r.Key).ToHashSet(StringComparer.Ordinal) ?? new HashSet<string>(StringComparer.Ordinal);
         return records.Select(r => list.Assets.FirstOrDefault(a => a.Key == r.Key)).OfType<AssetSpec>()
-            .Where(s => s.Worn && !planned.Contains(s.Key) && defaultManifest[s.Key] is JsonObject entry && (entry["attach"] is not null || entry["skinned"] is not null))
+            .Where(s => s.Worn && s.Kind != AssetSpec.CharKind && !planned.Contains(s.Key) && defaultManifest[s.Key] is JsonObject entry && (entry["attach"] is not null || entry["skinned"] is not null))
             .OrderBy(s => s.Key, StringComparer.Ordinal).ToList();
     }
 
@@ -77,9 +77,10 @@ public static class CharacterImage
     {
         var themeDir = Path.Combine(themesDir, theme);
         var defaults = JsonNode.Parse(File.ReadAllText(Path.Combine(themesDir, DefaultTheme, "asset-manifest.json")))!.AsObject();
-        var pieces = Pieces(list, ThemeWriter.Load(themeDir), defaults, plan);
-        if (pieces.Count > (Side / Cell) * (Side / Cell) - 1)
-            throw new MeshGenException($"{pieces.Count} worn pieces do not fit the {Side}x{Side} character image at {Cell}x{Cell} a piece ({(Side / Cell) * (Side / Cell) - 1} cells)");
+        var records = ThemeWriter.Load(themeDir);
+        var pieces = Pieces(list, records, defaults, plan);
+        var pilot = PilotPack.Parts(list, records);
+        var layout = PilotPack.Layout(pieces.Count, pilot);
 
         var material = Settings(defaults, themesDir);
         var page = new Picture(Side, Side);
@@ -91,7 +92,7 @@ public static class CharacterImage
         for (var i = 0; i < pieces.Count; i++)
         {
             var spec = pieces[i];
-            var at = CellAt(i + 1);
+            var at = layout.Pieces[i];
             var region = new Region(spec.Key, at.X, at.Y, Cell);
             regions.Add(region);
             var file = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
@@ -105,9 +106,40 @@ public static class CharacterImage
             entries[spec.Key] = entry;
         }
 
-        var packed = pieces.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
-        var placeholders = new List<string>();
         var white = CellAt(WhiteCell);
+        // T-1098: the pilot's generated body parts, on cells of their own, and the over-layer shells made from the bodies, on the white cell.
+        foreach (var (spec, region) in layout.Pilot)
+        {
+            regions.Add(region);
+            var file = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
+            var texture = Png.Read(file.ImageBytes(0) ?? throw new MeshGenException($"{spec.Key}: {spec.File} has no embedded image to pack"));
+            Blit(Scale(texture, region.Size), page, region.X, region.Y);
+            MoveUvs(file, region);
+            var name = PilotPack.Folder + Path.GetFileName(spec.File);
+            files[name] = Finish(file, material);
+            entries[spec.Key] = spec.Body ? new JsonObject { ["file"] = name, ["rig"] = spec.Rig, ["anims"] = spec.Anims } : new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
+        }
+        var whitePoint = new System.Numerics.Vector2((white.X + Cell / 2f) / Side, (white.Y + Cell / 2f) / Side);
+        foreach (var shell in list.Shells.OrderBy(s => s.Key, StringComparer.Ordinal))
+        {
+            var body = list.Asset(shell.Body);
+            if (layout.Pilot.All(p => p.Spec.Key != body.Key)) continue; // the body is not generated yet
+            var bodyFile = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, body.File.Replace('/', Path.DirectorySeparatorChar))), body.Key);
+            var made = GltfFile.FromGlb(PilotPack.Shell(bodyFile, shell, whitePoint), shell.Key);
+            var name = PilotPack.Folder + shell.Key[(shell.Key.LastIndexOf('.') + 1)..] + ".glb";
+            files[name] = Finish(made, material);
+            entries[shell.Key] = new JsonObject { ["file"] = name, ["skinned"] = body.Rig };
+        }
+        if (layout.Pilot.Any(p => p.Spec.Body))
+        {
+            var first = layout.Pilot.First(p => p.Spec.Body).Spec;
+            var face = GltfFile.FromGlb(PilotPack.NoFace(GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, first.File.Replace('/', Path.DirectorySeparatorChar))), first.Key), whitePoint), PilotPack.NoFaceKey);
+            files[PilotPack.NoFaceFile] = Finish(face, material);
+            entries[PilotPack.NoFaceKey] = new JsonObject { ["file"] = PilotPack.NoFaceFile, ["rig"] = layout.Pilot.First(p => p.Spec.Body).Spec.Rig };
+        }
+
+        var packed = pieces.Select(p => p.Key).Concat(layout.Pilot.Select(p => p.Spec.Key)).ToHashSet(StringComparer.Ordinal);
+        var placeholders = new List<string>();
         var point = new[] { (white.X + Cell / 2f) / Side, (white.Y + Cell / 2f) / Side };
         foreach (var (key, node) in defaults)
         {
@@ -338,7 +370,7 @@ public static class CharacterImage
         var packed = pack.Regions.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
         var records = ThemeWriter.Load(themeDir);
         ThemeWriter.SaveRecords(themeDir, records.Select(r => packed.Contains(r.Key) && r.HandWork == ThemeWriter.HandWorkWorn ? r with { HandWork = ThemeWriter.HandWorkPacked } : r));
-        foreach (var key in packed) ThemeWriter.MarkInGame(themeDir, key);
+        foreach (var key in packed.Where(k => !PilotPack.IsPilot(k))) ThemeWriter.MarkInGame(themeDir, key);
         return changed;
     }
 
@@ -369,7 +401,7 @@ public static class CharacterImage
             if (!pack.Entries.ContainsKey(key) && node?["file"]?.GetValue<string>() is { } f && f.StartsWith(ThemeContract.CharacterFolder + "/", StringComparison.Ordinal))
                 problems.Add($"the manifest's {key} points into {ThemeContract.CharacterFolder}/ but the pack makes no such entry: run meshgen pack");
         if (plan is not null)
-            foreach (var region in pack.Regions)
+            foreach (var region in pack.Regions.Where(r => !PilotPack.IsPilot(r.Key)))
                 if (plan.Assets.FirstOrDefault(r => r.Key == region.Key) is { } row && row.Status != Game.Shared.Vocabulary.AssetPlanStatuses.InGame)
                     problems.Add($"{region.Key} is packed onto the character image, but its plan row says {row.Status}: run meshgen pack");
         return problems;

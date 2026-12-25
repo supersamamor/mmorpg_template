@@ -692,6 +692,8 @@ dotnet run --project tools/meshgen -- process --key <key> --task <id>           
 dotnet run --project tools/meshgen -- pack                                           # the worn pieces onto the character image (T-1089), no network
 dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records, and the pack
 godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> ...    # a contact sheet: each model from the front and at 3/4 (needs a display)
+. ~/.config/meshy/env && dotnet run --project tools/meshgen -- process --key <body> --task <id> --credit-cap N   # T-1098: rig a kept body generation (a rig costs)
+cd client && godot --path . --script ../tools/meshgen/pilot_preview.gd -- <out.png> <humanoid.glb> "label|body.glb|piece.glb@bone,shell.glb"   # T-1098 poses
 ```
 
 - **The list** is `tools/meshgen/assets.yaml`: the service's settings as read from its documentation (model, texture model, price a generation, the licence line
@@ -747,6 +749,32 @@ godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> .
   route. `meshgen check` (and `CharacterImageTests`) compare the theme with a fresh pack byte for byte (the image is written with the canonical deflate), so a
   regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. The job pieces of D-1038 keep their own image until a job
   wears them; 20 cells are left (the second jobs will need a second page or smaller cells, D-1072's finding).
+- **The T-1098 pilot: generated player characters** (the owner, 2026-12-26: "for item 3, can we just generate it in meshy?"; ADR-006 point 6 keeps
+  hand-built bodies, so this is a trial beside it, not a change of it). Keys `model.char.pilot_*` (kind `char`) and the shells' `model.outfit.pilot_*` /
+  `model.equip.pilot_*`: no content names them, `appearance.yaml` keeps the placeholders, their plan rows carry `planned_for`. Everything lives in
+  `character/pilot/` (and the generated originals in `models/char/`), so removing the pilot is removing those files, their list entries and rows.
+  - **Body** (`auto_rig: true`): image to 3D in a pose (`pose: a-pose`, Meshy's `pose_mode`), then Meshy's automatic rig (`POST /openapi/v1/rigging`, the
+    generated model sent as a data URI, biped, the default `meshyrig` skeleton of 24 bones, 5 credits, docs.meshy.ai/en/api/rigging-and-animation and
+    /en/api/pricing). The rig counts against the cap and the account's balance like a generation, as `<key>#rig` in the ledger, not as a try. The rigged
+    mesh is then **bound to the theme's `humanoid` rig** (`HumanoidBinder`), not retargeted: the theme's clips stay as they are. Each vertex's Meshy weights
+    are summed onto the humanoid bone each Meshy bone maps to (`rig_bones` in the list's service section; an unlisted bone is an error); each humanoid bone
+    sits at its Meshy anchor (shoulder, hip, spine base), except `hips`, which stays at the library's 0.9 because the clips move it to absolute heights, and
+    `head`, which goes `head_top` under the top of the head and is scaled by the head's width over `head_width` so today's head pieces (placed for the
+    placeholder head) grow with it. A limb generated at an angle (the A-pose's arms, about 30 to 40 degrees; the legs about 24) is bound turned along its
+    own direction, so at rest it hangs straight as the library's limb and every clip swings it from there. The humanoid rig has no elbows, knees or
+    collarbones, so a Meshy forearm follows its arm and a foot its leg.
+  - **Colour roles** (`paint`): the texture's colours are listed with a role (`skin`, `cloth`, `keep`); each triangle takes the role of the nearest one,
+    vertices where roles meet are split, `skin` and `cloth` triangles get the contract's paint by vertex colour (§1.7) and their texels are divided by the
+    role's brightest colour, so the client's skin tone and job colour apply. The eyes' surroundings keep their painted skin.
+  - **Hairstyles**: rigid pieces on `head` (kind `char` with `attach`), placed for the placeholder head like today's hairstyles.
+  - **Shells** (the list's `shells`, made by `meshgen pack`, no credits): an outfit's uniform or a garment as an over-layer: the body's triangles on the
+    listed bones (and paint roles), welded, pushed out along their normals by `offset`, each vertex following the bones of the nearest body vertex, painted
+    by vertex colour per bone on the white cell. The Trainee uniform paints its polo with the cloth paint (an outfit with `takes_colors: [cloth]` shows the
+    job's colour; through an equipment slot it shows the paint).
+  - **On the character image**: the bodies on 256 x 256 regions and the hairstyles on cells, taken from the end of the page (`PilotPack.Layout`), so the
+    worn pieces keep their cells; an empty face part (`model.char.pilot_face_none`, the face is painted on the body). One surface a character, as §1.9.
+  - **Seen in the client** by a temporary manifest swap (the appearance keys pointed at the pilot files for the run, then put back);
+    `tools/meshgen/pilot_preview.gd` poses the parts with the library's clips beside the placeholder at the game camera and closer.
 - **The plan follows:** when a model is written, its row in `asset-plan.yaml` moves from `designed` to `in_game`, or to `generated` for a row planned ahead of its
   content (`planned_for`, §8) or a worn piece.
 - **Retries** are for a model that fails a check, the theme's contract included: a word or a mark on a model (ADR-005 point 4) is a failure even when the

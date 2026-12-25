@@ -1137,6 +1137,28 @@
     "file": "character/placeholder/hair_male_topknot.glb",
     "attach": "head"
   },
+  "model.char.pilot_face_none": {
+    "file": "character/pilot/pilot_face_none.glb",
+    "rig": "humanoid"
+  },
+  "model.char.pilot_hair_female_bob": {
+    "file": "character/pilot/pilot_hair_female_bob.glb",
+    "attach": "head"
+  },
+  "model.char.pilot_hair_male_crop": {
+    "file": "character/pilot/pilot_hair_male_crop.glb",
+    "attach": "head"
+  },
+  "model.char.pilot_trainee_female": {
+    "file": "character/pilot/pilot_trainee_female.glb",
+    "rig": "humanoid",
+    "anims": "anim.humanoid"
+  },
+  "model.char.pilot_trainee_male": {
+    "file": "character/pilot/pilot_trainee_male.glb",
+    "rig": "humanoid",
+    "anims": "anim.humanoid"
+  },
   "model.equip.acid_proof_respirator": {
     "file": "character/worn/acid_proof_respirator.glb",
     "attach": "head"
@@ -1258,6 +1280,14 @@
   },
   "model.equip.padded_vest": {
     "file": "character/placeholder/padded_vest.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.pilot_aircon_jacket_female": {
+    "file": "character/pilot/pilot_aircon_jacket_female.glb",
+    "skinned": "humanoid"
+  },
+  "model.equip.pilot_aircon_jacket_male": {
+    "file": "character/pilot/pilot_aircon_jacket_male.glb",
     "skinned": "humanoid"
   },
   "model.equip.printing_calculator": {
@@ -1531,6 +1561,14 @@
   "model.outfit.harvest_wreath": {
     "file": "character/placeholder/harvest_wreath.glb",
     "attach": "head"
+  },
+  "model.outfit.pilot_trainee_uniform_female": {
+    "file": "character/pilot/pilot_trainee_uniform_female.glb",
+    "skinned": "humanoid"
+  },
+  "model.outfit.pilot_trainee_uniform_male": {
+    "file": "character/pilot/pilot_trainee_uniform_male.glb",
+    "skinned": "humanoid"
   },
   "model.outfit.rain_cape": {
     "file": "character/placeholder/rain_cape.glb",
