@@ -48,6 +48,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>war.</c>: Guild war (<c>war.hostile_takeover</c>): a scheduled match between two guilds on a map whose rule makes the teams hostile, T-1026.</summary>
         public const string War = "war.";
 
+        /// <summary><c>premium.</c>: Premium catalogue entry (<c>premium.rain_cloak</c>): what the premium currency buys, an allow-list checked at load (ADR-008 R15), T-1053.</summary>
+        public const string Premium = "premium.";
+
         /// <summary><c>map.</c>: Map (<c>map.starter_town</c>).</summary>
         public const string Map = "map.";
 
@@ -74,6 +77,7 @@ namespace Game.Shared.Vocabulary
             Track,
             RiskMode,
             War,
+            Premium,
             Map,
             Drop,
             Exp);

@@ -4,6 +4,9 @@
 name: Sinag Central balance
 # What the single currency (engine id "currency") is called on screen.
 currency_name: pesos
+# What the premium currency (engine id "premium_currency", ADR-008) is called on screen: the account's own, bought at a store or earned,
+# never pesos and never an item. A placeholder until the shop screens (D-1052) name it.
+premium_currency_name: credits
 progression:
   # EXP curve for base levels. Its length sets the max base level (99 entries + 1 = level 99).
   base_exp_table_id: exp.base

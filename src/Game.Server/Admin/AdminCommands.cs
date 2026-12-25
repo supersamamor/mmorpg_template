@@ -68,6 +68,9 @@ public sealed class AdminRoad(GameWorld world, Gateway gateway, IAdminStore stor
     /// <summary>New permanent item ids (<c>CharacterSaves.NextItemId</c>, T-702) for items staff make offline; null without saving.</summary>
     public Func<long>? NextItemId { get; init; }
 
+    /// <summary>The premium currency (T-1053): staff read, grant and revoke through it; null without it (the premium commands answer <c>unavailable</c>).</summary>
+    public Game.Server.Premium.PremiumWallet? Premium { get; init; }
+
     /// <summary>The loaded content: item ids, stack sizes, the bag's size, walkable cells and the start point (T-806).</summary>
     public Game.Content.Registry.ContentDatabase? Content { get; init; }
 

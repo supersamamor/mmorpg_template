@@ -41,6 +41,7 @@ internal static class SchemaRules
         : declaringType == typeof(ZoneEffect) && name == nameof(ZoneEffect.Side) ? GroundZoneSides.All         // and a ground zone's (T-1008)
         : declaringType == typeof(LiveEventBonusDef) && name == nameof(LiveEventBonusDef.Kind) ? BonusKinds.All // and a live event bonus's "kind" (T-1015)
         : declaringType == typeof(QuestDef) && name == nameof(QuestDef.Reset) ? QuestResets.All                // and a quest's "reset" (T-1016)
+        : declaringType == typeof(PremiumGrantDef) && name == nameof(PremiumGrantDef.Kind) ? PremiumGrantKinds.All // and a premium grant's "kind" (T-1053)
         : declaringType == typeof(AssetPlanRowDef) ? AssetPlanVocabulary(name)                                // a theme's asset plan (T-1085)
         : Enums.GetValueOrDefault(name);
 

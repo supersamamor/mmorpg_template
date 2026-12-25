@@ -28,6 +28,7 @@ namespace Game.Shared.Definitions
                 [typeof(TrackDef)] = TrackDef.IdPrefix,
                 [typeof(RiskModeDef)] = RiskModeDef.IdPrefix,
                 [typeof(WarDef)] = WarDef.IdPrefix,
+                [typeof(PremiumEntryDef)] = PremiumEntryDef.IdPrefix,
                 [typeof(DropTableDef)] = DropTableDef.IdPrefix,
                 [typeof(MapDef)] = MapDef.IdPrefix,
                 [typeof(ExpTableDef)] = ExpTableDef.IdPrefix,

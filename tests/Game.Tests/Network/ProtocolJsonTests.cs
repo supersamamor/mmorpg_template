@@ -391,6 +391,7 @@ public class ProtocolJsonTests
         { "track plain", new TrackMessage([new TrackRecord("track.x", "X", "Points", 0, 10, [], [])]), """{"type":"track","tracks":[{"id":"track.x","name":"X","points_name":"Points","points":0,"max":10,"entries":[],"milestones":[]}]}""" },
         { "announcement event", new AnnouncementMessage("event", "The graveyard shift is on.", null), """{"type":"announcement","kind":"event","text":"The graveyard shift is on."}""" },
         { "content_changed", new ContentChangedMessage("f5579e66c2db05f8"), """{"type":"content_changed","content":"f5579e66c2db05f8"}""" },   // T-801
+        { "premium_balance", new PremiumBalanceMessage(120), """{"type":"premium_balance","balance":120}""" },   // T-1053
         { "chat_line", new ChatLineMessage(812, "map", 42, "Ada", "hello"), """{"type":"chat_line","line":812,"channel":"map","from":42,"name":"Ada","text":"hello"}""" },
         { "chat_line whisper", new ChatLineMessage(813, "whisper", 42, "Ada", "psst", "Bo"), """{"type":"chat_line","line":813,"channel":"whisper","from":42,"name":"Ada","to":"Bo","text":"psst"}""" },
         { "chat_refused muted", new ChatRefusedMessage("chat", "muted", 240, "map"), """{"type":"chat_refused","intent":"chat","reason":"muted","retry_after":240,"channel":"map"}""" },

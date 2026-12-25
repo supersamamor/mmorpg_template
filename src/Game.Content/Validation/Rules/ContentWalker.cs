@@ -284,6 +284,13 @@ internal static class ContentWalker
                 if (w.Rewards.Loser[i] is ItemReward lost) yield return new(w.Id, $"rewards.loser[{i}].item_id", lost.ItemId, RefKind.Item);
         }
 
+        foreach (var p in db.Premium.All)   // T-1053: a premium catalogue entry names the outfits and items it grants
+            for (var i = 0; i < p.Grants.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(p.Grants[i].OutfitId)) yield return new(p.Id, $"grants[{i}].outfit_id", p.Grants[i].OutfitId!, RefKind.Outfit);
+                if (!string.IsNullOrEmpty(p.Grants[i].ItemId)) yield return new(p.Id, $"grants[{i}].item_id", p.Grants[i].ItemId!, RefKind.Item);
+            }
+
         foreach (var e in db.LiveEvents.All)   // T-1015: an event names the schedule it is on with
             yield return new(e.Id, "schedule_id", e.ScheduleId, RefKind.Schedule);
 

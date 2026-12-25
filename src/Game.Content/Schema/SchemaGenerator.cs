@@ -32,6 +32,7 @@ public sealed class SchemaGenerator
         ("track", typeof(TrackDef)),
         ("risk_mode", typeof(RiskModeDef)),
         ("war", typeof(WarDef)),
+        ("premium_entry", typeof(PremiumEntryDef)),   // T-1053
         ("drop_table", typeof(DropTableDef)),
         ("map", typeof(MapDef)),
         ("map-grid", typeof(MapGridFile)),

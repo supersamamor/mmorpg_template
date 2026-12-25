@@ -103,6 +103,21 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
     /// <summary>Personal storage: entries, currency and moves under way (T-818).</summary>
     public DbSet<AccountStorageRow> AccountStorage => Set<AccountStorageRow>();
 
+    /// <summary>Premium currency balances, one per account (T-1053).</summary>
+    public DbSet<PremiumBalanceRow> PremiumBalances => Set<PremiumBalanceRow>();
+
+    /// <summary>The premium currency's ledger (T-1053): append-only.</summary>
+    public DbSet<PremiumLedgerRow> PremiumLedger => Set<PremiumLedgerRow>();
+
+    /// <summary>The unique index that makes a store order, ad callback, pass reward, staff request or refund change the balance once (T-1053, ADR-008 R13).</summary>
+    public const string PremiumRefIndex = "ux_premium_ledger_ref";
+
+    /// <summary>The unique index that makes a client's purchase request spend once per account (T-1053).</summary>
+    public const string PremiumPurchaseIndex = "ux_premium_ledger_purchase";
+
+    /// <summary>The trigger function that refuses changing or deleting premium ledger rows (T-1053).</summary>
+    public const string PremiumLedgerGuard = "premium_ledger_append_only";
+
     /// <summary>The world list (T-819).</summary>
     public DbSet<WorldRow> Worlds => Set<WorldRow>();
 
@@ -516,6 +531,43 @@ public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options
             e.HasIndex(l => new { l.GuildId, l.At }).HasDatabaseName("ix_guild_storage_log_guild_at");
             e.HasIndex(l => l.CharacterId).HasDatabaseName("ix_guild_storage_log_character");
             e.HasOne<GuildRow>().WithMany().HasForeignKey(l => l.GuildId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PremiumBalanceRow>(e =>
+        {
+            e.ToTable("premium_balances", t => t.HasCheckConstraint("ck_premium_balances_amounts", "paid >= 0 AND earned >= 0"));
+            e.HasKey(b => b.AccountId);
+            e.Property(b => b.AccountId).HasColumnName("account_id").ValueGeneratedNever();
+            e.Property(b => b.Paid).HasColumnName("paid");
+            e.Property(b => b.Earned).HasColumnName("earned");
+            e.Property(b => b.UpdatedAt).HasColumnName("updated_at");
+        });
+        model.Entity<PremiumLedgerRow>(e =>
+        {
+            e.ToTable("premium_ledger", t =>
+            {
+                t.HasCheckConstraint("ck_premium_ledger_kind", "kind IN ('grant', 'spend', 'revoke')");
+                t.HasCheckConstraint("ck_premium_ledger_amounts",
+                    "amount > 0 AND paid_part >= 0 AND earned_part >= 0 AND unrecovered >= 0 AND paid_part + earned_part + unrecovered = amount AND balance_after >= 0 AND (kind = 'revoke' OR unrecovered = 0)");
+            });
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            e.Property(l => l.AccountId).HasColumnName("account_id");
+            e.Property(l => l.WorldId).HasColumnName("world_id").HasMaxLength(WorldIdLength);
+            e.Property(l => l.Kind).HasColumnName("kind").HasMaxLength(16);
+            e.Property(l => l.Reason).HasColumnName("reason").HasMaxLength(32);
+            e.Property(l => l.RefId).HasColumnName("ref_id").HasMaxLength(Premium.PremiumChange.MaxRefIdLength);
+            e.Property(l => l.Amount).HasColumnName("amount");
+            e.Property(l => l.PaidPart).HasColumnName("paid_part");
+            e.Property(l => l.EarnedPart).HasColumnName("earned_part");
+            e.Property(l => l.Unrecovered).HasColumnName("unrecovered");
+            e.Property(l => l.BalanceAfter).HasColumnName("balance_after");
+            e.Property(l => l.EntryId).HasColumnName("entry_id").HasMaxLength(128);
+            e.Property(l => l.StaffId).HasColumnName("staff_id").HasMaxLength(128);
+            e.Property(l => l.AuditId).HasColumnName("audit_id");
+            e.Property(l => l.At).HasColumnName("at");
+            e.HasIndex(l => new { l.AccountId, l.Id }).HasDatabaseName("ix_premium_ledger_account");
+            e.HasIndex(l => new { l.Reason, l.RefId }).IsUnique().HasFilter("reason <> 'purchase'").HasDatabaseName(PremiumRefIndex);
+            e.HasIndex(l => new { l.AccountId, l.RefId }).IsUnique().HasFilter("reason = 'purchase'").HasDatabaseName(PremiumPurchaseIndex);
         });
         model.Entity<AccountStorageRow>(e =>
         {

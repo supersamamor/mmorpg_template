@@ -471,6 +471,12 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>WarMatchEnded</c> (T-1026): a guild war's match ended on this instance: the winner (or a tie), the scores and who was inside.</summary>
         public const string WarMatchEnded = "WarMatchEnded";
 
+        /// <summary><c>PremiumBalanceChanged</c> (T-1053): an account's premium currency changed (or was read for a new game): the account and its whole balance, for the client's display.</summary>
+        public const string PremiumBalanceChanged = "PremiumBalanceChanged";
+
+        /// <summary><c>PremiumShortfall</c> (T-1053, ADR-008 R17): a refund could not take all it granted because it was spent already: the account, the order and what is unrecovered, for staff.</summary>
+        public const string PremiumShortfall = "PremiumShortfall";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -620,6 +626,8 @@ namespace Game.Shared.Vocabulary
             ChannelSwitched,
             InstanceCompleted,
             WarPointChanged,
-            WarMatchEnded);
+            WarMatchEnded,
+            PremiumBalanceChanged,
+            PremiumShortfall);
     }
 }

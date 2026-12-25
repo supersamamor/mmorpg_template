@@ -121,6 +121,17 @@ public static class CommandForms
             Character, new(AdminCommandFields.Channel, FieldInput.Number, "Channel", "An open channel of the map the character is on (the Server page lists them).",
                 Max: AdminCommandFields.MaxChannel),
         ],
+        // T-1053: the account's premium currency (every world). A grant is earned currency, never paid; a revoke takes no more than the account holds.
+        [AdminActions.PremiumGrant] =
+        [
+            Account, new(AdminCommandFields.Amount, FieldInput.Number, "Amount", "Premium currency to give the account, on every world. Worth real money: say why in the reason.",
+                Max: Game.Shared.Premium.PremiumBalance.MaxChange),
+        ],
+        [AdminActions.PremiumRevoke] =
+        [
+            Account, new(AdminCommandFields.Amount, FieldInput.Number, "Amount", "Premium currency to take; never more than the account holds.",
+                Max: Game.Shared.Premium.PremiumBalance.MaxChange),
+        ],
     };
 
     /// <summary>A command's name on a button or a heading; a command without a page keeps the server's.</summary>

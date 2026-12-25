@@ -264,6 +264,32 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
                 }).ConfigureAwait(false);
                 return;
             }
+            if (rest.StartsWith("/accounts/", StringComparison.Ordinal) && rest.EndsWith(AdminPaths.PremiumSuffix, StringComparison.Ordinal)
+                && Guid.TryParseExact(rest["/accounts/".Length..^AdminPaths.PremiumSuffix.Length], "D", out var payer))
+            {
+                // T-1053 (ADR-008 R14): the account's premium currency and its ledger, newest first. Account-wide: an every-world scope only (checked above).
+                if (commands.Road.Premium is not { } wallet) throw new StoreUnavailableException("no premium store");
+                if (await store.GetAccountAsync(payer, cancel).ConfigureAwait(false) is null)
+                {
+                    await FailAsync(context, StatusCodes.Status404NotFound, AdminErrors.UnknownTarget, requestId).ConfigureAwait(false);
+                    return;
+                }
+                var limit = Limit(query);
+                var balance = await wallet.Store.BalanceAsync(payer, cancel).ConfigureAwait(false);
+                var rows = await wallet.Store.LedgerAsync(payer, Number(query, "before"), limit + 1, cancel).ConfigureAwait(false);
+                var more = rows.Count > limit;
+                var page = more ? rows.Take(limit).ToList() : rows;
+                await WriteAsync(context, StatusCodes.Status200OK, new
+                {
+                    account_id = payer,
+                    balance = balance.Total,
+                    paid = balance.Paid,
+                    earned = balance.Earned,
+                    items = page.Select(LedgerJson),
+                    next = more ? page[^1].Id.ToString(CultureInfo.InvariantCulture) : null,
+                }).ConfigureAwait(false);
+                return;
+            }
             if (rest.StartsWith("/characters/", StringComparison.Ordinal) && rest.EndsWith(AdminPaths.StaffChangesSuffix, StringComparison.Ordinal)
                 && Guid.TryParseExact(rest["/characters/".Length..^AdminPaths.StaffChangesSuffix.Length], "D", out var changed))
             {
@@ -412,6 +438,12 @@ public sealed class AdminApi(AdminOptions options, ServiceCredential credential,
     {
         id = r.Id, reported_at = r.ReportedAt, reporter_account_id = r.ReporterAccountId, reporter_character_id = r.ReporterCharacterId, sender_account_id = r.SenderAccountId,
         sender_character_id = r.SenderCharacterId, channel = r.Channel, text = r.Text, said_at = r.SaidAt, status = r.Status, closed_at = r.ClosedAt, closed_audit_id = r.ClosedAuditId,
+    };
+
+    private static object LedgerJson(Premium.PremiumLedgerEntry e) => new
+    {
+        id = e.Id, at = e.At, world = e.World, kind = e.Kind, reason = e.Reason, ref_id = e.RefId, amount = e.Amount, paid = e.Paid, earned = e.Earned, unrecovered = e.Unrecovered,
+        balance_after = e.BalanceAfter, entry_id = e.EntryId, staff_id = e.StaffId, audit_id = e.AuditId,
     };
 
     private static object AuditJson(AuditRecord r) => new

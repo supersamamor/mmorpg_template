@@ -21,6 +21,7 @@ Add new terms here in the same change that introduces them.
 | `track.`     | Daily track: daily quests worth points, milestones with rewards, catch-up vouchers (T-1016) | `track.dtr` |
 | `risk_mode.` | Risk mode: a toggle with bonuses, a growing status and a pouch that is lost on death (T-1023) | `risk_mode.overtime` |
 | `war.`       | Guild war: a scheduled match between two guilds on a map whose rule makes the teams hostile (T-1026) | `war.hostile_takeover` |
+| `premium.`   | Premium catalogue entry: what premium currency buys, an allow-list checked at load (T-1053, ADR-008 R15) | `premium.rain_cloak` |
 | `map.`       | Map                   | `map.starter_town`      |
 | `drop.`      | Drop table            | `drop.slime`            |
 | `exp.`       | EXP table             | `exp.base`              |
@@ -1133,6 +1134,9 @@ Guild wars (T-1026, ARCHITECTURE §6.19): `InstanceCompleted` (what a private in
 instance system starts the cleared grace; no `DungeonCleared`, no lockout, nothing paid by it), `WarPointChanged` (a capture point of a match has another holder,
 or none: the match, the point's number, the team), `WarMatchEnded` (a match ended on this instance: the match, the war, the winning team or 0 for a tie, both
 scores, and who was inside).
+Premium currency (T-1053, the premium wallet's own bus, not an instance's): `PremiumBalanceChanged` (an account's premium currency changed, or was read for a game that
+started: the account and its whole balance; the gateway sends `premium_balance`), `PremiumShortfall` (a refund could not take back all its order granted because it was spent
+already: the account, the order id, what is unrecovered and the ledger row; for staff).
 
 ## Area of interest
 **Observer**: an entity with a view sink (`Entity.View`); it is sent what it can see. **AOI bucket**: a square of
@@ -1243,6 +1247,34 @@ Engine id `currency`; the display name is data (`currency_name` in `balance.yaml
 The reward type is also `currency`. Per character, kept and saved with the bag (`InventoryState.Currency`) and sent as `currency` in `inventory` and
 `inventory_changed` (T-602). Earned from quests; nothing spends it yet (shops are later).
 
+Engine id `premium_currency` (T-1053, ADR-008 R9-R11): the **premium currency**, the account's own on every world. Display name `premium_currency_name` in `balance.yaml` (a placeholder,
+"credits", until D-1052 names it). Bought at a store (paid) or earned (ads, the pass, staff); one balance shown, kept as paid and earned parts. It is not the bag's `currency`: it has
+no item form, is never a reward type, bonus kind, formula variable, inventory change, shop price or drop, never enters a trade, stall, storage, guild storage, gift or any message that moves
+`currency`, and never converts to or from it (R8). Every change is a row of the append-only premium ledger; the client is told the balance in `premium_balance` (display only).
+
+## Premium ledger kinds
+(T-1053, ADR-008 R13.) What a ledger row does: `grant` (currency added), `spend` (spent on a premium catalogue entry, in the transaction that delivered it), `revoke` (taken back: a
+refund by its order id down to zero, or staff). Rows are never changed or deleted; a correction is a new row.
+
+## Premium ledger reasons
+(T-1053.) Why a ledger row was written, with the id that makes it unique (the same reason and id twice is one change; a purchase's id is unique per account): `store_order` (a store purchase,
+id the store's order id: the only **paid** reason), `ad_reward` (id the ad network's callback id), `pass_reward` (the season pass), `staff_grant` and `staff_revoke` (id the admin request id),
+`refund` (id the refunded order's id), `purchase` (a spend; id the client's request id). Grants other than `store_order` are **earned**. A spend takes earned currency first, then paid; a
+revoke takes paid first, then earned (to confirm with T-1060's accounting questions).
+
+## Premium outcomes
+(T-1053.) What came of a premium currency change: `done`, `repeated` (the reason and id were seen before: the first row is the answer, nothing changed), `refused` (with a "Premium refusals" term).
+
+## Premium refusals
+(T-1053.) Why a premium change was refused (nothing changed or was written): `invalid_amount` (not 1 to 100,000,000), `invalid_id` (an empty, overlong or control-character id, or a reason the
+change does not take), `id_conflict` (the id was used for another account or amount), `not_enough` (a spend or a staff revoke over the balance: it never goes below zero), `balance_full` (over
+1,000,000,000), `unknown_order` (a refund of an order that granted nothing), `not_delivered` (what was bought could not be delivered; the spend was rolled back with it).
+
+## Premium grant kinds
+(T-1053, ADR-008 R15.) What a premium catalogue entry (`content/premium/`) may grant, an allow-list: `outfit` (`outfit_id`), `premium_currency` (`amount`), `item` (`item_id`, `count`) only
+for an item with no equipment or card block, no effects, modifiers, card slots or refining, a `sell_price` of 0, `tradeable: false`, and no other source in the content (drop tables, quests and
+requisitions, shops, rewards, dialogue). Anything else (pesos included) is a load error (`premium.invalid`). The account unlocks (R4) and the pass entitlement (R2) join with T-1058 and T-1056.
+
 ## Formula variables (whitelist)
 Caster: `base_level`, `job_level`, all primary & derived stat ids, `weapon_atk`, `refine`
 Target: `t_` prefix (e.g. `t_def`, `t_vit`, `t_level`)
@@ -1270,7 +1302,7 @@ Functions: `min`, `max`, `floor`, `ceil`, `round`, `clamp`, `pow`, `sqrt`
 ## Message types (wire protocol)
 Every message is a JSON object whose `type` field is one of these (shapes in ARCHITECTURE §10; constants in `Game.Shared/Protocol`).
 Client → server: `hello`, `move`, `stop`, `attack`, `stop_attack`, `respawn`, `ping`, `logout`, `pick_up`, `use_item`, `equip`, `unequip`, `drop_item`, `insert_card`, `refine`, `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`, `dialogue_close`, `abandon_quest`, `track_claim`, `shop_buy`, `shop_sell`, `start_autopilot`, `stop_autopilot`, `set_outfit`, `chat`, `block`, `unblock`, `report`, `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`, `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`, `guild_found`, `guild_invite`, `guild_answer`, `guild_leave`, `guild_kick`, `guild_rank`, `guild_ranks`, `guild_lead`, `guild_notice`, `guild_storage_open`, `guild_deposit`, `guild_withdraw`, `storage_deposit`, `storage_withdraw`, `duo_card`, `duo_discover`, `duo_ask`, `duo_answer`, `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive`
-Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `track`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `duo_profile`, `duo`, `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`, `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
+Server → client: `welcome`, `snapshot`, `delta`, `rejected`, `attack_stopped`, `exp`, `level_up`, `you_died`, `respawned`, `inventory`, `inventory_changed`, `refine_result`, `skills`, `stats`, `cooldown`, `dialogue`, `dialogue_ended`, `service_opened`, `shop`, `quest_log`, `quest`, `autopilot`, `wardrobe`, `announcement`, `events`, `track`, `chat_line`, `chat_refused`, `chat_state`, `chat_reported`, `party`, `party_members`, `party_invited`, `party_notice`, `party_refused`, `trade_asked`, `trade`, `trade_notice`, `trade_closed`, `trade_refused`, `guild`, `guild_invited`, `guild_news`, `guild_refused`, `guild_tags`, `guild_storage`, `storage`, `duo_profile`, `duo`, `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`, `premium_balance` (T-1053), `content_changed` (T-801, development servers with `--hot-reload` only), `pong`, `bye`
 Party (T-902): client → server `party_invite`, `party_answer`, `party_leave`, `party_kick`, `party_lead`; server → client `party`, `party_members`, `party_invited`, `party_notice`,
 `party_refused`. Only to the members: `party`, `party_members`; only to the invited: `party_invited`; own only: `party_refused`.
 Trade (T-903): client → server `trade_ask`, `trade_answer`, `trade_offer`, `trade_currency`, `trade_lock`, `trade_unlock`, `trade_confirm`, `trade_cancel`; server → client `trade_asked`,
@@ -1284,6 +1316,8 @@ Duo (T-1019): client → server `duo_card`, `duo_discover`, `duo_ask`, `duo_answ
 `duo_list`, `duo_asked`, `duo_notice`, `duo_refused`. Own only: `duo_profile`, `duo`, `duo_list`, `duo_refused`; only to the asked: `duo_asked`; to one or both of a bond: `duo_notice`.
 Dungeon queue (T-1021): client → server `queue_join`, `queue_leave`, `queue_answer`, `queue_look`; server → client `queue`, `queue_match`, `queue_notice`, `queue_refused`. All
 own only; `queue_match` goes to each member of a found group.
+Premium currency (T-1053): server → client, own only: `premium_balance` (`balance`: the account's premium currency, display only), when a game starts and after every change. No client
+message carries premium currency, an amount or a price.
 Risk modes (T-1023): client → server `risk_toggle`; server → client `risk` (own only: the modes, the one that is on, the wait before the next switch, the pouch).
 Vending stalls (T-1024): client → server `stall_open` (a sign and lines of `[entry, quantity, price]`), `stall_close`, `stall_view` (`target`), `stall_buy`
 (`target`, the stall's `id`, `entry`, `quantity`: never a price); server → client `stall` (own only: the own stall, its held proceeds and the rules of opening one,
@@ -1436,7 +1470,9 @@ What an admin command does; the `action` of its audit row (T-804, T-806): `kick`
 `start_maintenance`, `end_maintenance`, `open_request`, `complete_request`, `cancel_request`, `close_report` (T-901: staff handled a player's report of a chat line), and (T-821, a world's live
 settings) `set_player_limit` (the player limit now; lowering it ends no game), `open_logins`, `close_logins` (new logins refused, those playing stay; maintenance is apart),
 `open_new_characters`, `close_new_characters`, and (T-1050) `close_stall` (closes a character's open vending stall, its owner playing or away; nothing is deleted, the held proceeds go
-to the owner), `move_character_channel` (moves a playing character to another channel of its map, by a player's own switch rules).
+to the owner), `move_character_channel` (moves a playing character to another channel of its map, by a player's own switch rules), and (T-1053, ADR-008 R14, account-wide) `premium_grant`
+(gives an account premium currency, earned; `admin`), `premium_revoke` (takes it back, never more than the account holds; `gm`): each a premium ledger row and an audit row in one transaction,
+the admin request id the ledger id.
 
 ## Admin target kinds
 What an admin command or audit row is about: `account`, `character`, `request` (a support request's number, T-806), `server` (this server process; its id is `server`, T-806), `chat_report` (a chat report's number, T-901), `world` (a world's live settings; its id is the world id, T-821).

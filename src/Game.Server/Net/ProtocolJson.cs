@@ -798,6 +798,9 @@ public static class ProtocolJson
             case ContentChangedMessage changed:   // T-801
                 w.WriteString("content", changed.Content);
                 break;
+            case PremiumBalanceMessage premium:   // T-1053
+                w.WriteNumber("balance", premium.Balance);
+                break;
             case TrackMessage tracks:   // T-1016
                 if (tracks.Now > 0) w.WriteNumber("now", tracks.Now);
                 w.WriteStartArray("tracks");
@@ -1520,6 +1523,7 @@ public static class ProtocolJson
             long? inSeconds = null, retryAfter = null;
             string? channel = null, name = null, to = null;   // chat (T-901)
             long? line = null, from = null;
+            long? premiumBalance = null;   // T-1053
             int maxLength = 0;
             List<string>? blocked = null;
             long? partyId = null, leader = null, expiresIn = null;   // party (T-902)
@@ -1588,6 +1592,7 @@ public static class ProtocolJson
                     case "map": map = String(ref reader); break;
                     case "tick_rate": tickRate = reader.GetInt32(); break;
                     case "content": content = String(ref reader); break;
+                    case "balance": premiumBalance = reader.GetInt64(); break;   // T-1053
                     case "token": token = String(ref reader); break;
                     case "tick": tick = reader.GetInt64(); break;
                     case "seq": seq = reader.GetInt64(); break;
@@ -1748,6 +1753,7 @@ public static class ProtocolJson
                 MessageTypes.Events => liveEvents is null ? null : new EventsMessage(liveEvents, liveNow),   // T-1015
                 MessageTypes.Track => trackRecords is null ? null : new TrackMessage(trackRecords, liveNow),   // T-1016
                 MessageTypes.ContentChanged => content is null ? null : new ContentChangedMessage(content),   // T-801
+                MessageTypes.PremiumBalance => premiumBalance is null ? null : new PremiumBalanceMessage(premiumBalance.Value),   // T-1053
                 MessageTypes.ChatLine => line is null || channel is null || from is null || name is null || text is null ? null
                     : new ChatLineMessage(line.Value, channel, from.Value, name, text, to),
                 MessageTypes.ChatRefused => intent is null || reason is null ? null : new ChatRefusedMessage(intent, reason, retryAfter, channel, to, line),

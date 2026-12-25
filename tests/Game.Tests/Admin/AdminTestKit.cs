@@ -154,7 +154,7 @@ public sealed class AdminRig : IAsyncDisposable
     /// </summary>
     public static async Task<AdminRig> StartAsync(Func<AdminOptions, AdminOptions>? configure = null, IAdminStore? store = null, AccountRigOptions? accounts = null,
         IEnumerable<IAdminCommand>? commands = null, IReadOnlyDictionary<string, string>? table = null, IModerationStore? moderation = null, int saveWaitMs = TestTimeouts.RealWaitMs,
-        Game.Server.Chat.IChatStore? chat = null, Game.Content.Registry.ContentDatabase? content = null)
+        Game.Server.Chat.IChatStore? chat = null, Game.Content.Registry.ContentDatabase? content = null, Game.Server.Premium.PremiumWallet? premium = null)
     {
         var time = accounts?.Time as FakeTime ?? new FakeTime { Now = DateTimeOffset.UtcNow };   // one clock for accounts and the admin road
         var memory = accounts is null ? new MemoryAccountStore() : accounts.Store as MemoryAccountStore;
@@ -173,6 +173,7 @@ public sealed class AdminRig : IAsyncDisposable
         {
             Moderation = moderation, Checks = checks, NextItemId = game.Saves is null ? null : game.Saves.NextItemId, Content = game.Content, SaveWaitMs = saveWaitMs,
             Local = game.Accounts?.World ?? new global::Game.Server.Worlds.LocalWorld(global::Game.Shared.Vocabulary.WorldIds.Main, "Main"), Worlds = accounts?.Worlds,   // T-821, as Program wires it
+            Premium = premium,   // T-1053
         };
         // T-901: chat, as Program wires it (before anyone plays), when the rig has a chat store.
         if (chat is not null)
@@ -182,7 +183,7 @@ public sealed class AdminRig : IAsyncDisposable
             road = new AdminRoad(game.World, game.Gateway, store, options, time)
             {
                 Moderation = moderation, Checks = checks, NextItemId = game.Saves is null ? null : game.Saves.NextItemId, Content = game.Content, SaveWaitMs = saveWaitMs,
-                ChatReports = chat as Game.Server.Chat.IChatReportStore, Local = road.Local, Worlds = road.Worlds,
+                ChatReports = chat as Game.Server.Chat.IChatReportStore, Local = road.Local, Worlds = road.Worlds, Premium = premium,
             };
         }
         var runner = new AdminCommands(commands ?? [new KickCommand()], road, events, log, table);

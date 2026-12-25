@@ -114,7 +114,7 @@ public class WorldScopeTests
         AdminCommandTable.Rules.Where(r => r.Value.Scope == AdminScopes.EveryWorld).Select(r => r.Key).Order().ShouldBe(new[]
         {
             AdminActions.Ban, AdminActions.Unban, AdminActions.Mute, AdminActions.Unmute, AdminActions.OpenRequest, AdminActions.CompleteRequest, AdminActions.CancelRequest,
-            AdminActions.CloseReport,
+            AdminActions.CloseReport, AdminActions.PremiumGrant, AdminActions.PremiumRevoke,   // T-1053
         }.Order(), "account-wide: they follow the person into every world");
         AdminCommandTable.Rules.Where(r => r.Value.Target == AdminScopeTarget.Character).Select(r => r.Key).Order()
             .ShouldBe(new[] { AdminActions.GiveItem, AdminActions.RemoveItem, AdminActions.ChangeCurrency, AdminActions.Unstick, AdminActions.CloseStall, AdminActions.MoveCharacterChannel }.Order());

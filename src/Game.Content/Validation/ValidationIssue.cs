@@ -82,6 +82,11 @@ public static class ValidationCodes
     /// the entries' reach or twice at the same points or with a bad reward, or catch-up numbers out of range.
     /// </summary>
     public const string TrackInvalid = "track.invalid";
+    /// <summary>
+    /// A premium catalogue entry (T-1053, ADR-008 R15) is not allowed: no name, a price out of range, no grants, a grant of a kind the allow-list does not have or with the wrong fields,
+    /// or an item that could carry power or reach another player (modifiers, effects, equipment, a card, card slots, refining, a sell price, tradeable, or another source in the content).
+    /// </summary>
+    public const string PremiumInvalid = "premium.invalid";
     /// <summary>An outfit (T-708) is unusable: no pieces, two pieces for one slot and gender, or a key of the wrong kind.</summary>
     public const string OutfitInvalid = "outfit.invalid";
     /// <summary>A quest with no steps or objectives, or a count, level, radius or reward amount out of range, or prerequisites that loop (T-602).</summary>

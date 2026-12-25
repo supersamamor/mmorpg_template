@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PremiumEntryDef",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^premium\\.[a-z0-9_]+$",
+      "description": "Entry id, e.g. premium.rain_cloak."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name."
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Display description: exactly what it gives (ADR-008 R7.6: no mystery)."
+    },
+    "price": {
+      "type": "integer",
+      "description": "Its price in premium currency: 1 or more. Never pesos (R8)."
+    },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "outfit",
+              "premium_currency",
+              "item"
+            ],
+            "description": "What it is: outfit, premium_currency or item."
+          },
+          "outfit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^outfit\\.[a-z0-9_]+$",
+            "description": "The outfit (outfit.*), for outfit."
+          },
+          "item_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^item\\.[a-z0-9_]+$",
+            "description": "The item (item.*), for item."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many of the item, for item. Default 1."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "How much premium currency, for premium_currency."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One thing a premium catalogue entry grants: a PremiumGrantKinds term and the field that kind uses.",
+        "required": [
+          "kind"
+        ]
+      },
+      "description": "What it grants, every one of them, always (no chance): at least one."
+    }
+  },
+  "additionalProperties": false,
+  "description": "A premium catalogue entry (T-1053, ADR-008 R1, R7, R10, R15): something the account buys with premium currency (premium_currency, never pesos) at Price, and what it grants. The catalogue is an allow-list checked at load: a grant may only be one of PremiumGrantKinds, and an item only one that cannot carry power or reach another player (see Item). There is no field for a peso price, a modifier, an effect, a chance or a drop, and none may be added: an unknown key is a load error. Server only until the premium shop (T-1055) shows it.",
+  "required": [
+    "id",
+    "name"
+  ]
+}

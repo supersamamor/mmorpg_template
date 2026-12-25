@@ -295,29 +295,35 @@ public static class AdminCommandTable
         // T-1050: a stall or a character's channel is a fix to one character in this world, as unstick is.
         [AdminActions.CloseStall] = new(StaffRoles.Gm, AdminScopeTarget.Character),
         [AdminActions.MoveCharacterChannel] = new(StaffRoles.Gm, AdminScopeTarget.Character),
+        // T-1053 (ADR-008 R14): the premium currency is the account's on every world, so its commands need an every-world scope. Giving it is the admin's (it is worth real money);
+        // taking it back (support, a refund staff settle by hand) is the gm's, as currency fixes are.
+        [AdminActions.PremiumGrant] = new(StaffRoles.Admin, AdminScopeTarget.EveryWorld),
+        [AdminActions.PremiumRevoke] = new(StaffRoles.Gm, AdminScopeTarget.EveryWorld),
     };
 
     /// <summary>The lowest role for each "Admin actions" term (from <see cref="Rules"/>).</summary>
     public static readonly IReadOnlyDictionary<string, string> LowestRole = Rules.ToDictionary(r => r.Key, r => r.Value.LowestRole, StringComparer.Ordinal);
 
-    /// <summary>Every command the server runs (T-804, T-806, T-821, T-1050), one of each.</summary>
+    /// <summary>Every command the server runs (T-804, T-806, T-821, T-1050, T-1053), one of each.</summary>
     public static IReadOnlyList<IAdminCommand> AllCommands() =>
     [
         new KickCommand(), new BanCommand(), new UnbanCommand(), new MuteCommand(), new UnmuteCommand(), new GiveItemCommand(), new RemoveItemCommand(), new ChangeCurrencyCommand(),
         new UnstickCommand(), new AnnounceCommand(), new StartMaintenanceCommand(), new EndMaintenanceCommand(), new OpenRequestCommand(), new CompleteRequestCommand(), new CancelRequestCommand(),
         new CloseReportCommand(), new SetPlayerLimitCommand(), new OpenLoginsCommand(), new CloseLoginsCommand(), new OpenNewCharactersCommand(), new CloseNewCharactersCommand(),
-        new CloseStallCommand(), new MoveCharacterChannelCommand(),
+        new CloseStallCommand(), new MoveCharacterChannelCommand(), new PremiumGrantCommand(), new PremiumRevokeCommand(),
     ];
 
     /// <summary>The lowest role for reads (status, lookups, the audit log).</summary>
     public const string ReadRole = StaffRoles.Support;
 
     /// <summary>
-    /// True for a read that is account-wide (T-821): the support queue, chat reports, and an account's bans, mutes and requests. They need an every-world scope, as their commands do.
+    /// True for a read that is account-wide (T-821): the support queue, chat reports, an account's bans, mutes and requests, and its premium currency (T-1053). They need an every-world
+    /// scope, as their commands do.
     /// <paramref name="rest"/> is the path after <see cref="AdminPaths.Root"/>.
     /// </summary>
     public static bool IsAccountWideRead(string rest) =>
-        rest == AdminPaths.Requests[AdminPaths.Root.Length..] || rest == AdminPaths.ChatReports[AdminPaths.Root.Length..] || rest.EndsWith(AdminPaths.ModerationSuffix, StringComparison.Ordinal);
+        rest == AdminPaths.Requests[AdminPaths.Root.Length..] || rest == AdminPaths.ChatReports[AdminPaths.Root.Length..] || rest.EndsWith(AdminPaths.ModerationSuffix, StringComparison.Ordinal)
+        || rest.EndsWith(AdminPaths.PremiumSuffix, StringComparison.Ordinal);
 
     /// <summary>The rule of <paramref name="action"/> with <paramref name="lowestRole"/>: its row of <see cref="Rules"/>, or every world for an action it does not know (a test's own table).</summary>
     public static AdminCommandRule RuleOf(string action, string lowestRole) =>

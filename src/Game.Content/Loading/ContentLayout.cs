@@ -26,6 +26,7 @@ public static class ContentLayout
         ["tracks"] = typeof(TrackDef),
         ["risk_modes"] = typeof(RiskModeDef),
         ["wars"] = typeof(WarDef),
+        ["premium"] = typeof(PremiumEntryDef),   // T-1053: the premium catalogue (ADR-008 R15)
         ["drops"] = typeof(DropTableDef),
         ["maps"] = typeof(MapDef),
     };

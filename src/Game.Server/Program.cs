@@ -303,6 +303,14 @@ if (wars is not null)
 if (database is not null)
     gateway.Storage = new Game.Server.Storage.PersonalStorage(content.Balance.Storage, new PostgresPersonalStorageStore(database, localWorld.Id), saves!.NextItemId,
         i => gateway.Enqueue(i) == EnqueueResult.Accepted, guildOptions.PaymentWaitMs, guildOptions.IntentsPerMinute, guildOptions.IntentBurst, TimeProvider.System, log) { Crafters = crafters };
+// T-1053 (ADR-008 R9-R14): the account's premium currency and its append-only ledger. Accounts need a database, so does it. The wallet tells the gateway of every change (rule 7),
+// and the gateway sends the account's sessions their balance, display only.
+var premium = database is null ? null : new Game.Server.Premium.PremiumWallet(new PostgresPremiumStore(database), log, TimeProvider.System);
+if (premium is not null)
+{
+    premium.Bus.Subscribe<Game.Server.Premium.PremiumBalanceChanged>(e => gateway.PostPremiumBalance(e.Account, e.Balance));
+    gateway.Premium = premium;
+}
 gateway.Trade = new Game.Server.Trade.TradeGate(tradeOptions, new GatewayPartyDirectory(gateway, chat), i => gateway.Enqueue(i), TimeProvider.System);
 // T-1024: stall intents are rate-limited per account and checked against the block lists, both ways, before the tick decides the rest.
 gateway.Stalls = new Game.Server.Vending.StallGate(stallOptions, gateway.StallBlocked, i => gateway.Enqueue(i), TimeProvider.System);
@@ -347,6 +355,7 @@ if (adminOptions.Enabled)
             Moderation = moderation, Checks = checks, ChatReports = chatStore, NextItemId = saves is null ? null : saves.NextItemId, Content = content, EraseWait = TimeSpan.FromDays(options.AccountEraseDays),
             Local = localWorld, Worlds = worldStore,   // T-821: the world staff run, and the shared list
             Logins = worldLogins,
+            Premium = premium,   // T-1053: staff read, grant and revoke premium currency
         };
         var commands = new AdminCommands(AdminCommandTable.AllCommands(), road, adminEvents, log);
         var api = new AdminApi(adminOptions, new ServiceCredential(Environment.GetEnvironmentVariable(adminOptions.CredentialEnv)!), new AdminRateLimit(adminOptions, TimeProvider.System),

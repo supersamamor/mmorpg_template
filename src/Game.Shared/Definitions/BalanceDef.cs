@@ -16,6 +16,12 @@ namespace Game.Shared.Definitions
         /// <summary>Display name of the currency (engine id <c>currency</c>), as the client shows it. Cosmetic: no code reads it as logic.</summary>
         public string CurrencyName { get; init; } = "crowns";
 
+        /// <summary>
+        /// Display name of the premium currency (engine id <c>premium_currency</c>, T-1053, ADR-008 R9-R11): the account's currency bought at a store or earned, never pesos. Cosmetic: no code
+        /// reads it as logic.
+        /// </summary>
+        public string PremiumCurrencyName { get; init; } = "credits";
+
         /// <summary>Stat point, skill point and level cap numbers.</summary>
         public ProgressionBalanceDef Progression { get; init; } = new ProgressionBalanceDef();
 

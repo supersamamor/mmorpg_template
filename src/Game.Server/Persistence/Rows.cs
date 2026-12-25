@@ -834,3 +834,75 @@ public sealed class DuoBondRow
     /// <summary>When it was made (UTC).</summary>
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// Table <c>premium_balances</c> (T-1053, ADR-008 R9): one row per account that ever held premium currency, account-wide (every world). The ledger is the record; this row is its sum, kept
+/// to lock (every change takes it <c>FOR UPDATE</c> first) and to check: both parts are never below zero (a database check). No foreign key to <c>accounts</c>: like the ledger it names an id.
+/// </summary>
+public sealed class PremiumBalanceRow
+{
+    /// <summary>The account.</summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>Paid currency held (store orders).</summary>
+    public long Paid { get; set; }
+
+    /// <summary>Earned currency held (ads, the pass, staff).</summary>
+    public long Earned { get; set; }
+
+    /// <summary>When it last changed (UTC).</summary>
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// Table <c>premium_ledger</c> (T-1053, ADR-008 R13): one row per grant, spend and revoke of premium currency, append-only: triggers refuse every <c>UPDATE</c>, <c>DELETE</c> and
+/// <c>TRUNCATE</c>, whoever asks. The reason and id are unique (per account for a purchase), so an order never pays twice. It refers to no player table: an erased account's rows stay,
+/// naming only its id (what is kept, and how long, is T-1060's: ADR-008 R18).
+/// </summary>
+public sealed class PremiumLedgerRow
+{
+    /// <summary>From an identity sequence: the order rows were written in.</summary>
+    public long Id { get; set; }
+
+    /// <summary>The account.</summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>The world a spend was delivered in; null for account-wide grants and revokes.</summary>
+    public string? WorldId { get; set; }
+
+    /// <summary>A "Premium ledger kinds" term.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>A "Premium ledger reasons" term.</summary>
+    public string Reason { get; set; } = string.Empty;
+
+    /// <summary>The order, callback, request or season id.</summary>
+    public string RefId { get; set; } = string.Empty;
+
+    /// <summary>What was asked for.</summary>
+    public long Amount { get; set; }
+
+    /// <summary>The paid part moved.</summary>
+    public long PaidPart { get; set; }
+
+    /// <summary>The earned part moved.</summary>
+    public long EarnedPart { get; set; }
+
+    /// <summary>What a revoke could not take (already spent).</summary>
+    public long Unrecovered { get; set; }
+
+    /// <summary>The whole balance after the row.</summary>
+    public long BalanceAfter { get; set; }
+
+    /// <summary>The premium catalogue entry a spend bought.</summary>
+    public string? EntryId { get; set; }
+
+    /// <summary>The staff member of a staff grant or revoke.</summary>
+    public string? StaffId { get; set; }
+
+    /// <summary>The audit row written with a staff change.</summary>
+    public long? AuditId { get; set; }
+
+    /// <summary>When (UTC).</summary>
+    public DateTime At { get; set; }
+}

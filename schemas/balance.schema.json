@@ -14,6 +14,10 @@
       "type": "string",
       "description": "Display name of the currency (engine id currency), as the client shows it. Cosmetic: no code reads it as logic."
     },
+    "premium_currency_name": {
+      "type": "string",
+      "description": "Display name of the premium currency (engine id premium_currency, T-1053, ADR-008 R9-R11): the account's currency bought at a store or earned, never pesos. Cosmetic: no code reads it as logic."
+    },
     "progression": {
       "type": "object",
       "properties": {

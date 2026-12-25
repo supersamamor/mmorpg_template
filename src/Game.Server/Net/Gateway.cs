@@ -287,6 +287,12 @@ public sealed class Gateway : IChatDirectory
     /// <summary>Parties (T-902): set once, before sessions arrive; null when the server has none (then party messages are ignored).</summary>
     public Game.Server.Party.PartyService? Party { get; set; }
 
+    /// <summary>
+    /// The premium currency (T-1053): set once, before sessions arrive; null when the server has none. A game that starts has its account's balance read and sent (display only; the
+    /// wallet's <c>PremiumBalanceChanged</c> comes back through <see cref="PostPremiumBalance"/>).
+    /// </summary>
+    public Game.Server.Premium.PremiumWallet? Premium { get; set; }
+
     /// <summary>The duo bond (T-1019): set once, before sessions arrive; null when the server has none (then duo messages are ignored).</summary>
     public Game.Server.Duo.DuoService? Duo { get; set; }
 
@@ -751,6 +757,21 @@ public sealed class Gateway : IChatDirectory
         }
     }
 
+    /// <summary>
+    /// T-1053: <c>premium_balance</c> to every session of <paramref name="account"/> that plays (its welcome sent): the wallet's <c>PremiumBalanceChanged</c>. Any thread. Returns how many got it.
+    /// </summary>
+    public int PostPremiumBalance(Guid account, long balance)
+    {
+        var sent = 0;
+        foreach (var link in LinksOf(account))
+        {
+            if (link.Session is not { State: SessionState.Joined } session) continue;
+            session.Post(new PremiumBalanceMessage(balance));
+            sent++;
+        }
+        return sent;
+    }
+
     /// <summary>The characters of the account the gateway holds (played, or in their grace period): at most one, as an account plays one at a time. Any thread (T-804: the admin API reads it).</summary>
     public IReadOnlyList<CharacterLink> LinksOf(Guid account) => _links.Values.Where(l => l.AccountId == account).ToList();
 
@@ -809,6 +830,7 @@ public sealed class Gateway : IChatDirectory
             Duo?.Welcomed(entity.Id);                  // T-1019: what a card may say, its own card and its bond (read in the background)
             DungeonQueue?.Welcomed(entity.Id);   // T-1021: its place in the dungeon queue, a group to confirm, a bonus it carries
             War?.Welcomed(entity.Id);   // T-1026: the match it is inside
+            Premium?.Welcomed(login.AccountId);   // T-1053: the account's premium currency (read in the background)
         }, entered?.Ticket, login.CharacterId?.ToString("N") ?? "name:" + session.DisplayName);   // T-1025: what its channel is remembered by
         Log.Info($"[net] {session.Peer} joined as '{session.DisplayName}' ({id} on {map})");
         return id;

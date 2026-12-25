@@ -23,8 +23,9 @@ public sealed class ContentDatabase
         IReadOnlyDictionary<string, SourceLocation>? sources = null,
         IReadOnlyDictionary<string, MapGrid>? grids = null, RefineDef? refine = null, Registry<ShopDef>? shops = null, Registry<OutfitDef>? outfits = null,
         Registry<ScheduleDef>? schedules = null, Registry<LiveEventDef>? liveEvents = null, Registry<TrackDef>? tracks = null,
-        Registry<RiskModeDef>? riskModes = null, Registry<WarDef>? wars = null)
+        Registry<RiskModeDef>? riskModes = null, Registry<WarDef>? wars = null, Registry<PremiumEntryDef>? premium = null)
     {
+        Premium = premium ?? Registry<PremiumEntryDef>.Empty();
         Wars = wars ?? Registry<WarDef>.Empty();
         Tracks = tracks ?? Registry<TrackDef>.Empty();
         RiskModes = riskModes ?? Registry<RiskModeDef>.Empty();
@@ -37,7 +38,7 @@ public sealed class ContentDatabase
         Formulas = formulas; Elements = elements; Balance = balance; Appearance = appearance; Refine = refine ?? new RefineDef();
         _sources = sources ?? new Dictionary<string, SourceLocation>();
         Grids = grids ?? new Dictionary<string, MapGrid>();
-        _registries = new IRegistry[] { jobs, skills, items, monsters, statuses, quests, npcs, dialogue, drops, maps, expTables, Shops, Outfits, Schedules, LiveEvents, Tracks, RiskModes, Wars };
+        _registries = new IRegistry[] { jobs, skills, items, monsters, statuses, quests, npcs, dialogue, drops, maps, expTables, Shops, Outfits, Schedules, LiveEvents, Tracks, RiskModes, Wars, Premium };
     }
 
     /// <summary>Jobs (<c>content/jobs/</c>).</summary>
@@ -70,6 +71,8 @@ public sealed class ContentDatabase
     public Registry<RiskModeDef> RiskModes { get; }
     /// <summary>Guild wars (<c>content/wars/</c>, T-1026): scheduled matches between two guilds on a map whose rule makes the teams hostile.</summary>
     public Registry<WarDef> Wars { get; }
+    /// <summary>The premium catalogue (<c>content/premium/</c>, T-1053, ADR-008 R15): what premium currency buys, an allow-list checked at load. Server only.</summary>
+    public Registry<PremiumEntryDef> Premium { get; }
     /// <summary>Drop tables (<c>content/drops/</c>).</summary>
     public Registry<DropTableDef> Drops { get; }
     /// <summary>Maps (<c>content/maps/*.yaml</c>).</summary>

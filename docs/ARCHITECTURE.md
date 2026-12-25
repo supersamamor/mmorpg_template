@@ -1390,7 +1390,16 @@ derived stat `weight_limit` (`formulas.yaml`).
 - **Currency** (T-602): one balance per character, `InventoryState.Currency`, kept with the bag so one transaction can take items and pay or spend currency;
   sent as `currency` in `inventory` and `inventory_changed` and shown in the bag with the bundle's `currency_name`. Quest rewards and shop sales add to it; shop purchases spend it,
   and so does a skill with a `currency_cost` (T-1009: `SkillCostRequested` → the amount taken in one step, `inventory_changed` `skill_cost`, `SkillCostResolved`; §6.7).
-- **Real money** (game branch): what may be sold and never sold, and why pesos and a premium currency never convert or meet in a trade, stall, drop or storage, is [ADR-008](decisions/ADR-008-monetisation.md) (rules R1-R18; nothing built yet).
+- **Real money** (game branch): what may be sold and never sold, and why pesos and a premium currency never convert or meet in a trade, stall, drop or storage, is [ADR-008](decisions/ADR-008-monetisation.md) (rules R1-R18).
+- **Premium currency** (T-1053, ADR-008 R9-R15, R17): engine id `premium_currency`, the **account's** on every world (display name `premium_currency_name` in `balance.yaml`), never the bag's
+  `currency`. `Game.Shared/Premium/PremiumBalance.cs` holds its rules (paid and earned parts, never below zero; a spend takes earned first, a revoke paid first down to zero and records the
+  shortfall); `Game.Server/Premium`: `PremiumWallet` (the service: grants, purchases, refunds by order id, staff changes; it raises `PremiumBalanceChanged` and `PremiumShortfall` on its own
+  bus, and the gateway sends the account's sessions `premium_balance`, display only), `IPremiumStore` (`MemoryPremiumStore`, `PostgresPremiumStore`). In PostgreSQL (migration `PremiumLedger`):
+  `premium_balances` (one row per account, locked `FOR UPDATE` by every change, a check that both parts are never below zero) and `premium_ledger` (append-only: triggers refuse `UPDATE`, `DELETE`,
+  `TRUNCATE`; unique `(reason, ref_id)`, and `(account_id, ref_id)` for purchases, so an order, callback or request changes the balance once and a repeat answers the first row). A spend and the
+  delivery of what it bought are one transaction (`PremiumDelivery`, hard rule 10). No trade, stall, drop, storage, guild, inventory or shop code has a type that holds it, and no client message
+  carries it (`PremiumSeparationTests`). Staff read, grant and revoke it through the admin API (§12, docs/ADMIN_API.md). The premium catalogue (`content/premium/`, `premium.*`, empty for now) is an
+  allow-list checked at load (`PremiumCatalogueRule`, R15); the shop that spends it is T-1055, store billing T-1054.
 - **Shops** (T-603, `ShopContent`, `InventorySystem`, `Game.Shared/Shop/ShopRules.cs`). A shop is a `ShopDef` (`shop.*`, `content/shops/`): a stock list of item ids with an optional own price; load
   validation needs at least one row, no item twice, every price from 1 to `ShopRules.MaxUnitPrice` (1,000,000,000; the item's `buy_price` counts when a row sets none) and every item to exist.
   `shop.max_buy_quantity` (`balance.yaml`, 99) caps one purchase. A dialogue opens it with `open_service` (`service: shop`, `shop_id`). The **inventory** system (not the dialogue system) owns the two
@@ -4128,6 +4137,9 @@ Every endpoint and field: **docs/ADMIN_API.md**. Code: `src/Game.Server/Admin` (
   erasure wait, `account_deletions`, every session and game ended; the owner can still keep the account by signing in. An export answers with everything stored about the account
   (docs/STORE_COMPLIANCE.md §2) as JSON for staff to send, read in one snapshot; never a hash or a token, not who of staff did what or why. The server sends no e-mail.
 - **Erasing** an account takes its sanctions, requests and the `admin_items` marks of the items erased with it; its audit rows stay (§12.6).
+- **Premium currency** (T-1053, ADR-008 R14): `GET /accounts/{id}/premium` (balance and ledger), `premium_grant` (`admin`) and `premium_revoke` (`gm`), all account-wide (every-world scope). A
+  staff change's ledger row and audit row are one transaction; the admin request id is the ledger id, so a repeated request changes nothing. Erasing an account leaves its premium rows (they
+  name only its id): what purchase records are kept and for how long is T-1060's (R18).
 
 ### 12.8 The panel as built (T-805)
 Setup, local use and a fork's security notes: **docs/ADMIN_PANEL.md**. Code: `src/Game.Admin` (references `Game.Shared` and `Game.Content` only).

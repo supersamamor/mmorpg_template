@@ -111,10 +111,19 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>move_character_channel</c> (T-1050): moves a playing character to another channel of the map it is on, by the switch rules players have.</summary>
         public const string MoveCharacterChannel = "move_character_channel";
 
+        /// <summary>
+        /// <c>premium_grant</c> (T-1053, ADR-008 R14): gives an account premium currency (earned, not paid) with a written reason: a ledger row and an audit row in one transaction. The admin
+        /// request id is the ledger id, so the same request twice gives once.
+        /// </summary>
+        public const string PremiumGrant = "premium_grant";
+
+        /// <summary><c>premium_revoke</c> (T-1053, ADR-008 R14): takes premium currency from an account, never more than it holds, with a written reason: a ledger row and an audit row.</summary>
+        public const string PremiumRevoke = "premium_revoke";
+
         /// <summary>Every action.</summary>
         public static readonly VocabularySet All = new VocabularySet(Kick, Ban, Unban, Mute, Unmute, GiveItem, RemoveItem, ChangeCurrency, Unstick, Announce, StartMaintenance,
             EndMaintenance, OpenRequest, CompleteRequest, CancelRequest, CloseReport, SetPlayerLimit, OpenLogins, CloseLogins, OpenNewCharacters, CloseNewCharacters, CloseStall,
-            MoveCharacterChannel);
+            MoveCharacterChannel, PremiumGrant, PremiumRevoke);
     }
 
     /// <summary>What an admin command or an audit row is about (VOCABULARY.md "Admin target kinds").</summary>

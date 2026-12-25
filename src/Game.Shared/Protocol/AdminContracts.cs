@@ -32,6 +32,12 @@ namespace Game.Shared.Protocol
         /// <summary>After <c>/accounts/{id}</c> (T-806): <c>GET</c> its bans, mutes and support requests.</summary>
         public const string ModerationSuffix = "/moderation";
 
+        /// <summary>
+        /// After <c>/accounts/{id}</c> (T-1053): <c>GET</c> <c>?before=&amp;limit=</c> its premium currency (paid, earned, balance) and a page of its premium ledger, newest first. Account-wide:
+        /// it needs an every-world scope, as the premium commands do.
+        /// </summary>
+        public const string PremiumSuffix = "/premium";
+
         /// <summary>After <c>/characters/{id}</c> (T-806): <c>GET</c> the item, currency and place changes staff made to it (its audit rows).</summary>
         public const string StaffChangesSuffix = "/staff-changes";
 

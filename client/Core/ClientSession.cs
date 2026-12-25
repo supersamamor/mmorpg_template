@@ -105,6 +105,12 @@ public sealed class ClientSession
     /// <summary>The player's own outfits and what shows of them (T-708).</summary>
     public WardrobeBook Wardrobe { get; }
 
+    /// <summary>
+    /// The account's premium currency as the server last said (T-1053, <c>premium_balance</c>), or null before it said: display only. The client never sends an amount or a price
+    /// (ADR-008 R12); the premium shop (T-1055) shows it.
+    /// </summary>
+    public long? PremiumBalance { get; private set; }
+
     /// <summary>The live events that are on (T-1015), for the HUD's marks.</summary>
     public Game.Client.Core.Events.EventBook Events { get; }
 
@@ -258,6 +264,7 @@ public sealed class ClientSession
         _barStored = Skills.BarVersion;
         Stats.Reset();
         Wardrobe.Reset();
+        PremiumBalance = null;   // T-1053: another account's, or told again
         Events.Reset();
         Tracks.Reset();
         Chat.Clear();
@@ -810,6 +817,9 @@ public sealed class ClientSession
             case LevelUpMessage level:
                 Ui.OnLevelUp(level, viewNow);
                 LevelUpReceived?.Invoke(level);
+                break;
+            case PremiumBalanceMessage premium:   // T-1053: display only
+                PremiumBalance = premium.Balance;
                 break;
             case ContentChangedMessage changed:
                 Ui.OnContentChanged(changed, _bundle.ContentHash);   // T-801: a development server reloaded its content

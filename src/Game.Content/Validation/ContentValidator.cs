@@ -18,6 +18,7 @@ public static class ContentValidator
         new DialogueRule(),
         new ShopRule(),
         new OutfitRule(),
+        new PremiumCatalogueRule(),
         new CalendarRule(),
         new LiveEventRule(),
         new TrackRule(),

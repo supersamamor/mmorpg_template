@@ -1245,6 +1245,129 @@ namespace Game.Server.Persistence.Migrations
                     b.ToTable("character_outfits", (string)null);
                 });
 
+            modelBuilder.Entity("Game.Server.Persistence.PremiumBalanceRow", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<long>("Earned")
+                        .HasColumnType("bigint")
+                        .HasColumnName("earned");
+
+                    b.Property<long>("Paid")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("premium_balances", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_premium_balances_amounts", "paid >= 0 AND earned >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Game.Server.Persistence.PremiumLedgerRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<long?>("AuditId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("audit_id");
+
+                    b.Property<long>("BalanceAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_after");
+
+                    b.Property<long>("EarnedPart")
+                        .HasColumnType("bigint")
+                        .HasColumnName("earned_part");
+
+                    b.Property<string>("EntryId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<long>("PaidPart")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paid_part");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RefId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("ref_id");
+
+                    b.Property<string>("StaffId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("staff_id");
+
+                    b.Property<long>("Unrecovered")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unrecovered");
+
+                    b.Property<string>("WorldId")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("world_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "Id")
+                        .HasDatabaseName("ix_premium_ledger_account");
+
+                    b.HasIndex("AccountId", "RefId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_premium_ledger_purchase")
+                        .HasFilter("reason = 'purchase'");
+
+                    b.HasIndex("Reason", "RefId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_premium_ledger_ref")
+                        .HasFilter("reason <> 'purchase'");
+
+                    b.ToTable("premium_ledger", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_premium_ledger_amounts", "amount > 0 AND paid_part >= 0 AND earned_part >= 0 AND unrecovered >= 0 AND paid_part + earned_part + unrecovered = amount AND balance_after >= 0 AND (kind = 'revoke' OR unrecovered = 0)");
+
+                            t.HasCheckConstraint("ck_premium_ledger_kind", "kind IN ('grant', 'spend', 'revoke')");
+                        });
+                });
+
             modelBuilder.Entity("Game.Server.Persistence.ServerRunRow", b =>
                 {
                     b.Property<long>("Id")
