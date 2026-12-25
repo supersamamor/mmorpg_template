@@ -27,6 +27,11 @@ namespace Game.MeshGen
               balance                                     the account's credits (free, read-only)
               generate --key k --credit-cap N             ONE generation (it costs credits): refused past the asset's tries or the cap;
                                                           followed until done, then checked and, if it passes, written into the theme
+              generate --keys k1,k2,... --credit-cap N [--parallel 8]
+                                                          one generation of each key, at most --parallel running at once (Meshy's
+                                                          Premium plan runs 30), in one process with one ledger; the cap and the
+                                                          account's balance are checked before each one; a key past its tries is
+                                                          skipped, and the first refusal by the cap or the balance stops new ones
               process --key k --task id                   check and write an earlier generation of k again (no credits; from the
                                                           download kept in meshgen-out/, else from the service while it keeps the files)
               check                                       the theme's generated models against the list and their records (no network)
@@ -37,6 +42,13 @@ namespace Game.MeshGen
             """;
 
         private static readonly TimeSpan RenderTimeout = TimeSpan.FromMinutes(2);
+
+        /// <summary>Generations running at once by default: well inside the 30 concurrent tasks of the owner's plan (docs.meshy.ai/en/api/rate-limits), and few
+        /// enough that a run's reads stay far under the 20 requests a second.</summary>
+        public const int DefaultParallel = 8;
+
+        /// <summary>The Premium plan's concurrent tasks (docs.meshy.ai/en/api/rate-limits, 2026-12-25).</summary>
+        public const int MostParallel = 30;
 
         public static int Run(string[] args, Action<string> log, Services? services = null)
         {
@@ -54,7 +66,7 @@ namespace Game.MeshGen
                     "plan" => new[] { "credit-cap" },
                     "concept" => new[] { "key", "godot" },
                     "balance" => Array.Empty<string>(),
-                    "generate" => new[] { "key", "credit-cap" },
+                    "generate" => new[] { "key", "keys", "credit-cap", "parallel" },
                     "process" => new[] { "key", "task" },
                     "check" => Array.Empty<string>(),
                     _ => throw new MeshGenException($"unknown command '{command}'; run with --help"),
@@ -81,7 +93,12 @@ namespace Game.MeshGen
                         return 0;
                     case "generate":
                         if (!options.TryGetValue("credit-cap", out var cap)) throw new MeshGenException("generate costs credits: say the run's cap with --credit-cap N");
-                        return run.Generate(Key(options), Number(cap, "--credit-cap"));
+                        if (options.ContainsKey("key") == options.ContainsKey("keys")) throw new MeshGenException("name one asset with --key, or several with --keys k1,k2,...");
+                        var parallel = options.TryGetValue("parallel", out var p) ? Number(p, "--parallel") : DefaultParallel;
+                        if (parallel > MostParallel) throw new MeshGenException($"--parallel is at most {MostParallel} (Meshy's Premium plan runs 30 tasks at once)");
+                        return options.TryGetValue("keys", out var keys)
+                            ? run.Generate(keys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), Number(cap, "--credit-cap"), parallel, batch: true)
+                            : run.Generate(new[] { Key(options) }, Number(cap, "--credit-cap"), 1, batch: false);
                     case "process":
                         return run.Process(Key(options), options.GetValueOrDefault("task") ?? throw new MeshGenException("name the task: --task <id> (from the ledger)"));
                     default:
@@ -156,7 +173,7 @@ namespace Game.MeshGen
                 var tries = _ledger.Tries(asset.Key);
                 var spent = _ledger.Generations.Where(g => g.Key == asset.Key).Sum(g => g.Counted);
                 _log($"  {asset.Describe()}");
-                _log($"      tries {tries} of {service.MaxGenerationsPerAsset}, {spent} credit(s); in the theme: {(records.TryGetValue(asset.Key, out var r) ? "task " + r.TaskId : "no")}; concept {(File.Exists(FromRoot(asset.Concept.Image)) ? "ready" : "not drawn yet")}");
+                _log($"      tries {tries} of {service.MaxGenerationsPerAsset}, {spent} credit(s); in the theme: {(records.TryGetValue(asset.Key, out var r) ? "task " + r.TaskId : "no")}; concept {(asset.Concept is null ? "none (text to 3D)" : File.Exists(FromRoot(asset.Concept.Image)) ? "ready" : "not drawn yet")}");
             }
             var left = _list.Assets.Sum(a => Math.Max(0, service.MaxGenerationsPerAsset - _ledger.Tries(a.Key))) * service.CreditsPerGeneration;
             _log($"counted so far: {_ledger.Spent} credit(s); every try left would cost {left} more" + (cap is { } c ? $"; the cap {c} leaves {c - _ledger.Spent}" : ""));
@@ -186,61 +203,157 @@ namespace Game.MeshGen
         public int Concept(string key, string godot)
         {
             var spec = _list.Asset(key);
-            var sheet = FromRoot(spec.Concept.Sheet);
-            if (!File.Exists(sheet)) throw new MeshGenException($"the design sheet {spec.Concept.Sheet} is not there");
-            var png = FromRoot(spec.Concept.Image);
+            var concept = spec.Concept ?? throw new MeshGenException($"{key} has no drawing on its card: it is made by text to 3D from its prompt, with no concept image");
+            var sheet = FromRoot(concept.Sheet);
+            if (!File.Exists(sheet)) throw new MeshGenException($"the design sheet {concept.Sheet} is not there");
+            var png = FromRoot(concept.Image);
             // The SVG is a step, made again from the sheet each time; only the picture that is sent (and hashed in the record) is kept in the repository.
             var svg = Path.Combine(_out, "concepts", Path.GetFileNameWithoutExtension(png) + ".svg");
             Directory.CreateDirectory(Path.GetDirectoryName(png)!);
             Directory.CreateDirectory(Path.GetDirectoryName(svg)!);
-            File.WriteAllText(svg, MeshGen.Concept.Svg(File.ReadAllText(sheet), spec.Concept));
+            File.WriteAllText(svg, MeshGen.Concept.Svg(File.ReadAllText(sheet), concept));
             MeshGen.Concept.Render(godot, Path.Combine(AppContext.BaseDirectory, "svg_to_png.gd"), svg, png, TimeSpan.FromMinutes(2));
-            _log($"concept of {key}: {Path.GetRelativePath(_root, png)} ({new FileInfo(png).Length / 1024} KB), from {spec.Concept.Sheet}#{spec.Concept.Symbol}");
+            _log($"concept of {key}: {Path.GetRelativePath(_root, png)} ({new FileInfo(png).Length / 1024} KB), from {concept.Sheet}#{concept.Symbol}");
             return 0;
         }
 
-        public int Generate(string key, int cap)
+        /// <summary>
+        /// One generation of each key, at most <paramref name="parallel"/> running at once, followed in one loop so the ledger has one writer. With
+        /// <paramref name="batch"/> false (one key) every refusal is an error, as before; in a batch a key past its tries is skipped and the first refusal by the cap
+        /// or the balance stops new submissions while the running ones are followed to the end.
+        /// </summary>
+        public int Generate(IReadOnlyList<string> keys, int cap, int parallel, bool batch)
         {
-            var spec = _list.Asset(key);
+            var specs = keys.Select(_list.Asset).ToList();
+            foreach (var group in specs.GroupBy(s => s.Key).Where(g => g.Count() > 1)) throw new MeshGenException($"{group.Key} is named twice");
+            foreach (var spec in specs.Where(s => s.Concept is not null))
+                if (!File.Exists(FromRoot(spec.Concept!.Image))) throw new MeshGenException($"the concept image {spec.Concept.Image} is not drawn yet: run 'concept --key {spec.Key}' first");
             var service = _list.Service;
-            var image = FromRoot(spec.Concept.Image);
-            if (!File.Exists(image)) throw new MeshGenException($"the concept image {spec.Concept.Image} is not drawn yet: run 'concept --key {key}' first");
-            var png = File.ReadAllBytes(image);
-            if (!Png.Is(png)) throw new MeshGenException($"{spec.Concept.Image} is not a PNG");
+            var api = (IMeshyApi?)null;
+            var queue = new Queue<AssetSpec>(specs);
+            var running = new List<(AssetSpec Spec, MeshyTask Task, DateTime Deadline)>();
+            var results = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            var stopped = (string?)null;
+            var failures = 0;
+            while (true)
+            {
+                while (stopped is null && queue.Count > 0 && running.Count < parallel)
+                {
+                    var spec = queue.Dequeue();
+                    if (batch && _ledger.Tries(spec.Key) >= service.MaxGenerationsPerAsset)
+                    {
+                        results[spec.Key] = $"skipped: {_ledger.Tries(spec.Key)} tries already, the limit is {service.MaxGenerationsPerAsset}";
+                        continue;
+                    }
+                    try
+                    {
+                        var task = Submit(spec, cap, () => api ??= _services.Api());
+                        running.Add((spec, task, _services.Now() + TimeSpan.FromMinutes(service.TimeoutMinutes)));
+                    }
+                    catch (MeshGenException e) when (batch)
+                    {
+                        // A refusal by the cap or the balance (nothing was asked), or a create the service turned down: no new generation after it.
+                        stopped = e.Message;
+                        results[spec.Key] = "not generated: " + e.Message;
+                        _log($"{spec.Key}: {e.Message}");
+                        _log("no new generation is started; the running ones are followed to the end");
+                    }
+                }
+                if (running.Count == 0) break;
 
-            // Every limit is checked before the service is asked anything that costs.
-            _ledger.Allow(key, service.MaxGenerationsPerAsset, service.CreditsPerGeneration, cap);
-            var api = _services.Api();
+                _services.Sleep(TimeSpan.FromSeconds(service.PollSeconds));
+                foreach (var (spec, task, deadline) in running.ToList())
+                {
+                    MeshyTask now;
+                    try
+                    {
+                        now = api!.Get(task.Id);
+                    }
+                    catch (MeshGenException e) when (batch)
+                    {
+                        _log($"{spec.Key}: task {task.Id} could not be read ({e.Message}); it still counts. Later: process --key {spec.Key} --task {task.Id}");
+                        _ledger.Update(task.Id, g => g with { Outcome = "not followed (the service could not be read); follow it with 'process --task'" });
+                        running.RemoveAll(r => r.Task.Id == task.Id);
+                        results[spec.Key] = "not followed: read it later with process";
+                        failures++;
+                        continue;
+                    }
+                    if (!batch) _log($"  {now.Status} {now.Progress}%");
+                    if (!now.Finished)
+                    {
+                        if (_services.Now() <= deadline) continue;
+                        _ledger.Update(task.Id, g => g with { Status = now.Status, Outcome = "not finished in time; follow it with 'process --task'" });
+                        var message = $"task {task.Id} did not finish in {service.TimeoutMinutes} min; it still counts. Later: process --key {spec.Key} --task {task.Id}";
+                        if (!batch) throw new MeshGenException(message);
+                        _log($"{spec.Key}: {message}");
+                        running.RemoveAll(r => r.Task.Id == task.Id);
+                        results[spec.Key] = "not finished in time";
+                        failures++;
+                        continue;
+                    }
+                    running.RemoveAll(r => r.Task.Id == task.Id);
+                    int code;
+                    try
+                    {
+                        code = Finish(spec, now, api!);
+                    }
+                    catch (MeshGenException e) when (batch)
+                    {
+                        _log($"{spec.Key}: {e.Message}");
+                        code = 1;
+                    }
+                    results[spec.Key] = code == 0 ? "in theme " + Theme : _ledger.Find(task.Id)?.Outcome ?? "rejected";
+                    if (code != 0) failures++;
+                    if (!batch) return code;
+                }
+            }
+            if (!batch) return failures == 0 ? 0 : 1;
+            _log($"generate: {specs.Count} key(s); {results.Count(r => r.Value.StartsWith("in theme", StringComparison.Ordinal))} in the theme; {_ledger.Spent} credit(s) counted of the cap {cap}");
+            foreach (var (key, result) in results) _log($"  {key}: {result}");
+            foreach (var spec in queue) _log($"  {spec.Key}: not started{(stopped is null ? "" : " (stopped)")}");
+            return failures == 0 && stopped is null && queue.Count == 0 && results.All(r => r.Value.StartsWith("in theme", StringComparison.Ordinal) || r.Value.StartsWith("skipped", StringComparison.Ordinal)) ? 0 : 1;
+        }
+
+        /// <summary>Asks for one generation after every limit is checked: the asset's tries, the run's cap and what the account can pay.</summary>
+        private MeshyTask Submit(AssetSpec spec, int cap, Func<IMeshyApi> connect)
+        {
+            var service = _list.Service;
+            _ledger.Allow(spec.Key, service.MaxGenerationsPerAsset, service.CreditsPerGeneration, cap);
+            var api = connect();
             var balance = api.Balance();
             if (balance.Balance < service.CreditsPerGeneration)
                 throw new MeshGenException($"the account has {balance.Balance} credit(s), a generation costs {service.CreditsPerGeneration}: nothing was asked");
-            _log($"{key}: try {_ledger.Tries(key) + 1} of {service.MaxGenerationsPerAsset}; {_ledger.Spent} of the cap {cap} counted; the account has {balance.Balance}");
-
-            var task = api.Create(new MeshyRequest(Convert.ToBase64String(png), service.AiModel, service.TextureModel, spec.Triangles));
-            _ledger.Add(new Generation(key, task.Id, Today(), service.AiModel, service.TextureModel, service.CreditsPerGeneration, null, task.Status, "submitted"));
-            _log($"{key}: task {task.Id} submitted");
-
-            var deadline = _services.Now() + TimeSpan.FromMinutes(service.TimeoutMinutes);
-            while (!task.Finished)
+            _log($"{spec.Key}: try {_ledger.Tries(spec.Key) + 1} of {service.MaxGenerationsPerAsset}; {_ledger.Spent} of the cap {cap} counted; the account has {balance.Balance}");
+            MeshyRequest request;
+            if (spec.Concept is { } concept)
             {
-                if (_services.Now() > deadline)
-                {
-                    _ledger.Update(task.Id, g => g with { Status = task.Status, Outcome = "not finished in time; follow it with 'process --task'" });
-                    throw new MeshGenException($"task {task.Id} did not finish in {service.TimeoutMinutes} min; it still counts. Later: process --key {key} --task {task.Id}");
-                }
-                _services.Sleep(TimeSpan.FromSeconds(service.PollSeconds));
-                task = api.Get(task.Id);
-                _log($"  {task.Status} {task.Progress}%");
+                var png = File.ReadAllBytes(FromRoot(concept.Image));
+                if (!Png.Is(png)) throw new MeshGenException($"{concept.Image} is not a PNG");
+                request = new MeshyRequest(Convert.ToBase64String(png), service.AiModel, service.TextureModel, spec.Triangles);
             }
+            else
+            {
+                request = new MeshyRequest(null, service.AiModel, service.TextureModel, spec.Triangles, spec.Prompt.Trim());
+            }
+            var task = api.Create(request);
+            _ledger.Add(new Generation(spec.Key, task.Id, Today(), service.AiModel, service.TextureModel, service.CreditsPerGeneration, null, task.Status, "submitted"));
+            _log($"{spec.Key}: task {task.Id} submitted{(request.FromText ? " (text to 3D)" : "")}");
+            return task;
+        }
+
+        /// <summary>Records what a finished task charged, then checks and writes it (<see cref="Accept"/>) when it succeeded.</summary>
+        private int Finish(AssetSpec spec, MeshyTask task, IMeshyApi api)
+        {
+            var service = _list.Service;
             var credits = task.Status == MeshyTask.Succeeded ? task.ConsumedCredits ?? service.CreditsPerGeneration : task.ConsumedCredits ?? 0;
             _ledger.Update(task.Id, g => g with { Status = task.Status, Credits = credits });
             if (task.Status != MeshyTask.Succeeded)
             {
                 _ledger.Update(task.Id, g => g with { Outcome = "failed: " + (task.Error ?? task.Status) });
-                _log($"{key}: task {task.Id} {task.Status}: {task.Error}; {credits} credit(s) charged (a failed task is refunded)");
+                _log($"{spec.Key}: task {task.Id} {task.Status}: {task.Error}; {credits} credit(s) charged (a failed task is refunded)");
                 return 1;
             }
-            _log($"{key}: task {task.Id} done, {credits} credit(s)");
+            _log($"{spec.Key}: task {task.Id} done, {credits} credit(s)");
             return Accept(spec, task, api);
         }
 
@@ -302,8 +415,9 @@ namespace Game.MeshGen
 
             var generation = _ledger.Find(task.Id)!;
             var record = new ModelRecord(spec.Key, spec.File, _list.Service.Name, task.Id, generation.AiModel, generation.TextureModel, generation.Date, spec.Source,
-                $"{spec.Concept.Sheet}#{spec.Concept.Symbol} -> {spec.Concept.Image}", ThemeWriter.Hash(File.ReadAllBytes(FromRoot(spec.Concept.Image))),
-                spec.Prompt.Trim(), spec.NegativePrompt.Trim(), MeshyRequest.SentPrompt, $"{_list.Service.Licence.Trim()} (read {_list.Service.LicenceRead.Trim()})",
+                spec.Concept is { } concept ? $"{concept.Sheet}#{concept.Symbol} -> {concept.Image}" : ThemeWriter.NoConcept,
+                spec.Concept is { } c ? ThemeWriter.Hash(File.ReadAllBytes(FromRoot(c.Image))) : "",
+                spec.Prompt.Trim(), spec.NegativePrompt.Trim(), spec.Concept is null ? ThemeWriter.SentTextPrompt : MeshyRequest.SentPrompt, $"{_list.Service.Licence.Trim()} (read {_list.Service.LicenceRead.Trim()})",
                 generation.Counted, report.Triangles, report.TextureSide, ThemeWriter.HandWorkPending, ThemeWriter.Hash(glb));
 
             // The theme's own contract check runs over the written model; on an error the theme is put back as it was.
@@ -318,6 +432,7 @@ namespace Game.MeshGen
                 _log($"{spec.Key}: REJECTED by the theme check; the theme is unchanged");
                 return 1;
             }
+            if (ThemeWriter.MarkPlan(ThemeDir, spec.Key) is { } status) _log($"{spec.Key}: its row in {AssetPlanCheck.DisplayPath(Theme)} is now {status}");
             _ledger.Update(task.Id, g => g with { Outcome = "in theme " + Theme });
             _log($"{spec.Key}: written to themes/{Theme}/{spec.File}, its manifest entry and {ThemeWriter.RecordsPath}. Look at it in the client before it is kept; the face is still to be painted by hand.");
             return 0;
@@ -354,7 +469,7 @@ namespace Game.MeshGen
 
         private Dictionary<string, byte[]?> Snapshot(AssetSpec spec)
         {
-            var paths = new[] { spec.File, "asset-manifest.json", ThemeWriter.RecordsPath }.Select(p => Path.Combine(ThemeDir, p.Replace('/', Path.DirectorySeparatorChar)));
+            var paths = new[] { spec.File, "asset-manifest.json", ThemeWriter.RecordsPath, AssetPlan.FileName }.Select(p => Path.Combine(ThemeDir, p.Replace('/', Path.DirectorySeparatorChar)));
             return paths.ToDictionary(p => p, p => File.Exists(p) ? File.ReadAllBytes(p) : null);
         }
 

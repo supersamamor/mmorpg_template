@@ -49,6 +49,12 @@ namespace Game.Shared.Definitions
         /// <summary>Content ids that use the key only as a stand-in: each needs an asset of its own (a new key), and the report lists it as still to design.</summary>
         public IReadOnlyList<string> BorrowedBy { get; init; } = Empty.List<string>();
 
+        /// <summary>
+        /// For a key no content uses yet: the task or reason that will put it to use (<c>T-1075 map props</c>). Such a row is planned ahead of its content, so it is
+        /// not reported as unused, and the work list shows it apart; once content uses the key, the field is taken out.
+        /// </summary>
+        public string? PlannedFor { get; init; }
+
         /// <summary>Anything else worth knowing (what is still to do by hand, why a placeholder is fine).</summary>
         public string? Notes { get; init; }
     }

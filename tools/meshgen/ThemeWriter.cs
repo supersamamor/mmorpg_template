@@ -37,6 +37,12 @@ public static class ThemeWriter
 {
     public const string RecordsPath = "models/licences.json";
 
+    /// <summary>The concept line of a model made from its card's words (text to 3D): the card has no drawing.</summary>
+    public const string NoConcept = "none: the approved card has no drawing; made by text to 3D from the prompt below";
+
+    /// <summary>What was sent for such a model: the prompt (text to 3D takes no negative prompt).</summary>
+    public const string SentTextPrompt = "the prompt, to text to 3D (it takes no negative prompt)";
+
     /// <summary>The hand work every generated model still waits for (ADR-006 point 7), until a person has done it and changed the record.</summary>
     public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
 
@@ -61,7 +67,9 @@ public static class ThemeWriter
         var entry = new JsonObject { ["file"] = spec.File };
         if (spec.Rig is not null) entry["rig"] = spec.Rig;
         if (spec.Anims is not null) entry["anims"] = spec.Anims;
-        if (!spec.Outline) entry["outline"] = false;
+        if (spec.Outline == false) entry["outline"] = false;
+        if (spec.Attach is not null) entry["attach"] = spec.Attach;
+        if (spec.HidesHair) entry["hides_hair"] = true;
         return entry;
     }
 
@@ -78,6 +86,28 @@ public static class ThemeWriter
         foreach (var table in Tables)
             if (old[table] is { } value) manifest[table] = value.DeepClone();
         File.WriteAllBytes(path, Pack.ManifestJson(manifest));
+    }
+
+    /// <summary>
+    /// Moves the key's row of the theme's asset plan (docs/THEMES.md §8) on once its model is in the theme: <c>in_game</c>, or <c>generated</c> for a row planned
+    /// ahead of its content (<c>planned_for</c>: the theme has the model, nothing shows it yet). A row already past <c>designed</c>, or no row, is left alone.
+    /// The file is edited as text, so its comments and layout stay. Returns the new status, or null when nothing changed.
+    /// </summary>
+    public static string? MarkPlan(string themeDir, string key)
+    {
+        var path = Path.Combine(themeDir, AssetPlan.FileName);
+        if (!File.Exists(path)) return null;
+        var text = File.ReadAllText(path);
+        var row = new System.Text.RegularExpressions.Regex(@"(?m)^  - key: " + System.Text.RegularExpressions.Regex.Escape(key) + @"\n((?:    .*\n)*)");
+        var match = row.Match(text);
+        if (!match.Success) return null;
+        var body = match.Groups[1].Value;
+        var status = System.Text.RegularExpressions.Regex.Match(body, @"(?m)^    status: (\S+)$");
+        if (!status.Success || status.Groups[1].Value is not (Game.Shared.Vocabulary.AssetPlanStatuses.NeedsDesign or Game.Shared.Vocabulary.AssetPlanStatuses.Designed)) return null;
+        var next = System.Text.RegularExpressions.Regex.IsMatch(body, @"(?m)^    planned_for: ") ? Game.Shared.Vocabulary.AssetPlanStatuses.Generated : Game.Shared.Vocabulary.AssetPlanStatuses.InGame;
+        var at = match.Groups[1].Index + status.Groups[1].Index;
+        File.WriteAllText(path, text[..at] + next + text[(at + status.Groups[1].Length)..]);
+        return next;
     }
 
     public static List<ModelRecord> Load(string themeDir)

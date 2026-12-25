@@ -673,8 +673,10 @@ dotnet run --project tools/meshgen -- plan --credit-cap 400                     
 dotnet run --project tools/meshgen -- concept --key model.monster.exhaust_cloud      # the card's SVG symbol -> tools/meshgen/concepts/<name>.png (Godot renders it)
 . ~/.config/meshy/env && dotnet run --project tools/meshgen -- balance               # the account's credits (free)
 . ~/.config/meshy/env && dotnet run --project tools/meshgen -- generate --key model.monster.exhaust_cloud --credit-cap 400   # ONE generation
+. ~/.config/meshy/env && dotnet run --project tools/meshgen -- generate --keys k1,k2,... --credit-cap N [--parallel 8]   # a batch (T-1036 full run)
 dotnet run --project tools/meshgen -- process --key <key> --task <id>                # build and check an earlier generation again, no credits
 dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records
+godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> ...    # a contact sheet: each model from the front and at 3/4 (needs a display)
 ```
 
 - **The list** is `tools/meshgen/assets.yaml`: the service's settings as read from its documentation (model, texture model, price a generation, the licence line
@@ -699,6 +701,25 @@ dotnet run --project tools/meshgen -- check                                     
 - **The key** is read from the environment variable `MESHY_API_KEY` only, sent in one header to `https://api.meshy.ai/` and never to a download (result files are
   signed URLs on `assets.meshy.ai`, the only host the tool downloads from); it is blanked out of every message and never written. Tests answer with recorded
   responses from a fake HTTP handler and check that a sentinel key is in no file and no log line.
+- **Batches** (`generate --keys`): one process submits up to `--parallel` generations at once (default 8; the owner's Premium plan runs 30 tasks at once,
+  docs.meshy.ai/en/api/rate-limits) and follows them in one loop, so the ledger has one writer. The cap and the account's balance are checked before each
+  submission; a key past its tries is skipped; the first refusal by the cap or the balance starts no new one and the running ones are followed to the end. Reads
+  and downloads are tried again (up to 8 times) on a dropped connection, a name that does not resolve or a busy service; a create only when nothing can have
+  been made (the connection never opened, or a 429), so a generation is never paid twice.
+- **Cards without a drawing** (the hero-prop tables of D-1066 and D-1074): an entry without `concept` is made by **text to 3D** (same models and price) from its
+  `prompt`, which is then sent and must fit 800 characters; the record says `concept: none` and what was sent.
+- **Far meshes:** an entry with `lod1: N` gets a `Body_LOD1` of at most N triangles made from the generated mesh (vertex clustering inside each texture
+  island, the finest grid that fits), on the same material, image and bone; its `triangle_limit` may then be the near limit (5,000; §1.2). The elites and
+  bosses use it.
+- **Worn pieces** (`kind: equip`, ADR-006 point 6: rigid pieces only): no rig; `attach` (the manifest's attach point), `axis` (where the top of the drawing points
+  in the bone's space: `-z` for a blade held forward, `+y` for a staff), and either `grip` (the fraction of its length from the bottom of the drawing that sits at
+  the bone) or `center` (where its middle sits: caps, glasses, shields); `height` is its length along `axis`. The manifest entry gets `attach` (and
+  `hides_hair`), never `"outline": false` (§1.12).
+- **The plan follows:** when a model is written, its row in `asset-plan.yaml` moves from `designed` to `in_game`, or to `generated` for a row planned ahead of its
+  content (`planned_for`, §8).
+- **Concept pictures:** Godot's SVG renderer leaves a shape unfilled when its gradient is defined later in the sheet, or when the shape is one curve between two
+  points on a level line (its gradient box has no height); the tool moves gradients, clip paths and patterns to the front and gives such an outline two empty
+  corner points. The ground shadow (the symbol's first translucent ellipse) is left out of each picture with `omit`.
 - **Ownership of the manifest:** `tools/themegen` keeps the `model.*` entries it finds in `office`'s manifest (as it keeps soundgen's sounds), so `themegen --check`
   stays exact. When Godot imports a model it extracts the embedded image beside it (`<name>_0.png`); those files are git-ignored, the `.glb` is the source.
 - **Not decided here:** the theme pack's size budget for models (ARCHITECTURE §9 has the first measurement), whether a theme's textures are imported VRAM-compressed
@@ -724,6 +745,7 @@ uses, saying how the finished asset is made and how far it is. The suite fails o
     status: needs_design               # needs_design -> designed -> generated -> in_game ("Asset plan statuses")
     shared_with: [skill.ember_bolt]    # ids that use the key on purpose (or generic: true: any content may use it)
     borrowed_by: [skill.signal_beam]   # ids that use it as a stand-in: each needs an asset (a key) of its own
+    planned_for: "T-1075 ..."          # only for a key no content uses yet: the task or reason that will use it
     notes: "..."
   ```
 
@@ -740,7 +762,9 @@ uses, saying how the finished asset is made and how far it is. The suite fails o
     must still use it (`plan.shared`). A new skill that reuses a fire bolt therefore fails until someone decides: on purpose, or a stand-in to replace;
   - **statuses against the theme:** `in_game` needs the game's theme to answer the key (not `default`), except a `placeholder_ok` row; a key the game's theme ships
     cannot stay `needs_design` or `designed` (`plan.status`);
-  - **rows nothing uses fail** (`plan.unused`), except keys of the sound sheet (the interface, event and weapon sounds the client plays, and `music.map.boss_room`):
+  - **rows nothing uses fail** (`plan.unused`), except rows with `planned_for` (a model made ahead of the content that will use it, such as the map props
+    T-1075 places; the report lists them as "Planned, not used by content yet", and a planned row that content uses, or that names a reason of nothing or
+    users, fails as `plan.row`) and keys of the sound sheet (the interface, event and weapon sounds the client plays, and `music.map.boss_room`):
     a stale row would put an asset nobody shows on Meshy's or ElevenLabs' list. Malformed rows (duplicates, terms outside the vocabulary, a kind that does not
     match the key, no source past `needs_design`) fail as `plan.row`, and the file must match its schema.
 - **Adding content:** give each new key a row in the same change, `needs_design` until a card or a sound line is approved. A monster on an existing key it does

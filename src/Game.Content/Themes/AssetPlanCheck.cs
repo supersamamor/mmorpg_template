@@ -68,8 +68,10 @@ public static class AssetPlanCheck
             else CheckSharing(key, row, keyUses, planFile, Add);
         }
 
-        foreach (var row in rows.Values.Where(r => !byKey.ContainsKey(r.Key) && !soundLines.ContainsKey(r.Key)).OrderBy(r => r.Key, StringComparer.Ordinal))
-            Add(ValidationCodes.AssetPlanUnused, row.Key, $"{planFile}: {row.Key} is used by no content and is not in the sound sheet; delete the row (or the content that used it was renamed: rename the row)");
+        foreach (var row in rows.Values.Where(r => !byKey.ContainsKey(r.Key) && !soundLines.ContainsKey(r.Key) && r.PlannedFor is null).OrderBy(r => r.Key, StringComparer.Ordinal))
+            Add(ValidationCodes.AssetPlanUnused, row.Key, $"{planFile}: {row.Key} is used by no content and is not in the sound sheet; delete the row, or say with planned_for which task will use it (or the content that used it was renamed: rename the row)");
+        foreach (var row in rows.Values.Where(r => r.PlannedFor is not null && byKey.ContainsKey(r.Key)).OrderBy(r => r.Key, StringComparer.Ordinal))
+            Add(ValidationCodes.AssetPlanRow, row.Key, $"{planFile}: {row.Key} is used by {byKey[row.Key][0].Owner} now; take planned_for ({row.PlannedFor}) out of its row");
 
         foreach (var row in rows.Values.Where(r => r.Kind != AssetPlanKinds.Animation).OrderBy(r => r.Key, StringComparer.Ordinal))
             CheckStatus(row, chain, planFile, Add);
@@ -88,6 +90,9 @@ public static class AssetPlanCheck
             Bad($"status '{row.Status}' needs a source: the approved design card, or the sound's one-line description");
         if (row.Generic && (row.SharedWith.Count > 0 || row.BorrowedBy.Count > 0)) Bad("a generic key lists no shared_with or borrowed_by: any content may use it");
         foreach (var id in row.SharedWith.Intersect(row.BorrowedBy, StringComparer.Ordinal)) Bad($"{id} is in both shared_with and borrowed_by");
+        if (row.PlannedFor is not null && string.IsNullOrWhiteSpace(row.PlannedFor)) Bad("planned_for is empty: name the task or reason that will use the key, or leave the field out");
+        if (row.PlannedFor is not null && (row.Generic || row.SharedWith.Count > 0 || row.BorrowedBy.Count > 0))
+            Bad("a planned row (planned_for) is used by nothing yet: no generic, shared_with or borrowed_by");
     }
 
     private static void CheckSharing(string key, AssetPlanRowDef row, List<AssetUse> keyUses, string planFile, Action<string, string, string> add)

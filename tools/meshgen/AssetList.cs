@@ -125,6 +125,12 @@ public sealed class ConceptSpec
     /// <summary>Elements of the symbol left out of the picture, by their exact markup (the ground shadow, which a generator would turn into a disc).</summary>
     public List<string> Omit { get; set; } = new();
 
+    /// <summary>
+    /// Degrees the symbol is turned (clockwise, about the sheet's origin) before it is drawn: a weapon drawn lying on its side is stood up, its front at the top,
+    /// so the generated model's length runs up the picture like every other held piece.
+    /// </summary>
+    public double Rotate { get; set; }
+
     /// <summary>The rendered picture, relative to the repository: what is sent to the service.</summary>
     public string Image { get; set; } = "";
 
@@ -140,10 +146,20 @@ public sealed class AssetSpec
     /// <summary>The approved card (e.g. "D-1035 round 2, card 2, option A").</summary>
     public string Source { get; set; } = "";
 
-    /// <summary><c>monster</c>, <c>npc</c> or <c>prop</c>: a whole model. Worn pieces and player parts are not made here (ADR-006 point 6).</summary>
+    /// <summary>
+    /// <c>monster</c>, <c>npc</c> or <c>prop</c>: a whole model; <c>equip</c>: a rigid worn piece (a weapon, a shield, a head piece) on one bone. Garments, bodies
+    /// and other player parts are built by hand (ADR-006 point 6), not here.
+    /// </summary>
     public string Kind { get; set; } = "";
 
-    public ConceptSpec Concept { get; set; } = new();
+    /// <summary>
+    /// The card's drawing, sent to image to 3D. Null when the approved card has no drawing (only its words, as the hero-prop tables of D-1066 and D-1074): the model
+    /// is then made by text to 3D from <see cref="Prompt"/>, which is sent and so must fit the service's limit (<see cref="MeshyRequest.MaxTextPrompt"/>).
+    /// </summary>
+    public ConceptSpec? Concept { get; set; }
+
+    /// <summary>True when the model is made from the card's words (no drawing).</summary>
+    public bool FromText => Concept is null;
 
     /// <summary>The card's prompt and negative prompt, kept in the provenance record; sent only where the service takes them (see <see cref="MeshyRequest"/>).</summary>
     public string Prompt { get; set; } = "";
@@ -156,8 +172,28 @@ public sealed class AssetSpec
     /// <summary>The side of the texture written into the theme, in pixels.</summary>
     public int Texture { get; set; }
 
-    /// <summary>The model's height in cells, from the card.</summary>
+    /// <summary>The model's height in cells, from the card. For a worn piece (<c>equip</c>): its length along <see cref="Axis"/>.</summary>
     public double Height { get; set; }
+
+    /// <summary>
+    /// The far mesh's triangle target: when set, a cheaper <c>Body_LOD1</c> is made from the generated mesh (vertex clustering inside each texture island) and
+    /// <see cref="TriangleLimit"/> may be the near limit (THEMES §1.2: 5,000 near and 2,000 far). Null: one mesh, which must then stay inside the far limit.
+    /// </summary>
+    public int? Lod1 { get; set; }
+
+    /// <summary>
+    /// A worn piece (<c>equip</c>): the bone it is attached to (THEMES §1.4: modelled in the bone's own space, origin at the bone, facing -Z), the direction in that
+    /// space the top of the card's drawing points (<c>-z</c> for a blade held forward, <c>+y</c> for a staff held upright), and where the bone holds it: <see cref="Grip"/>,
+    /// the fraction of its length from the bottom of the drawing at the bone (a hand-held piece), or <see cref="Center"/>, where the middle of the piece sits in
+    /// the bone's space (a cap, glasses, a shield).
+    /// </summary>
+    public string? Attach { get; set; }
+    public string Axis { get; set; } = "+y";
+    public double? Grip { get; set; }
+    public List<double>? Center { get; set; }
+
+    /// <summary>A head piece that hides the hair under it (the manifest's <c>hides_hair</c>).</summary>
+    public bool HidesHair { get; set; }
 
     /// <summary>Which way the generated model faces: -z, +z, -x or +x; it is turned to face -Z (THEMES §1.1).</summary>
     public string Facing { get; set; } = "+z";
@@ -171,13 +207,17 @@ public sealed class AssetSpec
     public int MaxFileKb { get; set; }
 
     /// <summary>The outline: false turns the client's outline off for this model (ADR-006 point 4).</summary>
-    public bool Outline { get; set; }
+    public bool? Outline { get; set; }
 
     /// <summary>Where in the theme the model goes, relative to the theme folder (the themegen layout: models/monster/&lt;name&gt;.glb).</summary>
     public string File => $"models/{Kind}/{Key[(Key.LastIndexOf('.') + 1)..]}.glb";
 
-    internal static readonly string[] Kinds = { "monster", "npc", "prop" };
+    internal static readonly string[] Kinds = { "monster", "npc", "prop", "equip" };
     internal static readonly string[] Facings = { "-z", "+z", "-x", "+x" };
+    internal static readonly string[] Axes = { "-z", "+z", "-x", "+x", "+y", "-y" };
+
+    /// <summary>True for a rigid worn piece.</summary>
+    public bool Worn => Kind == "equip";
 
     internal IEnumerable<string> Problems(ServiceSettings service)
     {
@@ -186,14 +226,27 @@ public sealed class AssetSpec
         if (!Kinds.Contains(Kind)) yield return $"kind must be one of {string.Join(", ", Kinds)}";
         else if (Key is not null && !Key.StartsWith($"model.{Kind}.", StringComparison.Ordinal)) yield return $"a {Kind} has a key model.{Kind}.<name>";
         if (string.IsNullOrWhiteSpace(Source)) yield return "source (the approved design card) is required";
-        if (string.IsNullOrWhiteSpace(Concept.Image)) yield return "concept.image is required";
-        if (!Concept.Image.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) yield return "concept.image must be a .png";
-        if (Concept.ViewBox.Count != 4 || Concept.ViewBox[2] <= 0 || Concept.ViewBox[3] <= 0) yield return "concept.view_box is x, y, width, height";
-        if (Concept.Pixels is < 64 or > 4096) yield return "concept.pixels must be 64 to 4096";
+        if (Concept is null)
+        {
+            if (Prompt.Trim().Length > MeshyRequest.MaxTextPrompt)
+                yield return $"without a concept the prompt is sent to text to 3D, which takes at most {MeshyRequest.MaxTextPrompt} characters; it has {Prompt.Trim().Length}";
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(Concept.Image)) yield return "concept.image is required";
+            if (!Concept.Image.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) yield return "concept.image must be a .png";
+            if (Concept.ViewBox.Count != 4 || Concept.ViewBox[2] <= 0 || Concept.ViewBox[3] <= 0) yield return "concept.view_box is x, y, width, height";
+            if (Concept.Pixels is < 64 or > 4096) yield return "concept.pixels must be 64 to 4096";
+        }
         if (string.IsNullOrWhiteSpace(Prompt)) yield return "prompt (the card's) is required";
         if (Triangles < service.MinPolycount || Triangles > service.MaxPolycount)
             yield return $"triangles must be {service.MinPolycount} to {service.MaxPolycount} (what the service takes)";
         if (TriangleLimit < Triangles) yield return "triangle_limit (the contract's) must be at least triangles (the card's target)";
+        var nearLimit = Kind is "monster" or "npc" ? (Lod1 is null ? Game.Content.Themes.ThemeContract.CharacterLod1Triangles : Game.Content.Themes.ThemeContract.CharacterLod0Triangles)
+            : Worn ? Game.Content.Themes.ThemeContract.PieceTriangles : Game.Content.Themes.ThemeContract.PropTriangles;
+        if (TriangleLimit > nearLimit) yield return $"triangle_limit must stay inside the contract's {nearLimit} for a {Kind}{(Lod1 is null && Kind is "monster" or "npc" ? " without a far mesh (lod1)" : "")}";
+        if (Lod1 is { } far && (Kind is not ("monster" or "npc") || far < service.MinPolycount || far > Game.Content.Themes.ThemeContract.CharacterLod1Triangles || far >= Triangles))
+            yield return $"lod1 (a far mesh) is for a living model: {service.MinPolycount} to {Game.Content.Themes.ThemeContract.CharacterLod1Triangles} triangles, fewer than triangles";
         if (!Limits.TextureSizes.Contains(Texture)) yield return $"texture must be one of {string.Join(", ", Limits.TextureSizes)}";
         if (Height is < 0.1 or > 8) yield return "height must be 0.1 to 8 cells (THEMES §1.1)";
         if (!Facings.Contains(Facing)) yield return $"facing must be one of {string.Join(", ", Facings)}";
@@ -202,10 +255,23 @@ public sealed class AssetSpec
         if (living && (string.IsNullOrWhiteSpace(Rig) || string.IsNullOrWhiteSpace(Anims) || string.IsNullOrWhiteSpace(BindBone)))
             yield return "a living model names rig, anims and bind_bone together (or none of them for a static prop)";
         if (Kind is "monster" or "npc" && !living) yield return $"a {Kind} moves: name its rig, anims and bind_bone";
+        if (Worn)
+        {
+            if (living) yield return "a worn piece follows its bone: no rig, anims or bind_bone (name attach)";
+            if (string.IsNullOrWhiteSpace(Attach)) yield return "a worn piece names the bone it is attached to (attach: hand_r, hand_l, head ...)";
+            if (!Axes.Contains(Axis)) yield return $"axis must be one of {string.Join(", ", Axes)}";
+            if ((Grip is null) == (Center is null)) yield return "a worn piece is placed by grip (held: the fraction of its length at the bone) or center (worn: where its middle sits), one of them";
+            if (Grip is < 0 or > 1) yield return "grip is a fraction of the length, 0 to 1";
+            if (Center is not null && Center.Count != 3) yield return "center is x, y, z in the bone's space";
+            if (Outline == false) yield return "a worn piece merges into its character: outline: false is for a whole model only (THEMES §1.12), leave it out";
+            if (Height > 4) yield return "a worn piece is at most 4 cells across (THEMES §1.1)";
+        }
+        else if (Attach is not null || Grip is not null || Center is not null || HidesHair) yield return "attach, grip, center and hides_hair are for a worn piece (kind equip)";
         if (Anims is not null && !Anims.StartsWith("anim.", StringComparison.Ordinal)) yield return "anims must be an anim.* key";
     }
 
     /// <summary>A short line for the plan.</summary>
-    public string Describe() => string.Format(CultureInfo.InvariantCulture, "{0} {1}, {2} triangles (limit {3}), {4}x{4} texture, {5} cells, {6}",
-        Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is null ? "static" : $"rig {Rig} bound to {BindBone}, {Anims}");
+    public string Describe() => string.Format(CultureInfo.InvariantCulture, "{0} {1}, {2} triangles (limit {3}){7}, {4}x{4} texture, {5} cells, {6}{8}",
+        Kind, Key, Triangles, TriangleLimit, Texture, Height, Rig is not null ? $"rig {Rig} bound to {BindBone}, {Anims}" : Worn ? $"worn on {Attach}" : "static",
+        Lod1 is { } far ? $", far mesh {far}" : "", FromText ? ", from the card's words (text to 3D)" : "");
 }

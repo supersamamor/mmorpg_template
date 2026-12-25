@@ -9,7 +9,7 @@ public sealed record AssetPlanLine(AssetPlanRowDef Row, string Now, string Descr
 
 /// <summary>
 /// The asset plan as a work list (T-1085, <c>validate --theme office --assets</c>): counts by kind, route and status, then what each route still has to make,
-/// the stand-ins (definitions that borrow another's key), and what is in the game.
+/// the rows planned ahead of their content, the stand-ins (definitions that borrow another's key), and what is in the game.
 /// </summary>
 public sealed class AssetPlanReport
 {
@@ -28,6 +28,9 @@ public sealed class AssetPlanReport
     /// <summary>The rows not yet in the game on <paramref name="route"/>.</summary>
     public IReadOnlyList<AssetPlanLine> ToMake(string route) =>
         Lines.Where(l => l.Row.Route == route && l.Row.Status != AssetPlanStatuses.InGame).ToList();
+
+    /// <summary>The rows planned ahead of their content (<c>planned_for</c>): no content uses their keys yet.</summary>
+    public IReadOnlyList<AssetPlanLine> Planned => Lines.Where(l => l.Row.PlannedFor is not null).ToList();
 
     /// <summary>The number of rows for each value of <paramref name="by"/>, in vocabulary order, zero counts left out.</summary>
     public IReadOnlyList<(string Value, int Count)> Count(Func<AssetPlanRowDef, string> by, VocabularySet values) =>
@@ -72,6 +75,8 @@ public sealed class AssetPlanReport
         Section(text, "Still to make by hand", ToMake(AssetRoutes.Hand), l => $"{l.Row.Status,-12} {l.Row.Key}  [now {l.Now}]  {l.Row.Source ?? l.Row.Notes}");
         Section(text, "Still to make in code (themegen, mapgen, effects)", ToMake(AssetRoutes.Code), l => $"{l.Row.Status,-12} {l.Row.Key}  [now {l.Now}]  {l.Row.Source ?? l.Row.Notes}");
         Section(text, "Still to find as CC0", ToMake(AssetRoutes.Cc0), l => $"{l.Row.Status,-12} {l.Row.Key}  [now {l.Now}]  {l.Description}");
+
+        Section(text, "Planned, not used by content yet", Planned, l => $"{l.Row.Status,-12} {l.Row.Key}  [now {l.Now}]  for {l.Row.PlannedFor}");
 
         text.AppendLine();
         text.AppendLine($"Stand-ins: {Borrowed.Count} definition(s) borrow another's key and need an asset of their own");

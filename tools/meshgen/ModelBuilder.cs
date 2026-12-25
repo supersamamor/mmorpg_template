@@ -126,44 +126,57 @@ public static class ModelBuilder
         }).ToList();
     }
 
-    /// <summary>Builds the theme's model. <paramref name="rig"/> is null for a static prop.</summary>
-    public static byte[] Build(Source source, AssetSpec spec, IReadOnlyList<RigBone>? rig)
+    /// <summary>The turn that makes the drawing's up (+Y) point along <paramref name="axis"/> in a bone's space.</summary>
+    public static Matrix4x4 UpTo(string axis) => axis switch
     {
-        // Face -Z, then scale to the card's height with the origin on the ground under the middle of the model.
+        "+y" => Matrix4x4.Identity,
+        "-y" => Matrix4x4.CreateRotationX(MathF.PI),
+        "-z" => Matrix4x4.CreateRotationX(-MathF.PI / 2),
+        "+z" => Matrix4x4.CreateRotationX(MathF.PI / 2),
+        "+x" => Matrix4x4.CreateRotationZ(-MathF.PI / 2),
+        "-x" => Matrix4x4.CreateRotationZ(MathF.PI / 2),
+        _ => throw new MeshGenException($"unknown axis '{axis}'"),
+    };
+
+    /// <summary>
+    /// Where the generated vertices go: turned to face -Z and scaled to the card's height; a whole model with its origin on the ground under its middle, a worn
+    /// piece placed in its bone's space (its grip at the bone, or its middle at <see cref="AssetSpec.Center"/>) with the drawing's up along <see cref="AssetSpec.Axis"/>.
+    /// </summary>
+    public static Matrix4x4 Placement(Vector3[] positions, AssetSpec spec)
+    {
         var turn = Matrix4x4.CreateRotationY(Turn(spec.Facing));
-        var turned = source.Positions.Select(p => Vector3.Transform(p, turn)).ToArray();
+        var turned = positions.Select(p => Vector3.Transform(p, turn)).ToArray();
         var min = turned.Aggregate(new Vector3(float.MaxValue), Vector3.Min);
         var max = turned.Aggregate(new Vector3(float.MinValue), Vector3.Max);
         var height = max.Y - min.Y;
         if (height <= 0) throw new MeshGenException("the generated model is flat (no height)");
         var scale = (float)spec.Height / height;
-        var shift = new Vector3(-(min.X + max.X) / 2, -min.Y, -(min.Z + max.Z) / 2);
-        var positions = turned.Select(p => (p + shift) * scale).ToArray();
-        var normals = source.Normals.Select(n => Vector3.Normalize(Vector3.TransformNormal(n, turn))).ToArray();
+        var middle = (min + max) / 2;
+        if (!spec.Worn)
+            return turn * Matrix4x4.CreateTranslation(-middle.X, -min.Y, -middle.Z) * Matrix4x4.CreateScale(scale);
+        var anchor = spec.Grip is { } grip ? new Vector3(middle.X, min.Y + (float)grip * height, middle.Z) : middle;
+        var at = spec.Center is { Count: 3 } c ? new Vector3((float)c[0], (float)c[1], (float)c[2]) : Vector3.Zero;
+        return turn * Matrix4x4.CreateTranslation(-anchor) * Matrix4x4.CreateScale(scale) * UpTo(spec.Axis) * Matrix4x4.CreateTranslation(at);
+    }
+
+    /// <summary>Builds the theme's model. <paramref name="rig"/> is null for a static prop or a worn piece.</summary>
+    public static byte[] Build(Source source, AssetSpec spec, IReadOnlyList<RigBone>? rig)
+    {
+        var place = Placement(source.Positions, spec);
+        var positions = source.Positions.Select(p => Vector3.Transform(p, place)).ToArray();
+        var normals = source.Normals.Select(n => Vector3.Normalize(Vector3.TransformNormal(n, place))).ToArray();
 
         var file = GltfFile.FromJson("{\"asset\":{\"version\":\"2.0\",\"generator\":\"tools/meshgen (T-1036)\"}}", Array.Empty<byte>());
         var json = file.Json;
-
-        var attributes = new JsonObject
-        {
-            ["POSITION"] = file.AddFloatAccessor(Flat(positions), "VEC3", minMax: true),
-            ["NORMAL"] = file.AddFloatAccessor(Flat(normals), "VEC3"),
-            ["TANGENT"] = file.AddFloatAccessor(OutlineDirections(positions, normals), "VEC4"),
-            ["TEXCOORD_0"] = file.AddFloatAccessor(source.Uvs.SelectMany(u => new[] { u.X, u.Y }).ToArray(), "VEC2"),
-        };
-
         var nodes = file.Array("nodes");
         var sceneRoots = new JsonArray();
         int? skin = null;
+        var bindIndex = -1;
         if (rig is not null)
         {
             var bind = rig.Select((b, i) => (b, i)).FirstOrDefault(x => x.b.Name == spec.BindBone);
             if (bind.b is null) throw new MeshGenException($"the rig has no bone '{spec.BindBone}' (it has {string.Join(", ", rig.Select(b => b.Name))})");
-            var joints = new byte[positions.Length * 4];
-            var weights = new float[positions.Length * 4];
-            for (var v = 0; v < positions.Length; v++) { joints[v * 4] = (byte)bind.i; weights[v * 4] = 1; }
-            attributes["JOINTS_0"] = Accessor(file, joints, UnsignedByte, positions.Length, "VEC4", ArrayBuffer);
-            attributes["WEIGHTS_0"] = file.AddFloatAccessor(weights, "VEC4");
+            bindIndex = bind.i;
 
             // Armature, then the bones in the library's order, so a bone's index is its joint index plus one.
             nodes.Add(new JsonObject { ["name"] = ModelFacts.ArmatureName, ["children"] = new JsonArray(rig.Select((b, i) => (b, i)).Where(x => x.b.Parent < 0).Select(x => (JsonNode)(x.i + 1)).ToArray()) });
@@ -198,10 +211,6 @@ public static class ModelBuilder
             sceneRoots.Add(0);
         }
 
-        var index = positions.Length < ushort.MaxValue
-            ? Accessor(file, source.Indices.SelectMany(i => BitConverter.GetBytes((ushort)i)).ToArray(), UnsignedShort, source.Indices.Length, "SCALAR", ElementArrayBuffer)
-            : Accessor(file, source.Indices.SelectMany(i => BitConverter.GetBytes((uint)i)).ToArray(), UnsignedInt, source.Indices.Length, "SCALAR", ElementArrayBuffer);
-
         var texture = Resample(source.Texture, source.Uvs, source.Indices, spec.Texture);
         var image = file.AddView(Png.Write(texture));
         file.Array("images").Add(new JsonObject { ["bufferView"] = image, ["mimeType"] = "image/png" });
@@ -215,18 +224,131 @@ public static class ModelBuilder
         });
         json["extensionsUsed"] = new JsonArray("KHR_materials_unlit");
 
-        file.Array("meshes").Add(new JsonObject
+        void AddMesh(string name, Vector3[] p, Vector3[] n, Vector2[] uv, int[] indices)
         {
-            ["name"] = ModelFacts.Lod0,
-            ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = attributes, ["indices"] = index, ["material"] = 0, ["mode"] = Triangles }),
-        });
-        var body = new JsonObject { ["name"] = ModelFacts.Lod0, ["mesh"] = 0 };
-        if (skin is { } s) body["skin"] = s;
-        nodes.Add(body);
-        sceneRoots.Add(nodes.Count - 1);
+            var attributes = new JsonObject
+            {
+                ["POSITION"] = file.AddFloatAccessor(Flat(p), "VEC3", minMax: true),
+                ["NORMAL"] = file.AddFloatAccessor(Flat(n), "VEC3"),
+                ["TANGENT"] = file.AddFloatAccessor(OutlineDirections(p, n), "VEC4"),
+                ["TEXCOORD_0"] = file.AddFloatAccessor(uv.SelectMany(u => new[] { u.X, u.Y }).ToArray(), "VEC2"),
+            };
+            if (skin is not null)
+            {
+                var joints = new byte[p.Length * 4];
+                var weights = new float[p.Length * 4];
+                for (var v = 0; v < p.Length; v++) { joints[v * 4] = (byte)bindIndex; weights[v * 4] = 1; }
+                attributes["JOINTS_0"] = Accessor(file, joints, UnsignedByte, p.Length, "VEC4", ArrayBuffer);
+                attributes["WEIGHTS_0"] = file.AddFloatAccessor(weights, "VEC4");
+            }
+            var index = p.Length < ushort.MaxValue
+                ? Accessor(file, indices.SelectMany(i => BitConverter.GetBytes((ushort)i)).ToArray(), UnsignedShort, indices.Length, "SCALAR", ElementArrayBuffer)
+                : Accessor(file, indices.SelectMany(i => BitConverter.GetBytes((uint)i)).ToArray(), UnsignedInt, indices.Length, "SCALAR", ElementArrayBuffer);
+            var meshes = file.Array("meshes");
+            meshes.Add(new JsonObject
+            {
+                ["name"] = name,
+                ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = attributes, ["indices"] = index, ["material"] = 0, ["mode"] = Triangles }),
+            });
+            var body = new JsonObject { ["name"] = name, ["mesh"] = meshes.Count - 1 };
+            if (skin is { } s) body["skin"] = s;
+            nodes.Add(body);
+            sceneRoots.Add(nodes.Count - 1);
+        }
+
+        AddMesh(ModelFacts.Lod0, positions, normals, source.Uvs, source.Indices);
+        if (spec.Lod1 is { } far)
+        {
+            var lod = Simplify(positions, normals, source.Uvs, source.Indices, far);
+            AddMesh(ModelFacts.Lod1, lod.Positions, lod.Normals, lod.Uvs, lod.Indices);
+        }
         json["scenes"] = new JsonArray(new JsonObject { ["name"] = spec.Key, ["nodes"] = sceneRoots });
         json["scene"] = 0;
         return file.ToGlb();
+    }
+
+    /// <summary>A cheaper copy of a mesh.</summary>
+    public sealed record Reduced(Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, int[] Indices);
+
+    /// <summary>
+    /// The far mesh (THEMES §1.2, <c>Body_LOD1</c>): vertex clustering on a grid, separately for each texture island (vertices joined by triangles), so a merged
+    /// vertex never takes its texture from another island; the finest grid that gives at most <paramref name="target"/> triangles. Each merged vertex is the
+    /// average of its cluster. Deterministic. Seams between islands may open by a little at a distance, where only the far mesh is drawn.
+    /// </summary>
+    public static Reduced Simplify(Vector3[] positions, Vector3[] normals, Vector2[] uvs, int[] indices, int target)
+    {
+        var parent = Enumerable.Range(0, positions.Length).ToArray();
+        int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
+        for (var i = 0; i + 2 < indices.Length; i += 3)
+        {
+            var a = Find(indices[i]);
+            parent[Find(indices[i + 1])] = a;
+            parent[Find(indices[i + 2])] = a;
+        }
+        var island = Enumerable.Range(0, positions.Length).Select(Find).ToArray();
+        var min = positions.Aggregate(new Vector3(float.MaxValue), Vector3.Min);
+        var max = positions.Aggregate(new Vector3(float.MinValue), Vector3.Max);
+        var extent = Math.Max(1e-6f, Math.Max(max.X - min.X, Math.Max(max.Y - min.Y, max.Z - min.Z)));
+
+        Reduced? best = null;
+        int low = 2, high = 1024;
+        while (low <= high)
+        {
+            var cells = (low + high) / 2;
+            var reduced = Cluster(cells);
+            if (reduced.Indices.Length / 3 <= target) { best = reduced; low = cells + 1; }
+            else high = cells - 1;
+        }
+        return best ?? Cluster(2);
+
+        Reduced Cluster(int cells)
+        {
+            var size = extent / cells;
+            var clusterOf = new int[positions.Length];
+            var keys = new Dictionary<(int, int, int, int), int>();
+            var sumP = new List<Vector3>();
+            var sumN = new List<Vector3>();
+            var sumUv = new List<Vector2>();
+            var count = new List<int>();
+            for (var v = 0; v < positions.Length; v++)
+            {
+                var c = (positions[v] - min) / size;
+                var key = (island[v], (int)c.X, (int)c.Y, (int)c.Z);
+                if (!keys.TryGetValue(key, out var id))
+                {
+                    id = keys[key] = sumP.Count;
+                    sumP.Add(Vector3.Zero); sumN.Add(Vector3.Zero); sumUv.Add(Vector2.Zero); count.Add(0);
+                }
+                clusterOf[v] = id;
+                sumP[id] += positions[v]; sumN[id] += normals[v]; sumUv[id] += uvs[v]; count[id]++;
+            }
+            var faces = new HashSet<(int, int, int)>();
+            var result = new List<int>();
+            for (var i = 0; i + 2 < indices.Length; i += 3)
+            {
+                int a = clusterOf[indices[i]], b = clusterOf[indices[i + 1]], c = clusterOf[indices[i + 2]];
+                if (a == b || b == c || a == c) continue;
+                // One copy of a face whatever its winding start.
+                var key = a < b && a < c ? (a, b, c) : b < c ? (b, c, a) : (c, a, b);
+                if (!faces.Add(key)) continue;
+                result.Add(a); result.Add(b); result.Add(c);
+            }
+            // Only the clusters a face still uses, renumbered in order.
+            var used = new Dictionary<int, int>();
+            var p = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
+            var remapped = result.Select(id =>
+            {
+                if (!used.TryGetValue(id, out var at))
+                {
+                    at = used[id] = p.Count;
+                    p.Add(sumP[id] / count[id]);
+                    n.Add(sumN[id] == Vector3.Zero ? Vector3.UnitY : Vector3.Normalize(sumN[id]));
+                    uv.Add(sumUv[id] / count[id]);
+                }
+                return at;
+            }).ToArray();
+            return new Reduced(p.ToArray(), n.ToArray(), uv.ToArray(), remapped);
+        }
     }
 
     private static float[] Flat(Vector3[] v) => v.SelectMany(x => new[] { x.X, x.Y, x.Z }).ToArray();

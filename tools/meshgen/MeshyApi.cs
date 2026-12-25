@@ -3,27 +3,41 @@ using System.Text.Json.Nodes;
 
 namespace Game.MeshGen;
 
-/// <summary>What one image-to-3D generation asks for (docs.meshy.ai/en/api/v2/image-to-3d).</summary>
+/// <summary>What one generation asks for: image to 3D from the concept image, or text to 3D from the card's prompt when the card has no drawing.</summary>
 /// <remarks>
-/// Image to 3D takes no prompt and no negative prompt: the concept image is the whole description. A <c>texture_prompt</c> exists only for the <c>meshy-7</c> texture
-/// model (at most 800 characters, and not together with an image); the pilot's <c>meshy-n1</c> paints from the concept image and refuses one. So the card's prompt and
-/// negative prompt are kept in the provenance record but not sent; <see cref="SentPrompt"/> says so in every record.
+/// Image to 3D (docs.meshy.ai/en/api/v2/image-to-3d) takes no prompt and no negative prompt: the concept image is the whole description. A <c>texture_prompt</c>
+/// exists only for the <c>meshy-7</c> texture model; <c>meshy-n1</c> paints from the image and refuses one. So for an image the card's prompts are kept in the
+/// provenance record but not sent; <see cref="SentPrompt"/> says so in every record. Text to 3D (docs.meshy.ai/en/api/text-to-3d, the one-call form) takes the
+/// prompt, at most <see cref="MaxTextPrompt"/> characters, and no negative prompt; <c>meshy-n1</c> then paints from the reference image Meshy makes from the prompt.
+/// Both cost the same (docs.meshy.ai/en/api/pricing: meshy-t2.5 with meshy-n1, 15 credits).
 /// </remarks>
-public sealed record MeshyRequest(string ImagePng64, string AiModel, string TextureModel, int TargetPolycount)
+public sealed record MeshyRequest(string? ImagePng64, string AiModel, string TextureModel, int TargetPolycount, string? Prompt = null)
 {
     public const string SentPrompt = "none: image to 3D takes the concept image only; the card's prompt and negative prompt are recorded, not sent";
 
-    /// <summary>The request body. The image goes as a data URI, so no picture is ever published at a URL.</summary>
-    public JsonObject Body() => new()
+    /// <summary>The longest prompt text to 3D takes ("up to 800 characters. Longer text returns 400").</summary>
+    public const int MaxTextPrompt = 800;
+
+    /// <summary>True for text to 3D (no concept image).</summary>
+    public bool FromText => ImagePng64 is null;
+
+    /// <summary>The route the request is posted to.</summary>
+    public string Path => FromText ? MeshyApi.TextPath : MeshyApi.CreatePath;
+
+    /// <summary>The request body. An image goes as a data URI, so no picture is ever published at a URL.</summary>
+    public JsonObject Body()
     {
-        ["image_url"] = "data:image/png;base64," + ImagePng64,
-        ["ai_model"] = AiModel,
-        ["texture_model"] = TextureModel,
-        ["should_texture"] = true,
-        ["target_polycount"] = TargetPolycount,
-        ["target_formats"] = new JsonArray("glb"),
-        ["multi_view_thumbnails"] = true,
-    };
+        var body = new JsonObject();
+        if (FromText) body["prompt"] = Prompt ?? throw new MeshGenException("a text-to-3D request needs a prompt");
+        else body["image_url"] = "data:image/png;base64," + ImagePng64;
+        body["ai_model"] = AiModel;
+        body["texture_model"] = TextureModel;
+        body["should_texture"] = true;
+        body["target_polycount"] = TargetPolycount;
+        body["target_formats"] = new JsonArray("glb");
+        if (!FromText) body["multi_view_thumbnails"] = true;
+        return body;
+    }
 }
 
 /// <summary>A task as the service reports it: its status, cost and result files.</summary>
@@ -82,6 +96,7 @@ public sealed class MeshyApi : IMeshyApi
     public const string KeyVariable = "MESHY_API_KEY";
     public static readonly Uri Base = new("https://api.meshy.ai/");
     public const string CreatePath = "openapi/v2/image-to-3d";
+    public const string TextPath = "openapi/v2/text-to-3d";
     public const string TaskPath = "openapi/v2/tasks/";
     public const string BalancePath = "openapi/v1/balance";
 
@@ -92,12 +107,22 @@ public sealed class MeshyApi : IMeshyApi
     private const int ExcerptChars = 2000;
     private const int MessageChars = 400;
 
+    /// <summary>
+    /// Tries of one call that meets a passing fault (a dropped connection, a name that did not resolve, a busy service). A read is tried again on any of them; a
+    /// create only when nothing can have been made: the connection never opened, or the service answered 429 (too many requests or too many tasks at once).
+    /// </summary>
+    public const int MaxAttempts = 8;
+    private static readonly TimeSpan RetryStep = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(60);
+
     private readonly Func<HttpMessageHandler> _handler;
+    private readonly Action<TimeSpan> _wait;
     private readonly string _key;
 
-    public MeshyApi(Func<string, string?>? environment = null, Func<HttpMessageHandler>? handler = null)
+    public MeshyApi(Func<string, string?>? environment = null, Func<HttpMessageHandler>? handler = null, Action<TimeSpan>? wait = null)
     {
         _handler = handler ?? (() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        _wait = wait ?? Thread.Sleep;
         var key = (environment ?? Environment.GetEnvironmentVariable)(KeyVariable)?.Trim();
         if (string.IsNullOrEmpty(key))
             throw new MeshGenException($"meshy: the environment variable {KeyVariable} is not set. Load it for this command only, for example:\n\n"
@@ -114,7 +139,7 @@ public sealed class MeshyApi : IMeshyApi
         return new MeshyBalance(Int("balance"), Int("monthly_credits"), Int("permanent_credits"));
     }
 
-    public MeshyTask Create(MeshyRequest request) => MeshyTask.Parse(Call(HttpMethod.Post, CreatePath, request.Body(), "image to 3D"));
+    public MeshyTask Create(MeshyRequest request) => MeshyTask.Parse(Call(HttpMethod.Post, request.Path, request.Body(), request.FromText ? "text to 3D" : "image to 3D"));
 
     public MeshyTask Get(string taskId)
     {
@@ -126,23 +151,18 @@ public sealed class MeshyApi : IMeshyApi
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != AssetHost)
             throw new MeshGenException($"meshy: refusing to download from outside https://{AssetHost}/");
-        try
+        return WithRetries("a download", read: true, () =>
         {
             using var client = new HttpClient(_handler()) { Timeout = CallTimeout };
             using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, uri));
             var body = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
-            if (!response.IsSuccessStatusCode) throw new MeshGenException(Redact($"meshy: a download answered {(int)response.StatusCode} {response.ReasonPhrase}"));
-            return body;
-        }
-        catch (Exception e) when (e is not MeshGenException)
-        {
-            throw new MeshGenException(Redact($"meshy: a download failed: {e.GetType().Name}: {e.Message}"));
-        }
+            if (!response.IsSuccessStatusCode) return Fault<byte[]>(response, $"a download answered {(int)response.StatusCode} {response.ReasonPhrase}", null);
+            return (body, null);
+        });
     }
 
-    private JsonNode Call(HttpMethod method, string path, JsonObject? body, string what)
-    {
-        try
+    private JsonNode Call(HttpMethod method, string path, JsonObject? body, string what) =>
+        WithRetries(what, read: method == HttpMethod.Get, () =>
         {
             using var client = new HttpClient(_handler()) { Timeout = CallTimeout };
             using var message = new HttpRequestMessage(method, new Uri(Base, path));
@@ -151,13 +171,51 @@ public sealed class MeshyApi : IMeshyApi
             using var response = client.Send(message);
             var bytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
             if (!response.IsSuccessStatusCode)
-                throw new MeshGenException(Redact($"meshy: {what}: the API answered {(int)response.StatusCode} {response.ReasonPhrase}: {Excerpt(bytes)}"));
-            return JsonNode.Parse(bytes) ?? throw new MeshGenException($"meshy: {what}: an empty answer");
-        }
-        catch (Exception e) when (e is not MeshGenException)
+                return Fault<JsonNode>(response, $"{what}: the API answered {(int)response.StatusCode} {response.ReasonPhrase}: {Excerpt(bytes)}", bytes);
+            return (JsonNode.Parse(bytes) ?? throw new MeshGenException($"meshy: {what}: an empty answer"), null);
+        });
+
+    /// <summary>A failed answer: passing (429, or a 5xx a read may try again) with the wait the service asks for, or final.</summary>
+    private (T?, Passing?) Fault<T>(HttpResponseMessage response, string message, byte[]? body)
+    {
+        var code = (int)response.StatusCode;
+        var after = response.Headers.RetryAfter?.Delta;
+        if (code == 429) return (default, new Passing(message, AnyCall: true, after ?? (body is not null && Excerpt(body).Contains("NoMore", StringComparison.Ordinal) ? TimeSpan.FromSeconds(30) : (TimeSpan?)null)));
+        if (code >= 500) return (default, new Passing(message, AnyCall: false, after));
+        throw new MeshGenException(Redact("meshy: " + message));
+    }
+
+    /// <summary>A fault worth another try: <see cref="AnyCall"/> when nothing can have been made, so a create may be tried again too.</summary>
+    private sealed record Passing(string Message, bool AnyCall, TimeSpan? Wait);
+
+    private T WithRetries<T>(string what, bool read, Func<(T? Result, Passing? Fault)> call)
+    {
+        for (var attempt = 1; ; attempt++)
         {
-            // The inner exception is dropped on purpose: nothing from the request may reach a log.
-            throw new MeshGenException(Redact($"meshy: {what}: the request failed: {e.GetType().Name}: {e.Message}"));
+            Passing fault;
+            try
+            {
+                var (result, passing) = call();
+                if (passing is null) return result!;
+                fault = passing;
+            }
+            catch (MeshGenException)
+            {
+                throw;
+            }
+            catch (HttpRequestException e) when (e.HttpRequestError is HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError)
+            {
+                // The connection never opened: nothing reached the service.
+                fault = new Passing($"{what}: the request failed: {e.GetType().Name}: {e.Message}", AnyCall: true, null);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
+            {
+                fault = new Passing($"{what}: the request failed: {e.GetType().Name}: {e.Message}", AnyCall: false, null);
+            }
+            if (!(read || fault.AnyCall) || attempt >= MaxAttempts)
+                throw new MeshGenException(Redact($"meshy: {fault.Message}{(attempt > 1 ? $" (after {attempt} tries)" : "")}"));
+            var wait = fault.Wait ?? TimeSpan.FromTicks(Math.Min(LongestWait.Ticks, RetryStep.Ticks * attempt));
+            _wait(wait);
         }
     }
 

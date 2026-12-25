@@ -160,3 +160,1680 @@ assets:
     bind_bone: body
     max_file_kb: 320
     outline: false
+
+  # D-1066 card 1 Rooftop Crow, option A "a crow": 0.9 wide, 1.1 tall with the crest (1.0 without); 1 × 1 cell. 0.63 player-heights ; the pig; 1000 triangles, 256 texture, the insect rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.rooftop_crow
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 1 Rooftop Crow, option A \"a crow\" (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: crow-f
+      view_box: [-38.5, -69.5, 77.0, 77.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"19\" ry=\"4.18\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/rooftop_crow.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon crow monster standing upright: a round plum-black body with a lighter violet belly, a big round head with a scruffy crest of three short
+      thick feathers, two dark wings held at its sides like arms, a short grey-violet beak, a painted sheen of sky blue and violet at the neck, a shiny gold bottle
+      cap stuck flat on its chest like a medal, short grey feet and a stubby tail. On the head, a flat anime face painted on the texture: big tall oval amber eyes
+      with white highlights, half-closed smug lids, one brow raised, round pink blush marks. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, realistic bird, sharp talons
+    triangles: 1000
+    triangle_limit: 2000
+    texture: 256
+    height: 1.1
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 2 Drip Tray: 1.2 wide, 0.65 tall; 1 × 1 cell. 0.37 player-heights : the smallest on the map, low like t; 900 triangles, 256 texture, the blob rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.drip_tray
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 2 Drip Tray (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: tray-f
+      view_box: [-38.7, -59.2, 81.4, 81.4]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"37\" ry=\"8.14\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/drip_tray.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon monster that is a shallow rectangular steel drip tray full of water: a rounded silver tray with a thick rolled rim, two rust spots and a short
+      spout on one corner with a fat water drop hanging from it, and a big smooth dome of opaque sky-blue water bulging up out of the tray like a jelly, with a small
+      yellow leaf floating on top. On the water dome, a flat anime face painted on the texture: big tall oval navy eyes with white highlights, very sleepy heavy lids,
+      round pink blush marks and a small wobbly mouth. The water is painted solid, not transparent. Four short dark rubber feet. Style: cute chibi super-deformed
+      style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details,
+      pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, glass, liquid simulation, arms, legs, hands
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 0.65
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 3 Loose Satellite Dish: 1.0 wide, 1.35 tall; 1 × 1 cell. 0.77 player-heights .; 1200 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone, the owner's rule).
+  - key: model.monster.satellite_dish
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 3 Loose Satellite Dish (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: dish-f
+      view_box: [-45.7, -87.2, 91.3, 91.3]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"26\" ry=\"5.72\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/satellite_dish.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon monster that is a small satellite dish on the loose: a big round cream-white shallow dish facing forward and tilted up, with a steel rim and
+      faint painted mint signal rings, a short thick feed arm curving up from the bottom rim ending in a round yellow knob, the dish held by two thick steel brackets
+      on a short stubby steel mast that stands on two chunky navy feet, and one yellow bolt hanging from the mast. Inside the dish, a flat anime face painted on the
+      texture: big tall oval blue eyes with white highlights, raised excited brows, round pink blush marks and a wide open happy mouth. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, thin antenna wires, arms, hands
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.35
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 4 Runaway Compressor: 1.15 wide with the horns, 1.1 tall, 1.3 long; 1 × 1 cell (it is “medium”). 0.63 player-hei; 1500 triangles, 256 texture, the quadruped rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.aircon_compressor
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 4 Runaway Compressor (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: comp-f
+      view_box: [-41.8, -75.8, 82.5, 82.5]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"34\" ry=\"7.48\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/aircon_compressor.png
+      pixels: 1024
+    prompt: >-
+      A cute angry cartoon monster that is an outdoor air-conditioner compressor unit on the run: a chunky rounded pale steel box on four short dark rubber block
+      feet, a frosty white crust along its top edges, a dark slatted vent band low on the front, a big round fan grille with three mint blades on its side, and two
+      thick bent copper pipes wrapped in dark foam rising from its top and curving outward like bull horns. Small white puffs of cold air at the vent. On the front, a
+      flat anime face painted on the texture: big tall oval navy eyes with white highlights, angry slanted lids, pale blue blush marks and a small mouth with two tiny
+      fangs. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, brand plate, label, arms, hands
+    triangles: 1500
+    triangle_limit: 2000
+    texture: 256
+    height: 1.1
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 5 Water Tank Overflow: 1.05 wide, 1.7 tall to the float ball (1.4 to the lid); 1 × 1 cell. 0.97 player-heights : ; 1600 triangles, 256 texture, the blob rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.tank_overflow
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 5 Water Tank Overflow (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: tank-f
+      view_box: [-57.7, -108.2, 113.3, 113.3]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"42\" ry=\"9.24\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/tank_overflow.png
+      pixels: 1024
+    prompt: >-
+      A cute flustered cartoon monster that is a rooftop plastic water tank overflowing: a stout round cobalt-blue tank with soft horizontal ribs, standing on a low
+      steel stand with four short legs, its round lid tipped open on top and touching the rim, pale blue water brimming over the rim and running down the sides in
+      thick smooth streams, a cream float-valve ball on a short thick bent arm sticking up from the top like a single hair, and a few fat water drops on its sides. On
+      the front, a flat anime face painted on the texture: big tall oval dark blue eyes with white highlights, worried tilted lids, big pink blush marks, a wobbly
+      mouth and a sweat drop. The water is painted solid, not transparent. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, glass, liquid simulation, arms, legs, hands
+    triangles: 1600
+    triangle_limit: 2000
+    texture: 256
+    height: 1.7
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 6 Feral LAN Cable: 0.9 wide (the loop 1.2), 1.4 tall with the hair; 1 × 1 cell. 0.8 player-heights .; 1600 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone, the owner's rule).
+  - key: model.monster.feral_lan_cable
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 6 Feral LAN Cable (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: lan-f
+      view_box: [-44.0, -88.5, 97.9, 97.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"30\" ry=\"6.6\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/feral_lan_cable.png
+      pixels: 1024
+    prompt: >-
+      A cute feral cartoon monster that is a network patch cable acting like a cobra: a thick mint-green cable coiled in three loops on the ground, rising in an S
+      curve to a big cream-white plug head flared like a hood, with a bent clip tab on top like a crest, a row of small gold pins along the lower front like tiny
+      teeth, and three short thick tufts of frayed copper sticking up like messy hair; the other end of the cable curls up behind it in a loop like a lasso with a
+      small cream plug. On the plug head, a flat anime face painted on the texture: big tall oval green eyes with white highlights, angry slanted lids, pink blush
+      marks and a smirk. Cables as thick as an arm. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, real snake, scales, thin wires, arms, legs, hands
+    triangles: 1600
+    triangle_limit: 2000
+    texture: 256
+    height: 1.4
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 7 Overheating Server Rack (on the blob rig): 0.9 wide, 1.6 tall (the cabinet; heat ripples above); 1 × 1 cell. 0.91 player-heights . Ta; 1400 triangles, 512 texture, the blob rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.server_rack
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 7 Overheating Server Rack (on the blob rig) (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: rack-f
+      view_box: [-66.0, -125.0, 132.0, 132.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"32\" ry=\"7.04\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/server_rack.png
+      pixels: 1024
+    prompt: >-
+      A cute exhausted cartoon monster that is a tall server cabinet overheating: a chunky rounded navy-to-plum cabinet on four small dark castors, a front door with
+      a fine painted mesh pattern over eight stacked server drawers with tiny green and amber lights, a glowing orange vent strip near the bottom, a small dark fan on
+      its top, and sweat drops on its sides. In a rounded panel at the top of the door, a flat anime face painted on the texture: big tall oval orange eyes with white
+      highlights, heavy tired lids, bright red flushed cheeks and an open panting mouth with the tongue out. Style: cute chibi super-deformed style, low poly 3D game
+      model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no
+      outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, cables, rails, screws, brand badge, arms, legs, hands
+    triangles: 1400
+    triangle_limit: 2000
+    texture: 512
+    height: 1.6
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 900
+    outline: false
+
+  # D-1066 card 8 Sentient Ticket Queue: 0.9 wide (1.2 with the ribbon), 1.4 tall to the lamp; 1 × 1 cell. 0.8 player-heights .; 1300 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone, the owner's rule).
+  - key: model.monster.ticket_queue
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 8 Sentient Ticket Queue (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: queue-f
+      view_box: [-38.9, -88.3, 95.7, 95.7]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"30\" ry=\"6.6\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/ticket_queue.png
+      pixels: 1024
+    prompt: >-
+      A cute smug cartoon monster that is a take-a-number ticket dispenser: a big round coral-pink dispenser head on a short steel post standing on a round plum base,
+      a small yellow lamp on top of the head, a dark slot as its mouth with a blank cream paper ticket sticking out like a tongue, a little steel lever on one side
+      with a yellow knob, and a thick ribbon of blank cream tickets with a thin coral stripe coming out of the head and curling down to the floor like a tail. On the
+      head, a flat anime face painted on the texture: big tall oval maroon eyes with white highlights, half-closed smug lids, raised brows, pink blush marks and a
+      tiny smirk. Blank tickets, no printing. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on
+      the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, printed numbers, arms, legs, hands
+    triangles: 1300
+    triangle_limit: 2000
+    texture: 256
+    height: 1.4
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 card 9 Blue Screen Bot: 1.2 wide with the arms, 1.5 tall to the bulb; 1 × 1 cell. 0.85 player-heights .; 1600 triangles, 256 texture, the insect rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.blue_screen_bot
+    source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 9 Blue Screen Bot (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/monsters.html
+      symbol: bot-f
+      view_box: [-44.0, -94.5, 99.0, 99.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"30\" ry=\"6.6\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/blue_screen_bot.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon maintenance robot frozen on an error: a small rounded pale steel body on two short dark plum tank treads, a front panel with a mint button and a
+      coral light, two short thick arms with round mitten hands, one holding a chunky wrench, a short neck, and a big chunky old computer monitor as its head with a
+      plain glowing blue screen. On the screen, a flat face painted on the texture: two plain tall white oval eyes without highlights, a short flat white mouth, and a
+      small ring of white dots in one corner like a loading spinner. A short thick antenna with a red bulb on top, a sweat drop. Nothing written on the screen. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, error message, emoticon, operating system, legs
+    triangles: 1600
+    triangle_limit: 2000
+    texture: 256
+    height: 1.5
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 elite 10 UPS Battery Bank, option A "menacing" (on the blob rig): 2.3 tall, 2.5 wide (2.9 with the cables); a 2 × 2 cell look on a one-cell monster. 1.3 pla; 3000 triangles, far mesh 1200, 512 texture, the blob rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.ups_battery
+    source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 10 UPS Battery Bank, option A \"menacing\" (on the blob rig) (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/elites.html
+      symbol: ups-f
+      view_box: [-94.7, -171.2, 191.4, 191.4]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"70\" ry=\"15.4\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/ups_battery.png
+      pixels: 1024
+    prompt: >-
+      A big menacing but cute cartoon monster that is an overcharged battery backup cabinet: a wide heavy rounded cabinet in navy and plum with slightly swollen sides
+      as if its cells are bulging, a dark front panel with a band of five glowing mint charge bars across its forehead and a small yellow lightning bolt, two chunky
+      terminal caps on top, one red and one navy, thick dark cables from the terminals looping down both sides into the floor, a red warning lamp on top, small yellow
+      sparks, and two short dark block feet. On the front panel, a flat anime face painted on the texture: big tall oval glowing mint eyes with white highlights,
+      angry slanted lids, and a wide jagged grin with block teeth. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, plus sign, minus sign, warning label, arms, legs, hands
+    triangles: 3000
+    triangle_limit: 5000
+    texture: 512
+    height: 2.3
+    lod1: 1200
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 900
+    outline: false
+
+  # D-1066 elite 11 The Legacy Mainframe, option A "menacing": 2.5 tall, 2.8 wide (3.2 with the cables); a 3 × 2 cell look on a one-cell monster. 1.43 pl; 3800 triangles, far mesh 1500, 1024 texture, the quadruped rig, the whole mesh on body (one bone, the owner's rule).
+  - key: model.monster.legacy_mainframe
+    source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 11 The Legacy Mainframe, option A \"menacing\" (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1066/elites.html
+      symbol: mf-f
+      view_box: [-126.8, -204.8, 258.5, 258.5]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"86\" ry=\"18.92\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/legacy_mainframe.png
+      pixels: 1024
+    prompt: >-
+      A big menacing but cute cartoon monster that is an ancient room-sized mainframe computer: a wide heavy beige cabinet with rounded corners on four short brown
+      block feet, a thick brow ridge across the top, two big flat reel-to-reel tape reels set into the front as its eyes with glowing amber hubs and angry slanted
+      beige lids, small rows of amber, red and mint lights on its cheeks, a bushy moustache made of one flat grey ribbon cable, a wide dark console slot as an open
+      mouth with a row of cream toggle switches as block teeth, a blank punched card sticking out of a slot low on the front, grey vent lines, four thick grey cables
+      trailing from its back like tentacles, small puffs of dust. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, brand badge, screen text, arms, legs, hands
+    triangles: 3800
+    triangle_limit: 5000
+    texture: 1024
+    height: 2.5
+    lod1: 1500
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1066 mood board, hero prop: 3 x 2 cells, 2.6 high, 1,200 triangles, 256 texture; no drawing on the card, so text to 3D.
+  - key: model.prop.water_tank
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Water tank on a stand, model.prop.water_tank (approved, option A)"
+    kind: prop
+    prompt: >-
+      A rooftop water tank on a stand: a big ribbed cobalt-blue cylindrical tank lying on its side with a rounded capped lid on top, a short ladder up its side,
+      resting on a sturdy grey steel stand with four thick legs. Calm and tidy, wider than tall. Style: cute chibi toy-like style, low poly 3D game prop, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered,
+      standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 2.6
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 mood board, hero prop: 1 x 1 cell, 3 high, 700 triangles, 128 texture; text to 3D.
+  - key: model.prop.antenna_mast
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Antenna mast with small dishes, model.prop.antenna_mast (approved, option A)"
+    kind: prop
+    prompt: >-
+      A tall chunky rooftop antenna mast: a thick grey steel pole on a heavy square base plate, two small round cream satellite dishes clamped on it at different
+      heights, and a round red beacon light on the very top. Thick and toy-like, no thin wires. Style: cute chibi toy-like style, low poly 3D game prop, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered,
+      standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 128
+    height: 3.0
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1066 mood board, hero prop: 1 x 1 cell, 1.4 high, 800 triangles, 256 texture (the roof's arrival and the office floor's fire door); text to 3D.
+  - key: model.prop.stair_hatch
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Stair hatch and fire door, model.prop.stair_hatch (approved, option A)"
+    kind: prop
+    prompt: >-
+      A small rooftop stair head-house: a little warm-grey concrete hut with a flat cap roof, a green steel door with a round handle on its front, a small round lamp
+      above the door, and a red fire extinguisher standing beside it. No sign on the door. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered,
+      standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 800
+    triangle_limit: 2000
+    texture: 256
+    height: 1.4
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 mood board, hero prop: 2 x 1 cells, 1.2 high, 800 triangles, 256 texture; text to 3D.
+  - key: model.prop.cooling_unit
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Precision cooling unit, model.prop.cooling_unit (approved, option A)"
+    kind: prop
+    prompt: >-
+      A server-room precision cooling unit: a tall wide pale grey-white cabinet with rounded edges, a dark slatted vent band across its upper front, a small mint
+      status light, and a soft pale blue puff of cold air painted at the vent. Twice as wide as deep. Style: cute chibi toy-like style, low poly 3D game prop, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered,
+      standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 800
+    triangle_limit: 2000
+    texture: 256
+    height: 1.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 mood board, hero prop: 5 x 1 cells, 0.42 high with a 0.8 screen (1.2 in all), 900 triangles, 256 texture; text to 3D.
+  - key: model.prop.mainframe_console
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Mainframe console, model.prop.mainframe_console (approved, option A)"
+    kind: prop
+    prompt: >-
+      An old beige computer room console: a long low beige desk-high cabinet, five times as long as it is deep, with a row of chunky toggle switches and small round
+      red, amber and green lights along its top, and one boxy beige monitor standing on it with a green screen showing blank glowing lines. Style: cute chibi toy-like
+      style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no
+      outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 1.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 mood board, hero prop: 3 x 1 cells, 0.8 high, 900 triangles, 256 texture; text to 3D.
+  - key: model.prop.helpdesk_counter
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Helpdesk counter, model.prop.helpdesk_counter (approved, option A)"
+    kind: prop
+    prompt: >-
+      An office helpdesk counter: a long coral-pink reception counter three times as long as deep with a cream top, a small boxy computer monitor on it, a little
+      stack of cream papers and a small round silver service bell. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no
+      text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 0.8
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1066 mood board, hero prop: 0.3 x 0.3, 0.5 high, 300 triangles, 128 texture; text to 3D.
+  - key: model.prop.fire_extinguisher
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Fire extinguisher, model.prop.fire_extinguisher (approved, option A)"
+    kind: prop
+    prompt: >-
+      A chunky red fire extinguisher standing upright: a rounded red cylinder with a blank cream label band, a dark grey handle and valve on top and a short thick
+      black hose and nozzle curled at its side. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 300
+    triangle_limit: 2000
+    texture: 128
+    height: 0.5
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1066 mood board, hero prop: 0.6 across, 0.5 high, 400 triangles, 128 texture; text to 3D.
+  - key: model.prop.cable_spool
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Cable spool, model.prop.cable_spool (approved, option A)"
+    kind: prop
+    prompt: >-
+      A wooden cable spool standing on its rim: two round light wooden discs joined by a thick drum wound with a fat mint-green cable, its loose end hanging down in a
+      short thick loop. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 400
+    triangle_limit: 2000
+    texture: 128
+    height: 0.5
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1042 round 2, Change Request: 1.0 cells tall, 600 triangles, 128 texture, the sprout rig, the whole mesh on stem.
+  - key: model.monster.change_request
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Change Request, summon; the notes by hand (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: cr
+      view_box: [-34.1, -62.1, 68.2, 68.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"14\" ry=\"3.4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/change_request.png
+      pixels: 1024
+    prompt: >-
+      A small cute cartoon sprout monster growing from a clump of soil: a thick green stem, a round green bud head with a flat anime face painted on the texture: big
+      tall oval eyes with white highlights and round blush marks and a white plus sign on top, and two leaves that are blank square sticky notes, one yellow and one
+      pink. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 600
+    triangle_limit: 2000
+    texture: 128
+    height: 1.0
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 160
+    outline: false
+
+  # D-1042 round 2, Basement Rat: 0.6 cells tall, 900 triangles, 256 texture, the quadruped rig, the whole mesh on body.
+  - key: model.monster.dewhare
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Basement Rat (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: rat
+      view_box: [-33.2, -53.2, 69.3, 69.3]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"22\" ry=\"4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/dewhare.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon rat monster on four short legs: a round grey body, a big round head with two large round ears with pink insides, a small pink nose, a flat
+      anime face painted on the texture: big tall oval eyes with white highlights, pink feet and a thick curled pink tail. Style: cute chibi super-deformed style, low
+      poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 0.6
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Lamp Moth: 1.3 cells tall, 1200 triangles, 256 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.duskwing_moth
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Lamp Moth (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: moth
+      view_box: [-49.5, -90.0, 99.0, 99.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"24\" ry=\"4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/duskwing_moth.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon moth monster, flying: a fuzzy cream-brown body, a round head with a flat anime face painted on the texture: sleepy half-closed eyes with
+      white highlights and round blush marks, two feathery antennae, two big rounded pale yellow upper wings each with a round white glowing spot ringed in orange,
+      and two smaller lower wings. Thick solid wings. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.3
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Coffee Spill: 0.5 cells tall, 600 triangles, 256 texture, the blob rig, the whole mesh on body.
+  - key: model.monster.gel_slime
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Coffee Spill (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: spill
+      view_box: [-29.5, -51.0, 77.0, 77.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"24\" ry=\"4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/gel_slime.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon coffee puddle monster: a flat rounded puddle of light brown coffee with a small soft mound in the middle that has a flat anime face painted on
+      the texture: big tall oval eyes with white highlights and round blush marks and a small smile, and a tipped-over cream paper cup with a plain coral sleeve lying
+      beside it and joined to the puddle. No logo on the cup. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 600
+    triangle_limit: 2000
+    texture: 256
+    height: 0.5
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Loose Rumor: 0.8 cells tall, 600 triangles, 128 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.loose_rumor
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Loose Rumor, summon (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: rumor
+      view_box: [-28.6, -66.1, 57.2, 57.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"14\" ry=\"3\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/loose_rumor.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon monster shaped like a rounded pink speech bubble with a small tail at the bottom, a flat anime face painted on the texture: sly half-closed eyes
+      with white highlights and round blush marks and a smirk, and two tiny pale wings at the top corners. Blank, no words. Style: cute chibi super-deformed style,
+      low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel
+      colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 600
+    triangle_limit: 2000
+    texture: 128
+    height: 0.8
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 160
+    outline: false
+
+  # D-1042 round 2, Desk Plant: 0.9 cells tall, 600 triangles, 256 texture, the sprout rig, the whole mesh on stem.
+  - key: model.monster.mossling
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Desk Plant (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: plant
+      view_box: [-32.5, -61.0, 64.9, 64.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"16\" ry=\"4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/mossling.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon potted desk plant monster: a small terracotta pot with a thick rim and a flat anime face painted on the texture: big tall oval eyes with white
+      highlights and round blush marks on the pot, two broad rounded green leaves and one upright shoot. Thick leaves. Style: cute chibi super-deformed style, low
+      poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 600
+    triangle_limit: 2000
+    texture: 256
+    height: 0.9
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Jammed Printer: 0.7 cells tall, 1000 triangles, 256 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.rock_beetle
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Jammed Printer (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: printer
+      view_box: [-37.4, -57.9, 74.8, 74.8]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"28\" ry=\"5\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/rock_beetle.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon office printer monster: a chunky rounded pale grey box with a darker lid, a flat anime face painted on the texture: big tall oval eyes with white
+      highlights and angry slanted lids on the front, a dark paper slot as a mouth with a crumpled blank sheet stuck in it, two small side trays like wings, one amber
+      and one red light, and four stubby dark feet. No brand, no buttons with symbols. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single
+      solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1000
+    triangle_limit: 2000
+    texture: 256
+    height: 0.7
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Runaway Trolley: 1.4 cells tall, 1500 triangles, 256 texture, the quadruped rig, the whole mesh on body.
+  - key: model.monster.runaway_trolley
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Runaway Trolley, the basket grid painted (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: trolley
+      view_box: [-47.3, -89.3, 94.6, 94.6]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"34\" ry=\"6\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/runaway_trolley.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon shopping trolley monster: a chunky steel basket on four fat dark wheels, a thick coral handle bar, a rounded coral plate on the front with a flat
+      anime face painted on the texture: big tall oval eyes with white highlights and round blush marks and a wide open happy mouth, and a cream box and a blue bottle
+      sticking out of the basket. The basket is solid with a painted grid, not real wire. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1500
+    triangle_limit: 2000
+    texture: 256
+    height: 1.4
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Rush-Hour Pigeon: 0.8 cells tall, 800 triangles, 256 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.rush_pigeon
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rush-Hour Pigeon (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: pigeon
+      view_box: [-26.1, -52.5, 56.1, 56.1]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"18\" ry=\"3.8\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/rush_pigeon.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon city pigeon monster standing upright: a round grey body, two darker wings with two bars each held like arms, a band of mint and violet at
+      the neck, a tiny coral necktie, a small beak, a flat anime face painted on the texture: big tall oval eyes with white highlights and angry slanted lids, short
+      coral feet and a stubby tail. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 800
+    triangle_limit: 2000
+    texture: 256
+    height: 0.8
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Plaza Mosquito: 0.6 cells tall, 800 triangles, 256 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.sting_wasp
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Plaza Mosquito (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: mosq
+      view_box: [-38.0, -74.0, 64.9, 64.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"16\" ry=\"3.4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/sting_wasp.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon mosquito monster, flying: a round grey head with a flat anime face painted on the texture: big tall oval eyes with white highlights and
+      angry slanted lids, a long thick steel needle nose, a round grey middle, a dark tail with cream stripes, two thick pale blue wings and four stubby legs. Solid
+      opaque wings. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no
+      letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 800
+    triangle_limit: 2000
+    texture: 256
+    height: 0.6
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Stuck Escalator: 1.9 cells tall, 1800 triangles, 512 texture, the quadruped rig, the whole mesh on body.
+  - key: model.monster.stuck_escalator
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Stuck Escalator, the elite; steps and face painted (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: esc
+      view_box: [-61.6, -114.6, 123.2, 123.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"54\" ry=\"8\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/stuck_escalator.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon monster that is a short chunky section of escalator: five wide steel steps with yellow front edges rising toward the back, two pale blue side
+      panels with thick black rubber handrails, four stubby dark feet, a zigzag steel comb plate at the bottom like teeth, and across the lowest steps a flat anime
+      face painted on the texture: big tall oval eyes with white highlights and angry slanted lids. Style: cute chibi super-deformed style, low poly 3D game model,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline,
+      one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1800
+    triangle_limit: 2000
+    texture: 512
+    height: 1.9
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 900
+    outline: false
+
+  # D-1042 round 2, Traffic Cone: 0.9 cells tall, 600 triangles, 256 texture, the sprout rig, the whole mesh on stem.
+  - key: model.monster.thistle_burr
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Traffic Cone (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: cone
+      view_box: [-31.4, -57.9, 62.7, 62.7]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"20\" ry=\"4\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/thistle_burr.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon traffic cone monster: a chunky orange cone with a rounded tip on a square orange base, two cream bands, and between the bands a flat anime face
+      painted on the texture: sleepy half-closed eyes with white highlights and round blush marks and a small frown. Style: cute chibi super-deformed style, low poly
+      3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 600
+    triangle_limit: 2000
+    texture: 256
+    height: 0.9
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, Rogue Pushcart: 1.1 cells tall, 1200 triangles, 256 texture, the quadruped rig, the whole mesh on body.
+  - key: model.monster.thornback_boar
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rogue Pushcart (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: cart
+      view_box: [-45.1, -81.1, 90.2, 90.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"40\" ry=\"6\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/thornback_boar.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon flatbed pushcart monster that looks like a charging boar: a wooden slatted crate on a blue steel bed with a flat anime face painted on the
+      texture: big tall oval eyes with white highlights and angry slanted lids and a frown on the crate, a brass ring under the face, two thick steel handle bars
+      curving up like horns with dark rubber grips, and two fat dark wheels. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.1
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1042 round 2, 4:59 PM Urgent Revision: 4.2 cells tall, 3000 triangles, far mesh 1800, 1024 texture, the blob rig, the whole mesh on body.
+  - key: model.monster.urgent_revision
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), 4:59 PM Urgent Revision, boss 6, option A \"menacing\"; size ladder 4.2 (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/bosses-things.html
+      symbol: Aur0
+      view_box: [-171.6, -287.1, 343.2, 343.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"3\" rx=\"70\" ry=\"11\" fill=\"#2a1836\" opacity=\"0.45\"/>"
+      image: tools/meshgen/concepts/urgent_revision.png
+      pixels: 1024
+    prompt: >-
+      A menacing cartoon monster made of a thick stack of office paper standing upright, a boss: a fat grey-cream paper block whose top edge is torn into spikes, with
+      a red band across one top corner; its face is one huge round clock dial with a dark red rim, tick marks and no numbers, two hands, and a glowing yellow and red
+      pupil at the centre, under two heavy slanted dark brows and two gold alarm bells like horns; below the clock a wide dark mouth with two rows of pointed white
+      paper teeth; two steel arms ending in three-pronged staple claws; two stubby paper feet. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 3000
+    triangle_limit: 5000
+    texture: 1024
+    height: 4.2
+    lod1: 1800
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1042 round 2, Dagsa Gridlock Leviathan: 5.0 cells tall, 4800 triangles, far mesh 2000, 1024 texture, the quadruped rig, the whole mesh on body.
+  - key: model.monster.gridlock_leviathan
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), Dagsa Gridlock Leviathan, boss 7, option A \"menacing\"; size ladder 5.0 (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/bosses-things.html
+      symbol: Alev
+      view_box: [-189.8, -389.2, 434.5, 434.5]
+      omit:
+        - "<ellipse cx=\"10\" cy=\"4\" rx=\"170\" ry=\"16\" fill=\"#2a1836\" opacity=\"0.45\"/>"
+      image: tools/meshgen/concepts/gridlock_leviathan.png
+      pixels: 1024
+    prompt: >-
+      A menacing cartoon serpent monster made of six toy vehicles coupled bumper to bumper, a boss: cars, vans and a bus in dark yellow, crimson, teal and blue,
+      coiled on the ground and rearing up like a cobra, with fat dark wheels along its underside and an orange traffic cone on each roof like a spine; its head is the
+      front of a yellow bus with a dark windscreen showing two narrow glowing yellow eyes under heavy brows, two round glowing headlights and a grille opened into a
+      wide jaw with two rows of chrome teeth, two cone horns; a traffic light on a bent pole is its tail. No brand, no route number, blank plates. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 4800
+    triangle_limit: 5000
+    texture: 1024
+    height: 5.0
+    lod1: 2000
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1042 round 2, The Sudden Scope Creep: 5.7 cells tall, 3500 triangles, far mesh 1800, 1024 texture, the sprout rig, the whole mesh on stem.
+  - key: model.monster.sudden_scope_creep
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), The Sudden Scope Creep, boss 8, option A \"menacing\"; size ladder 5.7 (T-1043: it does not grow) (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/bosses-things.html
+      symbol: Asc1
+      view_box: [-166.0, -323.5, 339.9, 339.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"3\" rx=\"56\" ry=\"9\" fill=\"#2a1836\" opacity=\"0.45\"/>"
+      image: tools/meshgen/concepts/sudden_scope_creep.png
+      pixels: 1024
+    prompt: >-
+      A menacing cartoon creeper plant monster in a cracked terracotta pot, a boss: a plump dark green body with small thorns on top, two narrow glowing yellow eyes
+      under heavy brows and a wide grin of pointed white teeth, and seven thick thorny green tendrils curling out in all directions, four ending in round green hands
+      with three white claws and three ending in blank square sticky notes in yellow, pink and blue. Thick tendrils. Style: cute chibi super-deformed style, low poly
+      3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours,
+      unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 3500
+    triangle_limit: 5000
+    texture: 1024
+    height: 5.7
+    lod1: 1800
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 2600
+    outline: false
+
+  # D-1042 round 2, Tax-Season Dragon (the red starburst and dark glow behind it are left out: an aura, not a part): 5.7 cells tall, 4800 triangles, far mesh 2000, 1024 texture, the insect rig, the whole mesh on body.
+  - key: model.monster.tax_season_dragon
+    source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), Tax-Season Dragon, boss 9, option A \"menacing\"; size ladder 5.7 (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/bosses-things.html
+      symbol: Adr
+      view_box: [-281.6, -445.1, 563.2, 563.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"4\" rx=\"110\" ry=\"13\" fill=\"#2a1836\" opacity=\"0.5\"/>"
+        - "<polygon points=\"0.0,-218.0 14.6,-192.6 36.1,-213.1 42.5,-184.8 69.2,-198.6 67.1,-169.8 96.7,-175.9 86.1,-148.8 116.4,-146.7 98.3,-123.5 126.7,-113.4 102.4,-96.0 126.7,-78.6 98.3,-68.5 116.4,-45.3 86.1,-43.2 96.7,-16.1 67.1,-22.2 69.2,6.6 42.5,-7.2 36.1,21.1 14.6,0.6 0.0,26.0 -14.6,0.6 -36.1,21.1 -42.5,-7.2 -69.2,6.6 -67.1,-22.2 -96.7,-16.1 -86.1,-43.2 -116.4,-45.3 -98.3,-68.5 -126.7,-78.6 -102.4,-96.0 -126.7,-113.4 -98.3,-123.5 -116.4,-146.7 -86.1,-148.8 -96.7,-175.9 -67.1,-169.8 -69.2,-198.6 -42.5,-184.8 -36.1,-213.1 -14.6,-192.6\" fill=\"#3a0c0c\" opacity=\"0.4\"/>"
+        - "<ellipse cx=\"0\" cy=\"-96\" rx=\"92.16\" ry=\"90.28\" fill=\"#3a0c0c\" opacity=\"0.28\"/>"
+      image: tools/meshgen/concepts/tax_season_dragon.png
+      pixels: 1024
+    prompt: >-
+      A menacing chubby cartoon dragon, a boss, sitting on a pile of blank paper receipts: dark red scales, two narrow glowing yellow eyes under heavy brows, open
+      jaws with pointed white teeth and a bright orange furnace glow inside, an orange glow in the cream paper-strip belly, two steel letter-opener blades as horns
+      and a crest of small spikes, two wings that are open dark-green ledger books with cream ruled pages and clawed tips, hands and feet with steel staple claws, a
+      red ribbon worn across the body like a bandolier, and a thick spiked tail ending in a wooden rubber stamp. No writing on any paper. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 4800
+    triangle_limit: 5000
+    texture: 1024
+    height: 5.7
+    lod1: 2000
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1040 round 1, item.bone_dirk: 200 triangles, 128 texture, on hand_r; placed where the placeholder sits (-z, grip 0.0, 0.4 long).
+  - key: model.equip.bone_dirk
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.bone_dirk (Letter Opener) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-opener
+      view_box: [-34.8, -58.3, 28.6, 28.6]
+      image: tools/meshgen/concepts/bone_dirk.png
+      pixels: 1024
+    prompt: >-
+      A cute oversized office letter opener as a toy dagger: a short flat brass blade with a rounded tip and a painted highlight, a small brass guard and a chunky
+      cream handle with a moss-green band. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on
+      the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.0
+    max_file_kb: 160
+
+  # D-1040 round 1, item.iron_blade: 300 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.034, 0.88 long).
+  - key: model.equip.iron_blade
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.iron_blade (Steel Ruler) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-ruler
+      view_box: [-85.5, -117.5, 99.0, 99.0]
+      image: tools/meshgen/concepts/iron_blade.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon steel ruler used as a toy sword: a long thick flat steel blade with tick marks along one edge and no numbers, a hole near the tip, a painted
+      highlight, and a chunky blue wrapped grip. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture
+      with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright
+      on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 256
+    height: 0.88
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.034
+    max_file_kb: 320
+
+  # D-1040 round 1, item.steel_clipboard: 350 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.035, 0.71 long).
+  - key: model.equip.steel_clipboard
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.steel_clipboard (Steel Clipboard) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-steelclip
+      view_box: [-74.5, -92.5, 77.0, 77.0]
+      image: tools/meshgen/concepts/steel_clipboard.png
+      pixels: 1024
+    prompt: >-
+      A heavy cartoon steel clipboard used as a toy mace: a thick rounded steel board with a blank cream sheet with ruled lines and no writing, a big steel clip on
+      top and a short chunky blue handle underneath. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 350
+    triangle_limit: 1000
+    texture: 256
+    height: 0.71
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.035
+    max_file_kb: 320
+
+  # D-1040 round 1, item.oak_staff: 450 triangles, 256 texture, on hand_r; placed where the placeholder sits (+y, grip 0.278, 1.44 long).
+  - key: model.equip.oak_staff
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.oak_staff (Loud Keyboard) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-keyboard
+      view_box: [-109.7, -145.7, 147.4, 147.4]
+      image: tools/meshgen/concepts/oak_staff.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon computer keyboard carried upright like a staff: a long thick rounded cream slab with two columns of chunky square keys, most white and a few
+      violet, coral, yellow, mint and blue, no letters on any key, and a short curly dark cable on top. Style: cute chibi super-deformed style, low poly 3D game
+      model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no
+      outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1040 round 1, item.giant_thermometer: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (+y, grip 0.278, 1.44 long).
+  - key: model.equip.giant_thermometer
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_thermometer (Giant Thermometer) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-thermo
+      view_box: [-108.1, -136.6, 144.1, 144.1]
+      image: tools/meshgen/concepts/giant_thermometer.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon clinical thermometer as tall as a person, carried like a staff: a thick straight rounded tube in pale mint white with a painted white highlight,
+      a fat shiny red ball at the bottom, a red column inside reaching half way up, six short tick marks on one side and no numbers, a rounded steel cap with a ring
+      on top and a small coral ribbon bow under the cap. Solid and opaque. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1040 round 1, item.giant_calculator: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.158, 1.4 long).
+  - key: model.equip.giant_calculator
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.giant_calculator (Giant Calculator) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-calc
+      view_box: [-91.3, -95.3, 94.6, 94.6]
+      image: tools/meshgen/concepts/giant_calculator.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon desk calculator as tall as a person, carried like a two-handed sword: a thick rounded cream slab with a gold frame, a blank pale green screen
+      with a painted glare, rows of chunky square keys in white with one yellow column and one coloured row, no symbols on any key, and a wine-red ledger book
+      strapped to its back with two brown straps. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture
+      with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright
+      on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.158
+    max_file_kb: 320
+
+  # D-1040 round 1, item.rubber_stamp_hammer: 450 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.035, 0.71 long).
+  - key: model.equip.rubber_stamp_hammer
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.rubber_stamp_hammer (Rubber Stamp Hammer) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-hammer
+      view_box: [-102.6, -132.1, 133.1, 133.1]
+      image: tools/meshgen/concepts/rubber_stamp_hammer.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon rubber stamp used as a war hammer: a long thick wooden handle, a chunky rounded wooden block as the head with a round wooden knob on top and a
+      red rubber pad on each end, and on the side of the block a cream disc with one red check mark. No words. Style: cute chibi super-deformed style, low poly 3D
+      game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit,
+      no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 0.71
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.035
+    max_file_kb: 320
+
+  # D-1040 round 1, item.invoice_chains: 200 triangles, 128 texture, on hand_r; placed where the placeholder sits (-z, grip 0.2, 0.3 long), one of the pair drawn.
+  - key: model.equip.invoice_chains
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.invoice_chains (Overdue Invoice Chains) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-chains
+      view_box: [-54.1, -40.1, 46.2, 46.2]
+      image: tools/meshgen/concepts/invoice_chains.png
+      pixels: 1024
+    prompt: >-
+      A cartoon fist wrap with a short chain made of paper: a round cream wrap of paper strips with two red stripes, and four thick chunky links of folded cream paper
+      hanging from it, each link with a small red dot like a staple. Blank paper, no writing. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.2
+    max_file_kb: 160
+
+  # D-1040 round 1, item.ring_light_daggers: 250 triangles, 128 texture, on hand_r; placed where the placeholder sits (-z, grip 0.0, 0.4 long), one of the pair drawn.
+  - key: model.equip.ring_light_daggers
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.ring_light_daggers (Ring-Light Daggers) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-daggers
+      view_box: [-56.1, -67.1, 46.2, 46.2]
+      image: tools/meshgen/concepts/ring_light_daggers.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon dagger with a ring light: a short thick steel blade with a painted highlight, a chunky orange grip, and around the top of the grip a thick
+      glowing cream-white ring like a small ring lamp. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.0
+    max_file_kb: 160
+
+  # D-1040 round 1, item.employee_handbook: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (+y, grip 0.278, 1.44 long).
+  - key: model.equip.employee_handbook
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.employee_handbook (Employee Handbook) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-handbook
+      view_box: [-103.7, -131.2, 136.4, 136.4]
+      image: tools/meshgen/concepts/employee_handbook.png
+      pixels: 1024
+    prompt: >-
+      A giant cartoon hardbound book mounted on top of a long brass pole, carried like a staff: a very thick magenta book with brass corners, cream page edges, a
+      blank cream diamond on the cover and a red ribbon bookmark hanging down, on a thick brass pole with a round brass knob at the bottom. No title, no writing.
+      Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1040 round 1, item.cat6_whip: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.173, 1.73 long).
+  - key: model.equip.cat6_whip
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.cat6_whip (CAT6 Cable Whip) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-whip
+      view_box: [-99.8, -128.8, 127.6, 127.6]
+      image: tools/meshgen/concepts/cat6_whip.png
+      pixels: 1024
+    prompt: >-
+      A cartoon whip made of thick sky-blue network cable: three chunky coils held together at the grip and one long thick curved length ending in a big chunky
+      clear-white plug with gold stripes. The cable is as thick as a finger. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid
+      object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.73
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.173
+    max_file_kb: 320
+
+  # D-1040 round 1, item.purchase_order_cannon: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.25, 0.8 long), the drawing turned 45 degrees.
+  - key: model.equip.purchase_order_cannon
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.purchase_order_cannon (Purchase-Order Cannon) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-cannon
+      view_box: [-31.7, -96.7, 59.4, 59.4]
+      rotate: 45
+      image: tools/meshgen/concepts/purchase_order_cannon.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon shoulder cannon that fires rolled paper forms: a short fat steel-grey tube with two sienna-brown bands, a wide sienna-brown funnel muzzle with a
+      cream paper roll poking out, and a short brown grip underneath. Blank paper, no writing. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 0.8
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.25
+    max_file_kb: 320
+
+  # D-1040 round 1, item.blueprint_tube: 450 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.173, 1.73 long).
+  - key: model.equip.blueprint_tube
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.blueprint_tube (Blueprint Tube) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-tube
+      view_box: [-117.1, -131.1, 134.2, 134.2]
+      image: tools/meshgen/concepts/blueprint_tube.png
+      pixels: 1024
+    prompt: >-
+      A cartoon blueprint tube carried upright like a spear: a long thick navy-blue tube with cream caps on both ends and a rose band in the middle, and near the top
+      a thick cream swallow-tail pennant with three short horizontal bars in coral, yellow and mint. No writing. Style: cute chibi super-deformed style, low poly 3D
+      game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit,
+      no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 450
+    triangle_limit: 1000
+    texture: 256
+    height: 1.73
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.173
+    max_file_kb: 320
+
+  # D-1040 round 1, item.process_flowchart: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (+y, grip 0.278, 1.44 long).
+  - key: model.equip.process_flowchart
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.process_flowchart (Process Flowchart) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-flowchart
+      view_box: [-89.9, -136.4, 139.7, 139.7]
+      image: tools/meshgen/concepts/process_flowchart.png
+      pixels: 1024
+    prompt: >-
+      A cartoon flowchart on a roller, carried like a staff: a long thick steel pole with a thick teal roller across the top and a thick cream sheet hanging from it,
+      painted with four chunky shapes, a mint box, a pink diamond, a yellow box and a blue rounded box, joined by short dark arrows. No words. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small
+      painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no
+      logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 1.44
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.278
+    max_file_kb: 320
+
+  # D-1040 round 1, item.laser_crossbow: 500 triangles, 256 texture, on hand_r; placed where the placeholder sits (-z, grip 0.3, 0.8 long), the drawing turned 90 degrees.
+  - key: model.equip.laser_crossbow
+    source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.laser_crossbow (Laser-Pointer Crossbow) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/weapons.html
+      symbol: W-crossbow
+      view_box: [-2.3, -78.8, 60.5, 60.5]
+      rotate: 90
+      image: tools/meshgen/concepts/laser_crossbow.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon crossbow: a short chunky wooden stock, thick curved teal limbs, a thick cream string, a fat red pen loaded as the bolt, and a dark presentation
+      laser pointer taped on top with a strip of cream tape and a small red lens at the front. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 500
+    triangle_limit: 1000
+    texture: 256
+    height: 0.8
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.3
+    max_file_kb: 320
+
+  # D-1040 round 1, item.wooden_buckler: 250 triangles, 256 texture, on hand_l; placed where the placeholder sits (+y, middle at [0, 0, -0.137], 0.44 long).
+  - key: model.equip.wooden_buckler
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.wooden_buckler (Clipboard) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/worn.html
+      symbol: O-clipboard_shield
+      view_box: [7.2, -46.3, 28.6, 28.6]
+      image: tools/meshgen/concepts/wooden_buckler.png
+      pixels: 1024
+    prompt: >-
+      A small chunky wooden clipboard used as a toy shield: a thick rounded brown board, a blank cream sheet with ruled lines and no writing, and a big steel clip on
+      top. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 256
+    height: 0.44
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0, -0.137]
+    max_file_kb: 320
+
+  # D-1040 round 1, item.router_shield: 300 triangles, 256 texture, on hand_l; placed where the placeholder sits (+y, middle at [0, 0, -0.137], 0.44 long).
+  - key: model.equip.router_shield
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.router_shield (Router Shield) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/worn.html
+      symbol: O-w_router
+      view_box: [4.6, -64.8, 40.7, 40.7]
+      image: tools/meshgen/concepts/router_shield.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon office router worn on the forearm as a small shield: a rounded dark slate box with a row of four small green and yellow lights, two short thick
+      antennas standing up, and a strap underneath. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse
+      texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 300
+    triangle_limit: 1000
+    texture: 256
+    height: 0.44
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0, -0.137]
+    max_file_kb: 320
+
+  # D-1040 round 1, item.leather_cap: 250 triangles, 256 texture, on head; placed where the placeholder sits (+y, middle at [0, 0.411, -0.039], 0.31 long).
+  - key: model.equip.leather_cap
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.leather_cap (Company Cap) (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/worn.html
+      symbol: CCAPf
+      view_box: [-35.0, -142.5, 88.0, 88.0]
+      image: tools/meshgen/concepts/leather_cap.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon baseball cap for a chibi character with a very big head: a round navy-blue cap with a cream front panel, stitched seams, a button on top, a short
+      thick bill, and one plain round yellow patch on the front panel. Blank patch, no logo, no letters. Style: cute chibi super-deformed style, low poly 3D game
+      model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no
+      outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 250
+    triangle_limit: 1000
+    texture: 256
+    height: 0.31
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.411, -0.039]
+    hides_hair: true
+    max_file_kb: 320
+
+  # D-1040 round 1, item.blue_light_glasses: 150 triangles, 128 texture, on head; placed where the placeholder sits (+y, middle at [0, 0.267, -0.302], 0.14 long).
+  - key: model.equip.blue_light_glasses
+    source: "D-1040 round 1 (.task-queue/designs/1040/worn.html), item.blue_light_glasses (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1040/worn.html
+      symbol: M-bluelightf
+      view_box: [-30.8, -100.8, 61.6, 61.6]
+      image: tools/meshgen/concepts/blue_light_glasses.png
+      pixels: 1024
+    prompt: >-
+      A pair of chunky cartoon rectangular glasses for a chibi character with a very big head: thick navy-blue rounded frames, solid pale blue lenses with a painted
+      glare. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 150
+    triangle_limit: 1000
+    texture: 128
+    height: 0.14
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.267, -0.302]
+    max_file_kb: 160

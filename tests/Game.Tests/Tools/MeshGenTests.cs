@@ -212,7 +212,7 @@ public sealed class MeshGenTests : IDisposable
         pilot.File.ShouldBe("models/monster/exhaust_cloud.glb");
         pilot.TriangleLimit.ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, "a living model without a far mesh");
         pilot.Texture.ShouldBeLessThanOrEqualTo(ThemeContract.MaxTextureSize);
-        File.Exists(Path.Combine(RepoRoot, pilot.Concept.Image)).ShouldBeTrue("the concept image is committed beside the list");
+        File.Exists(Path.Combine(RepoRoot, pilot.Concept!.Image)).ShouldBeTrue("the concept image is committed beside the list");
     }
 
     [Theory]
@@ -515,6 +515,269 @@ public sealed class MeshGenTests : IDisposable
         Should.Throw<MeshGenException>(() => Game.MeshGen.Concept.Svg(sheet, new ConceptSpec { Sheet = "s", Symbol = "nope", ViewBox = spec.ViewBox })).Message.ShouldContain("no symbol");
         Should.Throw<MeshGenException>(() => Game.MeshGen.Concept.Svg(sheet, new ConceptSpec { Sheet = "s", Symbol = "cloudA-f", ViewBox = spec.ViewBox, Omit = new List<string> { "<rect/>" } }))
             .Message.ShouldContain("is not in symbol");
+    }
+
+    // ---------------- the full run (T-1036): text to 3D, passing faults, batches, far meshes, worn pieces ----------------
+
+    /// <summary>The list with the pilot made into a card without a drawing: no concept block, a prompt short enough for text to 3D.</summary>
+    private void PilotFromWords()
+    {
+        var yaml = File.ReadAllText(ListPath).ReplaceLineEndings("\n");
+        var start = yaml.IndexOf("    concept:\n", StringComparison.Ordinal);
+        var end = yaml.IndexOf("    prompt: >-\n", start, StringComparison.Ordinal);
+        yaml = yaml.Remove(start, end - start);
+        var p = yaml.IndexOf("    prompt: >-\n", StringComparison.Ordinal);
+        var n = yaml.IndexOf("    negative_prompt:", p, StringComparison.Ordinal);
+        yaml = yaml.Remove(p, n - p).Insert(p, "    prompt: A grumpy cute smog cloud monster rising from a short bent car exhaust pipe.\n");
+        File.WriteAllText(ListPath, yaml);
+    }
+
+    [Fact]
+    public void A_card_without_a_drawing_is_made_by_text_to_3D_and_its_record_says_what_was_sent()
+    {
+        PilotFromWords();
+        var reads = 0;
+        var http = new FakeHttp(request =>
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.EndsWith("/openapi/v1/balance", StringComparison.Ordinal)) return Json("{\"balance\":3000,\"monthly_credits\":3000,\"permanent_credits\":0}");
+            if (url.EndsWith("/openapi/v2/text-to-3d", StringComparison.Ordinal)) return Json(TaskJson("PENDING", 0, null, output: false), HttpStatusCode.Accepted);
+            if (url.Contains("/openapi/v2/tasks/" + TaskId, StringComparison.Ordinal)) return Json(reads++ == 0 ? TaskJson("IN_PROGRESS", 40, null, output: false) : TaskJson("SUCCEEDED", 100, 15));
+            if (url.StartsWith(Assets + "model.glb", StringComparison.Ordinal)) return Bytes(GeneratedModel(1.0f, 16));
+            if (url.StartsWith(Assets, StringComparison.Ordinal)) return Bytes(Png.Write(Checker(16, 255)));
+            return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
+        });
+
+        Run(Http(http), "generate", "--key", Key, "--credit-cap", "400").ShouldBe(0, Log);
+
+        var body = JsonNode.Parse(http.Sent.Single(s => s.Url.EndsWith("/text-to-3d", StringComparison.Ordinal)).Body)!.AsObject();
+        body["prompt"]!.GetValue<string>().ShouldStartWith("A grumpy cute smog cloud");
+        body.ContainsKey("image_url").ShouldBeFalse();
+        body.ContainsKey("negative_prompt").ShouldBeFalse("text to 3D takes no negative prompt");
+        var record = ThemeWriter.Load(Office).ShouldHaveSingleItem();
+        (record.Concept, record.ConceptSha256, record.SentPrompt).ShouldBe((ThemeWriter.NoConcept, "", ThemeWriter.SentTextPrompt));
+        Run(Unreachable(), "concept", "--key", Key).ShouldBe(2);
+        Log.ShouldContain("no drawing on its card");
+    }
+
+    [Fact]
+    public void A_card_without_a_drawing_needs_a_prompt_text_to_3D_takes()
+    {
+        var yaml = File.ReadAllText(ListPath).ReplaceLineEndings("\n");
+        var start = yaml.IndexOf("    concept:\n", StringComparison.Ordinal);
+        yaml = yaml.Remove(start, yaml.IndexOf("    prompt: >-\n", start, StringComparison.Ordinal) - start);
+        var error = Should.Throw<MeshGenException>(() => AssetList.Parse(yaml.Replace("A grumpy cute smog cloud", new string('x', 600) + " A grumpy cute smog cloud")));
+        error.Message.ShouldContain("takes at most 800 characters");
+    }
+
+    [Fact]
+    public void A_dropped_connection_is_tried_again_on_a_read_but_a_create_only_when_nothing_was_made()
+    {
+        var waits = new List<TimeSpan>();
+        var calls = 0;
+        var flaky = new FakeHttp(request =>
+        {
+            if (calls++ < 2) throw new HttpRequestException(HttpRequestError.NameResolutionError, "Resource temporarily unavailable (api.meshy.ai:443)");
+            return Json(TaskJson("IN_PROGRESS", 50, null, output: false));
+        });
+        new MeshyApi(_ => Secret, () => flaky, waits.Add).Get(TaskId).Progress.ShouldBe(50);
+        (calls, waits.Count).ShouldBe((3, 2));
+
+        // A create the service may have taken (a 500, a connection lost after sending) is never sent twice: it could be charged twice.
+        var posts = 0;
+        var busy = new FakeHttp(request => { posts++; return new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("{\"message\":\"oops\"}") }; });
+        var request = new MeshyRequest("AAAA", "meshy-t2.5", "meshy-n1", 1000);
+        Should.Throw<MeshGenException>(() => new MeshyApi(_ => Secret, () => busy, _ => { }).Create(request)).Message.ShouldContain("500");
+        posts.ShouldBe(1);
+        var lost = new FakeHttp(request => { posts++; throw new HttpRequestException(HttpRequestError.ResponseEnded, "the response ended"); });
+        posts = 0;
+        Should.Throw<MeshGenException>(() => new MeshyApi(_ => Secret, () => lost, _ => { }).Create(request));
+        posts.ShouldBe(1);
+
+        // Too many tasks at once (429): nothing was made, so the create waits and is tried again.
+        posts = 0;
+        var full = new FakeHttp(request => posts++ == 0
+            ? new HttpResponseMessage((HttpStatusCode)429) { Content = new StringContent("{\"message\":\"NoMorePendingTasks\"}") }
+            : Json(TaskJson("PENDING", 0, null, output: false), HttpStatusCode.Accepted));
+        waits.Clear();
+        new MeshyApi(_ => Secret, () => full, waits.Add).Create(request).Id.ShouldBe(TaskId);
+        waits.ShouldHaveSingleItem().ShouldBe(TimeSpan.FromSeconds(30));
+
+        // A fault that lasts is reported, with the key blanked out, after the last try.
+        var down = new FakeHttp(request => throw new HttpRequestException(HttpRequestError.ConnectionError, "refused " + request.Headers.Authorization));
+        var message = Should.Throw<MeshGenException>(() => new MeshyApi(_ => Secret, () => down, _ => { }).Balance()).Message;
+        message.ShouldContain($"after {MeshyApi.MaxAttempts} tries");
+        message.ShouldNotContain(Secret);
+    }
+
+    /// <summary>A service that makes a new task for each create (ids t0, t1 ...), each done on its second read.</summary>
+    private static FakeHttp Factory(int balance = 3000)
+    {
+        var made = 0;
+        var reads = new Dictionary<string, int>();
+        string Task(string id, string status, int? credits) => TaskJson(status, status == "SUCCEEDED" ? 100 : 10, credits, output: status == "SUCCEEDED").Replace(TaskId, id);
+        return new FakeHttp(request =>
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.EndsWith("/openapi/v1/balance", StringComparison.Ordinal)) return Json($"{{\"balance\":{balance},\"monthly_credits\":{balance},\"permanent_credits\":0}}");
+            if (url.EndsWith("/openapi/v2/image-to-3d", StringComparison.Ordinal)) return Json(Task("t" + made++, "PENDING", null), HttpStatusCode.Accepted);
+            var at = url.IndexOf("/openapi/v2/tasks/", StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                var id = url[(at + "/openapi/v2/tasks/".Length)..];
+                reads[id] = reads.GetValueOrDefault(id) + 1;
+                return Json(reads[id] < 2 ? Task(id, "IN_PROGRESS", null) : Task(id, "SUCCEEDED", 15));
+            }
+            if (url.Contains("model.glb", StringComparison.Ordinal)) return Bytes(GeneratedModel(1.0f, 16));
+            return Bytes(Png.Write(Checker(16, 255)));
+        });
+    }
+
+    /// <summary>The list with a second monster, the pilot's twin under another key.</summary>
+    private void TwoMonsters()
+    {
+        var yaml = File.ReadAllText(ListPath).ReplaceLineEndings("\n");
+        var start = yaml.IndexOf("  - key: model.monster.exhaust_cloud\n", StringComparison.Ordinal);
+        var end = yaml.IndexOf("\n  - key: ", start + 10, StringComparison.Ordinal);
+        var entry = end < 0 ? yaml[start..] : yaml[start..(end + 1)];
+        File.WriteAllText(ListPath, yaml.TrimEnd('\n') + "\n" + entry.Replace("model.monster.exhaust_cloud", "model.monster.twin_cloud").TrimEnd('\n') + "\n");
+    }
+
+    [Fact]
+    public void A_batch_runs_its_keys_together_in_one_ledger_and_stops_new_ones_at_the_cap()
+    {
+        TwoMonsters();
+        var http = Factory();
+        Run(Http(http), "generate", "--keys", "model.monster.exhaust_cloud,model.monster.twin_cloud", "--credit-cap", "400", "--parallel", "2").ShouldBe(0, Log);
+        var ledger = Ledger.Load(LedgerPath);
+        ledger.Generations.Select(g => (g.Key, g.TaskId, g.Outcome)).ShouldBe(new[] { ("model.monster.exhaust_cloud", "t0", "in theme office"), ("model.monster.twin_cloud", "t1", "in theme office") });
+        // Both were asked for before either was read: they ran at the same time.
+        var urls = http.Sent.Select(s => s.Url).ToList();
+        urls.FindLastIndex(u => u.EndsWith("/image-to-3d", StringComparison.Ordinal)).ShouldBeLessThan(urls.FindIndex(u => u.Contains("/tasks/", StringComparison.Ordinal)));
+        ThemeWriter.Load(Office).Count.ShouldBe(2);
+
+        // A cap that pays for one more: the first is made, the second is not asked for, and the run says so.
+        File.Delete(LedgerPath);
+        _log.Clear();
+        Run(Http(Factory()), "generate", "--keys", "model.monster.exhaust_cloud,model.monster.twin_cloud", "--credit-cap", "20").ShouldBe(1);
+        Log.ShouldContain("would pass the cap of 20");
+        Log.ShouldContain("model.monster.twin_cloud: not generated");
+        Ledger.Load(LedgerPath).Generations.ShouldHaveSingleItem().Key.ShouldBe("model.monster.exhaust_cloud");
+
+        // A key past its tries is skipped, the others go on.
+        var three = Ledger.Load(LedgerPath);
+        three.Add(new Generation("model.monster.exhaust_cloud", "x1", "2026-12-25", "m", "t", 15, 0, "FAILED", "x"));
+        three.Add(new Generation("model.monster.exhaust_cloud", "x2", "2026-12-25", "m", "t", 15, 0, "FAILED", "x"));
+        _log.Clear();
+        Run(Http(Factory()), "generate", "--keys", "model.monster.exhaust_cloud,model.monster.twin_cloud", "--credit-cap", "400").ShouldBe(0, Log);
+        Log.ShouldContain("model.monster.exhaust_cloud: skipped: 3 tries already");
+        Ledger.Load(LedgerPath).Tries("model.monster.twin_cloud").ShouldBe(1);
+
+        Run(Unreachable(), "generate", "--keys", "a", "--key", "b", "--credit-cap", "9").ShouldBe(2);
+        Run(Unreachable(), "generate", "--keys", Key, "--credit-cap", "9", "--parallel", "31").ShouldBe(2);
+        Log.ShouldContain("--parallel is at most 30");
+    }
+
+    [Fact]
+    public void A_far_mesh_is_made_inside_its_budget_on_the_same_material_and_bones()
+    {
+        var spec = Spec(s => { s.Triangles = 3000; s.TriangleLimit = 5000; s.Lod1 = 1200; });
+        var glb = Build(spec, GeneratedModel(1f, 36)); // 5,184 triangles: over the near limit on purpose, to see the far mesh alone
+        var facts = ModelFacts.Of(GltfFile.FromGlb(glb));
+        facts.Body1.ShouldNotBeNull();
+        facts.Body1!.Triangles.ShouldBeLessThanOrEqualTo(1200);
+        facts.Body1.Triangles.ShouldBeGreaterThan(300, "the finest grid inside the budget, not a lump");
+        facts.Body1.Skinned.ShouldBeTrue();
+        facts.Body1.Materials.ShouldBe(facts.Body0!.Materials);
+        facts.Body1.Height.ShouldBe(facts.Body0.Height, 0.2f);
+        facts.Textures.Count.ShouldBe(1, "both meshes draw the one image");
+
+        var good = Build(spec, GeneratedModel(1f, 30));
+        ModelCheck.Run(good, spec, Blob()).Problems.ShouldBeEmpty();
+        ModelCheck.Run(good, Spec(s => { s.Triangles = 3000; s.TriangleLimit = 5000; }), Blob()).Problems.ShouldContain(p => p.Contains("2 meshes"));
+        Build(spec, GeneratedModel(1f, 30)).ShouldBe(good, "the far mesh is made the same way every time");
+
+        Should.Throw<MeshGenException>(() => AssetList.Parse(File.ReadAllText(ListPath).Replace("triangle_limit: 2000", "triangle_limit: 5000").Replace("height: 1.5", "height: 1.5\n    lod1: 2500")))
+            .Message.ShouldContain("lod1 (a far mesh)");
+        Should.Throw<MeshGenException>(() => AssetList.Parse(File.ReadAllText(ListPath).Replace("triangle_limit: 2000", "triangle_limit: 5000")))
+            .Message.ShouldContain("without a far mesh");
+    }
+
+    private static AssetSpec Worn(Action<AssetSpec>? change = null) => Spec(s =>
+    {
+        (s.Rig, s.Anims, s.BindBone, s.Outline) = (null, null, null, null);
+        (s.Key, s.Kind, s.Attach, s.Axis, s.Grip, s.Height, s.Triangles, s.TriangleLimit, s.Texture) = ("model.equip.iron_blade", "equip", "hand_r", "-z", 0.1, 0.9, 800, 1000, 256);
+        change?.Invoke(s);
+    });
+
+    [Fact]
+    public void A_worn_piece_is_placed_in_its_bones_space_and_written_with_its_attach_point()
+    {
+        // Held: the drawing's up along -Z, its grip (a tenth of the way up) at the bone.
+        var held = Worn();
+        var glb = ModelBuilder.Build(ModelBuilder.Read(GltfFile.FromGlb(GeneratedModel(1f, 10)), () => null), held, null);
+        var facts = ModelFacts.Of(GltfFile.FromGlb(glb));
+        var body = facts.Body0!;
+        (body.Max.Z - body.Min.Z).ShouldBe(0.9f, 0.001f, "its length runs along -Z");
+        body.Max.Z.ShouldBe(0.09f, 0.001f, "a tenth of its length is behind the hand");
+        body.Min.Z.ShouldBe(-0.81f, 0.001f);
+        ((body.Min.X + body.Max.X) / 2).ShouldBe(0, 0.001f);
+        facts.SkeletonHolder.ShouldBeNull();
+        body.Skinned.ShouldBeFalse();
+        ModelCheck.Run(glb, held, null).Problems.ShouldBeEmpty();
+        ThemeWriter.Entry(held).ToJsonString().ShouldBe("{\"file\":\"models/equip/iron_blade.glb\",\"attach\":\"hand_r\"}");
+
+        // Worn: its middle where the card puts it.
+        var cap = Worn(s => { (s.Key, s.Attach, s.Axis, s.Grip, s.Center, s.Height, s.HidesHair) = ("model.equip.leather_cap", "head", "+y", null, new List<double> { 0, 0.4, -0.05 }, 0.3, true); });
+        var capFacts = ModelFacts.Of(GltfFile.FromGlb(ModelBuilder.Build(ModelBuilder.Read(GltfFile.FromGlb(GeneratedModel(1f, 10)), () => null), cap, null))).Body0!;
+        ((capFacts.Min.Y + capFacts.Max.Y) / 2).ShouldBe(0.4f, 0.001f);
+        ((capFacts.Min.Z + capFacts.Max.Z) / 2).ShouldBe(-0.05f, 0.001f);
+        ThemeWriter.Entry(cap).ToJsonString().ShouldBe("{\"file\":\"models/equip/leather_cap.glb\",\"attach\":\"head\",\"hides_hair\":true}");
+
+        // The list refuses a worn piece with a rig, without a place, or with the whole-model outline switch.
+        var service = AssetList.Load(ListPath).Service;
+        held.Problems(service).ShouldBeEmpty();
+        Worn(s => (s.Rig, s.Anims, s.BindBone) = ("blob", "anim.blob", "body")).Problems(service).ShouldContain(p => p.Contains("no rig, anims or bind_bone"));
+        Worn(s => s.Grip = null).Problems(service).ShouldContain(p => p.Contains("grip (held"));
+        Worn(s => s.Outline = false).Problems(service).ShouldContain(p => p.Contains("outline: false is for a whole model"));
+        Worn(s => s.TriangleLimit = 1500).Problems(service).ShouldContain(p => p.Contains("inside the contract's 1000"));
+        Spec(s => s.Attach = "hand_r").Problems(service).ShouldContain(p => p.Contains("for a worn piece"));
+    }
+
+    [Fact]
+    public void The_concept_puts_gradients_first_and_gives_a_level_dome_its_gradient_box()
+    {
+        // D-1066's sheets define their gradients after the symbols, and its Drip Tray's dome is one curve between two points on a level line: Godot's renderer
+        // leaves both unfilled, so the concept moves the paint servers to the front and gives such an outline two empty corner points.
+        const string dome = "<path d=\"M-28,-15 C-29,-40 29,-40 28,-15 Z\" fill=\"url(#k11)\"/>";
+        var sheet = "<svg width=\"0\" height=\"0\"><g id=\"tray-f\">" + dome + "<path d=\"M0,0 L5,5 Z\" fill=\"url(#k11)\"/></g>"
+            + "<linearGradient id=\"k11\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\"/></linearGradient></svg>";
+        var svg = Game.MeshGen.Concept.Svg(sheet, new ConceptSpec { Sheet = "s", Symbol = "tray-f", ViewBox = new List<double> { -40, -45, 80, 50 } });
+        svg.IndexOf("<linearGradient id=\"k11\"", StringComparison.Ordinal).ShouldBeLessThan(svg.IndexOf("id=\"tray-f\"", StringComparison.Ordinal));
+        svg.ShouldContain("M-28,-15 C-29,-40 29,-40 28,-15 Z M-29,-40 L-29,-40 Z M29,-15 L29,-15 Z\"");
+        svg.ShouldContain("<path d=\"M0,0 L5,5 Z\"", customMessage: "an outline whose points already span a box is left as it is");
+        Game.MeshGen.Concept.Widen("m0,0 c1,-5 2,-5 3,0 z").ShouldBe("m0,0 c1,-5 2,-5 3,0 z", "relative outlines are not read");
+    }
+
+    [Fact]
+    public void Writing_a_model_moves_its_plan_row_on_and_leaves_the_rest_of_the_plan_as_it_was()
+    {
+        const string plan = "# a comment\nversion: 1\nassets:\n  - key: model.monster.exhaust_cloud\n    kind: model\n    source: \"card\"\n    route: meshy\n    status: designed\n"
+            + "  - key: model.prop.kiosk\n    kind: model\n    source: \"card\"\n    route: meshy\n    status: designed\n    planned_for: \"T-9\"\n"
+            + "  - key: model.monster.other\n    kind: model\n    route: hand\n    status: needs_design\n";
+        var path = Path.Combine(Office, AssetPlan.FileName);
+        File.WriteAllText(path, plan);
+        ThemeWriter.MarkPlan(Office, "model.monster.exhaust_cloud").ShouldBe("in_game");
+        ThemeWriter.MarkPlan(Office, "model.prop.kiosk").ShouldBe("generated", "nothing shows a planned key yet");
+        ThemeWriter.MarkPlan(Office, "model.monster.exhaust_cloud").ShouldBeNull("a row already past designed is left alone");
+        ThemeWriter.MarkPlan(Office, "model.monster.missing").ShouldBeNull();
+        File.ReadAllText(path).ShouldBe(plan.Replace("status: designed\n  - key: model.prop", "status: in_game\n  - key: model.prop").Replace("status: designed\n    planned_for", "status: generated\n    planned_for"));
+        AssetPlan.Load(path).Assets.Count.ShouldBe(3);
+
+        var http = Service(TaskJson("SUCCEEDED", 100, 15));
+        File.WriteAllText(path, plan);
+        Run(Http(http), "generate", "--key", Key, "--credit-cap", "400").ShouldBe(0, Log);
+        Log.ShouldContain("is now in_game");
     }
 
     [Fact]

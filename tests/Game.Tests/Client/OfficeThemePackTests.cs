@@ -167,7 +167,9 @@ public class OfficeThemePackTests
         var missing = catalog.ResolveMissing();
         missing.Level.ShouldBe(ResolutionLevel.MissingFallback);
         missing.Path!.ShouldStartWith("themes/default/");
-        catalog.ResolveModel(null, EntityKinds.Monster).Path!.ShouldStartWith("themes/default/");
+        catalog.ResolveModel(null, EntityKinds.Npc).Path!.ShouldStartWith("themes/default/");
+        // The monster fallback (the Coffee Spill) is one of the models tools/meshgen made into the game's theme (T-1036): the game theme answers it.
+        catalog.ResolveModel(null, EntityKinds.Monster).Path!.ShouldBe("themes/office/models/monster/gel_slime.glb");
         // And the other way round: the placeholder pack alone has no UI art, which the client then draws flat.
         var plain = Catalog(warnings, "default");
         plain.TryFind(UiKeys.PanelFrame, out _, out _).ShouldBeFalse();

@@ -12,12 +12,12 @@ assets:
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 4 Runaway Compressor (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.blue_screen_bot
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 9 Blue Screen Bot (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.broken_turnstile
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Broken Turnstile (single design) (approved)"
@@ -32,7 +32,7 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Change Request; the notes by hand (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.christmas_inaanak
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Christmas Inaanak; made from the player kit by hand (approved)"
@@ -42,17 +42,17 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Basement Rat (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.drip_tray
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 2 Drip Tray (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.duskwing_moth
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Lamp Moth (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.exhaust_cloud
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card 2 Exhaust Cloud, option A \"Soot cloud on a tailpipe\" (approved)"
@@ -63,12 +63,12 @@ assets:
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 6 Feral LAN Cable (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.gel_slime
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Coffee Spill (approved)"
     route: meshy
-    status: designed
+    status: in_game
     shared_with: [monster.gel_slime]
     borrowed_by: [monster.rubber_duck]
     notes: "monster.rubber_duck borrows it: D-1042 monsters.html draws its own model.monster.rubber_duck (the decoy Rubber Duck)"
@@ -81,7 +81,7 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 7 Dagsa Gridlock Leviathan (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.karen
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 4 Karen, Destroyer of CSAT; a person: the player kit by hand with generated menace pieces (approved)"
@@ -91,12 +91,12 @@ assets:
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 11 The Legacy Mainframe (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.loose_rumor
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Loose Rumor (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.manager_on_duty
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Manager on Duty; made from the player kit by hand (approved)"
@@ -111,7 +111,7 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Desk Plant (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.per_my_last_email
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 5 Mamser Per My Last Email; a person: the player kit by hand with generated menace pieces (approved)"
@@ -121,37 +121,37 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Jammed Printer (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.rooftop_crow
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 1 Rooftop Crow (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.runaway_trolley
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Runaway Trolley; the basket grid painted (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.rush_pigeon
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rush-Hour Pigeon (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.satellite_dish
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 3 Loose Satellite Dish (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.server_rack
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 7 Overheating Server Rack (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.sting_wasp
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Plaza Mosquito (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.stray_umbrella
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Stray Umbrella, option A (open) (approved)"
@@ -161,37 +161,37 @@ assets:
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Stuck Escalator; steps and face painted (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.sudden_scope_creep
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 8 The Sudden Scope Creep (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.tank_overflow
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 5 Water Tank Overflow (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.tax_season_dragon
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 9 Tax-Season Dragon (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.thistle_burr
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Traffic Cone (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.thornback_boar
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rogue Pushcart (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.ticket_queue
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/monsters.html), card 8 Sentient Ticket Queue (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.unmuted_micromanager
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses.html), boss 3 Un-Muted Micromanager; a person: the player kit by hand with generated menace pieces (approved)"
@@ -201,12 +201,12 @@ assets:
     kind: model
     source: "D-1066 round 1 (.task-queue/designs/1066/elites.html), elite 10 UPS Battery Bank (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.urgent_revision
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/bosses-things.html), boss 6 4:59 PM Urgent Revision (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.wet_floor_sign
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Wet Floor Sign (single design) (approved)"
@@ -539,6 +539,62 @@ assets:
     status: needs_design
     generic: true
     notes: "every dropped item shows it on the ground (ground_asset_key); no card yet"
+  - key: model.prop.water_tank
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Water tank on a stand, model.prop.water_tank (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.antenna_mast
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Antenna mast with small dishes, model.prop.antenna_mast (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.stair_hatch
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Stair hatch and fire door, model.prop.stair_hatch (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.cooling_unit
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Precision cooling unit, model.prop.cooling_unit (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.mainframe_console
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Mainframe console, model.prop.mainframe_console (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.helpdesk_counter
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Helpdesk counter, model.prop.helpdesk_counter (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.fire_extinguisher
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Fire extinguisher, model.prop.fire_extinguisher (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.prop.cable_spool
+    kind: model
+    source: "D-1066 round 1 (.task-queue/designs/1066/moodboard.html), hero prop Cable spool, model.prop.cable_spool (approved, option A)"
+    route: meshy
+    status: generated
+    planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
+    notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
 
   # ---- Map scenes (scene.*) ----
   - key: scene.map.after_hours_floor

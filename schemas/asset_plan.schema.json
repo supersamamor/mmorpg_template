@@ -76,6 +76,13 @@
             },
             "description": "Content ids that use the key only as a stand-in: each needs an asset of its own (a new key), and the report lists it as still to design."
           },
+          "planned_for": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For a key no content uses yet: the task or reason that will put it to use (T-1075 map props). Such a row is planned ahead of its content, so it is not reported as unused, and the work list shows it apart; once content uses the key, the field is taken out."
+          },
           "notes": {
             "type": [
               "string",

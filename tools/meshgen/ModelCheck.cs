@@ -6,6 +6,9 @@ namespace Game.MeshGen;
 /// <summary>What a built model measures, against its card and the contract.</summary>
 public sealed record ModelReport(int Triangles, int TextureSide, long Bytes, float Height, IReadOnlyList<string> Bones, IReadOnlyList<string> Problems, IReadOnlyList<string> Notes)
 {
+    /// <summary>The far mesh's triangles, when there is one.</summary>
+    public int? FarTriangles { get; init; }
+
     public bool Passed => Problems.Count == 0;
 
     /// <summary>Texture memory: RGBA8 with mipmaps (what a desktop holds when the import keeps it uncompressed) and 4 bits a texel with mipmaps (ETC2 / ASTC 4x4 on a phone).</summary>
@@ -31,12 +34,28 @@ public static class ModelCheck
         if (body is null) problems.Add($"no mesh named {ModelFacts.Lod0}");
         else
         {
-            if (triangles > spec.TriangleLimit) problems.Add($"{triangles} triangles, over the limit of {spec.TriangleLimit} (THEMES §1.2: a living model without a far mesh)");
+            if (triangles > spec.TriangleLimit) problems.Add($"{triangles} triangles, over the limit of {spec.TriangleLimit} ({LimitReason(spec)})");
             else if (triangles > spec.Triangles) notes.Add($"{triangles} triangles: over the card's target of {spec.Triangles}, inside the limit of {spec.TriangleLimit}");
             if (body.Materials.Count != ThemeContract.MaxMaterials) problems.Add($"{body.Materials.Count} materials; one is allowed (THEMES §1.1)");
-            if (Math.Abs(body.Height - (float)spec.Height) > HeightTolerance) problems.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.00} cells tall, the card says {1:0.00}", body.Height, spec.Height));
+            var length = Length(body, spec);
+            if (Math.Abs(length - (float)spec.Height) > HeightTolerance)
+                problems.Add(string.Format(CultureInfo.InvariantCulture, spec.Worn ? "{0:0.00} cells long along {2}, the card says {1:0.00}" : "{0:0.00} cells tall, the card says {1:0.00}", length, spec.Height, spec.Axis));
+            var size = body.Max - body.Min;
+            if (spec.Worn && Math.Max(size.X, Math.Max(size.Y, size.Z)) > ThemeContract.MaxPieceSize) problems.Add($"a worn piece is at most {ThemeContract.MaxPieceSize} cells across (THEMES §1.1)");
         }
-        if (facts.Meshes.Count != 1) problems.Add($"{facts.Meshes.Count} meshes; one is expected");
+        var far = facts.Body1;
+        var expected = spec.Lod1 is null ? 1 : 2;
+        if (facts.Meshes.Count != expected) problems.Add($"{facts.Meshes.Count} meshes; {(expected == 1 ? "one is" : "Body_LOD0 and Body_LOD1 are")} expected");
+        if (spec.Lod1 is { } target)
+        {
+            if (far is null) problems.Add($"no far mesh named {ModelFacts.Lod1}");
+            else
+            {
+                if (far.Triangles > Math.Min(target, ThemeContract.CharacterLod1Triangles)) problems.Add($"the far mesh has {far.Triangles} triangles, over {Math.Min(target, ThemeContract.CharacterLod1Triangles)} (THEMES §1.2)");
+                if (far.Materials.Count != ThemeContract.MaxMaterials) problems.Add("the far mesh does not share the one material");
+                if (spec.Rig is not null && !far.Skinned) problems.Add("the far mesh is not skinned");
+            }
+        }
         var side = facts.Textures.Count == 0 ? 0 : facts.Textures.Max(t => Math.Max(t.Width, t.Height));
         if (facts.Textures.Count != 1) problems.Add($"{facts.Textures.Count} images; one base colour image is expected");
         if (side > spec.Texture) problems.Add($"a {side}-texel texture, over the card's {spec.Texture}");
@@ -57,16 +76,30 @@ public static class ModelCheck
                 if (missing.Count > 0) problems.Add($"{spec.Anims} moves bones the model lacks: {string.Join(", ", missing)}");
             }
         }
-        return new ModelReport(triangles, side, glb.Length, body?.Height ?? 0, facts.Bones, problems, notes);
+        return new ModelReport(triangles, side, glb.Length, body is null ? 0 : Length(body, spec), facts.Bones, problems, notes) { FarTriangles = far?.Triangles };
     }
+
+    /// <summary>The size the card sets: a whole model's height, a worn piece's length along its axis.</summary>
+    private static float Length(MeshFacts body, AssetSpec spec)
+    {
+        var size = body.Max - body.Min;
+        return !spec.Worn ? size.Y : spec.Axis[1] switch { 'x' => size.X, 'y' => size.Y, _ => size.Z };
+    }
+
+    private static string LimitReason(AssetSpec spec) => spec.Kind switch
+    {
+        "equip" => "THEMES §1.1 and ARCHITECTURE §9: a worn piece",
+        "prop" => "THEMES §1.1 and ARCHITECTURE §9: a prop",
+        _ => spec.Lod1 is null ? "THEMES §1.2: a living model without a far mesh" : "THEMES §1.2: a living model's near mesh",
+    };
 
     /// <summary>A short summary line.</summary>
     public static string Describe(ModelReport report, AssetSpec spec)
     {
         var (rgba, compressed) = report.TextureMemory;
         return string.Format(CultureInfo.InvariantCulture,
-            "{0} triangles (card {1}, limit {2}); texture {3}x{3} (card {4}): {5:0} KB RGBA8 with mipmaps, {6:0} KB at 4 bits a texel; file {7:0.0} KB (card {8} KB); {9:0.00} cells tall; bones {10}",
+            "{0} triangles (card {1}, limit {2}){11}; texture {3}x{3} (card {4}): {5:0} KB RGBA8 with mipmaps, {6:0} KB at 4 bits a texel; file {7:0.0} KB (card {8} KB); {9:0.00} cells tall; bones {10}",
             report.Triangles, spec.Triangles, spec.TriangleLimit, report.TextureSide, spec.Texture, rgba / 1024.0, compressed / 1024.0, report.Bytes / 1024.0, spec.MaxFileKb, report.Height,
-            report.Bones.Count == 0 ? "none (static)" : string.Join(", ", report.Bones));
+            report.Bones.Count == 0 ? "none (static)" : string.Join(", ", report.Bones), report.FarTriangles is { } f ? $", far mesh {f} (card {spec.Lod1})" : "");
     }
 }

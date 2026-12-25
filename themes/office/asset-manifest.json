@@ -1071,8 +1071,44 @@
     "file": "icons/page_2.png",
     "region": [704, 604, 96, 96]
   },
+  "model.monster.aircon_compressor": {
+    "file": "models/monster/aircon_compressor.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.blue_screen_bot": {
+    "file": "models/monster/blue_screen_bot.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
   "model.monster.broken_turnstile": {
     "file": "models/monster/broken_turnstile.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.change_request": {
+    "file": "models/monster/change_request.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.dewhare": {
+    "file": "models/monster/dewhare.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.drip_tray": {
+    "file": "models/monster/drip_tray.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.duskwing_moth": {
+    "file": "models/monster/duskwing_moth.glb",
     "rig": "insect",
     "anims": "anim.insect",
     "outline": false
@@ -1083,16 +1119,180 @@
     "anims": "anim.blob",
     "outline": false
   },
+  "model.monster.feral_lan_cable": {
+    "file": "models/monster/feral_lan_cable.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.gel_slime": {
+    "file": "models/monster/gel_slime.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.gridlock_leviathan": {
+    "file": "models/monster/gridlock_leviathan.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.legacy_mainframe": {
+    "file": "models/monster/legacy_mainframe.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.loose_rumor": {
+    "file": "models/monster/loose_rumor.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.mossling": {
+    "file": "models/monster/mossling.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.rock_beetle": {
+    "file": "models/monster/rock_beetle.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.rooftop_crow": {
+    "file": "models/monster/rooftop_crow.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.runaway_trolley": {
+    "file": "models/monster/runaway_trolley.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.rush_pigeon": {
+    "file": "models/monster/rush_pigeon.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.satellite_dish": {
+    "file": "models/monster/satellite_dish.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.server_rack": {
+    "file": "models/monster/server_rack.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.sting_wasp": {
+    "file": "models/monster/sting_wasp.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
   "model.monster.stray_umbrella": {
     "file": "models/monster/stray_umbrella.glb",
     "rig": "sprout",
     "anims": "anim.sprout",
     "outline": false
   },
+  "model.monster.stuck_escalator": {
+    "file": "models/monster/stuck_escalator.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.sudden_scope_creep": {
+    "file": "models/monster/sudden_scope_creep.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.tank_overflow": {
+    "file": "models/monster/tank_overflow.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.tax_season_dragon": {
+    "file": "models/monster/tax_season_dragon.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.thistle_burr": {
+    "file": "models/monster/thistle_burr.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.thornback_boar": {
+    "file": "models/monster/thornback_boar.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
+  "model.monster.ticket_queue": {
+    "file": "models/monster/ticket_queue.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.ups_battery": {
+    "file": "models/monster/ups_battery.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.urgent_revision": {
+    "file": "models/monster/urgent_revision.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
   "model.monster.wet_floor_sign": {
     "file": "models/monster/wet_floor_sign.glb",
     "rig": "blob",
     "anims": "anim.blob",
+    "outline": false
+  },
+  "model.prop.antenna_mast": {
+    "file": "models/prop/antenna_mast.glb",
+    "outline": false
+  },
+  "model.prop.cable_spool": {
+    "file": "models/prop/cable_spool.glb",
+    "outline": false
+  },
+  "model.prop.cooling_unit": {
+    "file": "models/prop/cooling_unit.glb",
+    "outline": false
+  },
+  "model.prop.fire_extinguisher": {
+    "file": "models/prop/fire_extinguisher.glb",
+    "outline": false
+  },
+  "model.prop.helpdesk_counter": {
+    "file": "models/prop/helpdesk_counter.glb",
+    "outline": false
+  },
+  "model.prop.mainframe_console": {
+    "file": "models/prop/mainframe_console.glb",
+    "outline": false
+  },
+  "model.prop.stair_hatch": {
+    "file": "models/prop/stair_hatch.glb",
+    "outline": false
+  },
+  "model.prop.water_tank": {
+    "file": "models/prop/water_tank.glb",
     "outline": false
   },
   "music.map.break_room": {

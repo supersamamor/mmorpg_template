@@ -220,6 +220,24 @@ public sealed class AssetPlanTests : IDisposable
         Plan().Assets.ShouldContain(r => r.Key == "music.map.boss_room");
     }
 
+    [Fact]
+    public void A_row_planned_for_a_later_task_may_wait_for_its_content_and_shows_apart_in_the_report()
+    {
+        var planned = new AssetPlanRowDef { Key = "model.prop.future_kiosk", Kind = AssetPlanKinds.Model, Source = "a card", Route = AssetRoutes.Meshy, Status = AssetPlanStatuses.Designed, PlannedFor = "T-9999 places it" };
+        Check(With(Plan(), planned)).ShouldBeEmpty();
+
+        var report = AssetPlanReport.Build(With(Plan(), planned), Uses.Value, Chain.Value, Sounds.Value);
+        report.Planned.ShouldContain(l => l.Row.Key == "model.prop.future_kiosk");
+        report.ToText().ShouldContain("Planned, not used by content yet: " + report.Planned.Count);
+        report.ToText().ShouldContain("model.prop.future_kiosk  [now ");
+
+        // Strict otherwise: an empty reason, a planned row that names users, and a planned key content uses now all fail.
+        Check(With(Plan(), planned with { PlannedFor = " " })).ShouldHaveSingleItem().Code.ShouldBe(ValidationCodes.AssetPlanRow);
+        Check(With(Plan(), planned with { Generic = true })).ShouldContain(f => f.Code == ValidationCodes.AssetPlanRow && f.Message.Contains("used by nothing yet"));
+        var used = Replace(Plan(), "model.monster.gel_slime", r => r with { PlannedFor = "T-9999" });
+        Check(used).ShouldContain(f => f.Code == ValidationCodes.AssetPlanRow && f.Key == "model.monster.gel_slime" && f.Message.Contains("take planned_for"));
+    }
+
     // ---- shared keys ----
 
     [Fact]
@@ -251,9 +269,10 @@ public sealed class AssetPlanTests : IDisposable
     [Fact]
     public void In_game_without_the_game_theme_shipping_it_fails_and_a_shipped_key_cannot_stay_designed()
     {
-        Check(Replace(Plan(), "model.monster.gel_slime", r => r with { Status = AssetPlanStatuses.InGame })).ShouldHaveSingleItem().Code.ShouldBe(ValidationCodes.AssetPlanStatus);
+        // The Cable Tangle is made by hand (D-1042), so the game theme does not ship it yet.
+        Check(Replace(Plan(), "model.monster.cable_tangle", r => r with { Status = AssetPlanStatuses.InGame })).ShouldHaveSingleItem().Code.ShouldBe(ValidationCodes.AssetPlanStatus);
         Check(Replace(Plan(), "model.monster.exhaust_cloud", r => r with { Status = AssetPlanStatuses.Designed })).ShouldHaveSingleItem().Code.ShouldBe(ValidationCodes.AssetPlanStatus);
-        Check(Replace(Plan(), "model.monster.gel_slime", r => r with { Status = AssetPlanStatuses.InGame, Route = AssetRoutes.PlaceholderOk }))
+        Check(Replace(Plan(), "model.monster.cable_tangle", r => r with { Status = AssetPlanStatuses.InGame, Route = AssetRoutes.PlaceholderOk }))
             .ShouldBeEmpty("an accepted placeholder is in the game from default");
     }
 
