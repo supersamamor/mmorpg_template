@@ -4146,3 +4146,782 @@ assets:
     facing: +z
     max_file_kb: 320
     outline: false
+
+  # D-1093 card 20 (option A: D-1042's approved sketch, symbol duck): 0.7 wide, 0.8 tall, 400 triangles, 256 texture, the blob rig, the whole mesh on body. Content still draws the duck with the gel slime model until #1100.
+  - key: model.monster.rubber_duck
+    source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Rubber Duck, the decoy summon; D-1093 round 1 (.task-queue/designs/1093/duck-bag.html), card 20, option A (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1042/monsters.html
+      symbol: duck
+      view_box: [-28.5, -49.3, 53.0, 53.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"16\" ry=\"3.6\" fill=\"#6b5540\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/rubber_duck.png
+      pixels: 1024
+    prompt: >-
+      A cute yellow rubber duck toy monster with an orange beak, a dot eye with a white highlight, a round pink blush mark and a small wing on its side,
+      round and glossy with a painted highlight, sitting flat. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single
+      solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, arms, legs, hands
+    triangles: 400
+    triangle_limit: 2000
+    texture: 256
+    height: 0.8
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1093 card 21 (option A, canvas pouch): about 0.45 tall, 300 triangles, 128 texture, every item's ground model. The cord's rarity tint is D-1094's (not made here).
+  - key: model.prop.loot_bag
+    source: "D-1093 round 1 (.task-queue/designs/1093/duck-bag.html), card 21 Loot bag, option A canvas drawstring pouch (approved)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1093/duck-bag.html
+      symbol: bag-a
+      view_box: [-50.0, -94.0, 100.0, 100.0]
+      image: tools/meshgen/concepts/loot_bag.png
+      pixels: 1024
+    prompt: >-
+      A plump cream canvas drawstring pouch sitting on the ground, tied at the neck with a thick white cord in a big bow, the cloth gathered into a
+      ruffled top; soft and round, a little lighter on one side. Blank, no print. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object,
+      centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 300
+    triangle_limit: 2000
+    texture: 128
+    height: 0.45
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1093 card 3, ground prop Flipchart easel: 1.5 high, 600 triangles, 128 texture; image to 3D from the sketch; #1100 places it beside its NPC.
+  - key: model.prop.flipchart_easel
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 3 Ate Sheila · Business Analysis, Flipchart easel (approved)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-flipchart-easel
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/flipchart_easel.png
+      pixels: 1024
+    prompt: >-
+      A flipchart easel: three wooden legs holding a large cream paper pad with a dark top bar, on which simple teal boxes, a diamond and a circle are
+      joined by orange lines like a flowchart, and a small tray with two markers. No words. Style: cute chibi toy-like style, low poly 3D game prop,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline, one single
+      solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 600
+    triangle_limit: 2000
+    texture: 128
+    height: 1.5
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1093 card 13, ground prop Hand truck with boxes: 1.1 high, 700 triangles, 128 texture; image to 3D from the sketch; #1100 places it beside its NPC.
+  - key: model.prop.hand_truck
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 13 Kuya Rodel · Procurement, Hand truck with boxes (approved)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-hand-truck
+      view_box: [-65.5, -104.0, 115.0, 115.0]
+      image: tools/meshgen/concepts/hand_truck.png
+      pixels: 1024
+    prompt: >-
+      A two-wheeled grey steel hand truck with a dark grip, carrying three stacked kraft cardboard boxes with pale tape strips and no labels, one fat dark
+      wheel showing. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 128
+    height: 1.1
+    facing: +z
+    max_file_kb: 160
+    outline: false
+
+  # D-1093 card 17, ground prop IT workbench: 1.2 high, 900 triangles, 256 texture; image to 3D from the sketch; #1100 places it beside its NPC.
+  - key: model.prop.it_workbench
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 17 Jopet · IT Asset Desk, IT workbench (approved)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-it-workbench
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/it_workbench.png
+      pixels: 1024
+    prompt: >-
+      A small sturdy wooden workbench with a pegboard back holding a few chunky hand tools, a small grey bench vise, and an open pale grey computer case
+      on top with one mint light. Style: cute chibi toy-like style, low poly 3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights, pastel colours, unlit, no outline, one single solid object, centered, standing on the ground, no text, no
+      letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 1.2
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1093 card 18, ground prop Bundy clock: 1.6 high, 700 triangles, 256 texture; image to 3D from the sketch; #1100 places it beside its NPC.
+  - key: model.prop.bundy_clock
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 18 Manong Dado · Bundy Clock, Bundy clock (approved)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-bundy-clock
+      view_box: [-46.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/bundy_clock.png
+      pixels: 1024
+    prompt: >-
+      An old office punch clock on a grey post with a heavy base: a cream box with a round clock face that has a dark red rim, twelve tick marks and two
+      hands but no numerals, a dark card slot below it, and a small rack of blank cream time cards on its side. Style: cute chibi toy-like style, low poly
+      3D game prop, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights, pastel colours, unlit, no outline,
+      one single solid object, centered, standing on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, face, eyes, character
+    triangles: 700
+    triangle_limit: 2000
+    texture: 256
+    height: 1.6
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1093 card 1 (Ate Liza · Onboarding Buddy), Welcome folder: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_welcome_folder
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 1 Ate Liza · Onboarding Buddy, Welcome folder (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-welcome-folder
+      view_box: [-51.0, -98.0, 98.0, 98.0]
+      image: tools/meshgen/concepts/npc_welcome_folder.png
+      pixels: 1024
+    prompt: >-
+      A chunky sun-yellow ring binder standing upright, with a darker yellow spine, wrapped in a cream ribbon tied in a big bow on the front and a small
+      green leaf sticker on the cover. Blank cover, no words. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single
+      solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.32
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 2 (TL Carmela · CS Team Lead), Service bell: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_service_bell
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 2 TL Carmela · CS Team Lead, Service bell (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-service-bell
+      view_box: [-49.5, -95.0, 99.0, 99.0]
+      image: tools/meshgen/concepts/npc_service_bell.png
+      pixels: 1024
+    prompt: >-
+      A big round brass service desk bell: a smooth golden dome with a small push button on top, on a round dark plum base. Chunky and toy-like. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text,
+      no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.22
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 4 (Kuya Dindo · Billing and Collection), Card terminal: 300 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_card_terminal
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 4 Kuya Dindo · Billing and Collection, Card terminal (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-card-terminal
+      view_box: [-53.0, -102.0, 106.0, 106.0]
+      image: tools/meshgen/concepts/npc_card_terminal.png
+      pixels: 1024
+    prompt: >-
+      A chunky handheld card payment terminal in dark plum with a blank mint-green screen, nine round cream buttons with nothing printed on them, and a
+      short blank cream paper slip curling out of the top. Oversized and toy-like. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no
+      outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.28
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 5 (Nurse Tessa · Company Clinic), First-aid case: 300 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_first_aid_kit
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 5 Nurse Tessa · Company Clinic, First-aid case (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-first-aid-kit
+      view_box: [-52.0, -100.0, 104.0, 104.0]
+      image: tools/meshgen/concepts/npc_first_aid_kit.png
+      pixels: 1024
+    prompt: >-
+      A rounded cream first-aid carry case with a dark green handle on top, a mint stripe round its middle and one big mint-green heart on the front. No
+      cross, no words. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, -0.14, -0.04]
+    max_file_kb: 160
+
+  # D-1093 card 6 (TL Paolo · Software Development), Open laptop: 350 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_open_laptop
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 6 TL Paolo · Software Development, Open laptop (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-open-laptop
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_open_laptop.png
+      pixels: 1024
+    prompt: >-
+      A chunky open laptop seen from the front: a pale lilac-grey shell, a dark violet screen with four short mint-green bars on it, a grey keyboard base
+      with a touch pad, and two round stickers (yellow and pink) on the base. No letters, no logo. Style: cute chibi super-deformed style, low poly 3D
+      game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel
+      colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 350
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 7 (Sir Arnel · Project Accounting), Ledger book: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_ledger_book
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 7 Sir Arnel · Project Accounting, Ledger book (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-ledger-book
+      view_box: [-49.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_ledger_book.png
+      pixels: 1024
+    prompt: >-
+      A thick dark green ledger book standing upright, with gold metal corner caps, a gold clasp on the side, cream page edges and a blank lighter green
+      panel on the cover. No words. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture
+      with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.32
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 8 (Ma'am Luz · Human Resource), Personnel folders: 300 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_personnel_folders
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 8 Ma'am Luz · Human Resource, Personnel folders (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-personnel-folders
+      view_box: [-55.0, -106.0, 110.0, 110.0]
+      image: tools/meshgen/concepts/npc_personnel_folders.png
+      pixels: 1024
+    prompt: >-
+      A neat stack of three office file folders, magenta on top, then cream paper, then pink, held together by a big dark binder clip with silver handles.
+      Blank, no labels. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft
+      painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 9 (Kuya Ben · Store Clerk), Woven market bag: 400 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_bayong
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 9 Kuya Ben · Store Clerk, Woven market bag (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-bayong
+      view_box: [-52.0, -100.0, 104.0, 104.0]
+      image: tools/meshgen/concepts/npc_bayong.png
+      pixels: 1024
+    prompt: >-
+      A woven straw market tote bag with a crisscross weave in light tan, a green band round the rim and two brown rope handles; a yellow banana and a
+      round cream rice cake peek out of the top. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object,
+      centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 400
+    triangle_limit: 1000
+    texture: 128
+    height: 0.36
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, -0.14, -0.04]
+    max_file_kb: 160
+
+  # D-1093 card 10 (Kuya Jun · Network Team), Cable coil: 400 triangles, 128 texture, on spine (over the right shoulder); placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_cable_coil
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 10 Kuya Jun · Network Team, Cable coil (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-cable-coil
+      # the card's box cuts the plug: a little wider
+      view_box: [-53.0, -95.0, 106.0, 106.0]
+      image: tools/meshgen/concepts/npc_cable_coil.png
+      pixels: 1024
+    prompt: >-
+      A thick blue network cable wound into two loose round loops, with one end hanging down to a chunky pale blue plug with a gold tip. Thick and
+      toy-like, no thin wires. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing
+      upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 400
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: spine
+    axis: "+y"
+    center: [0.22, 0.38, 0.05]
+    max_file_kb: 160
+
+  # D-1093 card 11 (Ma'am Cora · Accounts Payable), Petty-cash box: 300 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_cash_box
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 11 Ma'am Cora · Accounts Payable, Petty-cash box (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-cash-box
+      view_box: [-50.0, -95.0, 100.0, 100.0]
+      image: tools/meshgen/concepts/npc_cash_box.png
+      pixels: 1024
+    prompt: >-
+      A small steel-grey petty cash box with rounded corners, a dark fold-down carry handle on top, a darker band at the lid line and a round gold lock
+      with a keyhole on the front. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture
+      with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.28
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, -0.14, -0.04]
+    max_file_kb: 160
+
+  # D-1093 card 12 (Ma'am Trish · PMO Lead), Plan tablet: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_plan_tablet
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 12 Ma'am Trish · PMO Lead, Plan tablet (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-plan-tablet
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_plan_tablet.png
+      pixels: 1024
+    prompt: >-
+      A chunky tablet with a rose-pink case, its cream screen showing five rounded horizontal bars in blue, yellow, mint, pink and violet like a schedule
+      chart. No words, no numbers. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture
+      with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 14 (TL Bea · Quality Assurance), Check clipboard: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_check_clipboard
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 14 TL Bea · Quality Assurance, Check clipboard (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-check-clipboard
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_check_clipboard.png
+      pixels: 1024
+    prompt: >-
+      A warm brown clipboard with a silver clip, holding a cream sheet with three big green check marks down the left, each beside a short grey bar. No
+      words. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.32
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 16 (Sir Migs · Sales and Marketing), Gold trophy: 350 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_gold_trophy
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 16 Sir Migs · Sales and Marketing, Gold trophy (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-gold-trophy
+      view_box: [-51.5, -100.0, 104.0, 104.0]
+      image: tools/meshgen/concepts/npc_gold_trophy.png
+      pixels: 1024
+    prompt: >-
+      A small golden trophy cup with two round handles, a short gold stem and a dark plum block base, with a pale painted star shine on the cup. No plate,
+      no words. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 350
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Guard cap: 350 triangles, 128 texture, on head; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_guard_cap
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Guard cap (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-guard-cap
+      view_box: [-50.0, -92.0, 100.0, 100.0]
+      image: tools/meshgen/concepts/npc_guard_cap.png
+      pixels: 1024
+    prompt: >-
+      A cute cartoon security guard peaked cap for a chibi character with a very big head: a navy blue crown, a darker navy band and a short dark peak,
+      with a plain round gold badge on the front that has no design on it. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky
+      shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one
+      single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 350
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: head
+    axis: "+y"
+    center: [0, 0.411, -0.039]
+    hides_hair: true
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Patrol baton: 150 triangles, 128 texture, on hand_r; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_baton
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Patrol baton (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-baton
+      view_box: [-56.5, -104.0, 115.0, 115.0]
+      image: tools/meshgen/concepts/npc_baton.png
+      pixels: 1024
+    prompt: >-
+      A short chunky dark plum patrol baton with a rounded end, a ribbed grip and a small wrist loop at the bottom. Toy-like, not a weapon of war. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text,
+      no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 150
+    triangle_limit: 1000
+    texture: 128
+    height: 0.46
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.2
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Visitor logbook: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_visitor_logbook
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Visitor logbook (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-visitor-logbook
+      view_box: [-60.0, -116.0, 120.0, 120.0]
+      image: tools/meshgen/concepts/npc_visitor_logbook.png
+      pixels: 1024
+    prompt: >-
+      An open navy hardback logbook with cream pages ruled in pale blue lines, all blank, and a short blue pen tied to the spine by a string. Style: cute
+      chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text,
+      no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.28
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, 0.02, -0.12]
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Bag-check stick: 120 triangles, 128 texture, on hand_r; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_inspection_stick
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Bag-check stick (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-inspection-stick
+      view_box: [-53.0, -104.0, 105.0, 105.0]
+      image: tools/meshgen/concepts/npc_inspection_stick.png
+      pixels: 1024
+    prompt: >-
+      A short smooth wooden stick with rounded ends and a cream tape grip near the bottom, like a pointer for checking bags. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 120
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.15
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Thermos: 250 triangles, 128 texture, on hand_l; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_thermos
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Thermos (approved)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-thermos
+      view_box: [-47.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_thermos.png
+      pixels: 1024
+    prompt: >-
+      A chunky red vacuum flask with a cream cup lid on top, a cream band round its middle and a dark red side handle. No words. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 250
+    triangle_limit: 1000
+    texture: 128
+    height: 0.36
+    facing: +z
+    attach: hand_l
+    axis: "+y"
+    center: [0, -0.14, -0.04]
+    max_file_kb: 160
+
+  # D-1093 card 14 (TL Bea · Quality Assurance), Magnifying glass (optional): 300 triangles, 128 texture, on hand_r; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_magnifier
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 14 TL Bea · Quality Assurance, Magnifying glass (approved, optional)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-magnifier
+      # the card's box cuts the handle: a little wider
+      view_box: [-50.0, -96.0, 100.0, 100.0]
+      image: tools/meshgen/concepts/npc_magnifier.png
+      pixels: 1024
+    prompt: >-
+      A big cartoon magnifying glass with a thick gold rim, a pale blue lens painted solid with a white highlight, and a chunky teal handle. Style: cute
+      chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text,
+      no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 300
+    triangle_limit: 1000
+    texture: 128
+    height: 0.34
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.15
+    max_file_kb: 160
+
+  # D-1093 card 17 (Jopet · IT Asset Desk), Big screwdriver (optional): 200 triangles, 128 texture, on hand_r; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_multi_tool
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 17 Jopet · IT Asset Desk, Big screwdriver (approved, optional)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-multi-tool
+      view_box: [-54.0, -104.0, 108.0, 108.0]
+      image: tools/meshgen/concepts/npc_multi_tool.png
+      pixels: 1024
+    prompt: >-
+      A giant chunky screwdriver: a fat orange handle with three grooves, a short thick steel shaft and a flat tip. Toy-like. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.4
+    facing: +z
+    attach: hand_r
+    axis: "+y"
+    grip: 0.75
+    max_file_kb: 160
+
+  # D-1093 card 19 (The guards · one uniform, four people), Flashlight (optional): 200 triangles, 128 texture, on hand_r; placed on today's placeholder body, #1100 places it on the NPC.
+  - key: model.equip.npc_flashlight
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Flashlight (approved, optional)"
+    kind: equip
+    concept:
+      sheet: .task-queue/designs/1093/npcs.html
+      symbol: p-flashlight
+      view_box: [-58.5, -109.0, 115.0, 115.0]
+      image: tools/meshgen/concepts/npc_flashlight.png
+      pixels: 1024
+    prompt: >-
+      A chunky sun-yellow flashlight with a wide head, a pale yellow lens painted solid and a small dark switch on the side. Style: cute chibi
+      super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and
+      small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink
+      lines, cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose
+      floating parts, several objects, pedestal, background, scenery, human, person, hands, head, mannequin
+    triangles: 200
+    triangle_limit: 1000
+    texture: 128
+    height: 0.3
+    facing: +z
+    attach: hand_r
+    axis: "-z"
+    grip: 0.3
+    max_file_kb: 160

@@ -517,6 +517,23 @@ public sealed class MeshGenTests : IDisposable
             .Message.ShouldContain("is not in symbol");
     }
 
+    [Fact]
+    public void The_concept_draws_only_its_symbol_when_the_sheet_keeps_its_symbols_outside_defs()
+    {
+        // D-1093's sheets put their symbols at the top level of the hidden SVG (it is 0 x 0 on the page): drawn as they are, every symbol would pile up behind the
+        // one asked for. Everything of the hidden SVG goes into one <defs>, so only the <use> is drawn; a sheet that already had a <defs> is drawn the same.
+        var sheet = "<svg width=\"0\" height=\"0\"><g id=\"p-bell\"><circle r=\"5\"/></g><defs><linearGradient id=\"q1\"/></defs><g id=\"p-bag\"><rect width=\"4\" height=\"4\" fill=\"url(#q1)\"/></g></svg>";
+        var svg = Game.MeshGen.Concept.Svg(sheet, new ConceptSpec { Sheet = "s", Symbol = "p-bag", ViewBox = new List<double> { -50, -94, 100, 100 } });
+
+        var defsOpen = svg.IndexOf("<defs>", StringComparison.Ordinal);
+        var defsClose = svg.IndexOf("</defs>", StringComparison.Ordinal);
+        svg.Split("<defs>").Length.ShouldBe(2, "one <defs>, none nested");
+        svg.IndexOf("<g id=\"p-bell\">", StringComparison.Ordinal).ShouldBeInRange(defsOpen, defsClose, "a symbol not asked for is only defined, not drawn");
+        svg.IndexOf("<g id=\"p-bag\">", StringComparison.Ordinal).ShouldBeInRange(defsOpen, defsClose);
+        svg.IndexOf("<linearGradient id=\"q1\"/>", StringComparison.Ordinal).ShouldBeLessThan(svg.IndexOf("<g id=\"p-bell\">", StringComparison.Ordinal));
+        svg.ShouldEndWith("</defs><use href=\"#p-bag\"/></svg>\n");
+    }
+
     // ---------------- the full run (T-1036): text to 3D, passing faults, batches, far meshes, worn pieces ----------------
 
     /// <summary>The list with the pilot made into a card without a drawing: no concept block, a prompt short enough for text to 3D.</summary>

@@ -831,10 +831,11 @@ assets:
     notes: "no design sheet yet (D-1042 left NPCs out); NPCs are made from the player kit"
   - key: model.prop.loot_bag
     kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/duck-bag.html), card 21 Loot bag, option A canvas drawstring pouch (approved)"
     route: meshy
-    status: needs_design
+    status: in_game
     generic: true
-    notes: "every dropped item shows it on the ground (ground_asset_key); no card yet"
+    notes: "every dropped item shows it on the ground (ground_asset_key); the cord's rarity tint is D-1094's"
   - key: model.prop.market_stall
     kind: model
     source: "D-1074 round 1 (.task-queue/designs/1074/system.html), hero prop H1 Market stall, model.prop.market_stall (approved)"
@@ -1129,6 +1130,188 @@ assets:
     status: generated
     planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
     notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
+  - key: model.monster.rubber_duck
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/duck-bag.html), card 20 Rubber Duck, option A: D-1042 round 2's approved sketch (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (the content task that switches monster.rubber_duck from the borrowed gel slime model to its own)"
+    notes: "the decoy summon; content still borrows model.monster.gel_slime until #1100 switches it"
+  - key: model.prop.flipchart_easel
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 3 Ate Sheila · Business Analysis, Flipchart easel (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the map places the D-1093 ground props beside their NPCs)"
+    notes: "a ground prop beside its NPC (D-1093): #1100 places it"
+  - key: model.prop.hand_truck
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 13 Kuya Rodel · Procurement, Hand truck with boxes (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the map places the D-1093 ground props beside their NPCs)"
+    notes: "a ground prop beside its NPC (D-1093): #1100 places it"
+  - key: model.prop.it_workbench
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 17 Jopet · IT Asset Desk, IT workbench (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the map places the D-1093 ground props beside their NPCs)"
+    notes: "a ground prop beside its NPC (D-1093): #1100 places it"
+  - key: model.prop.bundy_clock
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 18 Manong Dado · Bundy Clock, Bundy clock (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the map places the D-1093 ground props beside their NPCs)"
+    notes: "a ground prop beside its NPC (D-1093): #1100 places it"
+  - key: model.equip.npc_welcome_folder
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 1 Ate Liza · Onboarding Buddy, Welcome folder (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_service_bell
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 2 TL Carmela · CS Team Lead, Service bell (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_card_terminal
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 4 Kuya Dindo · Billing and Collection, Card terminal (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_first_aid_kit
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 5 Nurse Tessa · Company Clinic, First-aid case (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_open_laptop
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 6 TL Paolo · Software Development, Open laptop (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_ledger_book
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 7 Sir Arnel · Project Accounting, Ledger book (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_personnel_folders
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 8 Ma'am Luz · Human Resource, Personnel folders (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_bayong
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 9 Kuya Ben · Store Clerk, Woven market bag (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_cable_coil
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 10 Kuya Jun · Network Team, Cable coil (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_cash_box
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 11 Ma'am Cora · Accounts Payable, Petty-cash box (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_plan_tablet
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 12 Ma'am Trish · PMO Lead, Plan tablet (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_check_clipboard
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 14 TL Bea · Quality Assurance, Check clipboard (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_gold_trophy
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 16 Sir Migs · Sales and Marketing, Gold trophy (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_guard_cap
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Guard cap (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_baton
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Patrol baton (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_visitor_logbook
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Visitor logbook (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_inspection_stick
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Bag-check stick (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_thermos
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Thermos (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_magnifier
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 14 TL Bea · Quality Assurance, Magnifying glass (approved, optional)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_multi_tool
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 17 Jopet · IT Asset Desk, Big screwdriver (approved, optional)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
+  - key: model.equip.npc_flashlight
+    kind: model
+    source: "D-1093 round 1 (.task-queue/designs/1093/npcs.html), card 19 The guards · one uniform, four people, Flashlight (approved, optional)"
+    route: meshy
+    status: generated
+    planned_for: "T-1100 (NPC looks: the NPCs wear the player kit with these held and worn props, D-1093 option A)"
+    notes: "an NPC's held or worn prop (D-1093), a rigid piece; #1100 places it on the NPC's look and packs it onto the character image"
 
   # ---- Map scenes (scene.*) ----
   - key: scene.map.after_hours_floor

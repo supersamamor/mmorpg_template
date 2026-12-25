@@ -782,7 +782,8 @@ cd client && godot --path . --script ../tools/meshgen/pilot_preview.gd -- <out.p
   nothing; reword it.
 - **Concept pictures:** Godot's SVG renderer leaves a shape unfilled when its gradient is defined later in the sheet, or when the shape is one curve between two
   points on a level line (its gradient box has no height); the tool moves gradients, clip paths and patterns to the front and gives such an outline two empty
-  corner points. The ground shadow (the symbol's first translucent ellipse) is left out of each picture with `omit`.
+  corner points. The ground shadow (the symbol's first translucent ellipse) is left out of each picture with `omit`. Everything of the sheet's hidden SVG goes
+  into one `<defs>` and only the card's symbol is drawn by a `<use>`: D-1093's sheets keep their symbols outside a `<defs>`, where they would all be drawn.
 - **Ownership of the manifest:** `tools/themegen` keeps the `model.*` entries it finds in `office`'s manifest (as it keeps soundgen's sounds), so `themegen --check`
   stays exact. When Godot imports a model it extracts the embedded image beside it (`<name>_0.png`); those files are git-ignored, the `.glb` is the source.
 - **Not decided here:** the theme pack's size budget for models (ARCHITECTURE §9 has the first measurement), whether a theme's textures are imported VRAM-compressed

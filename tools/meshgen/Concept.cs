@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Game.MeshGen;
 
@@ -37,9 +38,12 @@ public static class Concept
         var servers = new System.Text.StringBuilder();
         defs = PaintServers.Replace(defs, m => { servers.Append(m.Value); return ""; });
         defs = GradientPath.Replace(defs, m => m.Groups[1].Value + Widen(m.Groups[2].Value) + m.Groups[3].Value);
+        // Everything of the hidden SVG goes into one <defs>, so only the <use> below is drawn: D-1093's sheets put their symbols at the top level of the
+        // hidden SVG (it is 0 x 0 on the page), and drawn as they are they would all pile up behind the one asked for.
+        defs = Regex.Replace(defs, @"</?defs\b[^>]*>", "");
         var box = string.Join(" ", spec.ViewBox.Select(v => v.ToString(CultureInfo.InvariantCulture)));
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{spec.Pixels}\" height=\"{spec.Pixels}\" viewBox=\"{box}\">"
-            + (servers.Length > 0 ? "<defs>" + servers + "</defs>" : "") + defs + $"<use href=\"#{spec.Symbol}\"{(spec.Rotate == 0 ? "" : $" transform=\"rotate({spec.Rotate.ToString(CultureInfo.InvariantCulture)})\"")}/></svg>\n";
+            + "<defs>" + servers + defs + "</defs>" + $"<use href=\"#{spec.Symbol}\"{(spec.Rotate == 0 ? "" : $" transform=\"rotate({spec.Rotate.ToString(CultureInfo.InvariantCulture)})\"")}/></svg>\n";
     }
 
     /// <summary>A path filled with a gradient: the part before its outline, the outline (<c>d</c>), the rest.</summary>

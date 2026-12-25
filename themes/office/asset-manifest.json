@@ -1500,6 +1500,12 @@
     "anims": "anim.insect",
     "outline": false
   },
+  "model.monster.rubber_duck": {
+    "file": "models/monster/rubber_duck.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
   "model.monster.runaway_trolley": {
     "file": "models/monster/runaway_trolley.glb",
     "rig": "quadruped",
@@ -1665,6 +1671,10 @@
     "file": "models/prop/boardroom_table.glb",
     "outline": false
   },
+  "model.prop.bundy_clock": {
+    "file": "models/prop/bundy_clock.glb",
+    "outline": false
+  },
   "model.prop.bureau_counter": {
     "file": "models/prop/bureau_counter.glb",
     "outline": false
@@ -1705,8 +1715,24 @@
     "file": "models/prop/fire_extinguisher.glb",
     "outline": false
   },
+  "model.prop.flipchart_easel": {
+    "file": "models/prop/flipchart_easel.glb",
+    "outline": false
+  },
+  "model.prop.hand_truck": {
+    "file": "models/prop/hand_truck.glb",
+    "outline": false
+  },
   "model.prop.helpdesk_counter": {
     "file": "models/prop/helpdesk_counter.glb",
+    "outline": false
+  },
+  "model.prop.it_workbench": {
+    "file": "models/prop/it_workbench.glb",
+    "outline": false
+  },
+  "model.prop.loot_bag": {
+    "file": "models/prop/loot_bag.glb",
     "outline": false
   },
   "model.prop.mainframe_console": {
