@@ -618,7 +618,7 @@ public sealed class ModelVisual : IEntityVisual
     }
 
     /// <inheritdoc />
-    public void SetMotion(bool walking, int attackCount, int hitCount)
+    public void SetMotion(bool walking, int attackCount, int hitCount, AnimClip? held = null)
     {
         if (_player is null || !_ready) return;
         if (_baseline)
@@ -626,7 +626,7 @@ public sealed class ModelVisual : IEntityVisual
             _driver.Reset(attackCount, hitCount);
             _baseline = false;
         }
-        if (_driver.Update(_look.Dead, walking, attackCount, hitCount, out var clip)) Play(clip);
+        if (_driver.Update(_look.Dead, walking, held, attackCount, hitCount, out var clip)) Play(clip);
     }
 
     /// <inheritdoc />
@@ -643,7 +643,7 @@ public sealed class ModelVisual : IEntityVisual
     {
         if (_player is null || _anims is null) return;
         _clipNames ??= _anims.NamesFor(_weapon);
-        var name = _clipNames[(int)clip];
+        var name = AnimClips.NameIn(_clipNames, clip);   // T-1090: a rig without a cast clip casts with its attack
         if (name is null)
         {
             _driver.OnFinished(); // the theme has no such clip: carry on as if it had ended

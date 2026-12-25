@@ -135,6 +135,9 @@ public sealed class EntityView
     /// <summary>Counts the hits this entity took that have reached render time; a visual plays a hit clip when it goes up.</summary>
     public int HitCount { get; private set; }
 
+    /// <summary>T-1090: the skill whose cast bar this entity runs now (the view's <c>casts</c>), or null; a visual holds the skill's animation while it runs.</summary>
+    public string? CastSkill { get; internal set; }
+
     /// <summary>The presenter's visual for this entity. Owned by the presenter.</summary>
     public object? Visual { get; set; }
 
@@ -171,6 +174,7 @@ public sealed class EntityView
         _stepCount = 0;
         Predicting = false;
         AttackCount = HitCount = 0;
+        CastSkill = null;
         _deathAt = double.NaN;
         DeathFxPending = false;
         Kind = record.Kind;

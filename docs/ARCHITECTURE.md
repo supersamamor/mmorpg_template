@@ -2846,6 +2846,10 @@ ids (T-401); `EntityView.LookVersion` counts their changes.
   modes, at 30 fps), which is the next thing to look at (see the T-405 follow-ups). Not run on a phone (ADR-002 row 112).
 - *Clips by weapon type (§7.6):* an animation library may map `<animation id>.<weapon type>` (e.g. `attack.staff`, `idle.staff`) besides the plain id; the weapon's
   clip wins where the library has it, else the generic one. Hit timing is unchanged: T-303's `impact_delay`.
+- *Casting and sitting (T-1090):* while an entity's cast bar runs (the `casts` it was told, `EntityView.CastSkill`), its model holds the skill's `animation_id` from
+  the display bundle: `cast` loops the library's cast clip, `sit` plays the sit clip and holds its last pose; any other id keeps walking or idling. Hits, the
+  released attack and dying play over it as one-shots and the held clip resumes after them (`AnimationDriver`, pure). A library without the clip casts with its
+  attack and sits by idling (`AnimClips.NameIn`). An instant skill (no cast bar) tells the client nothing, so only its hit's swing is seen.
 - *Measured* (T-403, integrated desktop GPU, 1280x720, `tools/loadtest --bots 70 --fighters 0.7 --spare-slots 3` and `--measure 40`, about 40 players on screen; the
   client's debug-only `--measure-dress <item ids>` draws every player in those items): peak draw calls 75 with no gear, 77 with the real gear (every bot wears its
   starting dagger), 79 with dagger, cap, vest and buckler on everyone (92 with `--fight`, where the player also hunts), so worn pieces cost no draw call; triangles peak 11.8k, 15.4k, 29.5k. Drawn as separate

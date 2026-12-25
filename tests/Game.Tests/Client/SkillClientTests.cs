@@ -253,4 +253,31 @@ public class SkillClientTests
         world.ApplySnapshot(new SnapshotMessage(6, "map.a", 1, [new EntityRecord(1, EntityKinds.Player, "job.wanderer", new GridCell(1, 1), Directions.S, null, 0)]), 15);
         world.Casts.ShouldBeEmpty();   // a snapshot is state, not history
     }
+
+    [Fact]
+    public void A_caster_carries_its_skill_while_the_bar_runs_and_the_bundle_says_which_animation_it_holds()
+    {
+        // T-1090: the model of an entity with a cast bar holds the skill's animation_id.
+        var world = new WorldView(new ClientConfig());
+        world.ApplySnapshot(new SnapshotMessage(0, "map.a", 1,
+        [
+            new EntityRecord(1, EntityKinds.Player, "job.wanderer", new GridCell(1, 1), Directions.S, null, 0),
+            new EntityRecord(2, EntityKinds.Monster, "monster.a", new GridCell(2, 1), Directions.S, null, 0, 1),
+        ]), 0);
+        world.Find(1)!.CastSkill.ShouldBeNull();
+        world.ApplyDelta(new DeltaMessage(1, [], [], [], null, null, [new CastRecord(1, "skill.ember_bolt", 1000), new CastRecord(2, "skill.venom_sting", 300)]), 10);
+        world.Find(1)!.CastSkill.ShouldBe("skill.ember_bolt");
+        world.Find(2)!.CastSkill.ShouldBe("skill.venom_sting");
+        Game.Client.Core.Animation.AnimClips.HeldFor(Bundle.Skill(world.Find(1)!.CastSkill)!.Animation).ShouldBe(Game.Client.Core.Animation.AnimClip.Cast);
+        Bundle.Skill("skill.venom_sting")!.Animation.ShouldBe(AnimationIds.Attack);
+        Bundle.Skill("skill.second_wind")!.Animation.ShouldBe(AnimationIds.Sit);
+
+        world.ApplyDelta(new DeltaMessage(2, [], [], [], null, null, null, [new CastEndRecord(1, "skill.ember_bolt", CastResults.Done)]), 11);
+        world.Find(1)!.CastSkill.ShouldBeNull("the bar ended");
+        world.Find(2)!.CastSkill.ShouldBe("skill.venom_sting");
+
+        world.ApplyDelta(new DeltaMessage(3, [], [], [], null, null, [new CastRecord(1, "skill.ember_bolt", 500)]), 12);
+        world.ApplySnapshot(new SnapshotMessage(4, "map.a", 1, [new EntityRecord(1, EntityKinds.Player, "job.wanderer", new GridCell(1, 1), Directions.S, null, 0)]), 13);
+        world.Find(1)!.CastSkill.ShouldBeNull("a snapshot is state, not history");
+    }
 }

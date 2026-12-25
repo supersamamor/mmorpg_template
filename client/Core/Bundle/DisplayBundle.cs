@@ -445,6 +445,7 @@ public sealed class DisplayBundle
             CurrencyCosts = Numbers(entry, "currency_cost"),
             CooldownsMs = Numbers(entry, "cooldown_ms"),
             CastTimesMs = Numbers(entry, "cast_times_ms"),
+            Animation = OptionalText(entry, "animation"),
         };
 
     private static JobDisplay ReadJob(string id, string name, JsonElement entry)
@@ -683,6 +684,9 @@ public sealed record SkillDisplay(string Id, string Name, string? Description, i
 
     /// <summary>Cast time in milliseconds by level (T-1046), only when it changes with the level; a fixed one is <see cref="CastTimeMs"/>.</summary>
     public IReadOnlyList<long> CastTimesMs { get; init; } = Array.Empty<long>();
+
+    /// <summary>T-1090: the skill's <c>animation_id</c> (VOCABULARY "Animation ids"), or null: what its caster's model plays while the cast bar runs.</summary>
+    public string? Animation { get; init; }
 
     /// <summary>The SP a cast at <paramref name="level"/> costs before the character's own changes; 0 when it costs none or the bundle does not say.</summary>
     public int SpCostAt(int level) => (int)Math.Min(int.MaxValue, ByStep.At(SpCosts, level - 1) ?? 0);

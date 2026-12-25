@@ -81,6 +81,9 @@ public sealed class WorldPresenter
     /// <summary>The quest log whose NPC markers are drawn (T-602); null draws none.</summary>
     public Game.Client.Core.Quests.QuestBook? Quests { get; set; }
 
+    /// <summary>T-1090: the display bundle, for the animation of the skill an entity casts; null plays no cast clip.</summary>
+    public Game.Client.Core.Bundle.DisplayBundle? Bundle { get; set; }
+
     /// <summary>Quest markers drawn above NPCs this frame (for the scripted run and measuring).</summary>
     public int QuestMarkCount => _questMarks.VisibleInstanceCount;
 
@@ -419,7 +422,8 @@ public sealed class WorldPresenter
                 _replan = true; // distances to the player changed
                 if (entity.Hp.HasValue || entity.Mine) _barsDirty = true; // bars and rings follow
             }
-            visual.SetMotion(entity.IsWalking, entity.AttackCount, entity.HitCount);
+            visual.SetMotion(entity.IsWalking, entity.AttackCount, entity.HitCount,
+                entity.CastSkill is null ? null : Game.Client.Core.Animation.AnimClips.HeldFor(Bundle?.Skill(entity.CastSkill)?.Animation));   // T-1090
             if (entity.StartedStatuses.Count > 0)
             {
                 foreach (var status in entity.StartedStatuses)

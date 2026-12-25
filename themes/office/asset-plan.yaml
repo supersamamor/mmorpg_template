@@ -1082,9 +1082,10 @@ assets:
     status: in_game
   - key: anim.blob.cast
     kind: animation
+    source: "tools/themegen: the placeholder clip of anim.blob (docs/THEMES.md §1.5; T-1090)"
     route: code
-    status: needs_design
-    notes: "anim.blob has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+    status: in_game
+    notes: "loops while the monster's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
   - key: anim.humanoid.attack
     kind: animation
     source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
@@ -1095,13 +1096,13 @@ assets:
     source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
     route: code
     status: in_game
-    notes: "the client plays only idle, walk, attack, hit and die today (client/Core/Animation/AnimationDriver.cs)"
+    notes: "loops while the character's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
   - key: anim.humanoid.sit
     kind: animation
     source: "tools/themegen: the placeholder clip of anim.humanoid (docs/THEMES.md §1.5)"
     route: code
     status: in_game
-    notes: "the client plays only idle, walk, attack, hit and die today (client/Core/Animation/AnimationDriver.cs)"
+    notes: "held while a cast bar of a sit skill runs (T-1090); skill.second_wind is instant (cast_time_ms 0), and the client is told nothing of an instant skill, so it is not seen yet"
   - key: anim.insect.attack
     kind: animation
     source: "tools/themegen: the placeholder clip of anim.insect (docs/THEMES.md §1.5)"
@@ -1109,9 +1110,10 @@ assets:
     status: in_game
   - key: anim.insect.cast
     kind: animation
+    source: "tools/themegen: the placeholder clip of anim.insect (docs/THEMES.md §1.5; T-1090)"
     route: code
-    status: needs_design
-    notes: "anim.insect has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+    status: in_game
+    notes: "loops while the monster's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
   - key: anim.quadruped.attack
     kind: animation
     source: "tools/themegen: the placeholder clip of anim.quadruped (docs/THEMES.md §1.5)"
@@ -1119,9 +1121,10 @@ assets:
     status: in_game
   - key: anim.quadruped.cast
     kind: animation
+    source: "tools/themegen: the placeholder clip of anim.quadruped (docs/THEMES.md §1.5; T-1090)"
     route: code
-    status: needs_design
-    notes: "anim.quadruped has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+    status: in_game
+    notes: "loops while the monster's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
   - key: anim.sprout.attack
     kind: animation
     source: "tools/themegen: the placeholder clip of anim.sprout (docs/THEMES.md §1.5)"
@@ -1129,9 +1132,10 @@ assets:
     status: in_game
   - key: anim.sprout.cast
     kind: animation
+    source: "tools/themegen: the placeholder clip of anim.sprout (docs/THEMES.md §1.5; T-1090)"
     route: code
-    status: needs_design
-    notes: "anim.sprout has no cast clip (D-1066: \"an optional cast clip per creature rig\"); the client does not play cast yet"
+    status: in_game
+    notes: "loops while the monster's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
 
   # ---- Effects (vfx.*) ----
   - key: vfx.skill.buff

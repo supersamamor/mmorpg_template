@@ -49,8 +49,11 @@ public interface IEntityVisual
     /// <summary>The level of detail: 0 for the nearest characters, 1 for the rest. A model with one level ignores it.</summary>
     void SetDetail(int lod);
 
-    /// <summary>What the entity is doing, every frame: whether it is walking, and counters that go up on each attack made and each hit taken.</summary>
-    void SetMotion(bool walking, int attackCount, int hitCount);
+    /// <summary>
+    /// What the entity is doing, every frame: whether it is walking, counters that go up on each attack made and each hit taken, and the clip held in place of
+    /// walking or idling (T-1090: casting or sitting while its cast bar runs), or null.
+    /// </summary>
+    void SetMotion(bool walking, int attackCount, int hitCount, Game.Client.Core.Animation.AnimClip? held = null);
 
     /// <summary>Draws the theme's outline over it, or stops (T-222: only near the camera target, <c>OutlinePlanner</c>). Nothing happens when the theme has none.</summary>
     void SetOutline(bool on);

@@ -26,7 +26,8 @@
       "walk": "Walk",
       "attack": "Attack",
       "hit": "Hit",
-      "die": "Die"
+      "die": "Die",
+      "cast": "Cast"
     }
   },
   "anim.sprout": {
@@ -38,7 +39,8 @@
       "walk": "Walk",
       "attack": "Attack",
       "hit": "Hit",
-      "die": "Die"
+      "die": "Die",
+      "cast": "Cast"
     }
   },
   "anim.insect": {
@@ -50,7 +52,8 @@
       "walk": "Walk",
       "attack": "Attack",
       "hit": "Hit",
-      "die": "Die"
+      "die": "Die",
+      "cast": "Cast"
     }
   },
   "anim.quadruped": {
@@ -62,7 +65,8 @@
       "walk": "Walk",
       "attack": "Attack",
       "hit": "Hit",
-      "die": "Die"
+      "die": "Die",
+      "cast": "Cast"
     }
   },
   "icon.item.antidote": {

@@ -219,6 +219,29 @@ public class ThemePackTests
         }
     }
 
+    [Theory]
+    [InlineData("blob", "root,body")]
+    [InlineData("sprout", "root,stem,leaf_l,leaf_r")]
+    [InlineData("insect", "root,body,wing_l,wing_r")]
+    [InlineData("quadruped", "root,body,head,leg_fl,leg_fr,leg_bl,leg_br")]
+    public void Every_creature_rig_has_a_seamless_looping_cast_clip_on_its_unchanged_bones(string name, string bones)
+    {
+        // T-1090: the Meshy monsters bind to these bones by name, so a new clip must not change them; the cast loops while a cast bar runs, so it starts and
+        // ends at the same pose.
+        var rig = Rig.Get(name);
+        string.Join(",", rig.Bones.Select(b => b.Name)).ShouldBe(bones);
+        var cast = rig.MakeClips(rig).Single(c => c.Name == "Cast");
+        cast.Channels.ShouldNotBeEmpty();
+        foreach (var channel in cast.Channels)
+        {
+            channel.Times[^1].ShouldBe(1.0f, 1e-6f, $"{name}: the cast clip lasts a second");
+            var width = channel.Values.Length / channel.Times.Length;
+            for (var i = 0; i < width; i++)
+                channel.Values[i].ShouldBe(channel.Values[channel.Values.Length - width + i], 1e-4f, $"{name}: {rig.Bones[channel.Bone].Name} {channel.Path} must end where it starts");
+        }
+        Manifest("default").GetProperty("anim." + name).GetProperty("clips").GetProperty("cast").GetString().ShouldBe("Cast");
+    }
+
     [Fact]
     public void Animated_models_carry_their_key_as_the_material_name_and_each_has_its_own_colour()
     {

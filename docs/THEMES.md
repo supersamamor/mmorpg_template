@@ -820,7 +820,9 @@ uses, saying how the finished asset is made and how far it is. The suite fails o
   - **animations:** for every skill with an `animation_id`, the clip on the library of each rig that uses it: the players' body rig for a skill a job teaches (or
     that no monster uses), the monster's model's rig for a monster skill, as the theme chain resolves it. A clip the library lacks needs a row that records the gap
     (any status but `in_game`); a row that says `in_game` for a missing clip fails (`plan.clip`), and so does a `code` row still short of `in_game` once the
-    clip exists. The client plays only idle, walk, attack, hit and die today (`AnimationDriver`), so a cast clip is planned, not yet seen;
+    clip exists. Since T-1090 every rig has a cast clip (themegen's `Cast`, one second, looping) and the client holds a skill's `cast` or `sit` clip while
+    its caster's cast bar runs (`AnimationDriver`; a library without the clip casts with its attack and sits by idling); an instant skill tells the client
+    nothing, so its `animation_id` is not seen (an `attack` skill swings when its hit lands);
   - **shared keys:** a key that more than one definition uses must be `generic: true` or list every one of them in `shared_with` or `borrowed_by`, and a listed id
     must still use it (`plan.shared`). A new skill that reuses a fire bolt therefore fails until someone decides: on purpose, or a stand-in to replace;
   - **statuses against the theme:** `in_game` needs the game's theme to answer the key (not `default`), except a `placeholder_ok` row; a key the game's theme ships

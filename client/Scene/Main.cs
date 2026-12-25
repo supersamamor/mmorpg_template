@@ -136,7 +136,7 @@ public partial class Main : Node3D
         _map = new ThemeMapView(this, catalog, _look);
         _camera = new FollowCamera(this, _config);
         _entities = new ThemedEntities(this, _config, _bundle!, catalog, _look);
-        _presenter = new WorldPresenter(this, _config, _session.World, _session.Ui, _entities, _map.Ground) { Quests = _session.Quests };
+        _presenter = new WorldPresenter(this, _config, _session.World, _session.Ui, _entities, _map.Ground) { Quests = _session.Quests, Bundle = _bundle };
         _warMarks = new WarMarks(this, _session.World, _session.War, _map.Ground);   // T-1026
         _zoneDecals = new GroundZoneDecals(this, _session.World, _map.Ground);   // T-1081
         var sounds = SoundLoader.Load(_config);

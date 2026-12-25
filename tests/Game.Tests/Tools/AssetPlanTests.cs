@@ -100,8 +100,8 @@ public sealed class AssetPlanTests : IDisposable
         rows["model.monster.exhaust_cloud"].Route.ShouldBe(AssetRoutes.Meshy);
         rows["music.map.boss_room"].Status.ShouldBe(AssetPlanStatuses.Designed, "the boss room alone still plays default's silence (T-1049)");
         rows["vfx.skill.ember_bolt"].BorrowedBy.ShouldContain("skill.signal_beam", "Signal Beam shows a fire bolt for a wind beam (D-1066)");
-        foreach (var clip in new[] { "anim.blob.cast", "anim.insect.cast", "anim.quadruped.cast", "anim.sprout.cast" })
-            rows[clip].Status.ShouldNotBe(AssetPlanStatuses.InGame, $"{clip}: creature rigs have no cast clip");
+        foreach (var clip in new[] { "anim.blob.cast", "anim.insect.cast", "anim.quadruped.cast", "anim.sprout.cast", "anim.humanoid.cast", "anim.humanoid.sit" })
+            rows[clip].Status.ShouldBe(AssetPlanStatuses.InGame, $"{clip}: themegen makes the clip and the client plays it (T-1090)");
         foreach (var row in rows.Values.Where(r => r.Status == AssetPlanStatuses.InGame && r.Kind != AssetPlanKinds.Animation))
             Chain.Value.InGameTheme(row.Key).ShouldBeTrue($"{row.Key} says in_game; office must ship it");
     }
@@ -180,15 +180,33 @@ public sealed class AssetPlanTests : IDisposable
     // ---- animations ----
 
     [Fact]
+    public void Every_animation_id_a_skill_uses_is_a_clip_of_each_rig_that_uses_the_skill()
+    {
+        // T-1090: strict for the game's content: no recorded gap is left, every rig that casts a skill has the skill's clip (cast on all five, sit on the humanoid).
+        var clips = Uses.Value.Where(u => u.Kind == AssetPlanKinds.Animation).ToList();
+        clips.ShouldNotBeEmpty();
+        foreach (var use in clips)
+        {
+            var dot = use.Key.LastIndexOf('.');
+            Chain.Value.ClipsOf(use.Key[..dot]).ShouldContain(use.Key[(dot + 1)..], $"{use.Key}: {use.Owner} asks for it ({use.Path})");
+        }
+        foreach (var library in new[] { "anim.blob", "anim.insect", "anim.quadruped", "anim.sprout", "anim.humanoid" })
+            Chain.Value.ClipsOf(library).ShouldContain(AnimationIds.Cast, $"{library}: monster and job skills cast on it");
+        Chain.Value.ClipsOf("anim.humanoid").ShouldContain(AnimationIds.Sit);
+    }
+
+    [Fact]
     public void A_skill_clip_a_rig_lacks_fails_when_its_row_says_in_game_and_passes_as_a_recorded_gap()
     {
-        Chain.Value.ClipsOf("anim.sprout").ShouldNotContain(AnimationIds.Cast);
-        var claimed = Replace(Plan(), "anim.sprout.cast", r => r with { Status = AssetPlanStatuses.InGame, Source = "wishful" });
-        var finding = Check(claimed).ShouldHaveSingleItem();
+        // No content skill asks a creature rig to sit, so a made-up use of one stands in for a clip a rig lacks.
+        Chain.Value.ClipsOf("anim.sprout").ShouldNotContain(AnimationIds.Sit);
+        var uses = Uses.Value.Append(new AssetUse("anim.sprout.sit", AssetPlanKinds.Animation, "skill.signal_beam", "animation_id (monster.test)", "content/skills/signal_beam.yaml")).ToList();
+        var row = new AssetPlanRowDef { Key = "anim.sprout.sit", Kind = AssetPlanKinds.Animation, Route = AssetRoutes.Code, Status = AssetPlanStatuses.InGame, Source = "wishful" };
+        var finding = Check(With(Plan(), row), uses).ShouldHaveSingleItem();
         finding.Code.ShouldBe(ValidationCodes.AssetPlanClip);
         finding.Message.ShouldContain("skill.signal_beam");
 
-        Check(Replace(Plan(), "anim.sprout.cast", r => r with { Status = AssetPlanStatuses.Designed, Route = AssetRoutes.Hand, Source = "a keyed cast clip" })).ShouldBeEmpty();
+        Check(With(Plan(), row with { Status = AssetPlanStatuses.Designed, Route = AssetRoutes.Hand, Source = "a keyed sit clip" }), uses).ShouldBeEmpty();
     }
 
     [Fact]
@@ -329,7 +347,7 @@ public sealed class AssetPlanTests : IDisposable
         fire.Users.ShouldBeGreaterThan(1);
 
         report.Borrowed.ShouldContain(("skill.signal_beam", "vfx.skill.ember_bolt"));
-        report.Lines.Single(l => l.Row.Key == "anim.sprout.cast").Now.ShouldStartWith("NO CLIP");
+        report.Lines.Single(l => l.Row.Key == "anim.sprout.cast").Now.ShouldStartWith("clip in", Case.Sensitive, "T-1090 gave the creature rigs a cast clip");
 
         var text = report.ToText();
         text.ShouldContain($"Asset plan: {plan.Assets.Count} rows");

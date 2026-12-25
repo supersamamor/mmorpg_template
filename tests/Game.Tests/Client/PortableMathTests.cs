@@ -95,7 +95,8 @@ public class PortableMathTests
     // T-1088: re-pinned when the skin weights became normalized bytes (same decoded values, PackSpaceTests); the math in these files is unchanged.
     [Theory]
     [InlineData("default/anims/humanoid.glb", "8F3ABDE55CA2BAC950CE3419A85500AC3FCF2F55A818160372A20503E0BB9FA3")]
-    [InlineData("default/anims/quadruped.glb", "0E97D51CA7F9514090823E7F6CB4491CF23C5AF5324D3C075F62B393896DFE83")]
+    // T-1090: re-pinned when the creature rigs got their Cast clip (sines and quaternions through PortableMath, like the other clips).
+    [InlineData("default/anims/quadruped.glb", "E1749FB333FD14DA444A916444E2BB5808F8F465432126478E9507614FB286C1")]
     [InlineData("default/models/monster/thornback_boar.glb", "7488710D2DB075BFCBE6EB39D3EDC1EF886FAAC26E7C95B24679338867291981")]
     [InlineData("default/models/monster/dewhare.glb", "38143192A583CFB91EC59E783FA3A731F4330CCEE5E25CF2A76118969E26022D")]
     public void Generated_files_have_fixed_hashes_on_every_OS(string file, string sha256)

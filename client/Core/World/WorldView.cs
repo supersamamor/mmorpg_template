@@ -193,6 +193,8 @@ public sealed class WorldView
             if (!_seen.Contains(_entities[i].Id)) Remove(_entities[i].Id);
         if (_casts.Count > 0)
         {
+            for (var i = 0; i < _casts.Count; i++)
+                if (Find(_casts[i].Caster) is { } caster) caster.CastSkill = null;
             _casts.Clear();   // a snapshot is state, not history: casts under way are not told again
             CastVersion++;
         }
@@ -363,6 +365,7 @@ public sealed class WorldView
     {
         CloseCast(record.Caster);
         _casts.Add(new CastBar(record.Caster, record.Skill, now, record.Ms / 1000.0));
+        if (Find(record.Caster) is { } caster) caster.CastSkill = record.Skill;   // T-1090: its model holds the skill's animation while the bar runs
         CastVersion++;
     }
 
@@ -372,6 +375,7 @@ public sealed class WorldView
         {
             if (_casts[i].Caster != caster) continue;
             _casts.RemoveAt(i);
+            if (Find(caster) is { } entity) entity.CastSkill = null;
             CastVersion++;
             return;
         }

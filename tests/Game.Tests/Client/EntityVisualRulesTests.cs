@@ -150,8 +150,86 @@ public class EntityVisualRulesTests
         AnimClips.IdOf(AnimClip.Attack).ShouldBe(AnimationIds.Attack);
         AnimClips.IdOf(AnimClip.Hit).ShouldBe(AnimationIds.Hit);
         AnimClips.IdOf(AnimClip.Die).ShouldBe(AnimationIds.Die);
-        Enum.GetValues<AnimClip>().Count(AnimClips.Loops).ShouldBe(2);
+        AnimClips.IdOf(AnimClip.Cast).ShouldBe(AnimationIds.Cast);
+        AnimClips.IdOf(AnimClip.Sit).ShouldBe(AnimationIds.Sit);
+        Enum.GetValues<AnimClip>().Where(AnimClips.Loops).ShouldBe([AnimClip.Idle, AnimClip.Walk, AnimClip.Cast], "a cast loops for as long as its bar runs (T-1090)");
         AnimClips.Count.ShouldBe(Enum.GetValues<AnimClip>().Length);
+    }
+
+    // ---- T-1090: casting and sitting ----
+
+    private static AnimClip? Held(AnimationDriver d, AnimClip? held, bool walking = false, int attacks = 0, int hits = 0, bool dead = false) =>
+        d.Update(dead, walking, held, attacks, hits, out var clip) ? clip : null;
+
+    [Fact]
+    public void A_cast_holds_the_cast_clip_for_as_long_as_its_bar_runs_then_walking_or_idling_resumes()
+    {
+        var d = new AnimationDriver();
+        Next(d).ShouldBe(AnimClip.Idle);
+        Held(d, AnimClip.Cast).ShouldBe(AnimClip.Cast);
+        d.OneShotActive.ShouldBeFalse("a cast is held, not played once");
+        d.OnFinished();
+        Held(d, AnimClip.Cast).ShouldBeNull("the looping clip is not restarted every frame, nor dropped when a loop ends");
+        Held(d, AnimClip.Cast, walking: true).ShouldBeNull("casting beats walking");
+        Held(d, null, walking: true).ShouldBe(AnimClip.Walk, "the bar ended");
+        Held(d, null).ShouldBe(AnimClip.Idle);
+    }
+
+    [Fact]
+    public void A_hit_or_the_released_attack_plays_over_a_cast_and_the_cast_resumes_after_it_while_death_ends_it()
+    {
+        var d = new AnimationDriver();
+        Held(d, AnimClip.Cast).ShouldBe(AnimClip.Cast);
+        Held(d, AnimClip.Cast, hits: 1).ShouldBe(AnimClip.Hit);
+        Held(d, AnimClip.Cast, hits: 1).ShouldBeNull("the hit plays out");
+        d.OnFinished();
+        Held(d, AnimClip.Cast, hits: 1).ShouldBe(AnimClip.Cast);
+        Held(d, AnimClip.Cast, hits: 1, attacks: 1).ShouldBe(AnimClip.Attack);
+        d.OnFinished();
+        Held(d, null, hits: 1, attacks: 1).ShouldBe(AnimClip.Idle, "the cast ended with its release");
+        Held(d, AnimClip.Cast, hits: 1, attacks: 1).ShouldBe(AnimClip.Cast);
+        Held(d, AnimClip.Cast, hits: 1, attacks: 1, dead: true).ShouldBe(AnimClip.Die);
+    }
+
+    [Fact]
+    public void Sitting_plays_while_sitting_holds_its_last_pose_and_standing_up_returns_to_idle()
+    {
+        var d = new AnimationDriver();
+        Next(d).ShouldBe(AnimClip.Idle);
+        Held(d, AnimClip.Sit).ShouldBe(AnimClip.Sit);
+        d.OnFinished();
+        d.Current.ShouldBe(AnimClip.Sit, "the sit clip ends seated and holds");
+        Held(d, AnimClip.Sit).ShouldBeNull();
+        Held(d, null).ShouldBe(AnimClip.Idle);
+    }
+
+    [Fact]
+    public void A_skill_s_animation_id_picks_the_held_clip()
+    {
+        AnimClips.HeldFor(AnimationIds.Cast).ShouldBe(AnimClip.Cast);
+        AnimClips.HeldFor(AnimationIds.Sit).ShouldBe(AnimClip.Sit);
+        AnimClips.HeldFor(AnimationIds.Attack).ShouldBeNull("an attack skill swings when its hit lands, as before");
+        AnimClips.HeldFor(null).ShouldBeNull();
+        AnimClips.HeldFor("dance").ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_rig_with_the_clip_plays_it_and_one_without_casts_with_its_attack_and_sits_by_idling()
+    {
+        var full = new string?[AnimClips.Count];
+        for (var i = 0; i < full.Length; i++) full[i] = "Clip" + i;
+        AnimClips.NameIn(full, AnimClip.Cast).ShouldBe("Clip" + (int)AnimClip.Cast);
+        AnimClips.NameIn(full, AnimClip.Sit).ShouldBe("Clip" + (int)AnimClip.Sit);
+
+        var bare = (string?[])full.Clone();
+        bare[(int)AnimClip.Cast] = bare[(int)AnimClip.Sit] = null;
+        AnimClips.NameIn(bare, AnimClip.Cast).ShouldBe("Clip" + (int)AnimClip.Attack);
+        AnimClips.NameIn(bare, AnimClip.Sit).ShouldBe("Clip" + (int)AnimClip.Idle);
+        AnimClips.NameIn(bare, AnimClip.Walk).ShouldBe("Clip" + (int)AnimClip.Walk);
+
+        var none = new string?[AnimClips.Count];
+        AnimClips.NameIn(none, AnimClip.Cast).ShouldBeNull("no attack either: the visual carries on as if it had ended");
+        AnimClips.NameIn(none, AnimClip.Hit).ShouldBeNull();
     }
 
     // ---- hits reach the view model on the render clock ----

@@ -265,6 +265,9 @@ internal static class Rigs
             new ClipBuilder(rig, 0.35f).Scale("body", t => new Vector3(1 + 0.2f * Motion.P(t), 1 - 0.3f * Motion.P(t), 1 + 0.2f * Motion.P(t))).Done("Hit"),
             new ClipBuilder(rig, 0.7f).Scale("body", t => new Vector3(1 + 0.5f * Motion.E(t), 1 - 0.8f * Motion.E(t), 1 + 0.5f * Motion.E(t)))
                 .Move("body", t => new Vector3(0, -0.25f * Motion.E(t), 0)).Done("Die"),
+            // T-1090: casting loops for as long as the cast bar runs: the blob stretches up and pulses, back to rest at each end so the loop is seamless.
+            new ClipBuilder(rig, 1.0f).Move("body", t => new Vector3(0, 0.08f * Motion.P(t), 0))
+                .Scale("body", t => new Vector3(1 - 0.08f * Motion.P(t) + 0.03f * Motion.S(t, 3), 1 + 0.18f * Motion.P(t), 1 - 0.08f * Motion.P(t) + 0.03f * Motion.S(t, 3))).Done("Cast"),
         },
     };
 
@@ -292,6 +295,9 @@ internal static class Rigs
             new ClipBuilder(rig, 0.5f).Rot("stem", t => Motion.Rx(-50 * Motion.P(t))).Done("Attack"),
             new ClipBuilder(rig, 0.35f).Rot("stem", t => Motion.Rx(30 * Motion.P(t))).Done("Hit"),
             new ClipBuilder(rig, 0.7f).Rot("root", t => Motion.Rz(90 * Motion.E(t))).Done("Die"),
+            // T-1090: casting (looping): both leaves lift like raised arms, the stem leans back toward the sky.
+            new ClipBuilder(rig, 1.0f).Rot("stem", t => Motion.Rx(10 * Motion.P(t)))
+                .Rot("leaf_l", t => Motion.Rz(-40 * Motion.P(t))).Rot("leaf_r", t => Motion.Rz(40 * Motion.P(t))).Done("Cast"),
         },
     };
 
@@ -331,6 +337,9 @@ internal static class Rigs
             new ClipBuilder(rig, 0.5f).Rot("body", t => Motion.Rx(-35 * Motion.P(t))).Move("body", t => new Vector3(0, 0, -0.2f * Motion.P(t))).Done("Attack"),
             new ClipBuilder(rig, 0.35f).Rot("body", t => Motion.Rx(30 * Motion.P(t))).Done("Hit"),
             new ClipBuilder(rig, 0.7f).Rot("root", t => Motion.Rz(180 * Motion.E(t))).Move("root", t => new Vector3(0, 0.55f * Motion.E(t), 0)).Done("Die"),
+            // T-1090: casting (looping): it rears up, head to the sky, and its wings buzz fast.
+            new ClipBuilder(rig, 1.0f).Rot("body", t => Motion.Rx(22 * Motion.P(t))).Move("body", t => new Vector3(0, 0.1f * Motion.P(t), 0))
+                .Rot("wing_l", t => Motion.Rz(30 * Motion.S(t, 5))).Rot("wing_r", t => Motion.Rz(-30 * Motion.S(t, 5))).Done("Cast"),
         },
     };
 
@@ -372,6 +381,9 @@ internal static class Rigs
             new ClipBuilder(rig, 0.5f).Rot("body", t => Motion.Rx(-12 * Motion.P(t))).Move("body", t => new Vector3(0, 0, -0.4f * Motion.P(t))).Rot("head", t => Motion.Rx(-20 * Motion.P(t))).Done("Attack"),
             new ClipBuilder(rig, 0.35f).Rot("body", t => Motion.Rx(15 * Motion.P(t))).Move("body", t => new Vector3(0, 0, 0.1f * Motion.P(t))).Done("Hit"),
             new ClipBuilder(rig, 0.8f).Rot("root", t => Motion.Rz(90 * Motion.E(t))).Move("root", t => new Vector3(0, 0.25f * Motion.E(t), 0)).Done("Die"),
+            // T-1090: casting (looping): it rears a little on its back legs, front legs lifted, head thrown up.
+            new ClipBuilder(rig, 1.0f).Rot("body", t => Motion.Rx(10 * Motion.P(t))).Move("body", t => new Vector3(0, 0.06f * Motion.P(t), 0))
+                .Rot("head", t => Motion.Rx(18 * Motion.P(t))).Rot("leg_fl", t => Motion.Rx(25 * Motion.P(t))).Rot("leg_fr", t => Motion.Rx(25 * Motion.P(t))).Done("Cast"),
         },
     };
 }
