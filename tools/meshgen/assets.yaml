@@ -46,16 +46,117 @@ assets:
       text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
       shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
       objects, pedestal, background, scenery, human, person, arms, legs, hands
-    # The card: 1,600 proposed, one level of detail; the contract's limit without a far mesh is 2,000 (THEMES §1.2).
+    # The owner (2026-12-25): the texture at 512 (re-processed from the same generation, no new one). The card: 1,600 proposed, one level of detail; the contract's limit without a far mesh is 2,000 (THEMES §1.2).
     triangles: 1600
     triangle_limit: 2000
-    texture: 256
+    texture: 512
     # The card: about 1.1 wide and 1.5 tall with the pipe.
     height: 1.5
     facing: +z
     # The card: existing blob rig (root, body) and anim.blob; no auto-rig, the whole mesh bound to body.
     rig: blob
     anims: anim.blob
+    bind_bone: body
+    max_file_kb: 900
+    outline: false
+
+  # D-1035 round 2, card 3: 0.8 x 1.15, 800 triangles, 256 texture, the blob rig (existing clips).
+  - key: model.monster.wet_floor_sign
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card 3 Wet Floor Sign, one design (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1035/index.html
+      symbol: sign-f
+      view_box: [-42.9, -72.9, 85.8, 85.8]
+      image: tools/meshgen/concepts/wet_floor_sign.png
+      pixels: 1024
+    prompt: >-
+      A cute living yellow plastic A-frame floor sign monster: two thick rounded yellow panels hinged at the top, an orange band along the top edge, a carry-handle
+      hole, four stubby dark feet, standing in a small flat blue puddle. On the front panel, a flat anime face painted on the texture: big tall oval eyes with white
+      highlights, round orange blush marks, sleepy half-closed eyes and a small flat frown, and under the face one big blue water-drop sticker and a small cream
+      plaster on one corner. The panels are otherwise blank. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered,
+      standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 800
+    triangle_limit: 2000
+    texture: 256
+    height: 1.15
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1035 round 2, card 4: 1.15 x 1.3, 1,200 triangles, 256 texture, the sprout rig; the whole mesh on the stem bone (owner: one bone now, per-bone weights later).
+  - key: model.monster.stray_umbrella
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card 4 Stray Umbrella, option A \"open, leaning back\" (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1035/index.html
+      symbol: umbA-f
+      view_box: [-47.5, -87.5, 97.9, 97.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1.5\" rx=\"19\" ry=\"5\" fill=\"#6b5540\"  opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/stray_umbrella.png
+      pixels: 1024
+    prompt: >-
+      A shy cute umbrella monster, fully open: a thick puffy solid dome canopy of eight panels alternating coral pink with painted cream polka dots and plain cream,
+      with stitched seams, a scalloped edge and a stubby tip with a gold bead on top, a short thick steel shaft and a chunky glossy brown wooden J-shaped hook handle
+      that it stands on. On the front cream panel, a flat anime face painted on the texture: big tall oval eyes with white highlights, round pink blush marks, worried
+      eyebrows and a small wobbly mouth, with one blue sweat drop beside them. The canopy is solid underneath, without ribs. Style: cute chibi super-deformed style,
+      low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel
+      colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.3
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1035 round 2, card 5: 1.5 x 1.15, 1,800 triangles, 256 texture (512 if needed), the insect rig; the whole mesh on the body bone, no spin yet.
+  - key: model.monster.broken_turnstile
+    source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card 5 Broken Turnstile, one design (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1035/index.html
+      symbol: ts-f
+      view_box: [-43.7, -88.7, 103.4, 103.4]
+      omit:
+        - "<ellipse cx=\"4\" cy=\"1.5\" rx=\"38\" ry=\"6\" fill=\"#6b5540\"  opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/broken_turnstile.png
+      pixels: 1024
+    prompt: >-
+      A grumpy cute broken waist-high tripod turnstile monster: a chunky rounded steel-grey cabinet with painted highlights and rivets, bolted to a dark floor plate,
+      a round dark hub on its right side with three short thick steel arms with dark rubber caps, one arm bent and wrapped in tape, and a band of yellow and dark
+      striped hazard tape around the cabinet. On the front a dark rounded screen with a flat anime face painted on the texture: big tall oval glowing red eyes with
+      white highlights, round pink blush marks and angry slanted lids, and under the screen a dark ticket slot with a torn cream ticket sticking out like a tongue.
+      Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted
+      highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines, cel
+      shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts, several
+      objects, pedestal, background, scenery
+    triangles: 1800
+    triangle_limit: 2000
+    texture: 256
+    height: 1.15
+    facing: +z
+    rig: insect
+    anims: anim.insect
     bind_bone: body
     max_file_kb: 320
     outline: false

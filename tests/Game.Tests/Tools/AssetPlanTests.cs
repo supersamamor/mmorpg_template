@@ -291,7 +291,8 @@ public sealed class AssetPlanTests : IDisposable
     [Fact]
     public void The_report_counts_every_row_and_lists_what_each_route_still_has_to_make()
     {
-        var plan = Plan();
+        // The Wet Floor Sign set back to designed, so the test does not depend on how far the Meshy run has got (T-1036 generates the rest).
+        var plan = Replace(Plan(), "model.monster.wet_floor_sign", r => r with { Status = AssetPlanStatuses.Designed });
         var report = AssetPlanReport.Build(plan, Uses.Value, Chain.Value, Sounds.Value);
         report.Lines.Count.ShouldBe(plan.Assets.Count);
         report.Count(r => r.Status, AssetPlanStatuses.All).Sum(c => c.Count).ShouldBe(plan.Assets.Count);
@@ -334,9 +335,12 @@ public sealed class AssetPlanTests : IDisposable
         var rerouted = Replace(Plan(), "model.monster.exhaust_cloud", r => r with { Route = AssetRoutes.Hand });
         PlanLink.Problems(rerouted, list, recorded, PlanFile).ShouldHaveSingleItem().ShouldContain("route hand");
 
-        var waiting = PlanLink.Waiting(Plan(), list);
+        // A designed Meshy row the list has no entry for is waiting; one the list has (generated or not) is not.
+        var ahead = With(Plan(), new AssetPlanRowDef { Key = "model.monster.not_listed_yet", Kind = AssetPlanKinds.Model, Source = "a card", Route = AssetRoutes.Meshy, Status = AssetPlanStatuses.Designed });
+        var waiting = PlanLink.Waiting(ahead, list);
         waiting.ShouldNotContain(r => r.Key == "model.monster.exhaust_cloud");
-        waiting.ShouldContain(r => r.Key == "model.monster.wet_floor_sign");
+        waiting.ShouldContain(r => r.Key == "model.monster.not_listed_yet");
+        waiting.ShouldNotContain(r => list.Assets.Any(a => a.Key == r.Key));
         waiting.ShouldAllBe(r => r.Route == AssetRoutes.Meshy && r.Status == AssetPlanStatuses.Designed);
     }
 

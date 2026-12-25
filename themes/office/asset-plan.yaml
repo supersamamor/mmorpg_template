@@ -22,7 +22,7 @@ assets:
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Broken Turnstile (single design) (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.cable_tangle
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Cable Tangle; by hand (thin parts) (approved)"
@@ -156,7 +156,7 @@ assets:
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Stray Umbrella, option A (open) (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.monster.stuck_escalator
     kind: model
     source: "D-1042 round 2 (.task-queue/designs/1042/monsters.html), Stuck Escalator; steps and face painted (approved)"
@@ -211,7 +211,7 @@ assets:
     kind: model
     source: "D-1035 round 2 (.task-queue/designs/1035/index.html), card Wet Floor Sign (single design) (approved)"
     route: meshy
-    status: designed
+    status: in_game
   - key: model.char.body_female
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/index.html, jobs-1.html, jobs-2.html), \"Two bodies\" (approved): one shared humanoid body per gender, built by hand (ADR-006 point 6)"

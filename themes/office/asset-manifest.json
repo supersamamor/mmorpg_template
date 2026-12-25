@@ -1071,8 +1071,26 @@
     "file": "icons/page_2.png",
     "region": [704, 604, 96, 96]
   },
+  "model.monster.broken_turnstile": {
+    "file": "models/monster/broken_turnstile.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
   "model.monster.exhaust_cloud": {
     "file": "models/monster/exhaust_cloud.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.stray_umbrella": {
+    "file": "models/monster/stray_umbrella.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.wet_floor_sign": {
+    "file": "models/monster/wet_floor_sign.glb",
     "rig": "blob",
     "anims": "anim.blob",
     "outline": false

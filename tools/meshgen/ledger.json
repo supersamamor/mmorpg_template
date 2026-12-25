@@ -1,6 +1,9 @@
 {
   "version": 1,
   "generations": [
-    {"key":"model.monster.exhaust_cloud","task_id":"01a2aa6e-f383-7369-8faa-8b0befed911b","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"}
+    {"key":"model.monster.exhaust_cloud","task_id":"01a2aa6e-f383-7369-8faa-8b0befed911b","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.monster.wet_floor_sign","task_id":"01a2aaf3-337f-71c3-a327-6c83ca79ccb2","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.monster.stray_umbrella","task_id":"01a2aaf4-9d73-76aa-8b18-e4935968aea0","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.monster.broken_turnstile","task_id":"01a2aaf5-2a79-721b-a701-639256d77886","date":"2026-12-25","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"}
   ]
 }
