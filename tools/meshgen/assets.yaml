@@ -3604,3 +3604,545 @@ assets:
     axis: +y
     center: [0, 0.26, 0.05]
     max_file_kb: 400
+
+  # ---- D-1070 (T-1036 batch 9, 2026-12-26): the station map's nine monsters, two elites and five hero props (#1069 builds the map: planned_for rows) ----
+
+  # D-1070 card 1 Demagnetized Pass (planned as 'Expired Stored-Value Card', renamed by the owner: D-1094 name clash; the card's key model.monster.stored_value_card becomes model.monster.demagnetized_pass): 0.75 wide, 1.0 tall with the dog-ear; 1 x 1 cell. 0.57 player-heights; 900 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone, the owner's rule).
+  # Try 1 from the front sketch (card-f) came back a cube 0.77 deep; try 2 from the card's 3/4 sketch (card-q), which shows the card's edge: 0.25 deep.
+  - key: model.monster.demagnetized_pass
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 1 Expired Stored-Value Card, renamed Demagnetized Pass by the owner (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: card-q
+      view_box: [-33.4, -67.4, 70.8, 70.8]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"22\" ry=\"4.84\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/demagnetized_pass.png
+      pixels: 1024
+    prompt: >-
+      A cute sad cartoon monster that is a thick plastic transit card standing upright on its short edge: a thick rounded rectangle slab with soft corners, its
+      face a faded teal to lilac gradient with a soft painted white wave and a few faded grey patches, the top right corner folded down as a dog-ear, a small
+      hairline crack, a small square gold contact chip at the lower left, and two short stubby lilac feet. On the upper face, a flat anime face painted on the
+      texture: big tall oval dark violet eyes with white highlights, droopy sad lids, worried brows, a tiny wobbly frown, round pink blush marks and a small
+      blue sweat drop. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, hands, thin card, credit card design, magnetic stripe text
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 1.0
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 2 Ticket Vending Machine: 1.1 wide, 1.75 tall with the lamp; 1 x 1 cell. 1.00 player-heights; 1400 triangles, 256 texture, the blob rig, the whole mesh on body (one bone).
+  - key: model.monster.ticket_machine
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 2 Ticket Vending Machine (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: tvm-f
+      view_box: [-62.9, -118.5, 125.7, 125.7]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"36\" ry=\"7.92\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/ticket_machine.png
+      pixels: 1024
+    prompt: >-
+      A grumpy cute cartoon monster that is a chunky ticket vending machine: a rounded tall navy blue box with a gold brass cap band on top and a small amber
+      dome lamp, a big rounded screen on its upper front glowing soft mint green, a horizontal brass coin slot below the screen with a gold coin half inside it,
+      a small square card pad on the left, one round red button and one round green button on the right, a dark coin cup at the bottom with gold coins in it,
+      and two short dark block feet. On the screen, a flat anime face painted on the texture: big tall oval dark green eyes with white highlights, angry slanted
+      brows, round pink blush marks. No sign, no words on the screen, no button labels. Style: cute chibi super-deformed style, low poly 3D game model, rounded
+      chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline,
+      one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, price list, button labels, screen text, maker plate, keypad numbers
+    triangles: 1400
+    triangle_limit: 2000
+    texture: 256
+    height: 1.75
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 3 Closing Train Door: 1.4 wide, 1.95 tall with the lamp; 1 x 1 cell. 1.11 player-heights; 1400 triangles, 256 texture, the insect rig, the whole mesh on body (one bone: the owner accepted that the leaves do not slide, per-bone weights later).
+  - key: model.monster.closing_door
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 3 Closing Train Door (approved, on one bone)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: door-f
+      view_box: [-68.7, -131.2, 137.4, 137.4]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"44\" ry=\"9.68\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/closing_door.png
+      pixels: 1024
+    prompt: >-
+      An angry cute cartoon monster that is a pair of silver sliding train doors in a chunky rounded grey frame: two rounded silver door leaves meeting in the
+      middle with a thick dark rubber seal between them, each leaf with a rounded dark navy window, a small orange-red dome warning lamp on top of the frame,
+      yellow chevron kick plates at the bottom of each leaf, and a yellow threshold plate with small round tactile dots at the bottom. On the two windows, a
+      flat anime face painted on the texture: one big tall oval glowing orange eye with white highlights in each window, angry slanted brows; the rubber seal
+      painted as a clenched grimace with small grey teeth across the middle of the doors, round pink blush marks on the leaves. No sign, no pictogram. Style:
+      cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights
+      and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no
+      numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, pictogram, warning words, operator livery, handle text
+    triangles: 1400
+    triangle_limit: 2000
+    texture: 256
+    height: 1.95
+    facing: +z
+    rig: insect
+    anims: anim.insect
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 4 Overstuffed Backpack: 1.2 wide (1.4 with the bottle), 1.4 tall with the mat; 1 x 1 cell. 0.80 player-heights; 1500 triangles, 256 texture, the blob rig, the whole mesh on body (one bone).
+  - key: model.monster.overstuffed_backpack
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 4 Overstuffed Backpack (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: pack-f
+      view_box: [-48.4, -91.0, 96.0, 96.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"34\" ry=\"7.48\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/overstuffed_backpack.png
+      pixels: 1024
+    prompt: >-
+      A smug cute cartoon monster that is an overstuffed round backpack: a bulging round coral pink backpack with stretched seams, a rolled light blue sleeping
+      mat strapped across its top, a striped white sock sticking out of the top zip, a navy front pocket like a round belly with a yellow stitched zip and a
+      small gold star charm, a mint water bottle in a side pocket, thick navy shoulder straps hanging down its sides like arms with gold buckles, and two short
+      stubby feet. On the upper front, a flat anime face painted on the texture: big tall oval dark plum eyes with white highlights, half-closed smug lids, one
+      brow raised, a little smirk, round pink blush marks. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object,
+      centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, hands, brand tag, patch with words, zipper text
+    triangles: 1500
+    triangle_limit: 2000
+    texture: 256
+    height: 1.4
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 5 Platform Rat: 0.6 wide, 0.8 long, 0.65 tall to the ears; 1 x 1 cell. 0.37 player-heights; one rat model spawned 3-4 (the owner's choice); 900 triangles, 256 texture, the quadruped rig, the whole mesh on body (one bone).
+  - key: model.monster.platform_rat
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 5 Platform Rat, one model spawned in packs of 3-4 (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: rat-f
+      view_box: [-21.8, -48.2, 55.9, 55.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"22\" ry=\"4.84\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/platform_rat.png
+      pixels: 1024
+    prompt: >-
+      A cute chubby cartoon rat monster, one single rat sitting up: a round lilac grey body with a cream belly, a big round head with two big round pink ears, a
+      small pink nose, a thick short curled pink tail, tiny pink paws holding a small golden bread crust, and a tiny orange neck kerchief like a work vest. On
+      the head, a flat anime face painted on the texture: big tall oval dark plum eyes with white highlights, half-closed sly lids, one brow raised, round pink
+      blush marks. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, realistic rat, sharp teeth, scaly tail, gore, several rats, thin tail
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 0.65
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 6 Rogue Maintenance Cart: 1.1 wide, 1.6 long, 1.15 tall with the beacon; 1 x 1 cell. 0.66 player-heights; 1600 triangles, 256 texture, the quadruped rig, the whole mesh on body (one bone).
+  - key: model.monster.maintenance_cart
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 6 Rogue Maintenance Cart (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: cart-f
+      view_box: [-38.9, -73.5, 77.8, 77.8]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"36\" ry=\"7.92\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/maintenance_cart.png
+      pixels: 1024
+    prompt: >-
+      An angry cute cartoon monster that is a small hi-vis orange railway maintenance cart: a chunky rounded orange flatbed box on four thick dark wheels with
+      gold hubs, a reflective silver stripe along its side, a navy toolbox and a small orange traffic cone fused on its bed, a short post with a yellow beacon
+      lamp on top, and a short thick gold tow hook at the front bottom. On the front, a flat anime face painted on the texture: two round headlamps with gold
+      rims as big eyes with dark brown pupils and white highlights, angry slanted brows, and a grille painted as a jagged grin with silver teeth. No sign, no
+      number. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading,
+      painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no
+      text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, hazard text, number plate, maker badge, crew number
+    triangles: 1600
+    triangle_limit: 2000
+    texture: 256
+    height: 1.15
+    facing: +z
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 7 Third-Rail Spark: 0.9 wide, 1.1 tall with the crown; 1 x 1 cell. 0.63 player-heights; 1000 triangles, 256 texture, the blob rig, the whole mesh on body (one bone).
+  - key: model.monster.third_rail_spark
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 7 Third-Rail Spark (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: spark-f
+      view_box: [-38.1, -71.4, 76.2, 76.2]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"22\" ry=\"4.84\" fill=\"#2e3a66\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/third_rail_spark.png
+      pixels: 1024
+    prompt: >-
+      A cute excited cartoon monster that is a ball of electricity: a round glowing pale yellow body with a spiky yellow crown of short thick zigzag points on
+      top, a painted bright blue crackle ring around its edge, two short thick zigzag blue arms, sitting on a short stack of three round cream and brown ceramic
+      insulator discs as its legs. On the front, a flat anime face painted on the texture: big tall oval dark blue eyes with white highlights, a wide open happy
+      grin showing white teeth, round peach blush marks. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted
+      diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object,
+      centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, hands, warning sign, danger symbol, floating sparks, thin bolts
+    triangles: 1000
+    triangle_limit: 2000
+    texture: 256
+    height: 1.1
+    facing: +z
+    rig: blob
+    anims: anim.blob
+    bind_bone: body
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 8 Signal Light: 0.9 wide, 1.85 tall; 1 x 1 cell. 1.06 player-heights; both lamps painted lit (the owner's choice); 1200 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone).
+  - key: model.monster.signal_light
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 8 Signal Light, both lamps lit (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: signal-f
+      view_box: [-60.5, -115.5, 121.1, 121.1]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"22\" ry=\"4.84\" fill=\"#4a3a5c\" opacity=\"0.18\"/>"
+      image: tools/meshgen/concepts/signal_light.png
+      pixels: 1024
+    prompt: >-
+      A cute stern cartoon monster that is a railway signal light on a post: a rounded navy blue signal head on top of a short thick grey post with painted
+      ladder rungs, standing on a small cream concrete block foot with a gold trim, a small navy cable box on the post. In the head, two big round lamps side by
+      side as its eyes, the left lamp glowing green and the right lamp glowing red, each with a painted pupil and white highlights, and a short black visor hood
+      over each lamp like a stern brow; a tiny mouth below, round pink blush marks. No number plate. Style: cute chibi super-deformed style, low poly 3D game
+      model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted details, pastel colours, unlit,
+      no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, hands, number plate, three lamps, traffic light, pedestrian figure
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 1.85
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 card 9 Track Switch: 1.0 wide (1.4 with the rails), 1.5 tall to the lever ball; 1 x 1 cell. 0.86 player-heights; 1300 triangles, 256 texture, the sprout rig, the whole mesh on stem (one bone).
+  - key: model.monster.track_switch
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 9 Track Switch (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/monsters.html
+      symbol: switch-f
+      view_box: [-51.4, -97.2, 102.9, 102.9]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"38\" ry=\"8.36\" fill=\"#3a3348\" opacity=\"0.2\"/>"
+      image: tools/meshgen/concepts/track_switch.png
+      pixels: 1024
+    prompt: >-
+      A sly cute cartoon monster that is a railway track switch stand: a chunky rounded rusty orange-brown cast iron box with gold bolts at its corners, sitting
+      on two short stubby grey rail ends and three short brown wooden sleepers, a thick grey lever rising from its top with a round red ball handle, a round
+      yellow counterweight at the base of the lever, and a small plain round cream disc with a green ring on a short mast at one side. On the front of the box,
+      a flat anime face painted on the texture: big tall oval dark brown eyes with white highlights, half-closed sly lids, one brow raised, a smirk, round pink
+      blush marks. No sign, no number. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with
+      soft painted shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright
+      on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, number, long rails, thin lever
+    triangles: 1300
+    triangle_limit: 2000
+    texture: 256
+    height: 1.5
+    facing: +z
+    rig: sprout
+    anims: anim.sprout
+    bind_bone: stem
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 elite 10 Derailed Coach Car, option A "menacing", size A (2.5 tall, about 5 long; the owner's choice): 2.2 wide at the end; a 5 x 2 cell look on a one-cell monster. 1.43 player-heights; 4200 triangles, far mesh 1800, 1024 texture, the quadruped rig, the whole mesh on body (one bone).
+  # From the card's 3/4 sketch (coach-q; the card: "the 3/4 sketch is the input", the end view gives a short car). The car comes back lying along x with its
+  # face at one end, so facing -x. Try 1 was 1.38 wide and 7.7 long; try 2 (kept) 2.3 wide (the card's 2.2), 7.9 long (the card's about 5: the sketch's
+  # receding side reads longer than drawn).
+  - key: model.monster.derailed_coach
+    source: "D-1070 round 1 (.task-queue/designs/1070/elites.html), elite 10 Derailed Coach Car, option A \"menacing\", size A 2.5 tall x about 5 long (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/elites.html
+      symbol: coach-q
+      view_box: [-131.3, -268.5, 332.3, 332.3]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"150\" ry=\"33\" fill=\"#2e3a66\" opacity=\"0.2\"/>"
+      image: tools/meshgen/concepts/derailed_coach.png
+      pixels: 1024
+    prompt: >-
+      A big menacing but cute cartoon monster that is a derailed railway coach car: a long chunky rounded passenger coach with a cream upper body, a navy lower
+      body and a gold brass band between, a rounded grey roof, a row of plain dark navy side windows, two dark bogies with chunky wheels, slightly dented
+      panels. On its front end, a flat anime face painted on the texture: the two big front windows as glowing red eyes with white highlights and angry slanted
+      brows, one window with a painted crack, and a buckled bumper painted as a wide jagged grin with silver block teeth above a gold coupler. No sign, no
+      number, no livery. Style: cute chibi super-deformed style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted
+      shading, painted highlights and small painted details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the
+      ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, destination sign, fleet number, operator logo, livery stripes, broken
+      pieces
+    triangles: 4200
+    triangle_limit: 5000
+    texture: 1024
+    height: 2.5
+    lod1: 1800
+    facing: -x
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1070 elite 11 The Last Trip, option A "menacing": 2.4 tall with the pantograph, 2.3 wide, about 3.5 long; a 3 x 2 cell look on a one-cell monster. 1.37 player-heights; the destination box blank bars (the owner's choice); 3800 triangles, far mesh 1500, 1024 texture, the quadruped rig, the whole mesh on body (one bone).
+  # Try 1 from the front sketch (last-f) came back a facade 1.0 deep (the card: about 3.5 long, and it charges across the screen); try 2 from the card's
+  # 3/4 sketch (last-q): 5.7 long, its face at one end, so facing -x.
+  - key: model.monster.last_trip
+    source: "D-1070 round 1 (.task-queue/designs/1070/elites.html), elite 11 The Last Trip, option A \"menacing\", destination box blank (approved)"
+    kind: monster
+    concept:
+      sheet: .task-queue/designs/1070/elites.html
+      symbol: last-q
+      view_box: [-99.5, -202.3, 238.3, 238.3]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"120\" ry=\"26.4\" fill=\"#1f2a4a\" opacity=\"0.22\"/>"
+      image: tools/meshgen/concepts/last_trip.png
+      pixels: 1024
+    prompt: >-
+      A big menacing but cute cartoon monster that is a night train engine cab: a chunky rounded night navy blue locomotive front on dark wheels, a gold brass
+      band and a thin orange stripe across its lower body, a big yellow snow plough at the bottom, a single big round headlight in the middle, two red marker
+      lamps, a short thick dark diamond pantograph frame on the roof, a dark box above the windshield with three glowing amber bars and nothing written on it.
+      On the front, a flat anime face painted on the texture: the two windshield windows as big glowing amber eyes with white highlights under gold visor brows
+      slanted in anger, and the plough painted as a wide jagged grin with silver block teeth. No sign, no text, no number. Style: cute chibi super-deformed
+      style, low poly 3D game model, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, painted highlights and small painted
+      details, pastel colours, unlit, no outline, one single solid object, centered, standing upright on the ground, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, arms, legs, hands, destination text, route number, operator logo, livery, thin wires
+    triangles: 3800
+    triangle_limit: 5000
+    texture: 1024
+    height: 2.4
+    lod1: 1500
+    facing: -x
+    rig: quadruped
+    anims: anim.quadruped
+    bind_bone: body
+    max_file_kb: 2600
+    outline: false
+
+  # D-1070 mood board, hero prop P1 Parked train car: 6 x 2 cells, 2.4 high; the card's 2,400 triangles are over the contract's 2,000 for a prop (THEMES 1.2), so 1,900; 512 texture; image to 3D from the sketch (the owner's choice A).
+  # Try 1 came back 14.2 long at 2.4 high (the card: 6 x 2 cells); a prop is at most 4 units across (THEMES 1.1, theme.model), so the theme refused it
+  # and it is not written: kept in meshgen-out/ until the owner decides (a larger limit for hero props, or a shorter car).
+  - key: model.prop.parked_train_car
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P1 Parked train car, model.prop.parked_train_car (approved, option A: image to 3D from the sketch)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1070/moodboard.html
+      symbol: prop-train
+      view_box: [-186.9, -302.2, 365.0, 365.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"170\" ry=\"37.4\" fill=\"#1f2a4a\" opacity=\"0.16\"/>"
+      image: tools/meshgen/concepts/parked_train_car.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon passenger railway coach car, long and rounded, cream upper body and navy lower body with a gold brass band, a rounded grey roof, a row of
+      warm yellow lit windows, closed doors, chunky dark wheels on two bogies, plain end with two small lamps. Style: cute chibi toy-like game prop, low poly,
+      rounded chunky shapes, hand-painted diffuse texture with soft painted shading, unlit, no outline, one single solid object, no sign, no text, no letters,
+      no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
+    triangles: 1900
+    triangle_limit: 2000
+    texture: 512
+    height: 2.4
+    facing: +z
+    max_file_kb: 900
+    outline: false
+
+  # D-1070 mood board, hero prop P2 Signal gantry: 4 x 1 cells, 2.8 high, 1300 triangles, 256 texture; image to 3D from the sketch.
+  - key: model.prop.signal_gantry
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P2 Signal gantry, model.prop.signal_gantry (approved, option A: image to 3D from the sketch)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1070/moodboard.html
+      symbol: prop-gantry
+      view_box: [-147.3, -233.3, 294.6, 294.6]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"130\" ry=\"28.6\" fill=\"#1f2a4a\" opacity=\"0.14\"/>"
+      image: tools/meshgen/concepts/signal_gantry.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon railway signal gantry: two thick grey posts on cream concrete feet, a grey lattice beam across them with a yellow top edge, three rounded
+      navy blue signal heads hanging under the beam each with two round lamps, green and red, a short ladder on one post. Style: cute chibi toy-like game prop,
+      low poly, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, unlit, no outline, one single solid object, no sign, no text, no
+      letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
+    triangles: 1300
+    triangle_limit: 2000
+    texture: 256
+    # The sketch made a gantry 4.5 wide at 2.8 high; a prop is at most 4 units across (THEMES 1.1), so 2.45 high keeps it 3.94 wide (the card's 4 cells).
+    height: 2.45
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 mood board, hero prop P3 Departures board: 2 x 1 cells, 2.4 high, 900 triangles, 256 texture; bars only, nothing readable; image to 3D from the sketch.
+  - key: model.prop.departures_board
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P3 Departures board, model.prop.departures_board (approved, option A: image to 3D from the sketch)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1070/moodboard.html
+      symbol: prop-board
+      view_box: [-85.9, -163.8, 171.7, 171.7]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"70\" ry=\"15.4\" fill=\"#1f2a4a\" opacity=\"0.14\"/>"
+      image: tools/meshgen/concepts/departures_board.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon railway departures board: a wide rounded dark navy panel with a thick gold brass frame, standing on two grey posts, four rows of soft
+      rounded glowing bars in amber, white, green and red on the panel, a small brass lamp on top. The bars are plain shapes with nothing written. Style: cute
+      chibi toy-like game prop, low poly, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, unlit, no outline, one single solid
+      object, no sign, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 2.4
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 mood board, hero prop P4 Ticket booth: 2 x 1 cells, 2.3 high, 1200 triangles, 256 texture; image to 3D from the sketch.
+  # Both tries read the sketch's dome roof as a deck and came back about 3.2 deep (the card: 2 x 1 cells); try 2 kept, the depth is for the clean-up or #1069's placing.
+  - key: model.prop.ticket_booth
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P4 Ticket booth, model.prop.ticket_booth (approved, option A: image to 3D from the sketch)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1070/moodboard.html
+      symbol: prop-booth
+      view_box: [-80.4, -165.4, 167.0, 167.0]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"70\" ry=\"15.4\" fill=\"#1f2a4a\" opacity=\"0.14\"/>"
+      image: tools/meshgen/concepts/ticket_booth.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon railway ticket booth kiosk: a rounded navy blue box under a curved gold brass roof, a big warm yellow lit window divided by a brass bar
+      with a small round brass speaking grille, a gold brass counter shelf under the window, a navy lower panel, a small round lamp on the roof. Style: cute
+      chibi toy-like game prop, low poly, rounded chunky shapes, hand-painted diffuse texture with soft painted shading, unlit, no outline, one single solid
+      object, no sign, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
+    triangles: 1200
+    triangle_limit: 2000
+    texture: 256
+    height: 2.3
+    facing: +z
+    max_file_kb: 320
+    outline: false
+
+  # D-1070 mood board, hero prop P5 Depot crane hook: 1 x 1 base, 3.0 high, arm 2 cells, 900 triangles, 256 texture; image to 3D from the sketch.
+  - key: model.prop.depot_crane
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P5 Depot crane hook, model.prop.depot_crane (approved, option A: image to 3D from the sketch)"
+    kind: prop
+    concept:
+      sheet: .task-queue/designs/1070/moodboard.html
+      symbol: prop-crane
+      view_box: [-74.0, -238.9, 250.4, 250.4]
+      omit:
+        - "<ellipse cx=\"0\" cy=\"1\" rx=\"40\" ry=\"8.8\" fill=\"#1f2a4a\" opacity=\"0.14\"/>"
+      image: tools/meshgen/concepts/depot_crane.png
+      pixels: 1024
+    prompt: >-
+      A chunky cartoon depot jib crane: a thick yellow lattice post on a cream concrete foot, a yellow horizontal arm on top with a small grey trolley, a thick
+      dark chain hanging down to an orange block and a big rounded grey hook. Style: cute chibi toy-like game prop, low poly, rounded chunky shapes,
+      hand-painted diffuse texture with soft painted shading, unlit, no outline, one single solid object, no sign, no text, no letters, no numbers, no logos.
+    negative_prompt: >-
+      text, letters, numbers, logo, brand, watermark, photorealistic, realistic proportions, PBR, glossy, metallic reflections, hard black outline, ink lines,
+      cel shading bands, harsh baked shadows, noise, dirt, sculpted high-poly detail, modelled 3D eyeballs, thin wires, transparent parts, loose floating parts,
+      several objects, pedestal, background, scenery, human, person, face, eyes, character, sign, signage, livery, operator logo
+    triangles: 900
+    triangle_limit: 2000
+    texture: 256
+    height: 3.0
+    facing: +z
+    max_file_kb: 320
+    outline: false

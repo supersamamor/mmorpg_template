@@ -1386,6 +1386,24 @@
     "anims": "anim.sprout",
     "outline": false
   },
+  "model.monster.closing_door": {
+    "file": "models/monster/closing_door.glb",
+    "rig": "insect",
+    "anims": "anim.insect",
+    "outline": false
+  },
+  "model.monster.demagnetized_pass": {
+    "file": "models/monster/demagnetized_pass.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.derailed_coach": {
+    "file": "models/monster/derailed_coach.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",
     "rig": "quadruped",
@@ -1428,6 +1446,12 @@
     "anims": "anim.quadruped",
     "outline": false
   },
+  "model.monster.last_trip": {
+    "file": "models/monster/last_trip.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
   "model.monster.legacy_mainframe": {
     "file": "models/monster/legacy_mainframe.glb",
     "rig": "quadruped",
@@ -1440,10 +1464,28 @@
     "anims": "anim.insect",
     "outline": false
   },
+  "model.monster.maintenance_cart": {
+    "file": "models/monster/maintenance_cart.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
+    "outline": false
+  },
   "model.monster.mossling": {
     "file": "models/monster/mossling.glb",
     "rig": "sprout",
     "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.overstuffed_backpack": {
+    "file": "models/monster/overstuffed_backpack.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
+  "model.monster.platform_rat": {
+    "file": "models/monster/platform_rat.glb",
+    "rig": "quadruped",
+    "anims": "anim.quadruped",
     "outline": false
   },
   "model.monster.rock_beetle": {
@@ -1482,6 +1524,12 @@
     "anims": "anim.blob",
     "outline": false
   },
+  "model.monster.signal_light": {
+    "file": "models/monster/signal_light.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
   "model.monster.sting_wasp": {
     "file": "models/monster/sting_wasp.glb",
     "rig": "insect",
@@ -1518,6 +1566,12 @@
     "anims": "anim.insect",
     "outline": false
   },
+  "model.monster.third_rail_spark": {
+    "file": "models/monster/third_rail_spark.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
   "model.monster.thistle_burr": {
     "file": "models/monster/thistle_burr.glb",
     "rig": "sprout",
@@ -1530,8 +1584,20 @@
     "anims": "anim.quadruped",
     "outline": false
   },
+  "model.monster.ticket_machine": {
+    "file": "models/monster/ticket_machine.glb",
+    "rig": "blob",
+    "anims": "anim.blob",
+    "outline": false
+  },
   "model.monster.ticket_queue": {
     "file": "models/monster/ticket_queue.glb",
+    "rig": "sprout",
+    "anims": "anim.sprout",
+    "outline": false
+  },
+  "model.monster.track_switch": {
+    "file": "models/monster/track_switch.glb",
     "rig": "sprout",
     "anims": "anim.sprout",
     "outline": false
@@ -1619,6 +1685,14 @@
     "file": "models/prop/dark_cubicle.glb",
     "outline": false
   },
+  "model.prop.departures_board": {
+    "file": "models/prop/departures_board.glb",
+    "outline": false
+  },
+  "model.prop.depot_crane": {
+    "file": "models/prop/depot_crane.glb",
+    "outline": false
+  },
   "model.prop.espresso_counter": {
     "file": "models/prop/espresso_counter.glb",
     "outline": false
@@ -1667,6 +1741,10 @@
     "file": "models/prop/roadworks_barrier.glb",
     "outline": false
   },
+  "model.prop.signal_gantry": {
+    "file": "models/prop/signal_gantry.glb",
+    "outline": false
+  },
   "model.prop.stair_hatch": {
     "file": "models/prop/stair_hatch.glb",
     "outline": false
@@ -1677,6 +1755,10 @@
   },
   "model.prop.ticket_barrier": {
     "file": "models/prop/ticket_barrier.glb",
+    "outline": false
+  },
+  "model.prop.ticket_booth": {
+    "file": "models/prop/ticket_booth.glb",
     "outline": false
   },
   "model.prop.umbrella_stall": {

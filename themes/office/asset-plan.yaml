@@ -1017,6 +1017,118 @@ assets:
     status: generated
     planned_for: "T-1075 (the rooftop map places the D-1066 hero props)"
     notes: "no drawing on the card: made by text to 3D from the card's words (tools/meshgen)"
+  - key: model.monster.demagnetized_pass
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 1 Expired Stored-Value Card, renamed Demagnetized Pass by the owner (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen); the card's 'Expired Stored-Value Card' (model.monster.stored_value_card) renamed by the owner (item.stored_value_card clash)"
+  - key: model.monster.ticket_machine
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 2 Ticket Vending Machine (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.closing_door
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 3 Closing Train Door (approved, on one bone)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.overstuffed_backpack
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 4 Overstuffed Backpack (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.platform_rat
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 5 Platform Rat, one model spawned in packs of 3-4 (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen); one rat model, #1069 spawns it 3-4 at a time"
+  - key: model.monster.maintenance_cart
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 6 Rogue Maintenance Cart (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.third_rail_spark
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 7 Third-Rail Spark (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.signal_light
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 8 Signal Light, both lamps lit (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.track_switch
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/monsters.html), card 9 Track Switch (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.derailed_coach
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/elites.html), elite 10 Derailed Coach Car, option A \"menacing\", size A 2.5 tall x about 5 long (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.monster.last_trip
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/elites.html), elite 11 The Last Trip, option A \"menacing\", destination box blank (approved)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, gives its monsters this key)"
+    notes: "image to 3D from the card's drawing (tools/meshgen)"
+  - key: model.prop.parked_train_car
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P1 Parked train car, model.prop.parked_train_car (approved, option A: image to 3D from the sketch)"
+    route: meshy
+    status: designed
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
+    notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
+  - key: model.prop.signal_gantry
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P2 Signal gantry, model.prop.signal_gantry (approved, option A: image to 3D from the sketch)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
+    notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
+  - key: model.prop.departures_board
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P3 Departures board, model.prop.departures_board (approved, option A: image to 3D from the sketch)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
+    notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
+  - key: model.prop.ticket_booth
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P4 Ticket booth, model.prop.ticket_booth (approved, option A: image to 3D from the sketch)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
+    notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
+  - key: model.prop.depot_crane
+    kind: model
+    source: "D-1070 round 1 (.task-queue/designs/1070/moodboard.html), hero prop P5 Depot crane hook, model.prop.depot_crane (approved, option A: image to 3D from the sketch)"
+    route: meshy
+    status: generated
+    planned_for: "T-1069 (the level 35-50 station map, Sinag Central Station and Train Depot, places the D-1070 hero props)"
+    notes: "image to 3D from the mood board's sketch, not text to 3D (the owner's choice A: text to 3D paints words on boards)"
 
   # ---- Map scenes (scene.*) ----
   - key: scene.map.after_hours_floor
