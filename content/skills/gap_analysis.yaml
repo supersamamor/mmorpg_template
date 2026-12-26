@@ -16,7 +16,7 @@ effects:
     only_moving: true
     only_casting: true
     max_triggers: 3
-    vfx_asset_key: vfx.skill.shockwave
+    vfx_asset_key: vfx.skill.zone.static
     on_enter:
       - type: interrupt
       - type: apply_status
@@ -24,5 +24,5 @@ effects:
         duration_ms: 1000 + level * 300
 animation_id: cast
 icon_asset_key: icon.skill.gap_analysis
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.zone.static
 sfx_asset_key: sfx.skill.buff

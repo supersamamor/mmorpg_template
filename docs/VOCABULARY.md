@@ -701,7 +701,7 @@ damage" and "a monster that frightens whoever comes close" are YAML. A passive s
   list order); an aura's targets by distance, then entity id. Changes are raised by target entity id, then status id.
 - **Caps** (`balance.yaml` `auras`): a bearer has at most `max_per_bearer` auras active (in the order above; the rest are left out) and one aura covers at most
   `max_targets` entities (the bearer first for `party`, then the nearest, then the lowest entity id).
-- **Not sent to a client**: auras are server only and are not in the client bundle; a client sees the status they hold.
+- **Not sent to a client**: auras are server only and are not in the client bundle; a client sees the status they hold. One exception (T-1092 batch b, D-1091): a status that holds an aura gives the bundle its reach, `aura_radius` (the widest of its auras), so the client can draw the ring at the server's real square; its side, the status it holds and its conditions stay on the server.
 - `stats --duel` runs no auras.
 
 ### Aura sides
@@ -1232,9 +1232,15 @@ In `ItemRefined` and the owner's `refine_result` (`result`): `success` (one leve
 recipe (`fx` on a `vfx.*` manifest entry, THEMES.md §9, D-1091): how the effect moves and where it plays. Theme data, not content. Keys are named
 `vfx.<skill|status>.<family>.<variant>` (`vfx.skill.bolt.fire`). Played by the client's effect batch since T-1092 batch a: `strike` (a blow on the target),
 `bolt` (flies from the caster on the hit's swing and lands with it), `burst` (an area's edge grows to its real square, once per use; a small star on each body hit),
-`heal` (hearts rise), `buff` (a ring at the feet, motifs rise), `debuff` (a blot over the head, drips sink to a splat), `death` (a soot puff, stars rise); the
-others show a plain pop of their motif until batches b and c.
-Lasting places (`lasting`): `head`, `body`, `ground` — where a status's look stays while it lasts (batch c; batch a plays every recipe once).
+`heal` (hearts rise), `buff` (a ring at the feet, motifs rise), `debuff` (a blot over the head, drips sink to a splat), `death` (a soot puff, stars rise); since
+batch b: `chain` (a zig-zag line from the caster to the target, then one hop per further hit, each from the target before, 0.12 s later and thinner), `displace`
+(a line to the target, a loop of the motif round it, dust along the ground), `warp` (a swirl where its caster leaves and where it lands, a streak between when the
+two are within 8 cells; a dash plays on its hit's swing), `summon` (a circle in the summoner's side colour, a column and a puff), `zone` (motifs drop onto a ground
+zone's decal once, when it shows; never on the skill's hit or use), `aura` (its edge grows to the server's square at the bearer's feet; while the status lasts its
+ring stays on the ground in the decal multimesh), and the starts of `control` (a ring tightens, three motifs circle over the head) and `shield` (a bubble grows round
+the body); their lasting loops are batch c.
+Lasting places (`lasting`): `head`, `body`, `ground` — where a status's look stays while it lasts (batch c loops it; batches a and b play every recipe once). Batch b
+already reads it for where a start plays: a control with `ground` (a root) circles at the feet, a shield with `head` (a cheat-death ring) sits over the head.
 
 ## Effect motifs (client, T-1092)
 `dot` (soft, no outline), `spark`, `star`, `heart`, `drop`, `chevron`, `flame`, `feather`, `swirl`, `ring`, `shard`, `bubble`, `coil`, `puff`, `slip` (blank),

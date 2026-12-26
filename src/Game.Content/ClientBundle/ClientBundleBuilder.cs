@@ -23,7 +23,8 @@ public static class ClientBundleBuilder
         content.Items.All.Select(i => Item(i, content.Refine.MaxLevel)).ToList(),
         content.Skills.All.Select(Skill).ToList(),
         content.Jobs.All.Select(Job).ToList(),
-        content.Statuses.All.Select(s => new ClientStatus(s.Id, s.Name, s.Description, s.Debuff, s.IconAssetKey, s.VfxAssetKey)).ToList(),
+        content.Statuses.All.Select(s => new ClientStatus(s.Id, s.Name, s.Description, s.Debuff, s.IconAssetKey, s.VfxAssetKey,
+            s.Auras.Count == 0 ? 0 : s.Auras.Max(a => a.Radius))).ToList(),   // T-1092 batch b: the aura ring's reach
         content.Monsters.All.Select(Monster).ToList(),
         content.Npcs.All.Select(n => new ClientNpc(n.Id, n.Name, n.Title, n.ModelAssetKey, n.PortraitAssetKey)).ToList(),
         content.Quests.All.Select(q => new ClientQuest(q.Id, q.Name, q.Description, q.GiverNpcId, q.Steps.Select(s => s.Description ?? "").ToList())).ToList(),

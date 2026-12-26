@@ -11,5 +11,5 @@ auras:
   - side: enemies
     radius: 3
     status_id: status.watched
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.aura.watch
 icon_asset_key: icon.status.hovering

@@ -18,5 +18,5 @@ effects:
     status_id: status.technical_debt
     duration_ms: "15000"
 animation_id: attack
-vfx_asset_key: vfx.skill.sting
+vfx_asset_key: vfx.skill.displace.pull
 sfx_asset_key: sfx.skill.slam

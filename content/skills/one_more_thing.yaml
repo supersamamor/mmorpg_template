@@ -19,5 +19,5 @@ effects:
     count: 2
     duration_ms: 25000
 animation_id: cast
-vfx_asset_key: vfx.skill.summon
+vfx_asset_key: vfx.skill.summon.summon
 sfx_asset_key: sfx.skill.summon

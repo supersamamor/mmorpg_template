@@ -321,7 +321,7 @@ public sealed class DisplayBundle
                     if (list == "quests") result._quests[id] = ReadQuest(id, result._names[id], entry);
                     if (list == "statuses")
                         result._statuses[id] = new StatusDisplay(id, result._names[id], entry.TryGetProperty("debuff", out var debuff) && debuff.ValueKind == JsonValueKind.True,
-                            OptionalText(entry, "icon"), OptionalText(entry, "vfx"));
+                            OptionalText(entry, "icon"), OptionalText(entry, "vfx")) { AuraRadius = Math.Max(0, Int(entry, "aura_radius", 0)) };
                     if (entry.TryGetProperty(modelField, out var model) && model.ValueKind == JsonValueKind.String && model.GetString() is { Length: > 0 } key)
                     {
                         result._models[id] = key;
@@ -654,7 +654,11 @@ public sealed record QuestDisplay(string Id, string Name, string? Description, s
     public string Step(int index) => index >= 0 && index < Steps.Count ? Steps[index] : string.Empty;
 }
 
-public sealed record StatusDisplay(string Id, string Name, bool Debuff, string? IconKey, string? VfxKey);
+public sealed record StatusDisplay(string Id, string Name, bool Debuff, string? IconKey, string? VfxKey)
+{
+    /// <summary>T-1092 batch b: how far the status's aura reaches in cells (a square, Chebyshev), 0 when it has none: the ring drawn round its bearer.</summary>
+    public int AuraRadius { get; init; }
+}
 
 /// <summary>
 /// A skill as the display bundle describes it (T-502): never effect numbers. Its costs and timings by level are display hints (T-1046): the content's

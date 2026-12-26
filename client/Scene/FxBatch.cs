@@ -8,12 +8,14 @@ namespace Game.Client.Scene;
 /// <summary>
 /// T-1092 (D-1091 choice 2 B, ARCHITECTURE §7.6): every sprite of every recipe effect drawn as <b>one</b> multimesh of quads with the theme's sprite sheet and one
 /// unlit shader: one draw call however many effects play, none while nothing plays. A billboard faces the camera (turned by its rotation); a flat sprite lies on
-/// the ground along its direction. The shader reads one texel of the sheet and multiplies it by the sprite's colour: no lighting, no screen or depth texture.
+/// the ground along its direction; a beam (T-1092 batch b: a chain's line, a pull's cable, a dash's streak) is stretched between two points and turned about its
+/// length to face the camera, so lines need no ribbon pass of their own. The shader reads one texel of the sheet and multiplies it by the sprite's colour: no lighting, no screen or depth texture.
 /// Per frame with effects playing: one pass over the frame's sprites writing the instance data in place, no allocation.
 /// </summary>
 public sealed class FxBatch
 {
-    // Instance custom data: r the sheet cell, g the turn on screen, b 1 for a flat sprite. Instance colour: the sprite's colour and opacity (sRGB, made linear here).
+    // Instance custom data: r the sheet cell, g the turn on screen, b 1 for a flat sprite, 2 for a beam (its transform's x column the length along its direction,
+    // y column the width). Instance colour: the sprite's colour and opacity (sRGB, made linear here).
     private const string ShaderCode = """
         shader_type spatial;
         render_mode unshaded, cull_disabled, shadows_disabled, blend_mix, depth_draw_never;
@@ -31,7 +33,16 @@ public sealed class FxBatch
             float inset = 0.5 / sheet_size;   // half a texel, so a cell never samples its neighbour at full size
             v_uv = origin + vec2(inset) + UV * (1.0 / cells - 2.0 * inset);
             vec3 world;
-            if (INSTANCE_CUSTOM.b > 0.5) {
+            if (INSTANCE_CUSTOM.b > 1.5) {
+                vec3 centre = MODEL_MATRIX[3].xyz;
+                vec3 along = MODEL_MATRIX[0].xyz;
+                float width = length(MODEL_MATRIX[1].xyz);
+                vec3 to_camera = normalize(CAMERA_POSITION_WORLD - centre);
+                vec3 side = cross(along, to_camera);
+                side = length(side) > 1e-5 ? normalize(side) * width : INV_VIEW_MATRIX[1].xyz * width;
+                world = centre + along * VERTEX.x + side * VERTEX.y;
+                world += to_camera * pull;
+            } else if (INSTANCE_CUSTOM.b > 0.5) {
                 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             } else {
                 float size = length(MODEL_MATRIX[0].xyz);
@@ -91,7 +102,12 @@ public sealed class FxBatch
         {
             ref readonly var s = ref sprites[i];
             Transform3D transform;
-            if (s.Flat)
+            if (s.Beam)
+            {
+                var along = new Vector3(s.DirX, s.DirY, s.DirZ) * s.Size;
+                transform = new Transform3D(new Basis(along, new Vector3(0, s.Width, 0), Vector3.Forward), new Vector3(s.X, s.Y, s.Z));
+            }
+            else if (s.Flat)
             {
                 var along = new Vector3(s.DirX, 0, s.DirZ) * s.Size;
                 var across = new Vector3(-s.DirZ, 0, s.DirX) * s.Width;
@@ -103,7 +119,7 @@ public sealed class FxBatch
             }
             _sprites.SetInstanceTransform(i, transform);
             _sprites.SetInstanceColor(i, new Color(s.R, s.G, s.B, s.A));
-            _sprites.SetInstanceCustomData(i, new Color(s.Cell, s.Rotation, s.Flat ? 1 : 0, 0));
+            _sprites.SetInstanceCustomData(i, new Color(s.Cell, s.Rotation, s.Beam ? 2 : s.Flat ? 1 : 0, 0));
         }
         _sprites.VisibleInstanceCount = count;
         _node.Visible = count > 0;

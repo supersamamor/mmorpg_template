@@ -17,5 +17,5 @@ effects:
     always_crit: true
 animation_id: attack
 icon_asset_key: icon.skill.cold_call
-vfx_asset_key: vfx.skill.slash
+vfx_asset_key: vfx.skill.warp.dash
 sfx_asset_key: sfx.skill.slash

@@ -151,7 +151,11 @@ namespace Game.Shared.ClientContent
     /// <param name="Debuff">True for a debuff, false for a buff.</param>
     /// <param name="IconAssetKey">UI icon key, or null.</param>
     /// <param name="VfxAssetKey">Looping effect key, or null.</param>
-    public sealed record ClientStatus(string Id, string Name, string? Description, bool Debuff, string? IconAssetKey, string? VfxAssetKey);
+    /// <param name="AuraRadius">
+    /// T-1092 batch b: how far the status's aura reaches in cells (a square, Chebyshev; the widest of its auras), 0 when it has none: where the client draws the ring
+    /// round its bearer. Display data only: whom the aura covers and what it does stay on the server.
+    /// </param>
+    public sealed record ClientStatus(string Id, string Name, string? Description, bool Debuff, string? IconAssetKey, string? VfxAssetKey, int AuraRadius = 0);
 
     /// <summary>A monster's look and name. No stats, drops or AI.</summary>
     /// <param name="Id">Monster id (the <c>display_key</c> of its view records).</param>

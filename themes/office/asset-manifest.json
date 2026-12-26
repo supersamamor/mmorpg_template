@@ -2389,11 +2389,68 @@
       "motif": "puff"
     }
   },
+  "vfx.skill.chain.fire": {
+    "fx": {
+      "family": "chain",
+      "colors": ["#f7bb30", "#ff7f8c"],
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.chain.shadow": {
+    "fx": {
+      "family": "chain",
+      "colors": ["#9b7fd1", "#4a3a5c"],
+      "motif": "dot"
+    }
+  },
+  "vfx.skill.chain.wind": {
+    "fx": {
+      "family": "chain",
+      "colors": ["#8fe3bf", "#ffffff"],
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.control.freeze": {
+    "fx": {
+      "family": "control",
+      "colors": ["#cfe6f7", "#3d5288", "#5fb9ea"],
+      "motif": "shard",
+      "lasting": "head"
+    }
+  },
   "vfx.skill.debuff.wave": {
     "fx": {
       "family": "debuff",
       "colors": ["#8e6bbf", "#4a3a5c"],
       "motif": "ring"
+    }
+  },
+  "vfx.skill.displace.knock": {
+    "fx": {
+      "family": "displace",
+      "colors": ["#aab4c6", "#fffaf0", "#d9cfbd"],
+      "motif": "chevron"
+    }
+  },
+  "vfx.skill.displace.lasso": {
+    "fx": {
+      "family": "displace",
+      "colors": ["#8fe3bf", "#aab4c6", "#d9cfbd"],
+      "motif": "coil"
+    }
+  },
+  "vfx.skill.displace.pull": {
+    "fx": {
+      "family": "displace",
+      "colors": ["#aab4c6", "#fffaf0", "#d9cfbd"],
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.displace.vortex": {
+    "fx": {
+      "family": "displace",
+      "colors": ["#aab4c6", "#fffaf0", "#d9cfbd"],
+      "motif": "swirl"
     }
   },
   "vfx.skill.heal.cleanse": {
@@ -2452,6 +2509,115 @@
       "motif": "swirl"
     }
   },
+  "vfx.skill.summon.summon": {
+    "fx": {
+      "family": "summon",
+      "colors": ["#f7bb30", "#fffaf0"],
+      "motif": "star"
+    }
+  },
+  "vfx.skill.warp.dash": {
+    "fx": {
+      "family": "warp",
+      "colors": ["#fffaf0", "#aab4c6"],
+      "motif": "spark"
+    }
+  },
+  "vfx.skill.warp.feather": {
+    "fx": {
+      "family": "warp",
+      "colors": ["#9b7fd1", "#4a3a5c", "#fffaf0"],
+      "motif": "feather"
+    }
+  },
+  "vfx.skill.warp.gust": {
+    "fx": {
+      "family": "warp",
+      "colors": ["#5fb9ea", "#cfe6f7", "#ffffff"],
+      "motif": "snowflake"
+    }
+  },
+  "vfx.skill.warp.warp": {
+    "fx": {
+      "family": "warp",
+      "colors": ["#3d5288", "#fffaf0"],
+      "motif": "swirl"
+    }
+  },
+  "vfx.skill.zone.chatter": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#fffaf0", "#aab4c6"],
+      "motif": "bubble"
+    }
+  },
+  "vfx.skill.zone.fire": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#f7bb30", "#ff7f8c"],
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.zone.puddle": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#5fb9ea", "#d9f0fb"],
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.zone.restock": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#ff9fb2", "#c9945a"],
+      "motif": "heart"
+    }
+  },
+  "vfx.skill.zone.skid": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#d9cfbd", "#aab4c6"],
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.zone.static": {
+    "fx": {
+      "family": "zone",
+      "colors": ["#8fe3bf", "#ffffff"],
+      "motif": "spark"
+    }
+  },
+  "vfx.status.aura.heat": {
+    "fx": {
+      "family": "aura",
+      "colors": ["#ff9a4c", "#f7bb30"],
+      "motif": "flame",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.mark": {
+    "fx": {
+      "family": "aura",
+      "colors": ["#ff7f8c", "#fffaf0"],
+      "motif": "spark",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.watch": {
+    "fx": {
+      "family": "aura",
+      "colors": ["#8e6bbf", "#fffaf0"],
+      "motif": "dot",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.water": {
+    "fx": {
+      "family": "aura",
+      "colors": ["#5fb9ea", "#d9f0fb"],
+      "motif": "drop",
+      "lasting": "ground"
+    }
+  },
   "vfx.status.buff.focus": {
     "fx": {
       "family": "buff",
@@ -2492,6 +2658,22 @@
       "family": "buff",
       "colors": ["#f7bb30", "#8fe3bf"],
       "motif": "feather"
+    }
+  },
+  "vfx.status.control.freeze": {
+    "fx": {
+      "family": "control",
+      "colors": ["#cfe6f7", "#3d5288", "#5fb9ea"],
+      "motif": "shard",
+      "lasting": "head"
+    }
+  },
+  "vfx.status.control.root": {
+    "fx": {
+      "family": "control",
+      "colors": ["#aab4c6", "#4a3a5c"],
+      "motif": "coil",
+      "lasting": "ground"
     }
   },
   "vfx.status.debuff.bleed": {
@@ -2569,6 +2751,30 @@
       "family": "heal",
       "colors": ["#ff9fb2", "#ffe3ea"],
       "motif": "heart"
+    }
+  },
+  "vfx.status.shield.bubble": {
+    "fx": {
+      "family": "shield",
+      "colors": ["#cfe6f7", "#3d5288"],
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.charge": {
+    "fx": {
+      "family": "shield",
+      "colors": ["#cfe6f7", "#8fe3bf"],
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.spare": {
+    "fx": {
+      "family": "shield",
+      "colors": ["#f7bb30", "#fffaf0"],
+      "motif": "ring",
+      "lasting": "head"
     }
   }
 }

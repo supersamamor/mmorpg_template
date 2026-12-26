@@ -7,5 +7,5 @@ tags: [buff]
 max_stacks: 1
 # The dragon's shield (T-1002 `absorb`): a tenth of its max HP, worked out when it is applied. A buff, so Req Gathering's strip removes it.
 absorb: floor(max_hp * 10 / 100)
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.bubble
 icon_asset_key: icon.status.red_tape

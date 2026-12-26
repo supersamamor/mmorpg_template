@@ -22,5 +22,5 @@ effects:
         status_id: status.burning_ears
         duration_ms: "8000"
 animation_id: cast
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.chain.fire
 sfx_asset_key: sfx.skill.fire

@@ -15,4 +15,4 @@ on_lethal:
         amount: 60 + level * 20
 lethal_cooldown_ms: 600000
 icon_asset_key: icon.status.failover
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.spare

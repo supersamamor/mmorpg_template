@@ -2457,7 +2457,7 @@ public sealed partial class AutoRun
         // T-1092, measuring only: every family of recipe effects fires among the entities in view (skills and statuses picked from the bundle by their recipe's
         // family, never named here), shown through the real path (the timeline's hits and uses, the status start), so all families are measured together.
         var synthFx = Array.IndexOf(_args, "--measure-fx") >= 0 ? FxSamples() : null;
-        int maxRecipes = 0, maxSprites = 0, fxRound = 0;
+        int maxRecipes = 0, maxSprites = 0, fxRound = 0, maxRings = 0;
         var nextFx = 0.0;
         double calmDraws = 0, fxDraws = 0, maxShown = 0;
         _main.CountAllocations = true;
@@ -2498,6 +2498,7 @@ public sealed partial class AutoRun
             if (_main.Fx is { } fx)
             {
                 maxRecipes = Math.Max(maxRecipes, fx.Recipes.Playing);
+                maxRings = Math.Max(maxRings, _main.ZoneDecals?.RingCount ?? 0);   // T-1092 batch b
                 maxSprites = Math.Max(maxSprites, fx.Recipes.Sprites);
                 var (numbers, effects) = fx.Active;
                 maxNumbers = Math.Max(maxNumbers, numbers);
@@ -2544,7 +2545,8 @@ public sealed partial class AutoRun
         Print($"measure: look (T-222): {(_main.Look?.Enabled == true ? "toon" : "plain")}, at most {maxOutlined} outlined at once (distance {_main.Config.OutlineDistanceCells:0.#} cells, nearest {_main.Config.OutlineMaxCount}), {_main.Look?.Materials ?? 0} toon materials");
         Print($"measure: cast bars (T-502): at most {maxCastBars} drawn at once{(synthCasts ? " (a synthetic cast on every entity in view)" : string.Empty)}");
         Print($"measure: recipe effects (T-1092): at most {maxRecipes} playing and {maxSprites} sprites drawn at once, {_main.Fx?.Recipes.Started ?? 0} started" +
-              (synthFx is not null ? $" (synthetic: {string.Join(", ", synthFx.Select(f => f.Family))})" : string.Empty));
+              (synthFx is not null ? $" (synthetic: {string.Join(", ", synthFx.Select(f => f.Family))})" : string.Empty) +
+              $"; at most {maxRings} aura rings on the ground");
         Print($"measure: statuses (T-501): at most {maxStatused} entities in view with statuses ({maxDebuffed} with a debuff) and {maxMarks} markers at once; at the end " +
               $"{World.Entities.Count(e => e.Statuses.Count > 0)} with statuses, own [{string.Join(", ", World.Own?.Statuses.Select(st => st.Id) ?? [])}]");
         Print($"measure: static memory {OS.GetStaticMemoryUsage() / (1024 * 1024)} MB; video {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / (1024 * 1024):0} MB; adapter {RenderingServer.GetVideoAdapterName()}");
@@ -2555,48 +2557,69 @@ public sealed partial class AutoRun
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
     }
 
+    /// <summary>T-1092, measuring only: one sample of a recipe family: the skill (or the status's vfx key) that plays it, whether it comes as a use, an aura's reach.</summary>
+    private readonly record struct FxSample(Game.Client.Core.Fx.FxFamily Family, string? Skill, string? StatusVfx, bool Use, int Radius = 0);
+
     /// <summary>T-1092, measuring only: one skill (or status) of each recipe family the theme plays, picked from the bundle by its vfx key's recipe.</summary>
-    private List<(Game.Client.Core.Fx.FxFamily Family, string? Skill, string? StatusVfx, bool Use)> FxSamples()
+    private List<FxSample> FxSamples()
     {
-        var picked = new List<(Game.Client.Core.Fx.FxFamily, string?, string?, bool)>();
+        var picked = new List<FxSample>();
         var seen = new HashSet<Game.Client.Core.Fx.FxFamily>();
         var bundle = _main.Bundle!;
         foreach (var id in bundle.SkillIds)
         {
             if (bundle.Skill(id) is not { Vfx: { } key } skill || _main.Fx?.FamilyOf(key) is not { } family || !seen.Add(family)) continue;
-            // Families that show on a body without a hit (a heal, a buff) come as uses, as the server sends them; the rest as hits.
-            var use = family is Game.Client.Core.Fx.FxFamily.Heal or Game.Client.Core.Fx.FxFamily.Buff;
-            picked.Add((family, id, null, use));
+            // Families that show without a hit (a heal, a buff, a summon, a warp of oneself) come as uses, as the server sends them; the rest as hits.
+            var use = family is Game.Client.Core.Fx.FxFamily.Heal or Game.Client.Core.Fx.FxFamily.Buff or Game.Client.Core.Fx.FxFamily.Summon
+                || (family == Game.Client.Core.Fx.FxFamily.Warp && skill.OnSelf);
+            picked.Add(new FxSample(family, id, null, use, skill.AreaRadius));
         }
+        var statuses = 0;
+        FxSample? aura = null;
         foreach (var id in bundle.StatusIds)
         {
-            if (bundle.Status(id) is not { VfxKey: { } key } || _main.Fx?.FamilyOf(key) is not { } family || family == Game.Client.Core.Fx.FxFamily.Heal) continue;
-            picked.Add((family, null, key, false));   // a buff and a debuff start on bodies too
-            if (picked.Count(p => p.Item3 is not null) >= 2) break;
+            // A buff and a debuff start on bodies too; batch b: an aura, a shield and a control start where no skill of theirs showed them.
+            if (bundle.Status(id) is not { VfxKey: { } key } status || _main.Fx?.FamilyOf(key) is not { } family || family == Game.Client.Core.Fx.FxFamily.Heal) continue;
+            if (family == Game.Client.Core.Fx.FxFamily.Aura)
+            {
+                // The aura with the tightest reach, so its ring fits on the picture.
+                if (status.AuraRadius > 0 && (aura is not { } best || status.AuraRadius < best.Radius)) aura = new FxSample(family, null, key, false, status.AuraRadius);
+                continue;
+            }
+            var fresh = seen.Add(family);
+            if (!fresh && statuses >= 2) continue;
+            picked.Add(new FxSample(family, null, key, false, status.AuraRadius));
+            statuses++;
         }
+        if (aura is { } ring && seen.Add(ring.Family)) picked.Add(ring);
         return picked;
     }
 
     /// <summary>
     /// T-1092: one picture of each sampled family (the screenshot's name plus <c>-fx-&lt;family&gt;</c>), held mid-life on the own character and the nearest other
-    /// entity, with the draw calls of that frame.
+    /// entity, with the draw calls of that frame. Batch b: a chain hops on to the next nearest, and an aura's picture shows its lasting ring too.
     /// </summary>
-    private async Task FxGalleryAsync(List<(Game.Client.Core.Fx.FxFamily Family, string? Skill, string? StatusVfx, bool Use)> samples)
+    private async Task FxGalleryAsync(List<FxSample> samples)
     {
         if (_screenshot is null || World.Own is not { } own || _main.Fx is not { } fx) return;
-        var other = World.Entities.Where(e => !e.Dead && e.Id != own.Id).OrderBy(e => Math.Abs(e.X - own.X) + Math.Abs(e.Z - own.Z)).FirstOrDefault();
-        if (other is null) return;
+        var others = World.Entities.Where(e => !e.Dead && e.Id != own.Id).OrderBy(e => Math.Abs(e.X - own.X) + Math.Abs(e.Z - own.Z)).ToList();
+        if (others.Count == 0) return;
+        var other = others[0];
         var bundle = _main.Bundle!;
         foreach (var family in samples.Select(s => s.Family).Distinct())
         {
-            var (_, skill, statusVfx, _) = samples.First(s => s.Family == family);
-            var key = statusVfx ?? bundle.Skill(skill)!.Vfx!;
-            var radius = skill is null ? 0 : bundle.Skill(skill)!.AreaRadius;
-            var (from, to) = family is Game.Client.Core.Fx.FxFamily.Heal or Game.Client.Core.Fx.FxFamily.Buff ? (own, own) : (own, other);
-            if (!fx.Preview(key, from, to, radius, family == Game.Client.Core.Fx.FxFamily.Bolt ? 0.45 : 0.4)) continue;
+            var sample = samples.First(s => s.Family == family);
+            var key = sample.StatusVfx ?? bundle.Skill(sample.Skill)!.Vfx!;
+            var onBody = family is Game.Client.Core.Fx.FxFamily.Heal or Game.Client.Core.Fx.FxFamily.Buff
+                || (family == Game.Client.Core.Fx.FxFamily.Summon && sample.Use);
+            var (from, to) = onBody ? (own, own) : sample.StatusVfx is not null ? (other, other) : (own, other);
+            if (!fx.Preview(key, from, to, sample.Radius, family == Game.Client.Core.Fx.FxFamily.Bolt ? 0.45 : 0.4, others.Skip(1).Take(2).ToList())) continue;
+            var ring = family == Game.Client.Core.Fx.FxFamily.Aura && sample.Radius > 0 && _main.ZoneDecals?.Auras is not null;
+            if (ring) _main.ZoneDecals!.Auras!.Preview(to.Id, sample.Radius);
             await FramesAsync(2);
-            Print($"fx gallery: {family} ({key}), {fx.Recipes.Sprites} sprites, draw calls {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):0}");
+            Print($"fx gallery: {family} ({key}), {fx.Recipes.Sprites} sprites, {_main.ZoneDecals?.RingCount ?? 0} aura rings, draw calls {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):0}");
             await ShotAsync("-fx-" + family.ToString().ToLowerInvariant());
+            if (ring) _main.ZoneDecals!.Auras!.EndPreview();
             fx.EndPreview();
         }
         if (fx.PreviewDeath(other))
@@ -2609,27 +2632,36 @@ public sealed partial class AutoRun
     }
 
     /// <summary>T-1092, measuring only: fires sample <paramref name="round"/> among two entities in view (the own character and another).</summary>
-    private void FireFxSamples(List<(Game.Client.Core.Fx.FxFamily Family, string? Skill, string? StatusVfx, bool Use)> samples, int round)
+    private void FireFxSamples(List<FxSample> samples, int round)
     {
         if (samples.Count == 0 || World.Own is not { } own) return;
         var others = World.Entities.Where(e => !e.Dead && e.Id != own.Id).ToList();
         if (others.Count == 0) return;
         var other = others[round % others.Count];
-        var (family, skill, statusVfx, use) = samples[round % samples.Count];
+        var sample = samples[round % samples.Count];
         var (caster, target) = round % 2 == 0 ? (own, other) : (other, own);
-        if (statusVfx is not null)
+        var ground = _main.Map!.Ground;
+        if (sample.StatusVfx is not null)
         {
-            _main.Fx!.OnStatusStarted(statusVfx, target.Id, (float)target.X, _main.Map!.Ground.At(target.X, target.Z), (float)target.Z, target.Id == own.Id);
+            _main.Fx!.OnStatusStarted(sample.StatusVfx, target.Id, (float)target.X, ground.At(target.X, target.Z), (float)target.Z, target.Id == own.Id, sample.Radius);
         }
-        else if (use)
+        else if (sample.Family == Game.Client.Core.Fx.FxFamily.Zone)
         {
-            World.ApplyUses([new UseRecord(caster.Id, skill!, target.Id, target.Cell)], Clocks.View());
+            // Batch b: a zone's accent plays when its decal shows, never on the skill's hit.
+            var key = _main.Bundle!.Skill(sample.Skill)!.Vfx;
+            _main.Fx!.OnZoneShown(key, (float)target.X, ground.At(target.X, target.Z), (float)target.Z, Math.Max(1, sample.Radius), target.Id == own.Id);
+        }
+        else if (sample.Use)
+        {
+            World.ApplyUses([new UseRecord(caster.Id, sample.Skill!, sample.Family == Game.Client.Core.Fx.FxFamily.Warp ? caster.Id : target.Id, target.Cell)], Clocks.View());
         }
         else
         {
-            World.ApplyHits([new HitRecord(caster.Id, target.Id, 1, HitResults.Hit, skill)], Clocks.View());
-            if (family == Game.Client.Core.Fx.FxFamily.Burst && others.Count > 1)
-                World.ApplyHits([new HitRecord(caster.Id, others[(round + 1) % others.Count].Id, 1, HitResults.Hit, skill)], Clocks.View());
+            var hits = new List<HitRecord> { new(caster.Id, target.Id, 1, HitResults.Hit, sample.Skill) };
+            // An area hits a second body; batch b: a chain hops on to two more.
+            var more = sample.Family == Game.Client.Core.Fx.FxFamily.Burst ? 1 : sample.Family == Game.Client.Core.Fx.FxFamily.Chain ? 2 : 0;
+            for (var i = 1; i <= more && i < others.Count; i++) hits.Add(new HitRecord(caster.Id, others[(round + i) % others.Count].Id, 1, HitResults.Hit, sample.Skill));
+            World.ApplyHits(hits, Clocks.View());
         }
     }
 

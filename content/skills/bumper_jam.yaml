@@ -13,7 +13,7 @@ effects:
     radius: 2
     duration_ms: "8000"
     tick_interval_ms: 1000
-    vfx_asset_key: vfx.skill.shockwave
+    vfx_asset_key: vfx.skill.zone.skid
     on_enter:
       - type: apply_status
         status_id: status.sticky_floor
@@ -25,5 +25,5 @@ effects:
         status_id: status.sticky_floor
         duration_ms: "1500"
 animation_id: cast
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.zone.skid
 sfx_asset_key: sfx.skill.slam

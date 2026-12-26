@@ -8,4 +8,4 @@ max_stacks: 1
 # The pool is worked out when the status is applied: a share of the caster's max HP that grows with the skill level.
 absorb: floor(max_hp * (10 + level * 3) / 100)
 icon_asset_key: icon.status.empathy_shield
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.bubble

@@ -21,5 +21,5 @@ effects:
     status_id: status.cold_draft
     duration_ms: "5000"
 animation_id: attack
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.warp.gust
 sfx_asset_key: sfx.skill.slam

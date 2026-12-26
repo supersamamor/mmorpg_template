@@ -4,7 +4,7 @@ using Game.Content.Themes;
 
 namespace Game.Client.Core.Fx;
 
-/// <summary>The effect families of D-1091 (VOCABULARY "Effect families"): how an effect moves and where it plays. Batch a (T-1092) plays the first seven.</summary>
+/// <summary>The effect families of D-1091 (VOCABULARY "Effect families"): how an effect moves and where it plays. T-1092 batch a plays seven, batch b the rest's one-shots.</summary>
 public enum FxFamily
 {
     /// <summary>A close blow lands on the target: an arc across it, an impact star and sparks.</summary>
@@ -13,16 +13,16 @@ public enum FxFamily
     /// <summary>A thing flies from the caster to one target and splashes.</summary>
     Bolt,
 
-    /// <summary>A line that hits and hops (batch b).</summary>
+    /// <summary>A zig-zag line from the caster to a target, then on from target to target (each hop thinner).</summary>
     Chain,
 
     /// <summary>Everything in a square round a point is hit: the edge grows to the area's real square.</summary>
     Burst,
 
-    /// <summary>The accent of a ground zone (batch b).</summary>
+    /// <summary>The accent of a ground zone: motifs drop onto its decal once, when it shows.</summary>
     Zone,
 
-    /// <summary>A ring at a bearer's feet (batch b).</summary>
+    /// <summary>A status that reaches everyone round its bearer: its edge grows at the feet (the lasting ring is a ground decal).</summary>
     Aura,
 
     /// <summary>Something good starts: a ring at the feet, motifs rise.</summary>
@@ -34,19 +34,19 @@ public enum FxFamily
     /// <summary>HP or SP comes back: hearts (or motes) rise past the body, a soft glow.</summary>
     Heal,
 
-    /// <summary>Damage is soaked (batch c).</summary>
+    /// <summary>Damage is soaked: a bubble grows round the body (its lasting loop is batch c).</summary>
     Shield,
 
-    /// <summary>A target cannot act (batch c).</summary>
+    /// <summary>A target cannot act: a ring tightens, motifs circle over the head (its lasting loop is batch c).</summary>
     Control,
 
-    /// <summary>Helpers appear (batch b).</summary>
+    /// <summary>Helpers appear: a circle in the summoner's side colour, a column and a puff.</summary>
     Summon,
 
-    /// <summary>Someone vanishes and appears (batch b).</summary>
+    /// <summary>Someone vanishes and appears: a swirl at both ends, a streak between when they are near.</summary>
     Warp,
 
-    /// <summary>A target is dragged or thrown (batch b).</summary>
+    /// <summary>A target is dragged or thrown: a line to it, a loop round it, dust along the ground.</summary>
     Displace,
 
     /// <summary>A body falls: a soot puff and stars that rise.</summary>

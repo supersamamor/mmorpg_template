@@ -12,5 +12,4 @@ effects:
     status_id: status.overflowing
     duration_ms: "30000"
 animation_id: cast
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

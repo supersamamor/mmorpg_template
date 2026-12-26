@@ -61,9 +61,11 @@ public delegate void SkillSwingHandler(in SkillSwing swing);
 /// <summary>
 /// T-1092: a skill used in view that hit nothing (a delta's <c>uses</c>: a heal, a buff, a status-only or ground skill), at the moment it shows: render time has
 /// reached the tick it happened in. <paramref name="X"/>/<paramref name="Z"/> is where it was aimed (the target, or the ground cell's centre), <paramref name="FromX"/>/
-/// <paramref name="FromZ"/> the caster (its aim spot when the caster is not in view).
+/// <paramref name="FromZ"/> the caster (its aim spot when the caster is not in view). <paramref name="CellX"/>/<paramref name="CellZ"/> (T-1092 batch b) is the centre of
+/// the cell the server named, which for a warp is where its caster lands, while <paramref name="X"/>/<paramref name="Z"/> follow a target still drawn where it was.
 /// </summary>
-public readonly record struct SkillUseShown(long Caster, string Skill, long? Target, HitSide Side, double FromX, double FromZ, double X, double Z, double At);
+public readonly record struct SkillUseShown(long Caster, string Skill, long? Target, HitSide Side, double FromX, double FromZ, double X, double Z, double At,
+    double CellX = 0, double CellZ = 0);
 
 /// <summary>Receives a skill use.</summary>
 public delegate void SkillUseHandler(in SkillUseShown use);

@@ -21,5 +21,5 @@ effects:
     duration_ms: 8000
 animation_id: cast
 icon_asset_key: icon.skill.hard_reboot
-vfx_asset_key: vfx.skill.warp
+vfx_asset_key: vfx.skill.warp.warp
 sfx_asset_key: sfx.skill.warp

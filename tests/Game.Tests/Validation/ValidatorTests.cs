@@ -1291,8 +1291,10 @@ public class ValidatorTests : IDisposable
     }
 
     [Fact]
-    public void Auras_are_server_only_the_client_bundle_is_the_same_with_and_without_them()
+    public void Auras_are_server_only_the_client_bundle_gets_only_a_status_s_reach()
     {
+        // T-1007 kept auras server only; T-1092 batch b (D-1091: an aura's ring is the server's real square) adds one number to the bearer's status, its reach, so
+        // the client can draw the ring. Who it reaches, what it holds and its conditions stay on the server.
         var before = Game.Content.ClientExport.ClientBundleExporter.Export(ContentLoader.Load(_temp).Database!);
         Edit("skills/tough_body.yaml", ToughIcon, ToughIcon + PartyAura);
         Edit("statuses/stun.yaml", StunIcon, StunIcon + "auras:\n  - { side: enemies, radius: 2, status_id: status.poison, only_debuffed: true }\n");
@@ -1303,8 +1305,11 @@ public class ValidatorTests : IDisposable
 
         var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database!);
 
-        after.Hash.ShouldBe(before.Hash);
         var json = System.Text.Encoding.UTF8.GetString(after.FileBytes);
+        const string Stun = "\"vfx\":\"vfx.status.stun\"";
+        json.ShouldContain(Stun + ",\"aura_radius\":2", Case.Sensitive, "the stun status now holds an aura of radius 2");
+        static string Body(string bundle) => bundle.Substring(bundle.IndexOf("\"currency_name\"", StringComparison.Ordinal));   // past the content hash
+        Body(json.Replace(Stun + ",\"aura_radius\":2", Stun)).ShouldBe(Body(System.Text.Encoding.UTF8.GetString(before.FileBytes)), "nothing else of an aura reaches the client");
         json.ShouldNotContain("auras");
         json.ShouldNotContain("only_debuffed");
         json.ShouldNotContain("refresh_ticks");

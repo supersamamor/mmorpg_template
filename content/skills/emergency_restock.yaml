@@ -14,7 +14,7 @@ effects:
     radius: 1
     duration_ms: "20000"
     max_triggers: 3
-    vfx_asset_key: vfx.skill.buff
+    vfx_asset_key: vfx.skill.zone.restock
     on_enter:
       - type: heal
         amount: 30 + level * 15
@@ -25,5 +25,5 @@ effects:
         duration_ms: "15000"
 animation_id: cast
 icon_asset_key: icon.skill.emergency_restock
-vfx_asset_key: vfx.skill.summon
+vfx_asset_key: vfx.skill.zone.restock
 sfx_asset_key: sfx.skill.summon

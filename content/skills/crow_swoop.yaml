@@ -14,5 +14,5 @@ effects:
   - type: damage
     multiplier: "1.4"
 animation_id: attack
-vfx_asset_key: vfx.skill.slash
+vfx_asset_key: vfx.skill.warp.feather
 sfx_asset_key: sfx.skill.slash

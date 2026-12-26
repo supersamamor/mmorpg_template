@@ -116,7 +116,7 @@ public class ClientBundleTests
             "ClientRefineLevel: Level,SuccessPercent,MaterialItemId,MaterialQuantity,Failure",
             "ClientSkill: Id,Name,Description,MaxLevel,Passive,TargetRange,TargetGround,TargetFriendly,AreaShape,AreaRadius,CastTimeMs,AnimationId,IconAssetKey,VfxAssetKey,SfxAssetKey,SpCosts,CurrencyCosts,CooldownsMs,CastTimesMs",   // T-1046: costs and timings by level, as numbers
             "ClientSkillRequirement: SkillId,Level",
-            "ClientStatus: Id,Name,Description,Debuff,IconAssetKey,VfxAssetKey",
+            "ClientStatus: Id,Name,Description,Debuff,IconAssetKey,VfxAssetKey,AuraRadius",   // T-1092 batch b: an aura's reach, where the client draws its ring
             "ClientWarp: Cell,TargetMapId,TargetCell",
             "ClientZone: Kind,Area,CameraDistanceScale,Team",   // T-1026: whose base a team_base zone is (1 or 2): what the client draws the base in, nothing of the rules;   // T-1043: a camera zone's distance scale: display data (how far the camera stands), nothing of the rules
         ]);

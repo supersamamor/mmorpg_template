@@ -7,4 +7,4 @@ tags: [control, root]
 max_stacks: 1
 prevents_move: true
 icon_asset_key: icon.status.packet_loss
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.control.root

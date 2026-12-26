@@ -7,4 +7,4 @@ tags: [buff]
 max_stacks: 1
 absorb: 20 + level * 10 + int
 icon_asset_key: icon.status.budget_cap
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.bubble

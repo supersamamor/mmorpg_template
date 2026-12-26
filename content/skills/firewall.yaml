@@ -13,7 +13,7 @@ effects:
     radius: 1
     duration_ms: "6000"
     tick_interval_ms: 1000
-    vfx_asset_key: vfx.skill.ember_bolt
+    vfx_asset_key: vfx.skill.zone.fire
     on_tick:
       - type: damage
         magic: true
@@ -21,5 +21,5 @@ effects:
         element: fire
 animation_id: cast
 icon_asset_key: icon.skill.firewall
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.zone.fire
 sfx_asset_key: sfx.skill.fire

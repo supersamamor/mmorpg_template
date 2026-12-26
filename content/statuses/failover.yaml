@@ -11,4 +11,4 @@ on_lethal:
     amount: max_hp * (0.05 + level * 0.02)
 lethal_cooldown_ms: 180000
 icon_asset_key: icon.status.failover
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.spare

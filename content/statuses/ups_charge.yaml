@@ -7,4 +7,4 @@ tags: [buff]
 max_stacks: 1
 absorb: floor(max_hp * 10 / 100)
 icon_asset_key: icon.status.safety_cover
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.bubble

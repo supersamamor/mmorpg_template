@@ -12,4 +12,4 @@ auras:
     radius: 8
     status_id: status.defect_spotted
 icon_asset_key: icon.status.defect_flagged
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.aura.mark

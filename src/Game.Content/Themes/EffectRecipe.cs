@@ -42,7 +42,16 @@ public sealed class EffectRecipe
     };
 
     /// <summary>Where a lasting look stays (D-1091 status rule 2): over the head, round the body, on the ground. Batch c plays them.</summary>
-    public static readonly IReadOnlyList<string> LastingPlaces = new[] { "head", "body", "ground" };
+    public static readonly IReadOnlyList<string> LastingPlaces = new[] { LastingHead, LastingBody, LastingGround };
+
+    /// <summary>A lasting look over the head (a stun's stars, a cheat-death ring).</summary>
+    public const string LastingHead = "head";
+
+    /// <summary>A lasting look round the body (a shield's bubble).</summary>
+    public const string LastingBody = "body";
+
+    /// <summary>A lasting look on the ground at the feet (an aura's ring, a root's coil).</summary>
+    public const string LastingGround = "ground";
 
     /// <summary>The fields a recipe may have.</summary>
     public static readonly IReadOnlyList<string> Fields = new[] { "family", "colors", "motif", "size", "lasting" };

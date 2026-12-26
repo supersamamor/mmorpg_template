@@ -12,5 +12,5 @@ effects:
     to_save_point: true
 animation_id: cast
 icon_asset_key: icon.skill.return_home
-vfx_asset_key: vfx.skill.warp
+vfx_asset_key: vfx.skill.warp.warp
 sfx_asset_key: sfx.skill.warp

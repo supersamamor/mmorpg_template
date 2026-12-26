@@ -599,7 +599,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Refine (`refine.yaml`) | `max_level`, per level: `success_percent`, material item and quantity, failure outcome (all of it: it is what a player decides on) | — |
 | Skills | id, name, description, max level, passive, target range / ground / friendly, area shape (`square`) and radius, cast time **only if a plain number**, animation id, icon, vfx, sfx; by level, as numbers (T-1046, see below): `sp_cost`, `currency_cost`, `cooldown_ms`, and `cast_times_ms` when the cast time changes with the level | every formula as text, effects and their numbers, passive modifiers, triggers, auras, weapon requirement |
 | Jobs | id, name, description, parent job, usable weapon types, model, icon, skill tree (skill, max level, required skills), look: cloth colour and pieces (model, gender, slot; T-706) | stat bonuses, change requirements, EXP table id |
-| Statuses | id, name, description, buff or debuff, icon, vfx | effects, tick interval, stacks, tags, `prevents_*` flags |
+| Statuses | id, name, description, buff or debuff, icon, vfx; `aura_radius` (T-1092 batch b: how far its aura reaches in cells, the widest of its auras, left out when it has none: where the client draws the aura's ring) | effects, tick interval, stacks, tags, `prevents_*` flags, an aura's side, status and conditions |
 | Monsters | id, name, model, sound keys (aggro, hit, die), `boss` when true (T-1046: the HUD draws the boss frame) | level, race, size, element, stats, attack range, hit radius, EXP, drop table links, AI, phases and their thresholds, schedule |
 | NPCs | id, name, title, model, portrait | dialogue id |
 | Dialogue | — | the whole graph: nodes, texts, conditions, actions and quest ids (the server runs it and sends one node at a time, T-601) |
@@ -3006,8 +3006,16 @@ decides: a skill's hit (the wire names the skill, §10) plays the skill's recipe
 server's square (Chebyshev, `area_radius` from the bundle) and a small star on each body; a skill that hit nothing (`uses`, §10) plays at its target or cell when
 render time reaches it (`CombatTimeline.Used`); a status plays once when it starts on its bearer; `effect.death` plays the theme's death recipe where the body lies.
 Others' fights take only half the pool, counted over the batch and the scenes together. Anything on the ground shows its side from the viewer (a player not on the
-other war team is a friend; teal plain or red-orange dashed, as the decals). Batch a plays strike, bolt, burst, heal, buff, debuff and death; the other families
-show a plain pop until batches b and c (lasting looks, pips, the cap of 8 and Reduced effects are batch c).
+other war team is a friend; teal plain or red-orange dashed, as the decals). Batch a plays strike, bolt, burst, heal, buff, debuff and death. Batch b adds a
+**chain** (one hop per hit of the use, a missed one included, in the order the hits came, which the timeline now keeps: each from the target before, 0.12 s later and thinner), a
+**displace** (a line from the attacker, a loop, dust), a **warp** (played on its hit's swing, or on its use, from where the caster stands to where it lands; the
+use's cell names the landing), a **summon** (a circle in the summoner's side), the **zone accent** (played when the T-1081 decal shows, over its square in its side,
+and never on the zone skill's hit or use as well, so a hidden zone, a trap that never shows a decal, shows nothing when placed: it shows the status it gives
+when sprung), and the start of an **aura** (its edge grows to the square of the status's `aura_radius`), a **control** and a
+**shield**. An aura status whose recipe is of the aura family keeps its **ring** on the ground while its bearer has it: the rim of the server's square in the
+bearer's side look, one more instance of the ground-zone multimesh (`GroundZoneDecals`, `AuraRings`: one ring per character, the widest, at most 16), so no draw
+call of its own. Lines (a chain's zig-zag, a pull's cable, a dash's streak) are **beams** in the effect batch, so they need no ribbon pass. Lasting looks, pips,
+the cap of 8 and Reduced effects are batch c.
 
 ### 7.7 Theme mounting
 `themes/<theme>` is mounted into the Godot project at `res://themes/<theme>` (a directory junction in dev, made by `client/mount-themes.ps1`; copied and packed at export).
@@ -3656,6 +3664,24 @@ second call is for batch b's chains). Measured on Intel UHD Graphics (CML GT2), 
 The fight runs before and after are within the run-to-run spread (the crowd on screen differs between runs); the `--measure-fx` runs are a stress case with seven
 families firing every 0.3 s on top of the fight and stay under the budget of 100. The pool and the sprite buffer are fixed: `EffectBatchTests` checks that playing and
 updating allocate nothing a frame. Screenshots: `meshgen-out/screenshots/fx-a-*.png` (one per family). Not measured on a phone (ADR-002 row 112).
+
+**Recipe effects, batch b (T-1092, desktop, not a phone).** Still one draw call for every recipe effect: batch b's lines (a chain's zig-zag, a pull's cable, a dash's
+streak) are **beams** in the same multimesh (a quad stretched between two points and turned about its length to face the camera, `FxSprite.Beam`), so the ribbon
+pass the brief allowed for is not needed. An aura's lasting ring is one more instance of the ground-zone decal multimesh (at most 16 rings, `AuraRings`), so it adds
+no draw call either; collecting the rings each frame allocates nothing (`EffectBatchTests`). Measured as batch a (same machine, `tools/loadtest --bots 30 --fighters
+0.7 --spare-slots 2`, client `--measure 20 --fight`, 30 fps cap); compared with batch a's rows above rather than re-measured before (the crowd on screen differs
+between runs):
+
+| Run | Resolution | fps | Draw calls avg / max | Recipe effects at once |
+|---|---|---|---|---|
+| batch b | 1280x720 | 30.0 | 59.4 / 68 | 4 playing, 12 sprites (20 entities on screen) |
+| batch b | 844x390 | 30.0 | 71.1 / 85 | 3 playing, 12 sprites (19 on screen, peak 27) |
+| batch b, `--measure-fx` (all 15 families fired on top, a chain hopping to 2 more) | 1280x720 | 29.7 | 54.1 / 69 | 8 playing, 43 sprites |
+| batch b, `--measure-fx` | 844x390 | 30.0 | 61.3 / 71 | 7 playing, 43 sprites |
+
+Every run stays under the budget of 100. The fight on the starter map has no aura monster, so its rings were measured in the `--measure-fx` gallery: the aura frame
+with its ring on the ground draws 46 calls at 1280x720 and 68 at 844x390, the same spread as the frames before and after it. Screenshots:
+`meshgen-out/screenshots/fx-b-*.png` (`fx-b-fx-<resolution>-fx-<family>.png` one per family). Not measured on a phone (ADR-002 row 112).
 
 ## 10. Networking on mobile
 

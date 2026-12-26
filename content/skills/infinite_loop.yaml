@@ -20,5 +20,5 @@ effects:
         element: wind
 animation_id: cast
 icon_asset_key: icon.skill.infinite_loop
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.chain.wind
 sfx_asset_key: sfx.skill.fire

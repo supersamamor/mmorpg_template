@@ -1,4 +1,5 @@
 using System;
+using Game.Client.Core.Fx;
 using Game.Client.Core.World;
 using Godot;
 
@@ -17,11 +18,19 @@ namespace Game.Client.Scene;
 /// </list>
 /// When a zone first shows, its skill's vfx key (sent with it) plays once at its centre through <see cref="Shown"/>. Display only: who a zone hits is the
 /// server's. Per frame with zones in view: one pass over them and no allocation.
+/// <para>T-1092 batch b (D-1091 "Aura"): the same multimesh draws the lasting <b>aura rings</b> (<see cref="Auras"/>): the edge of the server's square round
+/// a bearer of an aura status, only the rim, full and steady, in the bearer's side look (a foe's striped), so an aura costs no draw call of its own.</para>
 /// </summary>
 public sealed class GroundZoneDecals
 {
     /// <summary>The most zones drawn at once: the server's default <c>zones.max_per_instance</c>; more in view would be unusual and are left out.</summary>
     public const int MaxZones = 64;
+
+    /// <summary>T-1092 batch b: a ring's opacity (its rim only; the fill is left clear so the floor and a zone under it still read).</summary>
+    private const float RingOpacity = 0.9f;
+
+    // Instance custom data r: the side (1 a friend's) plus RingMode for an aura ring.
+    private const float RingMode = 2f;
 
     private const float Lift = 0.035f;   // above the ground and the stall and war tiles (0.03), under everything that stands
 
@@ -39,7 +48,8 @@ public sealed class GroundZoneDecals
     {
         _world = world;
         _ground = ground;
-        // Instance colour: rgb the side's colour, a the cells across (for the stripe density). Custom: r friend, g share of time left, b armed, a opacity.
+        // Instance colour: rgb the side's colour, a the cells across (for the stripe density). Custom: r friend (+2 for an aura ring: rim only, striped for a foe),
+        // g share of time left, b armed, a opacity.
         // The cells ride in the colour's alpha because the custom data is full: Godot 4 keeps multimesh colours as full floats (not clamped to 0..1).
         var shader = new Shader
         {
@@ -59,9 +69,13 @@ public sealed class GroundZoneDecals
                     float turn = fract(atan(p.x, -p.y) / 6.2831853 + 1.0);   // 0 at the top, growing clockwise
                     float left = step(1.0 - v_data.g, turn);   // the drained part grows clockwise from the top
                     float stripes = step(0.5, fract((UV.x + UV.y) * cells * 1.5));
-                    float fill = v_data.r > 0.5 ? 0.30 : mix(0.14, 0.42, stripes);
+                    bool ring = v_data.r > 1.5;
+                    bool is_friend = mod(v_data.r, 2.0) > 0.5;
+                    float fill = is_friend ? 0.30 : mix(0.14, 0.42, stripes);
                     if (v_data.b < 0.5) fill *= 0.45 + 0.25 * sin(TIME * 7.0);
                     float a = onRim > 0.5 ? mix(0.22, 0.92, left) : fill;
+                    if (ring) a = onRim > 0.5 ? (is_friend ? 0.85 : mix(0.25, 0.95, stripes)) : 0.0;
+                    if (a <= 0.0) discard;
                     ALBEDO = v_color.rgb;
                     ALPHA = a * v_data.a;
                 }
@@ -70,7 +84,7 @@ public sealed class GroundZoneDecals
         _decals = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true,
-            Mesh = new PlaneMesh { Size = Vector2.One }, InstanceCount = MaxZones, VisibleInstanceCount = 0,
+            Mesh = new PlaneMesh { Size = Vector2.One }, InstanceCount = MaxZones + AuraRings.MaxRings, VisibleInstanceCount = 0,
         };
         parent.AddChild(new MultiMeshInstance3D
         {
@@ -82,20 +96,30 @@ public sealed class GroundZoneDecals
         });
     }
 
-    /// <summary>A zone showed for the first time: its vfx key (or null) and where its centre is on the ground.</summary>
-    public event Action<string?, float, float, float>? Shown;
+    /// <summary>
+    /// A zone showed for the first time: its vfx key (or null), where its centre is on the ground, its radius in cells and whether it is a friend's (T-1092 batch b:
+    /// its accent plays on it in its side's look).
+    /// </summary>
+    public event Action<string?, float, float, float, int, bool>? Shown;
 
-    /// <summary>Decals drawn this frame (for the scripted run and measuring).</summary>
+    /// <summary>T-1092 batch b: the aura rings to draw with the decals, or null for none (set once the effects exist).</summary>
+    public AuraRings? Auras { get; set; }
+
+    /// <summary>Decals drawn this frame, zones and aura rings (for the scripted run and measuring).</summary>
     public int Count => _decals.VisibleInstanceCount;
+
+    /// <summary>T-1092 batch b: aura rings drawn this frame.</summary>
+    public int RingCount { get; private set; }
 
     /// <summary>The colour of a zone's side: teal for a friend's, red-orange for a foe's. Never shown without its pattern.</summary>
     public static Color ColorOf(bool friend) => friend ? FriendColor : FoeColor;
 
-    /// <summary>Once a frame, at view time <paramref name="now"/>. Two comparisons when no zone is in view and none was drawn.</summary>
+    /// <summary>Once a frame, at view time <paramref name="now"/>. A few comparisons when no zone and no aura is in view and none was drawn.</summary>
     public void Sync(double now)
     {
         var zones = _world.Zones;
-        if (zones.Count == 0 && !_drawn) return;
+        var rings = Auras?.Collect(_world.Entities) ?? 0;
+        if (zones.Count == 0 && rings == 0 && !_drawn) return;
         var count = 0;
         for (var i = 0; i < zones.Count && count < MaxZones; i++)
         {
@@ -105,7 +129,7 @@ public sealed class GroundZoneDecals
             if (!zone.Announced)
             {
                 zone.Announced = true;
-                Shown?.Invoke(zone.Vfx, x, y, z);
+                Shown?.Invoke(zone.Vfx, x, y, z, zone.Radius, zone.Friend);
             }
             var opacity = (float)zone.Opacity(now);
             if (opacity <= 0) continue;
@@ -115,6 +139,19 @@ public sealed class GroundZoneDecals
             _decals.SetInstanceColor(count, new Color(color.R, color.G, color.B, side));
             _decals.SetInstanceCustomData(count, new Color(zone.Friend ? 1 : 0, (float)zone.FractionLeft(now), zone.Armed(now) ? 1 : 0, opacity));
             count++;
+        }
+        RingCount = 0;
+        for (var i = 0; i < rings; i++)
+        {
+            var ring = Auras![i];
+            var side = 2 * ring.Radius + 1;
+            var y = _ground.At(ring.X, ring.Z) + Lift;
+            _decals.SetInstanceTransform(count, new Transform3D(Basis.Identity.Scaled(new Vector3(side, 1, side)), new Vector3(ring.X, y, ring.Z)));
+            var color = ColorOf(ring.Friend);
+            _decals.SetInstanceColor(count, new Color(color.R, color.G, color.B, side));
+            _decals.SetInstanceCustomData(count, new Color((ring.Friend ? 1 : 0) + RingMode, 1, 1, RingOpacity));
+            count++;
+            RingCount++;
         }
         _decals.VisibleInstanceCount = count;
         _drawn = count > 0;

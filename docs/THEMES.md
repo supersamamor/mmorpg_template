@@ -883,7 +883,9 @@ hand-made scene keeps a `file` instead; an entry has one or the other.
   dashed for a foe, as the floor decals (T-1081); no recipe names them.
 - **`motif`**: one of VOCABULARY "Effect motifs", a cell of the sheet; the family's own when left out.
 - **`size`**: 0.25 to 3, a scale on the family's own size (1).
-- **`lasting`**: `head`, `body` or `ground` for a status look that stays while the status lasts (played from batch c; until then once).
+- **`lasting`**: `head`, `body` or `ground` for a status look that stays while the status lasts (looped from batch c; until then once, and batch b places the start
+  of a control or shield by it: a root's coil at the feet, a cheat-death ring over the head). An `aura` recipe's status keeps its **ring** on the ground while its
+  bearer has it, drawn with the floor decals in the bearer's side look, its reach the status's `aura_radius` from the display bundle (T-1092 batch b).
 - **The sheet:** one 256x256 PNG of 4 x 4 cells of 64 px, every motif white with a 2 px outline in the theme's darkest colour (plum for `office`, `ink` from the
   palette for `default`), tinted by each sprite's colour. `tools/themegen` draws it (`tools/themegen/FxSheet.cs`) and writes its entry, tagged with the render
   role `fx_sheet`; `themegen --check` compares it. The first theme layer with the role gives the sheet.

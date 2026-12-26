@@ -99,7 +99,8 @@ public sealed class AssetPlanTests : IDisposable
         rows["model.monster.exhaust_cloud"].Status.ShouldBe(AssetPlanStatuses.InGame, "the T-1036 pilot is in themes/office");
         rows["model.monster.exhaust_cloud"].Route.ShouldBe(AssetRoutes.Meshy);
         rows["music.map.boss_room"].Status.ShouldBe(AssetPlanStatuses.Designed, "the boss room alone still plays default's silence (T-1049)");
-        rows["vfx.skill.ember_bolt"].BorrowedBy.ShouldContain("skill.signal_beam", "Signal Beam shows a fire bolt for a wind beam (D-1066)");
+        rows.ShouldNotContainKey("vfx.skill.ember_bolt", "T-1092 batch b: Signal Beam shows a wind chain now, not a fire bolt for a wind beam (D-1066), and nothing borrows the placeholder");
+        rows["vfx.skill.chain.wind"].Route.ShouldBe(AssetRoutes.Code, "the wind chain is a recipe the client's effect batch plays (D-1091)");
         foreach (var clip in new[] { "anim.blob.cast", "anim.insect.cast", "anim.quadruped.cast", "anim.sprout.cast", "anim.humanoid.cast", "anim.humanoid.sit" })
             rows[clip].Status.ShouldBe(AssetPlanStatuses.InGame, $"{clip}: themegen makes the clip and the client plays it (T-1090)");
         foreach (var row in rows.Values.Where(r => r.Status == AssetPlanStatuses.InGame && r.Kind != AssetPlanKinds.Animation))
@@ -277,7 +278,7 @@ public sealed class AssetPlanTests : IDisposable
     [Fact]
     public void A_listed_id_that_does_not_use_the_key_fails()
     {
-        var finding = Check(Replace(Plan(), "vfx.skill.ember_bolt", r => r with { BorrowedBy = r.BorrowedBy.Append("skill.gone").ToList() })).ShouldHaveSingleItem();
+        var finding = Check(Replace(Plan(), "vfx.skill.sting", r => r with { BorrowedBy = r.BorrowedBy.Append("skill.gone").ToList() })).ShouldHaveSingleItem();
         finding.Code.ShouldBe(ValidationCodes.AssetPlanShared);
         finding.Message.ShouldContain("skill.gone");
     }
@@ -346,7 +347,7 @@ public sealed class AssetPlanTests : IDisposable
         fire.Now.ShouldStartWith("default:");
         fire.Users.ShouldBeGreaterThan(1);
 
-        report.Borrowed.ShouldContain(("skill.signal_beam", "vfx.skill.ember_bolt"));
+        report.Borrowed.ShouldContain(("skill.defect_spotter", "vfx.skill.sting"));
         report.Lines.Single(l => l.Row.Key == "anim.sprout.cast").Now.ShouldStartWith("clip in", Case.Sensitive, "T-1090 gave the creature rigs a cast clip");
 
         var text = report.ToText();

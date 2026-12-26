@@ -15,5 +15,5 @@ effects:
     status_id: status.not_responding
     duration_ms: "4000"
 animation_id: cast
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.control.freeze
 sfx_asset_key: sfx.skill.slam

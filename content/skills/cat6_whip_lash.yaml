@@ -19,5 +19,5 @@ effects:
     duration_ms: 800 + level * 140
 animation_id: attack
 icon_asset_key: icon.skill.cat6_whip_lash
-vfx_asset_key: vfx.skill.slash
+vfx_asset_key: vfx.skill.displace.pull
 sfx_asset_key: sfx.skill.slash

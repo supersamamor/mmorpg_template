@@ -12,4 +12,4 @@ auras:
     radius: 2
     status_id: status.soaked
 icon_asset_key: icon.status.hovering
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.aura.water

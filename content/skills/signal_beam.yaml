@@ -19,5 +19,5 @@ effects:
         multiplier: 1.1 + level * 0.2
         element: wind
 animation_id: cast
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.chain.wind
 sfx_asset_key: sfx.skill.fire

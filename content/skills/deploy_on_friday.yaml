@@ -12,7 +12,7 @@ effects:
   - type: zone
     radius: 2
     duration_ms: "3000"
-    vfx_asset_key: vfx.skill.ember_bolt
+    vfx_asset_key: vfx.skill.zone.fire
     on_expire:
       - type: damage
         magic: true
@@ -20,5 +20,5 @@ effects:
         element: fire
 animation_id: cast
 icon_asset_key: icon.skill.deploy_on_friday
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.zone.fire
 sfx_asset_key: sfx.skill.fire

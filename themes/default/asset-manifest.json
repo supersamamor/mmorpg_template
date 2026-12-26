@@ -1570,6 +1570,55 @@
   "vfx.skill.buff": {
     "file": "vfx/placeholder.tscn"
   },
+  "vfx.skill.chain.fire": {
+    "fx": {
+      "family": "chain",
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.chain.shadow": {
+    "fx": {
+      "family": "chain",
+      "motif": "dot"
+    }
+  },
+  "vfx.skill.chain.wind": {
+    "fx": {
+      "family": "chain",
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.control.freeze": {
+    "fx": {
+      "family": "control",
+      "motif": "shard",
+      "lasting": "head"
+    }
+  },
+  "vfx.skill.displace.knock": {
+    "fx": {
+      "family": "displace",
+      "motif": "chevron"
+    }
+  },
+  "vfx.skill.displace.lasso": {
+    "fx": {
+      "family": "displace",
+      "motif": "coil"
+    }
+  },
+  "vfx.skill.displace.pull": {
+    "fx": {
+      "family": "displace",
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.displace.vortex": {
+    "fx": {
+      "family": "displace",
+      "motif": "swirl"
+    }
+  },
   "vfx.skill.ember_bolt": {
     "file": "vfx/placeholder.tscn"
   },
@@ -1591,14 +1640,143 @@
   "vfx.skill.summon": {
     "file": "vfx/placeholder.tscn"
   },
+  "vfx.skill.summon.summon": {
+    "fx": {
+      "family": "summon",
+      "motif": "star"
+    }
+  },
   "vfx.skill.warp": {
     "file": "vfx/placeholder.tscn"
+  },
+  "vfx.skill.warp.dash": {
+    "fx": {
+      "family": "warp",
+      "motif": "spark"
+    }
+  },
+  "vfx.skill.warp.feather": {
+    "fx": {
+      "family": "warp",
+      "motif": "feather"
+    }
+  },
+  "vfx.skill.warp.gust": {
+    "fx": {
+      "family": "warp",
+      "motif": "snowflake"
+    }
+  },
+  "vfx.skill.warp.warp": {
+    "fx": {
+      "family": "warp",
+      "motif": "swirl"
+    }
+  },
+  "vfx.skill.zone.chatter": {
+    "fx": {
+      "family": "zone",
+      "motif": "bubble"
+    }
+  },
+  "vfx.skill.zone.fire": {
+    "fx": {
+      "family": "zone",
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.zone.puddle": {
+    "fx": {
+      "family": "zone",
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.zone.restock": {
+    "fx": {
+      "family": "zone",
+      "motif": "heart"
+    }
+  },
+  "vfx.skill.zone.skid": {
+    "fx": {
+      "family": "zone",
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.zone.static": {
+    "fx": {
+      "family": "zone",
+      "motif": "spark"
+    }
+  },
+  "vfx.status.aura.heat": {
+    "fx": {
+      "family": "aura",
+      "motif": "flame",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.mark": {
+    "fx": {
+      "family": "aura",
+      "motif": "spark",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.watch": {
+    "fx": {
+      "family": "aura",
+      "motif": "dot",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.aura.water": {
+    "fx": {
+      "family": "aura",
+      "motif": "drop",
+      "lasting": "ground"
+    }
+  },
+  "vfx.status.control.freeze": {
+    "fx": {
+      "family": "control",
+      "motif": "shard",
+      "lasting": "head"
+    }
+  },
+  "vfx.status.control.root": {
+    "fx": {
+      "family": "control",
+      "motif": "coil",
+      "lasting": "ground"
+    }
   },
   "vfx.status.iron_skin": {
     "file": "vfx/placeholder.tscn"
   },
   "vfx.status.poison": {
     "file": "vfx/placeholder.tscn"
+  },
+  "vfx.status.shield.bubble": {
+    "fx": {
+      "family": "shield",
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.charge": {
+    "fx": {
+      "family": "shield",
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.spare": {
+    "fx": {
+      "family": "shield",
+      "motif": "ring",
+      "lasting": "head"
+    }
   },
   "vfx.status.stun": {
     "file": "vfx/placeholder.tscn"

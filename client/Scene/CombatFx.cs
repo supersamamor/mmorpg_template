@@ -120,16 +120,20 @@ public sealed partial class CombatFx
     /// <summary>A hit landed: show its effect. (The number is started by the session, from the same event.)</summary>
     private void OnImpact(in HitImpact impact)
     {
-        if (impact.Kind is HitKind.Miss or HitKind.Status) return;   // a status tick: its vfx played when the status started
+        if (impact.Kind == HitKind.Status) return;   // a status tick: its vfx played when the status started
         // T-1092: a skill's hit plays the skill's recipe in place of the plain hit effect (a bolt set off on its swing and has landed with it).
         if (impact.Skill is { } skillId && _bundle?.Skill(skillId) is { } skill && skill.Vfx is { } key && LookOf(key) is { } look)
         {
+            // A miss shows only its number, except a chain's: the jump still happened, and the next hop leaves from the one it missed (batch b).
+            if (impact.Kind == HitKind.Miss && look.Family != FxFamily.Chain) return;
             var own = impact.Side != HitSide.Other;
-            var target = Place(impact.Target, impact.X, impact.Z, impact.Attacker, skill.AreaRadius);
-            var centre = skill.OnSelf && _session.World.Find(impact.Attacker) is { } caster ? Place(impact.Attacker, caster.X, caster.Z, impact.Attacker, skill.AreaRadius) : target;
+            var caster = _session.World.Find(impact.Attacker);
+            var target = Place(impact.Target, impact.X, impact.Z, impact.Attacker, skill.AreaRadius, caster);   // batch b: from the attacker (a chain, a pull)
+            var centre = skill.OnSelf && caster is not null ? Place(impact.Attacker, caster.X, caster.Z, impact.Attacker, skill.AreaRadius) : target;
             _director.Hit(look, impact.Attacker, skillId, centre, target, impact.At, own);
             return;
         }
+        if (impact.Kind == HitKind.Miss) return;
         // Fights this client is not in only take half the effect pool, so a crowd cannot crowd out the player's own hits (and the draw calls stay down).
         if (impact.Side == HitSide.Other && _director.Busy >= _config.MaxEffects / 2) return;
         Spawn(impact.Kind == HitKind.Crit ? EffectNames.Crit : EffectNames.Hit, impact.X, impact.Z, impact.At, _config.EffectSeconds, 1f);
@@ -139,12 +143,13 @@ public sealed partial class CombatFx
     /// A status started on an entity (T-501): play its <c>vfx</c> asset key from the bundle once there, resolved through the theme chain (§7.7). A key no
     /// theme has plays nothing (the catalog warns once). Fights this client is not in take only half the effect pool, as hits do.
     /// </summary>
-    public void OnStatusStarted(string? vfxKey, long bearer, float x, float y, float z, bool own)
+    /// <param name="auraRadius">T-1092 batch b: for an aura status, how far it reaches (the bundle's), so its start grows to the real square; 0 for any other.</param>
+    public void OnStatusStarted(string? vfxKey, long bearer, float x, float y, float z, bool own, int auraRadius = 0)
     {
         if (vfxKey is not null && LookOf(vfxKey) is { } look)   // T-1092: a recipe plays on the bearer, in its side's colour where it touches the ground
         {
             var entity = _session.World.Find(bearer);
-            _director.Status(look, FxPlace.At(x, y, z, HeightOf(entity), 0, IsFriend(bearer)), Clocks.View(), own);
+            _director.Status(look, FxPlace.At(x, y, z, HeightOf(entity), auraRadius, IsFriend(bearer)), Clocks.View(), own);
             return;
         }
         if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
@@ -154,10 +159,16 @@ public sealed partial class CombatFx
 
     /// <summary>
     /// T-1081: a ground zone showed: play its skill's vfx key once at its centre, resolved like a status's (a key no theme has plays nothing). It takes only half
-    /// the effect pool, as the fights of others do, so zones cannot crowd out the player's own hits.
+    /// the effect pool, as the fights of others do, so zones cannot crowd out the player's own hits. T-1092 batch b: a recipe (the zone accent) plays on the decal,
+    /// over its <paramref name="radius"/> and in its side's look.
     /// </summary>
-    public void OnZoneShown(string? vfxKey, float x, float y, float z)
+    public void OnZoneShown(string? vfxKey, float x, float y, float z, int radius = 0, bool friend = false)
     {
+        if (vfxKey is not null && LookOf(vfxKey) is { } look)
+        {
+            _director.Zone(look, FxPlace.At(x, y, z, FxFamilies.DefaultHeight, radius, friend), Clocks.View());
+            return;
+        }
         if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
         if (_director.Busy >= _config.MaxEffects / 2) return;
         SpawnPath(path, x, z, Clocks.View(), _config.LongEffectSeconds, 1.2f, y);
@@ -170,10 +181,10 @@ public sealed partial class CombatFx
         else Spawn(EffectNames.Death, x, z, Clocks.View(), _config.LongEffectSeconds, 1.4f, y);
     }
 
-    /// <summary>T-1092: a skill's hit swung: a bolt sets off from its attacker and lands with the hit.</summary>
+    /// <summary>T-1092: a skill's hit swung: a bolt sets off from its attacker and lands with the hit; batch b: a dash leaves from where its attacker stands.</summary>
     private void OnSwing(in SkillSwing swing)
     {
-        if (_bundle?.Skill(swing.Skill) is not { Vfx: { } key } || LookOf(key) is not { Family: FxFamily.Bolt } look) return;
+        if (_bundle?.Skill(swing.Skill) is not { Vfx: { } key } || LookOf(key) is not { } look || !FxDirector.PlaysOnSwing(look.Family)) return;
         var to = _session.World.Find(swing.Target);
         var place = new FxPlace((float)swing.FromX, GroundAt(swing.FromX, swing.FromZ), (float)swing.FromZ, (float)swing.ToX, GroundAt(swing.ToX, swing.ToZ), (float)swing.ToZ,
             HeightOf(to), 0, IsFriend(swing.Attacker));
@@ -188,7 +199,8 @@ public sealed partial class CombatFx
     {
         if (_bundle?.Skill(use.Skill) is not { Vfx: { } key } skill || LookOf(key) is not { } look) return;
         var target = use.Target is { } id ? _session.World.Find(id) : null;
-        var (toX, toZ) = skill.OnSelf && skill.AreaRadius > 0 ? (use.FromX, use.FromZ) : (use.X, use.Z);
+        // An area used on oneself plays round the caster; a warp (batch b) from where its caster stands to the cell the server says it went to.
+        var (toX, toZ) = skill.OnSelf && skill.AreaRadius > 0 ? (use.FromX, use.FromZ) : look.Family == FxFamily.Warp ? (use.CellX, use.CellZ) : (use.X, use.Z);
         var place = new FxPlace((float)use.FromX, GroundAt(use.FromX, use.FromZ), (float)use.FromZ, (float)toX, GroundAt(toX, toZ), (float)toZ, HeightOf(target),
             skill.AreaRadius, IsFriend(use.Caster));
         _director.Use(look, place, use.At, use.Side != HitSide.Other);
@@ -199,15 +211,25 @@ public sealed partial class CombatFx
     /// <paramref name="radius"/> cells round the target) and holds the batch at <paramref name="share"/> of its life until <see cref="EndPreview"/>, so a screenshot
     /// shows it whatever the frame rate. False for a key with no recipe.
     /// </summary>
-    public bool Preview(string vfxKey, EntityView caster, EntityView target, int radius, double share)
+    /// <param name="hops">T-1092 batch b: for a chain, the targets its next hops go on to, in order (each hop from the one before).</param>
+    public bool Preview(string vfxKey, EntityView caster, EntityView target, int radius, double share, IReadOnlyList<EntityView>? hops = null)
     {
         if (LookOf(vfxKey) is not { } look) return false;
         _fxModel.Clear();
         var now = Clocks.View();
         var flight = look.Family == FxFamily.Bolt ? 0.4 : 0;
+        var friend = look.Family is FxFamily.Aura or FxFamily.Shield or FxFamily.Control ? IsFriend(target.Id) : IsFriend(caster.Id);   // a status's side is its bearer's
         var place = new FxPlace((float)caster.X, GroundAt(caster.X, caster.Z), (float)caster.Z, (float)target.X, GroundAt(target.X, target.Z), (float)target.Z, HeightOf(target),
-            radius, IsFriend(caster.Id));
+            radius, friend);
         _fxModel.Play(look, place, now, flight);
+        var last = target;
+        for (var i = 0; look.Family == FxFamily.Chain && hops is not null && i < hops.Count; i++)
+        {
+            var next = hops[i];
+            _fxModel.Play(look, new FxPlace((float)last.X, GroundAt(last.X, last.Z), (float)last.Z, (float)next.X, GroundAt(next.X, next.Z), (float)next.Z, HeightOf(next), 0,
+                friend, i + 1), now);   // held at one moment, every hop shows at once
+            last = next;
+        }
         _holdAt = now + share * (FxFamilies.SecondsOf(look.Family) + flight);
         return true;
     }
@@ -244,18 +266,23 @@ public sealed partial class CombatFx
         return look;
     }
 
-    /// <summary>Where a hit's effect plays: on the target's spot, its side from the attacker's (an area's edge is the attacker's colour).</summary>
-    private FxPlace Place(long target, double x, double z, long attacker, int radius)
+    /// <summary>
+    /// Where a hit's effect plays: on the target's spot, its side from the attacker's (an area's edge is the attacker's colour); batch b: from <paramref name="from"/>
+    /// (the attacker as drawn: where a chain or a pull's line starts) when it is in view.
+    /// </summary>
+    private FxPlace Place(long target, double x, double z, long attacker, int radius, EntityView? from = null)
     {
         var y = GroundAt(x, z);
-        return FxPlace.At((float)x, y, (float)z, HeightOf(_session.World.Find(target)), radius, IsFriend(attacker));
+        var height = HeightOf(_session.World.Find(target));
+        if (from is null) return FxPlace.At((float)x, y, (float)z, height, radius, IsFriend(attacker));
+        return new FxPlace((float)from.X, GroundAt(from.X, from.Z), (float)from.Z, (float)x, y, (float)z, height, radius, IsFriend(attacker));
     }
 
     /// <summary>
     /// D-1091 "Friend is from the viewer": this client's own side is players, except the other team on a war map (T-1026). Monsters are foes; an entity no longer in view
-    /// counts as a foe.
+    /// counts as a foe. T-1092 batch b: the aura rings on the ground use it too.
     /// </summary>
-    private bool IsFriend(long id) =>
+    public bool IsFriend(long id) =>
         id == _session.World.OwnId || (_session.World.Find(id) is { Kind: EntityKinds.Player } && !_session.War.IsEnemy(id));
 
     private static float HeightOf(EntityView? entity) => entity is { DisplayHeight: > 0 } e ? (float)e.DisplayHeight : FxFamilies.DefaultHeight;

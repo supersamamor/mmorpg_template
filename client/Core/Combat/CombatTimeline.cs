@@ -150,29 +150,33 @@ public sealed class CombatTimeline
         _expectedUntil = double.NegativeInfinity;
     }
 
-    /// <summary>Plays what is due at view time <paramref name="now"/>. Costs one comparison when nothing is pending.</summary>
+    /// <summary>
+    /// Plays what is due at view time <paramref name="now"/>, in the order the hits came (T-1092 batch b: a chain's hops land in the server's order). Costs one
+    /// comparison when nothing is pending.
+    /// </summary>
     internal void Advance(double now)
     {
         if (_uses.Count > 0) AdvanceUses(now);
         if (_pending.Count == 0) return;
         var stale = _config.StaleHitSeconds;
-        for (var i = _pending.Count - 1; i >= 0; i--)
+        var kept = 0;
+        var count = _pending.Count;
+        for (var i = 0; i < count; i++)
         {
             var pending = _pending[i];
-            if (now < pending.SwingAt) continue;
-            if (!pending.Swung)
+            if (now >= pending.SwingAt && !pending.Swung)
             {
                 pending.Swung = true;
-                _pending[i] = pending;
                 if (pending.Attacker == _expectedAttacker && pending.Target == _expectedTarget && pending.SwingAt <= _expectedUntil && pending.Kind != HitKind.Status)
                     _expectedUntil = double.NegativeInfinity;   // T-1063: this swing was shown at the tap
                 else if (now - pending.SwingAt <= stale && pending.Kind != HitKind.Status) _world.Find(pending.Attacker)?.MarkAttack();
                 if (pending.Skill is not null && pending.Kind != HitKind.Status && now - pending.SwingAt <= stale) SwingOf(in pending, now);
             }
-            if (now < pending.ImpactAt) continue;
-
-            _pending[i] = _pending[_pending.Count - 1];
-            _pending.RemoveAt(_pending.Count - 1);
+            if (now < pending.ImpactAt)
+            {
+                _pending[kept++] = pending;
+                continue;
+            }
             if (now - pending.ImpactAt > stale)
             {
                 Dropped++;
@@ -180,6 +184,7 @@ public sealed class CombatTimeline
             }
             Land(in pending, now);
         }
+        if (kept < count) _pending.RemoveRange(kept, count - kept);
     }
 
     private void Land(in Pending pending, double now)
@@ -230,7 +235,8 @@ public sealed class CombatTimeline
             var target = use.Target is { } id ? _world.Find(id) : null;
             if (caster is null && target is null && use.Target is not null) continue;   // nobody left in view to show it on
             double x = target?.X ?? use.CellX + 0.5, z = target?.Z ?? use.CellY + 0.5;
-            var shownUse = new SkillUseShown(use.Caster, use.Skill, use.Target, SideOf(use.Caster, use.Target), caster?.X ?? x, caster?.Z ?? z, x, z, now);
+            var shownUse = new SkillUseShown(use.Caster, use.Skill, use.Target, SideOf(use.Caster, use.Target), caster?.X ?? x, caster?.Z ?? z, x, z, now,
+                use.CellX + 0.5, use.CellY + 0.5);
             Used?.Invoke(in shownUse);
         }
         if (shown > 0) _uses.RemoveRange(0, shown);

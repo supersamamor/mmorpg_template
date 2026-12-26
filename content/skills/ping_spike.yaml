@@ -24,5 +24,5 @@ effects:
         duration_ms: "6000"
 animation_id: cast
 icon_asset_key: icon.skill.ping_spike
-vfx_asset_key: vfx.skill.summon
+vfx_asset_key: vfx.skill.zone.static
 sfx_asset_key: sfx.skill.summon

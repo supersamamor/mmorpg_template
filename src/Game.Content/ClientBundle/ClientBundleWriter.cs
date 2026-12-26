@@ -271,6 +271,7 @@ public static class ClientBundleWriter
         w.WriteBoolean("debuff", s.Debuff);
         Opt(w, "icon", s.IconAssetKey);
         Opt(w, "vfx", s.VfxAssetKey);
+        if (s.AuraRadius > 0) w.WriteNumber("aura_radius", s.AuraRadius);   // T-1092 batch b
     }
 
     private static void Monster(Utf8JsonWriter w, ClientMonster m)

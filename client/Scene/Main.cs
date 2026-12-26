@@ -1,4 +1,5 @@
 using Game.Client.Core;
+using Game.Client.Core.Fx;
 using Game.Client.Core.Bundle;
 using Game.Client.Core.Net;
 using Game.Client.Scene.Audio;
@@ -156,8 +157,12 @@ public partial class Main : Node3D
         _session.World.Combat.ImpactDelay = _entities.ImpactDelayOf;
         _fx = new CombatFx(this, _config, _session, _camera, _hud, catalog, _bundle);
         _presenter.DeathShown += _fx.OnDeath;
-        _presenter.StatusStarted += (status, id, x, y, z, own) => _fx.OnStatusStarted(_bundle?.Status(status)?.VfxKey, id, x, y, z, own);
+        _presenter.StatusStarted += (status, id, x, y, z, own) =>
+            _fx.OnStatusStarted(_bundle?.Status(status)?.VfxKey, id, x, y, z, own, _bundle?.Status(status)?.AuraRadius ?? 0);
         _zoneDecals.Shown += _fx.OnZoneShown;   // T-1081: a zone's vfx plays once where it lies
+        // T-1092 batch b: an aura status whose theme recipe is of the aura family keeps its ring on the ground round its bearer, in the decals' multimesh.
+        _zoneDecals.Auras = new AuraRings(status => _bundle?.Status(status) is { AuraRadius: > 0 } shown && shown.VfxKey is { } vfx
+            && catalog.TryFindRecipe(vfx, out var recipe) && recipe.Family == Game.Content.Themes.EffectRecipe.Aura ? shown.AuraRadius : 0, _fx.IsFriend);
         _input = new InputRouter(_config, _session, _bundle!, _camera, _hud, () => _mapData, _map.Ground);
 
         GD.Print($"[client] bundle format {_bundle!.FormatVersion}, hash {_bundle.ContentHash}; server {_config.ServerUrl}; {(OS.IsDebugBuild() ? "debug" : "release")} build, cleartext {(_config.AllowCleartext ? "allowed" : "refused")}; renderer {RenderingServer.GetCurrentRenderingMethod()}");

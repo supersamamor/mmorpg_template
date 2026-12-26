@@ -8,4 +8,4 @@ max_stacks: 1
 # A shield (T-1002) of an eighth of the bearer's max HP, worked out when the status is applied. It is a buff, so Req Gathering's strip removes it.
 absorb: floor(max_hp * 12 / 100)
 icon_asset_key: icon.status.safety_cover
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.bubble
