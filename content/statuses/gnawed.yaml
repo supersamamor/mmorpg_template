@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.gnawed
+name: Gnawed
+description: Rat bites. Each stack bleeds every second.
+debuff: true
+# T-1069: the Platform Rat's bleed (tag `bleed`: Gamot Bless takes every stack off), up to three stacks, a fixed amount a stack a second.
+tags: [bleed]
+max_stacks: 3
+tick_interval_ms: 1000
+on_tick:
+  - type: damage
+    amount: 6 + level * 4
+icon_asset_key: icon.status.paper_cut
+vfx_asset_key: vfx.status.debuff.bleed

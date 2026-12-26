@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.third_rail_spark
+name: Third-Rail Spark
+level: 46
+race: formless
+size: small
+element: wind
+# T-1069: along the depot's live rails (D-1070 card 7). It shoots from four cells and attacks on sight; Arc Jump is a lightning chain over three
+# players (T-1008), Scorch a bolt that leaves a burn (tag `burn`, stacks to three). Spread out; Gamot Bless the burn.
+stats: { str: 20, agi: 22, vit: 24, int: 50, dex: 32, luk: 10, max_hp: 1150, atk: 86, def: 14, mdef: 30, move_speed: 2.5 }
+attack_range: 4
+base_exp: 24550
+job_exp: 15960
+drop_table_ids: [drop.third_rail_spark, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 10
+  skills:
+    - skill_id: skill.arc_jump
+      level: 1
+      chance: 0.35
+    - skill_id: skill.scorch
+      level: 1
+      chance: 0.3
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.third_rail_spark
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

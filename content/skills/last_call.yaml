@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.last_call
+name: Last Call
+description: Monster skill. The last train does not stop. It runs the platform through its target.
+max_level: 1
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: the line charge across the platform (T-1005): a blink to the target's far side, a heavy ram, a three-cell throw on along its line. The 1.5 s
+# wind-up is the warning: an interrupt ends it, or step off its line.
+cast_time_ms: "1500"
+cooldown_ms: "10000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.8"
+  - type: knockback
+    cells: 3
+animation_id: attack
+vfx_asset_key: vfx.skill.warp.dash
+sfx_asset_key: sfx.skill.slam

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.pinched
+name: Pinched
+description: Caught in a closing door. The first hit that lands knocks you free.
+debuff: true
+# T-1069: the Closing Train Door's Pinch. A stun (tags `control`, `stun`) that ends the moment its bearer loses HP (T-1003 `breaks_on_damage`).
+tags: [control, stun]
+max_stacks: 1
+breaks_on_damage: true
+prevents_move: true
+prevents_attack: true
+prevents_skills: true
+icon_asset_key: icon.status.stun
+vfx_asset_key: vfx.status.control.freeze

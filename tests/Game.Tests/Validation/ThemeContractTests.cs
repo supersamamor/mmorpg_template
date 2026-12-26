@@ -43,8 +43,8 @@ public class ThemeContractTests : IDisposable
         var variants = manifest.AsObject().Where(p => p.Value?["variant_of"] is not null).ToList();
         // The one example (T-224), since T-1033 the eight monsters of the game's skywalk, which have no model file of their own, since T-1017 the guards' tinted NPC model,
         // since T-1018 the thirteen of the boss roster (nine bosses, the inaanak and three summoned monsters), and since T-1024 the vending stall (the loot bag, bigger).
-        // T-1065: the eleven monsters of the rooftop and the server room.
-        variants.Count.ShouldBe(35);
+        // T-1065: the eleven monsters of the rooftop and the server room. T-1069: the eleven of the station and the depot.
+        variants.Count.ShouldBe(46);
         variants.Select(v => v.Key).ShouldContain("model.monster.gel_slime_elite");
         var keys = (AssetKeySet)AssetManifest.LoadKeys(Path.Combine(_themes, "default", "asset-manifest.json"));
         foreach (var variant in variants)

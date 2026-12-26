@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.shove
+name: Shove
+description: Monster skill. Coming through! The backpack swings round and sends its target flying.
+max_level: 1
+target: { range: 1, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a hit and a two-cell knockback (T-1005).
+cast_time_ms: "1100"
+cooldown_ms: "8000"
+effects:
+  - type: damage
+    multiplier: "1.2"
+  - type: knockback
+    cells: 2
+animation_id: attack
+vfx_asset_key: vfx.skill.displace.knock
+sfx_asset_key: sfx.skill.slam

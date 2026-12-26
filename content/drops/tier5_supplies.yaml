@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.tier5_supplies
+name: Tier 5 shared supplies (levels 35-50)
+# T-1069: the station's and the depot's shared table, tier 4 (levels 22-35) a step up: the same four entries, each a little more often. No equipment: the
+# 35-50 gear comes from the Procurement Catalogue and the requisitions (T-1071).
+entries:
+  - { item_id: item.healing_draught, chance: 0.18, min: 1, max: 2 }
+  - { item_id: item.focus_tonic, chance: 0.1 }
+  - { item_id: item.swift_elixir, chance: 0.04 }
+  - { item_id: item.temper_shard, chance: 0.12 }

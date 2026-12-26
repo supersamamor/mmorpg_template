@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.green_signal
+name: Green Signal
+description: The line is clear. Attacks and steps come faster.
+debuff: false
+# T-1069: the haste the Signal Light's Proceed gives every monster within three cells for eight seconds.
+tags: [buff]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: aspd, op: percent, value: "20" }
+  - type: modify_stat
+    modifier: { stat: move_speed, op: percent, value: "25" }
+icon_asset_key: icon.status.swift
+vfx_asset_key: vfx.status.buff.speed

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+id: map.central_station
+name: Sinag Central Station
+scene_asset_key: scene.map.central_station
+# Music by map kind (T-1049): a hunting ground, so the field track; the ambience is the plaza's outdoor one, as on the rooftop (the theme's sound budget has
+# no room for another loop).
+music_asset_key: music.map.field
+ambience_asset_key: ambience.map.starter_meadow
+# Generated logic grid; source: themes/default/maps/central_station.authoring.tscn, written by tools/mapgen/station.py (docs/MAP_AUTHORING.md).
+grid_file: central_station.grid.json
+# A player who dies here comes back on the landing inside the skywalk's door, a safe zone.
+respawn:
+  x: 3
+  y: 24

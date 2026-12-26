@@ -61,6 +61,8 @@ grid[WEST_STAIRS[1]][WEST_STAIRS[0]] = "."
 grid[EAST_STAIRS[1]][EAST_STAIRS[0]] = "."
 UNDERPASS_STAIRS = (58, 15)    # T-1020: a third stair head, at the east landing's other end: down to the Dagsa Underpass, a party dungeon
 grid[UNDERPASS_STAIRS[1]][UNDERPASS_STAIRS[0]] = "."
+STATION_DOOR = (63, 11)        # T-1069: a door in the east wall, one step off the east landing: the walkway into Sinag Central Station and Train Depot
+grid[STATION_DOOR[1]][STATION_DOOR[0]] = "."
 cells(22, 1, 23, 1, "#")       # the ticket booth
 PILLARS = [(17, 4), (28, 4), (42, 4), (50, 4)]
 for (x, y) in PILLARS:
@@ -76,6 +78,8 @@ PLAZA = ("map.starter_meadow", 3, 19)          # where the west stairs let out o
 BASEMENT = ("map.thistle_hollow", 3, 11)       # where the east stairs let out in Basement Parking
 UNDERPASS = ("map.dagsa_underpass", 28, 2)      # T-1020: where the underpass stairs let out: the dungeon's entry room
 UNDERPASS_ARRIVAL = (58, 13)                   # and where the dungeon's way out arrives, on the east landing
+STATION = ("map.central_station", 2, 25)       # T-1069: where the station door lets out: the station's landing inside its door
+STATION_ARRIVAL = (61, 11)                     # and where the station's door back arrives, on the east landing beside the door
 SPAWNS = [   # name, monster, x, y, w, h, count, respawn seconds
     ("umbrella_west", "monster.stray_umbrella", 7, 9, 12, 6, 5, 12),
     ("pigeon", "monster.rush_pigeon", 13, 9, 11, 6, 6, 12),
@@ -114,7 +118,7 @@ while queue:
                 queue.append(n)
 unreached = [(x, y) for y in range(H) for x in range(W) if walkable(x, y) and (x, y) not in seen]
 assert not unreached, unreached
-for cell in (RESPAWN, WEST_ARRIVAL, EAST_ARRIVAL, WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS, UNDERPASS_ARRIVAL):
+for cell in (RESPAWN, WEST_ARRIVAL, EAST_ARRIVAL, WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS, UNDERPASS_ARRIVAL, STATION_DOOR, STATION_ARRIVAL):
     assert walkable(*cell), cell
 for (name, _, x, y, w, h, count, _) in SPAWNS:
     free = [(cx, cy) for cy in range(y, y + h) for cx in range(x, x + w) if walkable(cx, cy)]
@@ -127,7 +131,7 @@ for (sx, sy, sw, sh) in SAFE:
         for x in range(sx, sx + sw):
             sketch[y][x] = "s"
 sketch[RESPAWN[1]][RESPAWN[0]] = "*"
-for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS):
+for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS, STATION_DOOR):
     sketch[y][x] = "W"
 print("\n".join("".join(r).replace(" ", "~") for r in sketch))
 
@@ -177,7 +181,7 @@ STREET_TILES = ((0.27, 0.28, 0.32), (0.262, 0.272, 0.312))
 
 cell_bytes = bytes((1 if grid[y][x] == "." else 2 if grid[y][x] == "#" else 0) for y in range(H) for x in range(W))
 L = Look("skywalk", {"width": W, "height": H, "cells": base64.b64encode(cell_bytes).decode(), "npcs": [],
-                     "warps": [{"cell": {"x": x, "y": y}} for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS)]})
+                     "warps": [{"cell": {"x": x, "y": y}} for (x, y) in (WEST_STAIRS, EAST_STAIRS, UNDERPASS_STAIRS, STATION_DOOR)]})
 
 
 def area(a, color, y=0.0):
@@ -351,8 +355,14 @@ L.box(0, 0, 1, 1, 2.2, 16, "navy", "tse")
 for z in (9.6, 11.4, 13.2):
     L.box(1, 0.6, z, 1.03, 1.6, z + 1.2, "glass", "e")
 L.box(W, STREET, 1, W + 16, 2.8, 16, "concrete", "tsw")
-L.box(W - 1, 0, 1, W, 1.6, 16, "concrete_deep", "tsw")
-L.flat(W - 0.85, 1, W - 0.15, 16, "sun", 1.602)
+sdx, sdy = STATION_DOOR                                   # T-1069: the parking building's wall, with the station door in it
+for (z0, z1) in ((1, sdy), (sdy + 1, 16)):
+    L.box(W - 1, 0, z0, W, 1.6, z1, "concrete_deep", "tsw")
+    L.flat(W - 0.85, z0, W - 0.15, z1, "sun", 1.602)
+L.box(W - 1, 0, sdy - 0.12, W, 1.8, sdy, "gold", "tsw", glow=True)       # the door's lit frame, on the wall cells either side of it
+L.box(W - 1, 0, sdy + 1, W, 1.8, sdy + 1.12, "gold", "tsw", glow=True)
+L.flat(W - 1, sdy, W, sdy + 1, "tunnel", 0.02)
+L.chevron(W - 2.5, sdy + 0.5, 0.7, "gold", east=True)
 
 # The stalls: a back wall and a counter with goods on the wall cells, a striped awning over them.
 for (x0, x1, stripe, goods) in ((8, 13, "leaf", ("sun", "berry", "amber", "mint")), (57, 62, "lumen_blue", ("rose", "sun", "teal", "cream"))):
@@ -491,7 +501,8 @@ a = ['[gd_scene format=3]', '[ext_resource type="PackedScene" path="res://themes
 for (name, monster, x, y, w, h, count, respawn) in SPAWNS:
     a.append('[node name="Spawn_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "spawn"\nmetadata/map_monster_id = "%s"\nmetadata/map_w = %d\nmetadata/map_h = %d\nmetadata/map_count = %d\nmetadata/map_respawn_seconds = %s'
              % (name, t3(x + 0.5, 0, y + 0.5), monster, w, h, count, "%.1f" % respawn))
-for (name, (x, y), (target, tx, ty)) in (("starter_meadow", WEST_STAIRS, PLAZA), ("thistle_hollow", EAST_STAIRS, BASEMENT), ("dagsa_underpass", UNDERPASS_STAIRS, UNDERPASS)):
+for (name, (x, y), (target, tx, ty)) in (("starter_meadow", WEST_STAIRS, PLAZA), ("thistle_hollow", EAST_STAIRS, BASEMENT), ("dagsa_underpass", UNDERPASS_STAIRS, UNDERPASS),
+                                         ("central_station", STATION_DOOR, STATION)):
     a.append('[node name="Warp_%s" type="Marker3D" parent="Markers"]\ntransform = %s\nmetadata/map_marker = "warp"\nmetadata/map_target_map_id = "%s"\nmetadata/map_target_x = %d\nmetadata/map_target_y = %d'
              % (name, t3(x + 0.5, 0, y + 0.5), target, tx, ty))
 for (name, (x, y, w, h)) in zip(("west", "east"), SAFE):

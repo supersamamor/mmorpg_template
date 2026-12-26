@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.points_change
+name: Points Change
+description: Monster skill. The lever throws. The switch and its target trade places.
+max_level: 1
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: the swap, out of existing primitives (T-1005; the engine has no swap): a pull draws the target up against the switch, then the switch blinks to
+# the target's far side, so the two trade sides of the cell where they met. Then a hit.
+cast_time_ms: "1200"
+cooldown_ms: "10000"
+effects:
+  - type: pull
+    cells: 4
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.2"
+animation_id: attack
+vfx_asset_key: vfx.skill.warp.warp
+sfx_asset_key: sfx.skill.warp

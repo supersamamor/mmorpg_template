@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.scorched
+name: Scorched
+description: Burnt by the third rail. Each stack burns every second.
+debuff: true
+# T-1069: the Third-Rail Spark's Scorch and the Track Switch's Live Rails: a burn (tag `burn`: Gamot Bless), up to three stacks, a fixed amount a stack.
+tags: [burn]
+max_stacks: 3
+tick_interval_ms: 1000
+on_tick:
+  - type: damage
+    amount: 8 + level * 4
+icon_asset_key: icon.status.scalded
+vfx_asset_key: vfx.status.debuff.burn

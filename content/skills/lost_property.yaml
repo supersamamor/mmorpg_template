@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.lost_property
+name: Lost Property
+description: Monster skill. Its straps haul in everyone close by. Now they are its problem.
+max_level: 1
+target: { range: 0, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: the taunt-like part. Every player within four cells is pulled to it (T-1005 `pull` in an `area`: toward its center, the backpack) and tagged Lost
+# Property (+150 threat, T-1004), so their hits count for its threat and it turns on whoever it hauled in. The 1.2 s wind-up: interrupt, or step back.
+cast_time_ms: "1200"
+cooldown_ms: "14000"
+effects:
+  - type: area
+    radius: 4
+    effects:
+      - type: pull
+        cells: 3
+      - type: apply_status
+        status_id: status.lost_property
+        duration_ms: "10000"
+animation_id: cast
+vfx_asset_key: vfx.skill.displace.vortex
+sfx_asset_key: sfx.skill.slam

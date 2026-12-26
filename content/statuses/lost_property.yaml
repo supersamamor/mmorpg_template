@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.lost_property
+name: Lost Property
+description: Claimed by a backpack. Every hit you land on it, it remembers.
+debuff: true
+# T-1069: the Overstuffed Backpack's taunt-like tag: +150 threat (T-1004) while it lasts, so the bearer's hits count for the backpack's threat table and it
+# turns on whoever it hauled in. Tag `mark`: no party cleanse takes it.
+tags: [mark]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: threat, op: flat, value: "150" }
+icon_asset_key: icon.status.watched
+vfx_asset_key: vfx.status.debuff.mark

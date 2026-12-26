@@ -125,7 +125,8 @@ public class GatewayTests
         await using var rig = await GatewayRig.StartAsync();
         var client = await rig.JoinAsync();
         var id = new EntityId(client.Id);
-        var other = rig.World.Instances.Select(i => i.MapId).First(m => m != rig.Start.MapId);
+        // A map nothing spawns on (T-1069: the first map by id became Central Station, whose ticket machines shoot the cell this picks before the walk ends).
+        var other = rig.World.Instances.Select(i => i.MapId).First(m => m != rig.Start.MapId && rig.Content.GetGrid(m).Spawns.Count == 0);
         var grid = rig.Content.GetGrid(other);
         var arrival = Enumerable.Range(0, grid.Width * grid.Height).Select(i => new GridCell(i % grid.Width, i / grid.Width))
             .First(c => grid.IsWalkable(c.X, c.Y) && grid.IsWalkable(c.X + 1, c.Y) && grid.IsWalkable(c.X + 2, c.Y));

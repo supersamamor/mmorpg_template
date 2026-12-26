@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.winch
+name: Winch
+description: Monster skill. A hook on a cable. It reels its target in across the yard.
+max_level: 1
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a hook (T-1005 `pull`, four cells), then a hit: the back line is dragged to the front. An interrupt stops the throw.
+cast_time_ms: "1100"
+cooldown_ms: "10000"
+effects:
+  - type: pull
+    cells: 4
+  - type: damage
+    multiplier: "1.1"
+animation_id: attack
+vfx_asset_key: vfx.skill.displace.lasso
+sfx_asset_key: sfx.skill.slash

@@ -604,12 +604,12 @@ with no new mechanism (no crafting: refining, T-1022, only raises a refine level
 | 22 | Acid-Proof Respirator | head_low | any | mdef 3; def 1 | - / 500 | `drop.ups_battery` 3% |
 | 22 | Core Memory Pin | accessory | any | str 1; agi 1; vit 1; int 1; dex 1; luk 1 | - / 800 | `drop.legacy_mainframe` 2% |
 | 35 | Ticket Punch Daggers | weapon (dagger, ATK 72) | sales_marketing | aspd 8%; agi 2 | 9000 / 2700 | catalogue |
-| 35 | Track Gauge Blade | weapon (sword_1h, ATK 104) | warden | str 2 | 9000 / 2700 | catalogue |
+| 35 | Track Gauge Blade | weapon (sword_1h, ATK 84; 104 until T-1069) | warden | str 2 | 9000 / 2700 | catalogue |
 | 35 | Boom Gate Greatsword | weapon (sword_2h, ATK 78) | project_accountant | def 3; int 3 | 9500 / 2850 | catalogue |
-| 35 | Station Bell Mace | weapon (mace, ATK 90) | accounts_payable, warden | str 2 | 9500 / 2850 | catalogue |
+| 35 | Station Bell Mace | weapon (mace, ATK 80; 90 until T-1069) | accounts_payable, warden | str 2 | 9500 / 2850 | catalogue |
 | 35 | Signal Lamp Staff | weapon (staff, ATK 28) | spellbinder, business_analyst, human_resources, company_nurse | matk 26 + refine * 3; heal_power 8 + refine; int 4 | 9000 / 2700 | catalogue |
 | 35 | Overhead Wire Lance | weapon (spear, ATK 72) | network_engineer, project_manager | matk 12 + refine * 2; agi 2; dex 2 | 9000 / 2700 | catalogue |
-| 35 | Fare Scanner Bow | weapon (bow, ATK 90) | procurement, quality_assurance | dex 3 | 9500 / 2850 | catalogue |
+| 35 | Fare Scanner Bow | weapon (bow, ATK 78; 90 until T-1069) | procurement, quality_assurance | dex 3 | 9500 / 2850 | catalogue |
 | 35 | Strap Handle Knuckles | weapon (knuckle, ATK 40) | billing_collection | matk 18 + refine * 3; int 4 | 9000 / 2700 | catalogue |
 | 35 | Conductor Cap | head_top | any | def 3; mdef 2 | 3000 / 900 | catalogue |
 | 35 | Hi-Vis Rail Vest | body | any | def 8 + refine * 2 | 4500 / 1350 | catalogue |
@@ -625,10 +625,10 @@ with no new mechanism (no crafting: refining, T-1022, only raises a refine level
 
 | Type | Level 10 | Tier 22-35 | Tier 35-50 |
 |------|---------|-----------|-----------|
-| sword_1h (the tank) | 38 | 50 | 104 |
-| mace | 36 | 48 | 90 |
+| sword_1h (the tank) | 38 | 50 | 84 (104 until T-1069) |
+| mace | 36 | 48 | 80 (90 until T-1069) |
 | dagger | 30 | 44 | 72 |
-| bow | 30 | 42 | 90 |
+| bow | 30 | 42 | 78 (90 until T-1069) |
 | spear | 30 | 42 | 72 |
 | sword_2h | 30 | 44 | 78 |
 | knuckle: ATK (MATK) | 18 (8 + 3/refine) | 25 (12 + 3/refine) | 40 (18 + 3/refine) |
@@ -682,6 +682,24 @@ materials for 5,170); a requisition or rare piece sells for less than the catalo
 level 50 and 99 rows of `derived_stats.json` and `damage.json` now hold the 35-50 weapon of each job, and the rows of `monster_ttk.json` for the 17 monsters
 whose expected player level is 22 or more hold the 22-35 or 35-50 weapon. No other row moved. Sections 5 to 15 and their tests are as they were (the
 rooftop's drop test now lets its two elites drop the three rare pieces). No change to `formulas.yaml`, `balance.yaml`, jobs, skills or monsters.
+
+**The retune (T-1069, the owner's call).** Measured against the station's real monsters, the 35-50 tier as T-1071 made it won almost every on-level fight
+(the tank 99 to 100%), so the station's monsters were tuned to the tier with less of a margin: **in the tier's gear the tank wins about 80 to 90% of on-level
+fights** and a won fight costs it 60% or more of its HP (section 18). To get there without monsters that hit like bosses, three weapons of the tier were
+trimmed, nothing else: the Track Gauge Blade 104 -> 84 ATK (the tank's sword), the Station Bell Mace 90 -> 80 and the Fare Scanner Bow 90 -> 78; each is still
+above the 22-35 tier's weapon of its type. `formulas.yaml` is unchanged. `GearTierBalanceTests` now measures level 42 against the station's own monsters of 39
+to 42 (the Closing Train Door, the Overstuffed Backpack, the Platform Rat) instead of the stand-ins, which stay as the curve the station was started from:
+
+| 42, tier 35-50 | Monster | Tank: win, HP left | Melee | Ranged | Caster | Healer |
+|---|---|---|---|---|---|---|
+| | Closing Train Door (39) | 98.3%, 24% | 91.6% | 98.4% | 0% | 0% |
+| | Overstuffed Backpack (41) | 90.4%, 15% | 67.4% | 88.4% | 0% | 0% |
+| | Platform Rat (42) | 86.9%, 34% | 67.9% | 100% | 100% | 0% |
+| level-10 kit | the same three | 0%, 0%, 2.5% | 0%, 0%, 0.1% | 0%, 0%, 1.3% | 0%, 0%, 0.05% | 0% |
+| tier 22-35 | the same three | 7.1%, 0.1%, 34.1% | 13.5%, 0.7%, 9.3% | 0.3%, 0%, 67.9% | 0%, 0%, 9.3% | 0% |
+
+The level-10 kit and the 22-35 tier lose the station, so the tier is still what makes it fair. The golden snapshots' level-50 and level-99 rows hold the
+trimmed weapons (`damage.json`; `derived_stats.json` did not move) and `monster_ttk.json` has rows for the station's eleven monsters.
 
 ## 17. The duel model: range and regeneration (T-1083, the game's branch)
 
@@ -739,3 +757,63 @@ second) and the healer still 0% everywhere. SP is not what those two archetypes 
 
 Not modelled and left for later: kiting (stepping back while the monster comes; a flag on `DuelOptions` is where it would go), knockback and pull, a slow that
 starts in the middle of a step, and the monster engaging first.
+
+## 18. Sinag Central Station and Train Depot (T-1069, the game's branch)
+
+The hunting map for levels 35 to 50 (`map.central_station`, "Sinag Central Station" in the game: the full name is longer than a map name's 24), entered by a
+door at the skywalk's far (east) end: nine monsters and two rare elites, all things and pests (ADR-005), every skill out of existing primitives. Tuned through the
+seeded duel (2,000 fights, seed 1) and pinned by `tests/Game.Tests/Golden/StationBalanceTests.cs`. **Five on-level characters**, one per archetype as in section
+15, each in the **35-50 tier's gear** (section 16: the tier's weapon of the job's type +3, the Night Line Overcoat +3, the Conductor Cap, Commuter Poncho, Signal
+Lens Visor, Platform Boots, Rush-Hour Mask and Stored-Value Card, the Barrier Gate Shield for the tank and the job's level-10 accessory for the others); the
+caster is the Spellbinder (Ember Bolt, Infinite Loop, Mana Font), the tank the Warden.
+
+**The stand-in.** One mechanic is a number: once a hit has thrown the Signal Light to red, every player within three cells holds Red Signal (`damage_dealt` -20),
+so a duel's player within that range fights with it (the bow, from four, does not). The blinks, knockbacks, pulls, chains, the pinch the next hit breaks, the
+live rails, the SP the pass drains, the Lost Property threat and a second player are run by `StationMapTests` on the server.
+
+| Monster | Lv | HP / ATK / DEF | EXP | Tank: win, HP left, seconds of blows | Melee: win, HP left | Mechanic, and the answer |
+|---|---|---|---|---|---|---|
+| Demagnetized Pass | 36 | 650 / 66 / 12 (AGI 44) | 13,600 | 89.2%, 36%, 16.1 s | 72.9%, 29% | Tap Through blinks behind the target; Low Balance drains a third of max SP and half its regeneration |
+| Ticket Vending Machine | 37 | 1,250 / 96 / 22 | 18,400 | 81.4%, 15%, 19.0 s | 54.4%, 18% | `immovable`, ranged (4); Coin Spray chains to two more within 3 cells: spread out, close in |
+| Closing Train Door | 39 | 1,400 / 81 / 26 | 20,200 | 84.0%, 17%, 23.1 s | 58.3%, 15% | Door Slam knocks a line back 2 cells; Pinch, a short stun the next hit breaks: a party member's hit frees you |
+| Overstuffed Backpack | 41 | 1,360 / 91 / 36 | 23,100 | 85.6%, 13%, 23.8 s | 42.2%, 12% | Passive tank; Shove knocks back; Lost Property pulls all within 4 and marks them (+150 threat) |
+| Platform Rat | 42 | 700 / 92 / 14 (AGI 34) | 18,050 | 86.9%, 34%, 13.1 s | 67.9%, 23% | Packs of 3-4, attack on sight; Gnaw bleeds (3 stacks): Gamot Bless, area skills |
+| Rogue Maintenance Cart | 44 | 1,400 / 86 / 24 | 25,050 | 84.3%, 17%, 23.0 s | 65.4%, 17% | Runaway charges through behind its target and knocks it on; Winch pulls from 5 cells |
+| Third-Rail Spark | 46 | 1,150 / 86 / 14 (MDEF 30) | 24,550 | 87.2%, 23%, 18.2 s | 63.8%, 20% | Wind; Arc Jump chains (magic); Scorch burns (3 stacks): Gamot Bless, fight it with physical blows |
+| Signal Light | 47 | 1,200 / 108 / 32 | 27,850 | 89.3%, 16%, 24.4 s | 49.1%, 13% | Passive; Proceed: monsters within 3 get Green Signal (+20% aspd, +25% move); hit it and it turns to Stop: Red Signal on players within 3 (damage -20%) until it is Proceed again |
+| Track Switch | 49 | 1,600 / 102 / 22 | 29,000 | 89.5%, 19%, 23.7 s | 60.2%, 15% | Points Change pulls its target in and blinks to its far side (the two trade places); Live Rails: a zone that burns and stings a second |
+| Derailed Coach Car (elite) | 48 | 5,400 / 88 / 30 | 72,000 | alone 0% | alone 0% | `immovable`, a 3 x 3 body (about 5 cells long in the look); Buffer Recharge: a shield of 10% HP every 2.5 s that a hit breaks; Rerail cheats death once (back with 20% HP); Coupling Slam around it |
+| The Last Trip (elite) | 50 | 6,400 / 74 / 28 | 100,000 | alone 0% | alone 0% | Attacks on sight; Last Call charges through and knocks back 3; Fare Evader stacks +8% damage taken on whoever it fights (5 stacks); a taunt holds it one time in two |
+
+**The targets (the owner's retune):** in the tier's gear the tank wins **80 to 90%** of on-level fights and keeps less than 40% of its HP; the melee job wins 40
+to 80% and always fewer than the tank; the tank's blows take 10 to 25 seconds (the rats, a pack of three or four, are the short ones). All nine are inside them.
+Every skill a player should react to winds up for 800 ms or more. Job EXP is about 0.65 of base EXP, rounded to 5.
+
+**The archetypes at 36, 43 and 50** (win rates in the tier's gear; the healer is 0 everywhere, a party job as on every map):
+
+| Level | Monster | Tank | Melee | Ranged | Caster |
+|---|---|---|---|---|---|
+| 36 | Demagnetized Pass (36) | 89.2% | 72.9% | 100% | 100% |
+| 43 | Overstuffed Backpack (41) | 97.2% | 78.1% | 90.0% | 0% |
+| 43 | Platform Rat (42) | 91.1% | 75.2% | 100% | 100% |
+| 50 | Signal Light (47) | 98.7% | 85.5% | 99.9% | 42.7% |
+| 50 | Track Switch (49) | 95.8% | 74.5% | 96.9% | 0% |
+
+The caster's fire does little to the plated monsters (as on the rooftop) and has the pass, the rats and, at 50, the Signal Light; the bow has every window.
+
+**The elites** need a party: no on-level character of any archetype wins one alone. The party stand-in (the tank against a copy with its share of the HP, taking
+every hit): the Derailed Coach Car is a fight for three (83.7% against a third of its HP, 0% against a half), The Last Trip for four (85.4% against a quarter,
+15.0% against a third). Respawn 10 and 15 minutes.
+
+**EXP.** By the T-404 arithmetic (seconds per kill = (8 + p (fight + rest) + (1 - p) 30) / p), the tank in the tier's gear earns 3,756 EXP a minute from the
+Demagnetized Pass at 36 (the rooftop's last step, the Blue Screen Bot at 34, paid an L34 tank 3,399) rising every step to 5,927 from the Track Switch at 49; a level takes
+18.1 minutes at 36 and 22.4 at 49, each step a little longer than the one before. **EXP an hour:** at 40, 261,700 (Closing Train Doors; 19.6 minutes a level),
+at 47, 344,600 (Third-Rail Sparks; 21.1 minutes a level). **A finding, not changed here:** a level-36 tank in the tier's gear earns more on the rooftop
+(6,766 EXP a minute from Blue Screen Bots, 8,519 from Ticket Queues) than on the station, since nothing lowers EXP for a monster below the character's level
+and the tier's gear makes those fights short. A level-gap EXP rule is a balance change (`formulas.yaml`, restricted); suggested as a task.
+
+**Drops.** Every monster has its own table, first entry one of the five station materials (T-1071's items, which drop now: Punched Ticket on the concourse,
+Door Seal Rubber on the platforms, Rail Grease from the rats, carts and switches, Pantograph Shoe from the sparks and the coach, Signal Lens from the lights
+and The Last Trip; each worth more the further in), plus `drop.tier5_supplies`: tier 4's consumables and Temper Shard each a little more often (Healing Draught
+18%, Focus Tonic 10%, Swift Elixir 4%, Temper Shard 12%). No equipment drops here; the Cooling Fan Mask stays the Legacy Mainframe's (its model is the server
+room's and its text names the mainframe).

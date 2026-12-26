@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.demagnetized
+name: Demagnetized
+description: Your stored SP wiped. Less room for SP, and it comes back slower.
+debuff: true
+# T-1069: the Demagnetized Pass's Insufficient Balance. Max SP a third lower and SP regeneration halved while it lasts; current SP is clamped to the lower
+# maximum and does not come back when it ends (the drain). Tag `drain`.
+tags: [drain]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: max_sp, op: percent, value: "-33" }
+  - type: modify_stat
+    modifier: { stat: sp_regen, op: percent, value: "-50" }
+icon_asset_key: icon.status.packet_loss
+vfx_asset_key: vfx.status.debuff.drain

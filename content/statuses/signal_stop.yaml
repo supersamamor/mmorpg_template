@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.signal_stop
+name: Stop
+description: Red for danger. Everyone close by hits softer.
+debuff: false
+# T-1069: the Signal Light's red state (T-1007 aura): every player within three cells holds Red Signal. Proceed, cast again, ends it; so does a buff strip.
+tags: [buff]
+max_stacks: 1
+auras:
+  - side: enemies
+    radius: 3
+    status_id: status.red_signal
+icon_asset_key: icon.status.red_tape
+vfx_asset_key: vfx.status.aura.mark

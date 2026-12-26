@@ -13,7 +13,7 @@ equip_sfx: sfx.item.equip.metal
 equip:
   slots: [weapon]
   weapon_type: sword_1h
-  weapon_atk: 104
+  weapon_atk: 84
   attack_range: 1
   min_base_level: 35
   job_ids: [job.warden]

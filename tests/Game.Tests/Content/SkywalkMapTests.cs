@@ -120,7 +120,7 @@ public class SkywalkMapTests
             from.Spawns.ShouldNotContain(s => s.Area.Contains(warp.Cell.X, warp.Cell.Y), "nothing spawns on a warp");
             to.Spawns.ShouldNotContain(s => s.Area.Contains(warp.TargetCell.X, warp.TargetCell.Y), "nothing spawns where a character arrives");
         }
-        Grid.Warps.Count.ShouldBe(3);   // T-1020: and the stair head to the Dagsa Underpass, off the east landing (DungeonContentTests)
+        Grid.Warps.Count.ShouldBe(4);   // T-1020: and the stair head to the Dagsa Underpass, off the east landing (DungeonContentTests); T-1069: the far door to Central Station (StationMapTests)
 
         // The older maps keep the warps they had, at the same places in their lists (tests and scripted runs name them by position): the new one sorts last.
         plaza.Warps.Select(w => (w.Cell, w.TargetMapId)).ToList()
@@ -178,8 +178,8 @@ public class SkywalkMapTests
         // Room for five to ten hunters: 41 monsters on 633 cells of deck is one per 15 cells; the plaza has 26 on 1,312 (one per 50), the basement 10 on 206.
         total.ShouldBe(41);
         // T-1018 added the station annex (12 x 5) where none of the eight spawns, and a loading bay that T-1020 took away again with the bosses; T-1020 added one
-        // cell, the stair head to the Dagsa Underpass.
-        Enumerable.Range(0, Grid.Width * Grid.Height).Count(i => Grid.IsWalkable(i % Grid.Width, i / Grid.Width)).ShouldBe(633 + 60 + 1);
+        // cell, the stair head to the Dagsa Underpass; T-1069 one more, the door to Central Station in the east wall.
+        Enumerable.Range(0, Grid.Width * Grid.Height).Count(i => Grid.IsWalkable(i % Grid.Width, i / Grid.Width)).ShouldBe(633 + 60 + 1 + 1);
         // The pack: six pigeons share one stretch of the lane; the elite is alone and slow to come back.
         Grid.Spawns.Single(s => s.MonsterId == Skywalk.Pigeon).Count.ShouldBe(6);
         var elite = Grid.Spawns.Single(s => s.MonsterId == Skywalk.Escalator);
@@ -239,7 +239,7 @@ public class SkywalkMapTests
 
         var authoringText = File.ReadAllText(Path.Combine(maps, "skywalk" + MapSceneHash.AuthoringSuffix));
         Regex.Matches(authoringText, "map_marker = \"spawn\"").Count.ShouldBe(Grid.Spawns.Count);
-        Regex.Matches(authoringText, "map_marker = \"warp\"").Count.ShouldBe(3);   // T-1020: the underpass's stair head
+        Regex.Matches(authoringText, "map_marker = \"warp\"").Count.ShouldBe(4);   // T-1020: the underpass's stair head; T-1069: the station's door
         var presets = File.ReadAllText(Path.Combine(RepoRoot(), "client", "export_presets.cfg"));
         foreach (Match filter in Regex.Matches(presets, "^exclude_filter=\"(.*)\"$", RegexOptions.Multiline))
             filter.Groups[1].Value.Split(',').ShouldContain("themes/*/maps/*.authoring.tscn", "every export preset leaves the authoring scene, with its spawns, out of the app");

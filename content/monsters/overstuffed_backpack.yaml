@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.overstuffed_backpack
+name: Overstuffed Backpack
+level: 41
+race: formless
+size: medium
+element: neutral
+# T-1069: the benches and the luggage corner of the hall (D-1070 card 4). Passive and tanky. Shove throws its target two cells (knockback); Lost
+# Property pulls everyone within four cells to it and tags them (Lost Property: +150 threat, T-1004): their hits count for its threat, so it turns on
+# whoever it pulled in and hits back. A taunt acts on monsters only, so this is the taunt-like part the engine has.
+stats: { str: 40, agi: 4, vit: 60, int: 10, dex: 30, luk: 6, max_hp: 1360, atk: 91, def: 36, mdef: 20, move_speed: 1.5 }
+attack_range: 1
+base_exp: 23100
+job_exp: 15015
+drop_table_ids: [drop.overstuffed_backpack, drop.tier5_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  skills:
+    - skill_id: skill.shove
+      level: 1
+      chance: 0.35
+    - skill_id: skill.lost_property
+      level: 1
+      chance: 0.25
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.overstuffed_backpack
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

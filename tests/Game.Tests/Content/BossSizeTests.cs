@@ -71,7 +71,8 @@ public sealed class BossSizeTests
     {
         Ladder.Select(r => r.Id).ShouldBe(Bosses.Roster.Select(r => r.Id), ignoreOrder: true);
         foreach (var (id, _, radius, _) in Ladder) Db.Monsters.Get(id).HitRadius.ShouldBe(radius, id);
-        Db.Monsters.All.Where(m => m.HitRadius != 0).Select(m => m.Id).ShouldBe(Ladder.Where(r => r.Radius != 0).Select(r => r.Id), ignoreOrder: true,
+        // T-1069: and one elite that is no boss, the station's Derailed Coach Car (a coach car about five long: StationMapTests, StationBalanceTests).
+        Db.Monsters.All.Where(m => m.HitRadius != 0).Select(m => m.Id).ShouldBe(Ladder.Where(r => r.Radius != 0).Select(r => r.Id).Append("monster.derailed_coach"), ignoreOrder: true,
             "the summons, the December horde and every ordinary monster stand on one cell, as before");
         Db.Monsters.All.ShouldAllBe(m => m.HitRadius >= 0 && m.HitRadius <= MonsterDef.MaxHitRadius);
     }

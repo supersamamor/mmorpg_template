@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.third_rail_spark
+name: Third-Rail Spark drops
+# T-1069: the station's materials (T-1071 made them items; this is where they drop).
+entries:
+  - { item_id: item.pantograph_shoe, chance: 0.55, min: 1, max: 2 }

@@ -1798,6 +1798,9 @@
     "file": "audio/music/map/war.ogg",
     "loop": true
   },
+  "scene.map.central_station": {
+    "file": "maps/central_station.tscn"
+  },
   "scene.map.thistle_hollow": {
     "file": "maps/thistle_hollow.tscn"
   },

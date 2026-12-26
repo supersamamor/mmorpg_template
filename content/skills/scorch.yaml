@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.scorch
+name: Scorch
+description: Monster skill. A crackle off the rail. It leaves a burn that keeps on stinging.
+max_level: 1
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a bolt and a stack of Scorched (a burn, tag `burn`, up to three). Gamot Bless takes every stack off.
+cast_time_ms: "1100"
+cooldown_ms: "9000"
+effects:
+  - type: damage
+    magic: true
+    multiplier: "1.0"
+    element: wind
+  - type: apply_status
+    status_id: status.scorched
+    duration_ms: "6000"
+animation_id: cast
+vfx_asset_key: vfx.skill.bolt.fire
+sfx_asset_key: sfx.skill.slam

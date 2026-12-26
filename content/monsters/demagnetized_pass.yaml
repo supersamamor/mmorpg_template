@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.demagnetized_pass
+name: Demagnetized Pass
+level: 36
+race: formless
+size: small
+element: neutral
+# T-1069: a transit card that ran out of balance (D-1070 card 1, renamed from "Expired Stored-Value Card": item.stored_value_card has that name).
+# Alone or in twos in the turnstile hall, it attacks on sight. Tap Through blinks it behind its target (T-1005 `behind_target`); Insufficient Balance
+# Demagnetizes whoever it hits: max SP down by a third and SP regeneration halved for 8 s, so the SP above two thirds is gone (it clamps, T-1003 vitals).
+stats: { str: 34, agi: 44, vit: 22, int: 14, dex: 36, luk: 10, max_hp: 650, atk: 66, def: 12, mdef: 10, move_speed: 3.5 }
+attack_range: 1
+base_exp: 13600
+job_exp: 8840
+drop_table_ids: [drop.demagnetized_pass, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.tap_through
+      level: 1
+      chance: 0.3
+    - skill_id: skill.insufficient_balance
+      level: 1
+      chance: 0.35
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.demagnetized_pass
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

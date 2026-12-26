@@ -691,6 +691,36 @@ The seller is an existing NPC, Kuya Rodel of Procurement ("three quotations, min
 The station's materials take the owner-approved names of #1069: Punched Ticket, Door Seal Rubber, Rail Grease, Pantograph Shoe, Signal Lens. The shop is the
 **Procurement Catalogue**; a requisition is "Req: <piece>" in the quest log. Numbers: BALANCING §16.
 
+### The station and the train depot (T-1069)
+
+The hunting map for levels 35 to 50 (the owner approved the roster of D-1070): `map.central_station` ("Sinag Central Station": the full name, Sinag Central
+Station and Train Depot, is longer than point 6's 24 characters; 48 x 30) is the station the skywalk leads to, entered by a door at the skywalk's far east end
+(63,11). A concourse with the ticket gates and the departures board, three platforms between the tracks with the hall south of them, and the train depot east
+of a fence (maintenance bays, the signal yard, a siding with a derailed coach). The door comes out on a safe landing on the concourse (respawn 3,24). What is
+fought is what breaks in a station: things and pests, never staff or passengers.
+
+| Id | Name on this branch | Level | What it is |
+|----|---------------------|-------|------------|
+| `monster.demagnetized_pass` | Demagnetized Pass | 36 | Tap Through blinks it behind its target; Low Balance drains SP (Demagnetized) |
+| `monster.ticket_machine` | Ticket Vending Machine | 37 | `immovable`, ranged; Coin Spray chains to two more within three cells |
+| `monster.closing_door` | Closing Train Door | 39 | Door Slam knocks a line back; Pinch, a short stun the next hit breaks |
+| `monster.overstuffed_backpack` | Overstuffed Backpack | 41 | Tanky and passive; Shove knocks back; Lost Property pulls in all within four and claims them (threat) |
+| `monster.platform_rat` | Platform Rat | 42 | One rat model in packs of three or four; Gnaw bleeds |
+| `monster.maintenance_cart` | Rogue Maintenance Cart | 44 | Runaway charges through its target and knocks it on; Winch pulls |
+| `monster.third_rail_spark` | Third-Rail Spark | 46 | Arc Jump chains (wind); Scorch burns |
+| `monster.signal_light` | Signal Light | 47 | Proceed hastens the monsters near it; a hit throws it to Stop, an aura that lowers the damage of players near it, until its next Proceed |
+| `monster.track_switch` | Track Switch | 49 | Points Change: the switch and its target trade places; Live Rails, a zone that burns |
+| `monster.derailed_coach` | Derailed Coach Car | 48 | Elite, rare, a fight for three, `immovable` with a 3 x 3 body: a buffer that recharges unless it is hit; Rerail cheats death once |
+| `monster.last_trip` | The Last Trip | 50 | Elite, rare, a fight for four: Last Call charges along the platform; Fare Evader stacks extra damage taken on the one it fights |
+
+As on the rooftop, every mechanic is built from what the engine had: no new effect type, status rule or vocabulary term for the monsters. Readings of the
+brief: the switch's **swap** is a pull and then a blink to the target's far side (the engine has no swap); the Signal Light's **alternating aura** is two
+statuses, Proceed (a trigger on being damaged turns it into Stop) and Stop (an aura of Red Signal), and its Proceed skill turns it back; The Last Trip's
+**punishing the threat holder** is its debt on whoever it fights, who is the one holding its threat, as the mainframe's. The new statuses borrow pictures of
+existing ones of the same kind. The materials are T-1071's (they drop here now); `drop.tier5_supplies` is the shared table. The office theme draws the eleven
+with their Meshy models and places five hero props in the map's diorama (departures board, ticket booth, parked train car, signal gantry, depot crane); the
+default theme keeps recoloured, rescaled placeholder rigs. Music by kind (T-1049): `music.map.field`. Numbers: BALANCING §18.
+
 ### The job roles (T-1021)
 
 A job's `role` is what it fills in the dungeon queue (ARCHITECTURE §5.3.2), read from its skills. The brief names two: "Customer Service tanks and Company Nurse

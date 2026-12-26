@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.overstuffed_backpack
+name: Overstuffed Backpack drops
+# T-1069: the station's materials (T-1071 made them items; this is where they drop).
+entries:
+  - { item_id: item.door_seal_rubber, chance: 0.5, min: 1, max: 2 }
+  - { item_id: item.punched_ticket, chance: 0.3 }
+  - { item_id: item.temper_shard, chance: 0.1 }

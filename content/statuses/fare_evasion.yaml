@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.fare_evasion
+name: Fare Evasion
+description: Riding without a ticket. Each stack takes more damage.
+debuff: true
+# T-1069: The Last Trip's Fare Evader puts a stack on whoever it fights (the one holding its threat): up to five, each +8% damage taken, for 15 s. Swap who
+# holds it, or wait it out (tag `mark`: no party cleanse takes it).
+tags: [mark]
+max_stacks: 5
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_taken, op: flat, value: "8" }
+icon_asset_key: icon.status.surcharge
+vfx_asset_key: vfx.status.debuff.mark

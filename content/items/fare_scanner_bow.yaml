@@ -12,7 +12,7 @@ ground_asset_key: model.prop.loot_bag
 equip:
   slots: [weapon]
   weapon_type: bow
-  weapon_atk: 90
+  weapon_atk: 78
   attack_range: 4
   min_base_level: 35
   job_ids: [job.procurement, job.quality_assurance]

@@ -538,7 +538,7 @@ public class CombatPolishTests
         // With the maps' own cells removed, each map falls back to where the first warp onto it arrives.
         var stripped = CombatContent.RespawnPoints(content.Maps.All.Select(m => m with { Respawn = null }).ToList(), content.Grids);
         stripped["map.thistle_hollow"].ShouldBe(("map.thistle_hollow", new GridCell(3, 11)));    // the first warp onto it, by map id: the skywalk's east stairs 61,15 -> hollow 3,11 (T-1033; before it the meadow's 46,16 -> 2,7)
-        stripped["map.skywalk"].ShouldBe(("map.skywalk", new GridCell(58, 13)));                 // T-1020: the first warp onto it by map id is now the Dagsa Underpass's way out, 30,2 -> skywalk 58,13 (before it the meadow's stairs 1,19 -> 2,13); the skywalk has a respawn cell of its own, so nothing in the game changed
+        stripped["map.skywalk"].ShouldBe(("map.skywalk", new GridCell(61, 11)));                 // T-1069: the first warp onto it by map id is now Central Station's door, 0,25 -> skywalk 61,11 (before it the Dagsa Underpass's 30,2 -> 58,13, T-1020); the skywalk has a respawn cell of its own, so nothing in the game changed
         stripped["map.starter_meadow"].ShouldBe(("map.starter_meadow", new GridCell(3, 10)));    // the first warp onto it, by map id: the office floor's lift 23,34 -> meadow 3,10 (T-1032; before it the hollow's 1,7 -> 45,16)
         stripped["map.office_floor"].ShouldBe(("map.office_floor", new GridCell(30, 5)));        // T-1020: the first warp onto it by map id is now the After-Hours Floor's way out, 1,2 -> floor 30,5 (before it the meadow's lift 1,10 -> 24,31); the floor has a respawn cell of its own
 

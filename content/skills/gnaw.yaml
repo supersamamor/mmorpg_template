@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.gnaw
+name: Gnaw
+description: Monster skill. Small teeth, lots of them. The bite keeps bleeding.
+max_level: 1
+target: { range: 1, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a bite and, most of the time, a stack of Gnawed (a bleed, tag `bleed`, up to three: a pack stacks it fast). Gamot Bless takes it off.
+cast_time_ms: "1200"
+cooldown_ms: "6000"
+effects:
+  - type: damage
+    multiplier: "1.1"
+  - type: apply_status
+    status_id: status.gnawed
+    chance: "0.8"
+    duration_ms: "6000"
+animation_id: attack
+vfx_asset_key: vfx.skill.strike.neutral
+sfx_asset_key: sfx.skill.slash

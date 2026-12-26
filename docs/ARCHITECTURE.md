@@ -3449,6 +3449,36 @@ manifest's `scene.map.thistle_hollow` entry left out, so the template's scene an
   35 (7 on screen).
 - Not run on a phone, not with a crowd of players.
 
+**Sinag Central Station and Train Depot (T-1069, §5.3), measured** on this Linux laptop (Intel UHD Graphics, CML GT2), windowed 1280x720 in view. A local
+development server (no database) on a copy of the content with every monster's ATK set to 1 and none aggressive, the start cell on the station's landing (3,24);
+the client started by hand (`run-e2e.ps1` needs PowerShell), theme `office`: the tour (`godot --path client --resolution 1280x720 --print-fps -- --e2e-tour
+"landing@3,24;concourse@6,12;platform@20,11;hall@22,24;depot@40,12;yard@40,20" --server ws://127.0.0.1:7780/ws --screenshot .task-queue/shots/T-1069_station.png`)
+for draw calls and triangles (`RenderCostAsync`) and the frame time at the 30 fps cap (`--print-fps`), and the measuring run uncapped at the landing
+(`--disable-vsync -- --measure 1 --set fps_cap=0`, 15 s, twice per theme) against the default theme's scene of the same map.
+
+| Stop (cell) | Draw calls avg (entities on screen) | Triangles peak | Frame time at the cap |
+|---|---|---|---|
+| Landing (3,24) | 35.0 (1) | 14.8k | 33.3 ms after the load (66.7 ms in the loading second) |
+| Concourse, passes and machines (6,12) | 42.0 (6) | 21.8k | 33.3 to 34.5 ms (one second of 41.7 while walking in) |
+| Platform B, doors and The Last Trip (20,11) | 39.5 (4) | 23.3k | 33.3 ms (one of 37.0) |
+| Hall, backpacks and rats (22,24) | 44.8 (9) | 26.3k | 32.3 to 34.5 ms |
+| Depot bays, carts and the gantry (40,12) | 46.0 (9) | 29.2k | 33.3 ms (one of 40.0) |
+| Signal yard (40,20) | 46.0 (6) | 31.9k | 33.3 to 35.7 ms |
+
+| Landing, uncapped, 15 s | Map triangles | Map draw calls | Draw calls | fps (frame), worst |
+|---|---:|---:|---:|---|
+| office scene (two runs) | 1,870 + 6,212 in the five props | 2 | 35 | 118 and 166 fps (8.5 / 6.0 ms), worst 33.1 / 14.8 ms |
+| default scene (two runs) | 781 | 2 | 67-68 (the default HUD has no atlas) | 159 and 237 fps (6.3 / 4.2 ms), worst 32.4 / 12.6 ms |
+
+- The map is **2 draw calls** in both themes (the measuring run's breakdown "map scene: 3D 2"); each hero prop in view is **one more** (the five are one mesh
+  and one material each, near mesh only: the far mesh is dropped when placed). Every stop is inside the 100 draw calls and the 150k triangles.
+- The first run of each theme was slower than the second (shader and model loading on the first frames); the second is the steady figure. The office scene
+  costs about 1.8 ms a frame more than the default one uncapped here (the look's two shaders over a 48 x 30 mask, the dusk sky's gradient shader in place of a
+  background colour, the props); at the 30 fps cap it does not show.
+- **Sizes:** the office scene 104 KB of text and its mask 20 KB (192x120); the office theme's maps and map shaders 190 KB of their 1.5 MB. The default theme's
+  scene 49 KB, its pack 3.08 MB of its 3 MB budget's 3.15 MB (`ThemePackTests`). Memory: static 76 MB, video 141 MB.
+- Not run on a phone (ADR-002 row 112), not with a crowd of players.
+
 **The skywalk's loading bay and annex (T-1018), measured** the same way on the same machine (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`, 1280x720,
 the weak-monster copy, the server on the real clock in December, so the horde and two event marks were there), one second at each stop. The map is still **2 draw
 calls**; its own meshes are **1,882 triangles** (1,712 before: the bay, its two ramps, the annex and their edges and railings).

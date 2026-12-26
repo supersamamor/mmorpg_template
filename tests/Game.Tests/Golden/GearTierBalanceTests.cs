@@ -124,11 +124,12 @@ public class GearTierBalanceTests
         return m with { Level = m.Level + levels, Stats = stats };
     }
 
-    /// <summary>The monster a character of that level fights: the rooftop's own at 28, its stand-in at 42.</summary>
+    /// <summary>The monster a character of that level fights: the rooftop's own at 28; at 42 the station's own, or a rooftop monster's stand-in.</summary>
     private static MonsterDef Opponent(int level, string monsterId)
     {
         var m = Content.Value.Db.Monsters.Get(monsterId);
-        return level >= 35 ? Raised(m, StandInLevels) : m;
+        // T-1069: a monster of the 35-50 tier's own map (the station) is itself; a rooftop monster at 42 is its stand-in, as before.
+        return level >= 35 && m.Level < 35 ? Raised(m, StandInLevels) : m;
     }
 
     private static int AuraRadius(string monsterId)
@@ -158,7 +159,9 @@ public class GearTierBalanceTests
     private static readonly (int Level, Kit Kit, string[] Monsters)[] Windows =
     [
         (28, Tier22, ["monster.satellite_dish", "monster.aircon_compressor", "monster.tank_overflow"]),
-        (42, Tier35, ["monster.satellite_dish", "monster.aircon_compressor", "monster.tank_overflow"]),
+        // T-1069: the station's real monsters of 39 to 42 replace the stand-ins here (BALANCING §16 said they would): the Closing Train Door, the Overstuffed
+        // Backpack and the Platform Rat. The stand-ins stay below as the curve they were tuned from.
+        (42, Tier35, ["monster.closing_door", "monster.overstuffed_backpack", "monster.platform_rat"]),
     ];
 
     public static TheoryData<int, string, double, double, double, double, double, double> Rows => new()
@@ -167,13 +170,15 @@ public class GearTierBalanceTests
         { 28, "monster.satellite_dish", 1, 0.9925, 1, 1, 0, 0.585955 },
         { 28, "monster.aircon_compressor", 0.9995, 0.993, 1, 0, 0, 0.529195 },
         { 28, "monster.tank_overflow", 0.9995, 1, 1, 0, 0, 0.518878 },
-        { 42, "monster.satellite_dish", 1, 0.9995, 1, 1, 0, 0.643758 },
-        { 42, "monster.aircon_compressor", 1, 0.9995, 1, 0, 0, 0.592922 },
-        { 42, "monster.tank_overflow", 1, 1, 1, 0, 0, 0.589235 },
+        // T-1069: the station's own monsters, tuned so the tier's tank wins 80-90 % on level (BALANCING §16, the retune); before, the stand-in dish, compressor
+        // and tank gave 1, 0.9995, 1, 1, 0, 0.643758 / 1, 0.9995, 1, 0, 0, 0.592922 / 1, 1, 1, 0, 0, 0.589235.
+        { 42, "monster.closing_door", 0.9825, 0.9155, 0.9835, 0, 0, 0.236032 },
+        { 42, "monster.overstuffed_backpack", 0.9035, 0.6735, 0.884, 0, 0, 0.152441 },
+        { 42, "monster.platform_rat", 0.8685, 0.679, 1, 1, 0, 0.344526 },
     };
 
     /// <summary>
-    /// A level 28 character in the 22-35 tier against the rooftop, and a level 42 one in the 35-50 tier against the stand-ins, each archetype, pinned, inside the
+    /// A level 28 character in the 22-35 tier against the rooftop, and a level 42 one in the 35-50 tier against the station (T-1069; before it the stand-ins), each archetype, pinned, inside the
     /// archetype bands of BALANCING §15: the tank 60%+, the melee job 40%+, the blows of the tank, melee and ranged at most 25 s, the healer none alone; and a won
     /// fight still costs the tank a third of its HP.
     /// </summary>
@@ -209,9 +214,9 @@ public class GearTierBalanceTests
 
     /// <summary>
     /// Why the tiers exist. At 28 the 22-35 tier is at least as good as the level-10 kit for every archetype in every fight of the window (the rooftop stays
-    /// as it was tuned: the level-10 kit already meets its bands). At 42 the level-10 kit loses: the tank wins 63%, 26% and 2% of the three stand-in fights
-    /// (below the 60% band twice), the melee job 25%, 6% and 3%; the 22-35 tier is fair there but costly (the tank keeps 22 to 37% of its HP, the ranged job
-    /// wins 84% against the plated tank, from range: T-1083); the 35-50 tier puts every archetype back in its bands.
+    /// as it was tuned: the level-10 kit already meets its bands). At 42 the level-10 kit loses: against the station's door, backpack and rats (T-1069) the tank
+    /// wins 0%, 0% and 2.5%, the melee job none; the 22-35 tier loses too (the tank 7%, 0.1% and 34%); the 35-50 tier puts every archetype back in its bands.
+    /// The stand-ins (the rooftop's curve continued) are still measured for the ranged job in the 22-35 tier: 84% against the plated tank, from range (T-1083).
     /// </summary>
     [Fact]
     public void Each_tier_is_an_upgrade_and_the_35_50_tier_is_what_makes_level_42_fair()
@@ -221,7 +226,7 @@ public class GearTierBalanceTests
                 Fight(job, 28, Tier22, monster).Result.WinRate.ShouldBeGreaterThanOrEqualTo(Fight(job, 28, Level10, monster).Result.WinRate, job + " / " + monster + " at 28");
 
         var old = Windows[1].Monsters.Select(m => Fight(Tank, 42, Level10, m).Result.WinRate).ToList();
-        old.ShouldBe([0.6345, 0.2575, 0.0165], tolerance: 1e-9);
+        old.ShouldBe([0, 0, 0.0245], tolerance: 1e-9);   // T-1069: the station's door, backpack and rats (the stand-ins gave 0.6345, 0.2575, 0.0165)
         old.Count(r => r < 0.60).ShouldBeGreaterThanOrEqualTo(2, "without the tier, level 42 is unfair to the tank");
         Windows[1].Monsters.Select(m => Fight(Melee, 42, Level10, m).Result.WinRate).ShouldAllBe(r => r < 0.40, "and to the melee job");
 

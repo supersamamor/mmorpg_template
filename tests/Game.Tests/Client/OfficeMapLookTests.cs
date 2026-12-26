@@ -315,7 +315,8 @@ public class OfficeMapLookTests
             var h = json.RootElement.GetProperty("height").GetInt32();
             var cells = Convert.FromBase64String(json.RootElement.GetProperty("cells").GetString()!);
             (width, height).ShouldBe((w * MaskPixelsPerCell, h * MaskPixelsPerCell), stem);
-            Read(path).Where(s => s.Type == "ShaderMaterial").ShouldAllBe(m => m.Property("shader_parameter/map_size") == $"Vector2({w}, {h})");
+            // The map's two materials (ground and look) know its size; a preset's gradient sky (T-1069, the station's dusk) is a material of the environment, not of the map.
+            Read(path).Where(s => s.Type == "ShaderMaterial" && s.Id != "sky_material").ShouldAllBe(m => m.Property("shader_parameter/map_size") == $"Vector2({w}, {h})");
             for (var y = 0; y < h; y++)
                 for (var x = 0; x < w; x++)
                 {

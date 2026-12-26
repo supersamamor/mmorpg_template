@@ -1,0 +1,167 @@
+{
+  "format_version": 1,
+  "map_id": "map.central_station",
+  "width": 48,
+  "height": 30,
+  "cells": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAgICAgECAgIBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgICAgEBAQEBAQECAgIBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgICAgEBAQEBAQECAgIBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAACAgEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAACAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAACAgEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAACAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAAECAgEBAQEBAQEBAQEBAQAAAAAAAAAAAQEBAAAAAAAAAAABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAAABAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQECAAAAAAAAAAAAAAACAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQECAAAAAAAAAAAAAAACAgEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQEBAQABAQEBAQEBAQEBAQEBAQECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "source_scene_hash": "1eccbe5493d9bc6e2d8f7c6bf2ed1b3ef58c5a44e51bc102570b7dd28fe1eb5f",
+  "spawns": [
+    {
+      "monster_id": "monster.closing_door",
+      "area": {
+        "x": 14,
+        "y": 10,
+        "w": 17,
+        "h": 4
+      },
+      "count": 5,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.demagnetized_pass",
+      "area": {
+        "x": 3,
+        "y": 7,
+        "w": 9,
+        "h": 11
+      },
+      "count": 5,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.derailed_coach",
+      "area": {
+        "x": 38,
+        "y": 21,
+        "w": 7,
+        "h": 4
+      },
+      "count": 1,
+      "respawn_seconds": 600
+    },
+    {
+      "monster_id": "monster.last_trip",
+      "area": {
+        "x": 15,
+        "y": 3,
+        "w": 15,
+        "h": 5
+      },
+      "count": 1,
+      "respawn_seconds": 900
+    },
+    {
+      "monster_id": "monster.maintenance_cart",
+      "area": {
+        "x": 32,
+        "y": 10,
+        "w": 15,
+        "h": 4
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.overstuffed_backpack",
+      "area": {
+        "x": 14,
+        "y": 20,
+        "w": 17,
+        "h": 5
+      },
+      "count": 4,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.platform_rat",
+      "area": {
+        "x": 15,
+        "y": 16,
+        "w": 14,
+        "h": 3
+      },
+      "count": 4,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.platform_rat",
+      "area": {
+        "x": 22,
+        "y": 25,
+        "w": 9,
+        "h": 4
+      },
+      "count": 3,
+      "respawn_seconds": 15
+    },
+    {
+      "monster_id": "monster.signal_light",
+      "area": {
+        "x": 32,
+        "y": 16,
+        "w": 6,
+        "h": 8
+      },
+      "count": 3,
+      "respawn_seconds": 20
+    },
+    {
+      "monster_id": "monster.third_rail_spark",
+      "area": {
+        "x": 32,
+        "y": 3,
+        "w": 15,
+        "h": 5
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.ticket_machine",
+      "area": {
+        "x": 1,
+        "y": 1,
+        "w": 8,
+        "h": 5
+      },
+      "count": 4,
+      "respawn_seconds": 18
+    },
+    {
+      "monster_id": "monster.track_switch",
+      "area": {
+        "x": 38,
+        "y": 16,
+        "w": 9,
+        "h": 4
+      },
+      "count": 4,
+      "respawn_seconds": 20
+    }
+  ],
+  "warps": [
+    {
+      "cell": {
+        "x": 0,
+        "y": 25
+      },
+      "target_map_id": "map.skywalk",
+      "target_cell": {
+        "x": 61,
+        "y": 11
+      }
+    }
+  ],
+  "npcs": [],
+  "zones": [
+    {
+      "kind": "safe",
+      "area": {
+        "x": 1,
+        "y": 22,
+        "w": 6,
+        "h": 6
+      }
+    }
+  ]
+}

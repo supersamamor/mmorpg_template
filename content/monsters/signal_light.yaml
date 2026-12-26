@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.signal_light
+name: Signal Light
+level: 47
+race: formless
+size: medium
+element: neutral
+# T-1069: beside the depot's tracks (D-1070 card 8), passive until hit. Proceed (green, an aura, T-1007) hastes every monster within three cells;
+# the first hit that takes its HP throws it to Stop (a T-1006 trigger: red, every player within three cells deals 20% less) for eight seconds, until
+# it casts Proceed again. Kill it first, or pull the others away from it.
+stats: { str: 30, agi: 6, vit: 44, int: 30, dex: 34, luk: 8, max_hp: 1200, atk: 108, def: 32, mdef: 6, move_speed: 1 }
+attack_range: 4
+base_exp: 27850
+job_exp: 18100
+drop_table_ids: [drop.signal_light, drop.tier5_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  skills:
+    - skill_id: skill.signal_proceed
+      level: 1
+      chance: 1
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.signal_light
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

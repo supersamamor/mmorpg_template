@@ -1288,6 +1288,11 @@ T-1075 (D-1074 option B): terms of the game theme's map scenes (`themes/office/m
   height), `0.75` plain (outside the map: drawn as it is, no cutaway or wear), `1` an ordinary surface. The toon material of other themes still reads only "below
   0.5 glows".
 - **Map environment:** a `WorldEnvironment` with one key light inside a map scene; the client shows it instead of the theme's `scene.environment` while the map is shown.
+- **Map prop markers** (T-1069): an empty `Node3D` under a map scene's `Props` node with the metadata `prop_asset_key = "model.prop.<name>"`
+  (`MapPropMarker.MetaKey`). The client puts the key's model (its `Body_LOD0`; the far mesh is dropped) at the marker's transform when the map is shown; the key
+  resolves through the theme chain like any model, so only the manifest maps it to a file (CLAUDE.md rule 3). A prop is look only: it stands on cells the
+  scene's collision already blocks (`look.py` checks its footprint) and the grid never sees it. `validate` checks every marker of every map scene of the theme and
+  `default` (`map.prop`: not a `model.prop.*` key, no manifest of the chain has it, or no model file that exists); the asset plan counts the marker as the key's use.
 
 ## Currency
 Engine id `currency`; the display name is data (`currency_name` in `balance.yaml`, default "crowns"; in the display bundle since format 6).

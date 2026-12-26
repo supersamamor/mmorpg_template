@@ -241,6 +241,17 @@ public sealed class ThemeCatalog
         return false;
     }
 
+    /// <summary>
+    /// T-1069: the file of a map prop's model (a map prop marker's <c>model.prop.*</c> key, <c>Game.Content.Maps.MapProps</c>). False, with one warning per key,
+    /// when no theme gives it a file: a prop has no stand-in, the scene simply shows nothing there.
+    /// </summary>
+    public bool ResolveProp(string key, out string path)
+    {
+        if (TryFind(key, out path, out _)) return true;
+        Warn(key, Why(key));
+        return false;
+    }
+
     /// <summary>The animation library for a model: its <c>anims</c> key resolved. Null when the model has none or the library is missing (one warning).</summary>
     public ThemeAsset? ResolveAnimations(ThemeAsset model, out string path)
     {

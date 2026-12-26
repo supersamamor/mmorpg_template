@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.tap_through
+name: Tap Through
+description: Monster skill. The card taps through the gate and comes out behind its target.
+max_level: 1
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a relative blink (T-1005 `behind_target`), then a hit, as the rooftop crow's Swoop. Two passes doing it surround a player: back to a wall.
+cast_time_ms: "1100"
+cooldown_ms: "8000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.3"
+animation_id: attack
+vfx_asset_key: vfx.skill.warp.dash
+sfx_asset_key: sfx.skill.warp

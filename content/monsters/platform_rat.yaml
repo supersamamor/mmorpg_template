@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.platform_rat
+name: Platform Rat
+level: 42
+race: beast
+size: small
+element: neutral
+# T-1069: under the platform edges and the benches, in packs of three or four (D-1070 card 5: one rat model, the pack is the spawn group). They attack
+# on sight; Gnaw adds Gnawed, a bleed (tag `bleed`: Gamot Bless takes it off) that stacks to three.
+stats: { str: 36, agi: 34, vit: 20, int: 6, dex: 40, luk: 14, max_hp: 700, atk: 92, def: 14, mdef: 4, move_speed: 4 }
+attack_range: 1
+base_exp: 18050
+job_exp: 11730
+drop_table_ids: [drop.platform_rat, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.gnaw
+      level: 1
+      chance: 0.4
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.platform_rat
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

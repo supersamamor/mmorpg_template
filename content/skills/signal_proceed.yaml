@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.signal_proceed
+name: Proceed
+description: Monster skill. The lamp turns green. Everything near it moves faster.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+# T-1069: the green half of the Signal Light. Every monster within three cells (itself too) gets Green Signal (haste) for eight seconds, and the light
+# shows Proceed, whose trigger (T-1006 `damaged`) throws it to Stop at the first hit that takes its HP. Cast again every eight seconds: it ends Stop.
+cast_time_ms: "0"
+cooldown_ms: "8000"
+effects:
+  - type: remove_status
+    status_ids: [status.signal_stop]
+  - type: area
+    radius: 3
+    friendly: true
+    effects:
+      - type: apply_status
+        status_id: status.green_signal
+        duration_ms: "8000"
+  - type: apply_status
+    status_id: status.signal_proceed
+    duration_ms: "8000"
+animation_id: cast
+sfx_asset_key: sfx.skill.buff

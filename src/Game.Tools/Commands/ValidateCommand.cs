@@ -69,6 +69,7 @@ internal static class ValidateCommand
         var issues = boot.Issues.ToList();
         issues.AddRange(SchemaCheck.Check(Path.GetFullPath(content), schemas));
         issues.AddRange(MapSceneCheck.Check(boot.Database, Path.GetFullPath(content), themes, theme));
+        issues.AddRange(MapProps.Check(themes, theme));   // T-1069: the hero props a map scene places
         issues.AddRange(ThemeCheck.Check(boot.Database, themes, theme));
         issues.AddRange(EffectRecipeCheck.Check(boot.Database, themes, theme));   // T-1092: effect recipes and the sprite sheet
         var plan = AssetPlan.PathFor(themes, theme);   // T-1085: a theme with an asset-plan.yaml

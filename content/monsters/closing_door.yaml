@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.closing_door
+name: Closing Train Door
+level: 39
+race: formless
+size: medium
+element: neutral
+# T-1069: the platform edges (D-1070 card 3). Door Slam is a chain (T-1008) of one cell a jump with a knockback: the one in front is thrown back and
+# the slam carries on to whoever stands behind (the line knock-back, out of existing primitives). Pinched is a short stun that breaks on damage (T-1003),
+# as the Blue Screen Bot's: interrupt the 1.3 s wind-up, or let a party member's hit free the pinched one.
+stats: { str: 38, agi: 10, vit: 40, int: 10, dex: 26, luk: 6, max_hp: 1400, atk: 81, def: 26, mdef: 16, move_speed: 2 }
+attack_range: 1
+base_exp: 20200
+job_exp: 13130
+drop_table_ids: [drop.closing_door, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 4
+  chase_range: 8
+  skills:
+    - skill_id: skill.door_slam
+      level: 1
+      chance: 0.35
+    - skill_id: skill.pinch
+      level: 1
+      chance: 0.3
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.closing_door
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

@@ -117,6 +117,8 @@ public static class ValidationCodes
     public const string GridSceneStale = "grid.scene_stale";
     /// <summary>A map's authoring scene, or a file it names, cannot be found or read.</summary>
     public const string GridSceneMissing = "grid.scene_missing";
+    /// <summary>T-1069: a map scene's prop marker names a key that is no <c>model.prop.*</c> key or that no theme of the chain gives a model file.</summary>
+    public const string MapProp = "map.prop";
     /// <summary>A sound key has the wrong prefix for where it is used.</summary>
     public const string AudioPrefix = "audio.wrong_prefix";
     /// <summary>A sound entry of the manifest has a malformed shape (wrong type, unknown field).</summary>

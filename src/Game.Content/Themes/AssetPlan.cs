@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Game.Content.Loading;
+using Game.Content.Maps;
 using Game.Content.Registry;
 using Game.Content.Validation.Rules;
 using Game.Shared.Definitions;
@@ -97,7 +98,8 @@ public static class AssetPlan
     /// <summary>
     /// Every use of a tracked key by the content: the asset keys of <see cref="ContentWalker.Assets"/> and of <c>appearance.yaml</c> whose prefix the plan
     /// tracks, and for every skill with an <c>animation_id</c> the clip it needs on the library of each rig that uses the skill (the players' body models for a
-    /// skill a job teaches or no monster uses; the monster's model for a monster skill), as the theme chain resolves them.
+    /// skill a job teaches or no monster uses; the monster's model for a monster skill), as the theme chain resolves them. T-1069: and the <c>model.prop.*</c> keys
+    /// the map scenes of the chain's themes place (<see cref="MapProps"/>), each owned by its scene.
     /// </summary>
     public static IReadOnlyList<AssetUse> Uses(ContentDatabase db, ThemeChain chain)
     {
@@ -120,6 +122,11 @@ public static class AssetPlan
             for (var i = 0; i < g.Hairstyles.Count; i++)
                 uses.Add(new AssetUse(g.Hairstyles[i].ModelAssetKey, AssetPlanKinds.Model, appearance, $"genders.{gender}.hairstyles[{i}].model_asset_key", ContentLayout.AppearanceFile));
         }
+        // T-1069: the hero props the map scenes of the chain place (map prop markers): each scene is the owner of its props.
+        foreach (var theme in chain.Themes)
+            foreach (var (shown, full) in MapProps.Scenes(chain.ThemesDir, theme))
+                foreach (var prop in MapProps.Read(File.ReadAllText(full)))
+                    if (KindOf(prop.Key) == AssetPlanKinds.Model) uses.Add(new AssetUse(prop.Key, AssetPlanKinds.Model, shown, $"{prop.Node}.{MapProps.MetaKey}", shown));
         uses.RemoveAll(u => string.IsNullOrEmpty(u.Key));
 
         var playerLibraries = db.Appearance.Genders.Values.Select(g => chain.LibraryOf(g.BodyModelAssetKey)).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
@@ -157,15 +164,25 @@ public sealed class ThemeChain
 {
     private readonly List<(string Theme, Dictionary<string, JsonElement> Entries)> _manifests = new();
 
-    private ThemeChain(string theme) => Theme = theme;
+    private ThemeChain(string theme, string themesDir)
+    {
+        Theme = theme;
+        ThemesDir = themesDir;
+    }
 
     /// <summary>The theme the chain starts with.</summary>
     public string Theme { get; }
 
+    /// <summary>The folder that holds the theme folders.</summary>
+    public string ThemesDir { get; }
+
+    /// <summary>The themes whose manifests were read, in lookup order.</summary>
+    public IEnumerable<string> Themes => _manifests.Select(m => m.Theme);
+
     /// <summary>Reads <paramref name="theme"/>'s manifest and <c>default</c>'s; a missing manifest is left out.</summary>
     public static ThemeChain Load(string themesDir, string theme)
     {
-        var chain = new ThemeChain(theme);
+        var chain = new ThemeChain(theme, themesDir);
         foreach (var name in theme == AssetPlan.DefaultTheme ? new[] { theme } : new[] { theme, AssetPlan.DefaultTheme })
         {
             var path = Path.Combine(themesDir, name, "asset-manifest.json");

@@ -141,6 +141,13 @@ metadata/map_target_map_id = "map.dagsa_underpass"
 metadata/map_target_x = 28
 metadata/map_target_y = 2
 
+[node name="Warp_central_station" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.5, 0, 11.5)
+metadata/map_marker = "warp"
+metadata/map_target_map_id = "map.central_station"
+metadata/map_target_x = 2
+metadata/map_target_y = 25
+
 [node name="Zone_safe_west" type="Marker3D" parent="Markers"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 9.5)
 metadata/map_marker = "zone"

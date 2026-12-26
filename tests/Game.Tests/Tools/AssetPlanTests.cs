@@ -164,12 +164,51 @@ public sealed class AssetPlanTests : IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             File.Copy(Path.Combine(Themes, file), to);
         }
+        // T-1069: the map scenes' prop markers are uses too.
+        Directory.CreateDirectory(Path.Combine(_temp, "office", "maps"));
+        foreach (var scene in Directory.GetFiles(Path.Combine(Themes, "office", "maps"), "*.tscn"))
+            File.Copy(scene, Path.Combine(_temp, "office", "maps", Path.GetFileName(scene)));
         File.WriteAllText(AssetPlan.PathFor(_temp, Theme), "version: 1\nassets: []\n");
 
         var issues = AssetPlanCheck.Validate(Db.Value, _temp, Theme);
         var expected = Uses.Value.Select(u => u.Key).Distinct().Count();
         issues.Count(i => i.Code == ValidationCodes.AssetPlanMissing).ShouldBe(expected);
         issues.ShouldAllBe(i => i.Severity == ValidationSeverity.Error && i.File == PlanFile);
+    }
+
+    // ---- map prop markers (T-1069) ----
+
+    [Fact]
+    public void A_map_scene_s_prop_markers_are_uses_of_their_keys_owned_by_the_scene()
+    {
+        var props = Uses.Value.Where(u => u.Owner == "themes/office/maps/central_station.tscn").ToList();
+        props.Select(u => u.Key).ShouldBe(["model.prop.departures_board", "model.prop.ticket_booth", "model.prop.parked_train_car", "model.prop.signal_gantry",
+            "model.prop.depot_crane"], ignoreOrder: true);
+        props.ShouldAllBe(u => u.Kind == AssetPlanKinds.Model && u.Path.EndsWith("." + Game.Content.Maps.MapProps.MetaKey));
+        Plan().Assets.Where(r => props.Any(u => u.Key == r.Key)).ShouldAllBe(r => r.Status == "in_game");
+    }
+
+    [Fact]
+    public void Validate_refuses_a_prop_marker_that_names_no_prop_or_a_prop_without_a_model_file()
+    {
+        foreach (var file in new[] { "office/asset-manifest.json", "default/asset-manifest.json" })
+        {
+            var to = Path.Combine(_temp, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(Path.Combine(Themes, file), to);
+        }
+        const string scene = "[gd_scene format=3]\n\n[node name=\"Map\" type=\"Node3D\"]\n\n[node name=\"Props\" type=\"Node3D\" parent=\".\"]\n\n" +
+            "[node name=\"a\" type=\"Node3D\" parent=\"Props\"]\nmetadata/prop_asset_key = \"model.monster.mossling\"\n\n" +
+            "[node name=\"b\" type=\"Node3D\" parent=\"Props\"]\nmetadata/prop_asset_key = \"model.prop.nowhere\"\n";
+        Game.Content.Maps.MapProps.Read(scene).Select(p => (p.Node, p.Key, p.Line)).ShouldBe([("a", "model.monster.mossling", 8), ("b", "model.prop.nowhere", 11)]);
+        Directory.CreateDirectory(Path.Combine(_temp, "office", "maps"));
+        // The real station scene's file stands in for a map scene of the manifest (scene.map.central_station names maps/central_station.tscn).
+        File.WriteAllText(Path.Combine(_temp, "office", "maps", "central_station.tscn"), scene);
+        var issues = Game.Content.Maps.MapProps.Check(_temp, Theme);
+        issues.Select(i => (i.Code, i.Path)).ShouldBe([(ValidationCodes.MapProp, "a"), (ValidationCodes.MapProp, "b")]);
+        issues[0].Message.ShouldContain("model.prop.");
+        issues[1].Message.ShouldContain("no manifest");
+        issues.ShouldAllBe(i => i.Severity == ValidationSeverity.Error && i.File == "themes/office/maps/central_station.tscn");
     }
 
     [Fact]

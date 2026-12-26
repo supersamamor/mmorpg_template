@@ -811,8 +811,8 @@ public sealed class MeshGenTests : IDisposable
         var plan = File.ReadAllText(Path.Combine(office, "asset-plan.yaml")).ReplaceLineEndings("\n");
         var row = plan[plan.IndexOf($"  - key: {TrainCar}\n", StringComparison.Ordinal)..];
         row = row[..row.IndexOf("\n  - key:", 1, StringComparison.Ordinal)];
-        row.ShouldContain("    status: generated\n");
-        row.ShouldContain("    planned_for: \"T-1069");
+        row.ShouldContain("    status: in_game\n");   // T-1069 placed it in Sinag Central Station's office scene
+        row.ShouldNotContain("planned_for");
     }
 
     private static AssetSpec Worn(Action<AssetSpec>? change = null) => Spec(s =>

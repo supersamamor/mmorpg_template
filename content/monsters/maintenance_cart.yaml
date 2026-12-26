@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.maintenance_cart
+name: Rogue Maintenance Cart
+level: 44
+race: formless
+size: medium
+element: neutral
+# T-1069: the depot yard's bay lines (D-1070 card 6). Runaway is the line charge of the rooftop's compressor (a blink through the target, a ram that
+# throws it two cells on, T-1005); Winch hooks a player from five cells and drags it in (`pull`). Interrupt either wind-up.
+stats: { str: 44, agi: 14, vit: 40, int: 8, dex: 28, luk: 8, max_hp: 1400, atk: 86, def: 24, mdef: 14, move_speed: 3 }
+attack_range: 1
+base_exp: 25050
+job_exp: 16280
+drop_table_ids: [drop.maintenance_cart, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 5
+  chase_range: 10
+  skills:
+    - skill_id: skill.runaway
+      level: 1
+      chance: 0.3
+    - skill_id: skill.winch
+      level: 1
+      chance: 0.3
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.maintenance_cart
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

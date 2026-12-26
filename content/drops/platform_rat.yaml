@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/drop_table.schema.json
+id: drop.platform_rat
+name: Platform Rat drops
+# T-1069: the station's materials (T-1071 made them items; this is where they drop).
+entries:
+  - { item_id: item.rail_grease, chance: 0.45 }

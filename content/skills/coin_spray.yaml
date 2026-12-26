@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.coin_spray
+name: Coin Spray
+description: Monster skill. A jammed chute empties. The coins bounce from one player to the next.
+max_level: 1
+target: { range: 5, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: a chain (T-1008): the target and up to two more within three cells of the one hit last, each 80% of the hit before. Spread out.
+cast_time_ms: "1100"
+cooldown_ms: "7000"
+effects:
+  - type: chain
+    jumps: 2
+    range: 3
+    falloff: "0.8"
+    effects:
+      - type: damage
+        multiplier: "1.3"
+animation_id: cast
+vfx_asset_key: vfx.skill.chain.fire
+sfx_asset_key: sfx.skill.slam

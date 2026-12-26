@@ -212,13 +212,17 @@ public class GearTierTests
     }
 
     [Fact]
-    public void The_station_materials_wait_for_their_map_and_the_skywalk_materials_have_a_use()
+    public void The_station_materials_drop_on_their_map_and_the_skywalk_materials_have_a_use()
     {
         var prices = StationMaterials.Select(id => Db.Items.Get(id)).Select(i => (i.Kind, i.BuyPrice, i.SellPrice)).ToList();
         prices.ShouldAllBe(p => p.Kind == ItemKind.Material && p.BuyPrice == 0 && p.SellPrice > 0);
         prices.Select(p => p.SellPrice).ShouldBeInOrder();
         prices[0].SellPrice.ShouldBeGreaterThan(Db.Items.Get("item.burnt_capacitor").SellPrice, "worth more than the rooftop's dearest");
-        Db.Drops.All.SelectMany(t => t.Entries).ShouldNotContain(e => StationMaterials.Contains(e.ItemId), "#1069 adds the drops");
+        // T-1069: they drop on their map now, and only there: from the station's own monsters' tables.
+        var dropping = Db.Drops.All.Where(t => t.Entries.Any(e => StationMaterials.Contains(e.ItemId))).Select(t => t.Id).ToHashSet();
+        var station = Db.GetGrid("map.central_station").Spawns.Select(s => Db.Monsters.Get(s.MonsterId).DropTableIds[0]).ToHashSet();
+        dropping.ShouldBe(station, ignoreOrder: true);
+        foreach (var material in StationMaterials) Db.Drops.All.ShouldContain(t => t.Entries.Any(e => e.ItemId == material), material);
 
         IEnumerable<string> Asked(IEnumerable<string> rewards) => Requisitions.Where(q => q.Rewards.OfType<ItemReward>().Any(r => rewards.Contains(r.ItemId)))
             .SelectMany(q => q.Steps).SelectMany(s => s.Objectives).OfType<CollectObjective>().Select(c => c.ItemId);

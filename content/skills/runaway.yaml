@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.runaway
+name: Runaway
+description: Monster skill. Its brakes give out. It rolls through its target and carries it on.
+max_level: 1
+target: { range: 4, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: the line charge of the rooftop's Cold Surge (T-1005): a blink to the far side of the target, a ram that throws it two cells on along the line
+# it came. A 1.4 s wind-up (1.1 s with the cart's DEX) that an interrupt ends.
+cast_time_ms: "1400"
+cooldown_ms: "9000"
+effects:
+  - type: teleport
+    mode: behind_target
+  - type: damage
+    multiplier: "1.6"
+  - type: knockback
+    cells: 2
+animation_id: attack
+vfx_asset_key: vfx.skill.warp.dash
+sfx_asset_key: sfx.skill.slam

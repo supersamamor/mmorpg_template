@@ -896,6 +896,9 @@
   "minimap.map.tower_rooftop": {
     "file": "maps/tower_rooftop.minimap.png"
   },
+  "minimap.map.central_station": {
+    "file": "maps/central_station.minimap.png"
+  },
   "minimap.map.after_hours_floor": {
     "file": "maps/after_hours_floor.minimap.png"
   },
@@ -1335,6 +1338,72 @@
     "scale": 2.0,
     "outline": "#3e4a5c"
   },
+  "model.monster.demagnetized_pass": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#a7e0e2",
+    "scale": 0.9,
+    "outline": "#4b3f7a"
+  },
+  "model.monster.ticket_machine": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#c9a24a",
+    "scale": 1.5,
+    "outline": "#1f2a4a"
+  },
+  "model.monster.closing_door": {
+    "variant_of": "model.monster.rock_beetle",
+    "tint": "#d8d4dc",
+    "scale": 1.6,
+    "outline": "#1f2a4a"
+  },
+  "model.monster.overstuffed_backpack": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#b5653a",
+    "scale": 1.4,
+    "outline": "#3e2a1a"
+  },
+  "model.monster.platform_rat": {
+    "variant_of": "model.monster.dewhare",
+    "tint": "#8a8078",
+    "scale": 0.7,
+    "outline": "#2a2226"
+  },
+  "model.monster.maintenance_cart": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#ff8a1f",
+    "scale": 1.1,
+    "outline": "#1f2a4a"
+  },
+  "model.monster.third_rail_spark": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#f2e070",
+    "scale": 1.0,
+    "outline": "#2f6fa8"
+  },
+  "model.monster.signal_light": {
+    "variant_of": "model.monster.thistle_burr",
+    "tint": "#3fae6b",
+    "scale": 1.5,
+    "outline": "#d6453d"
+  },
+  "model.monster.track_switch": {
+    "variant_of": "model.monster.mossling",
+    "tint": "#5b5f66",
+    "scale": 1.4,
+    "outline": "#f2c230"
+  },
+  "model.monster.derailed_coach": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#2e3a66",
+    "scale": 2.4,
+    "outline": "#c9a24a"
+  },
+  "model.monster.last_trip": {
+    "variant_of": "model.monster.thornback_boar",
+    "tint": "#e9dfc8",
+    "scale": 2.3,
+    "outline": "#d6453d"
+  },
   "model.monster.stuck_escalator": {
     "variant_of": "model.monster.dewhare",
     "tint": "#6b7c99",
@@ -1517,6 +1586,9 @@
   },
   "scene.map.tower_rooftop": {
     "file": "maps/tower_rooftop.tscn"
+  },
+  "scene.map.central_station": {
+    "file": "maps/central_station.tscn"
   },
   "scene.map.after_hours_floor": {
     "file": "maps/after_hours_floor.tscn"

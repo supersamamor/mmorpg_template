@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Game.Client.Core.Bundle;
 using Game.Client.Core.Theme;
 using Game.Client.Core.World;
+using Game.Content.Maps;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -9,7 +10,7 @@ namespace Game.Client.Scene;
 /// <summary>
 /// The map's look from the theme (§5.3): the bundle's scene key, resolved by the catalog (active theme, then default), instanced under the world. A scene that cannot be found or loaded falls back to
 /// <see cref="PlaceholderMap"/>, with one warning per key. Once the scene's collision reaches the physics server, one downward ray per walkable cell fills <see cref="GroundHeights"/>, so entities stand on the terrain with
-/// no per-frame query (§4, §9). Height is only for looking at: the simulation never sees it. A scene with its own environment is lit by it while it is shown (T-1075). The authoring scene (markers, paint) is not in the app.
+/// no per-frame query (§4, §9). Height is only for looking at: the simulation never sees it. A scene with its own environment is lit by it while it is shown (T-1075). The authoring scene (markers, paint) is not in the app. T-1069: the scene's map prop markers get their models from the catalog.
 /// </summary>
 public sealed class ThemeMapView : IMapView
 {
@@ -71,11 +72,12 @@ public sealed class ThemeMapView : IMapView
         }
 
         _placeholder.Visible = false;
+        var props = PlaceProps(scene);
         _parent.AddChild(scene);
         _scene = scene;
         Triangles = Prepare(scene);
         _look?.ApplyTree(scene); // terrain and props in the same three-step ramp, never outlined (ADR-003 point 6)
-        GD.Print($"[client] map {map.Id}: scene {map.SceneKey} in {clock.Elapsed.TotalMilliseconds:0.0} ms, {Triangles} triangles");
+        GD.Print($"[client] map {map.Id}: scene {map.SceneKey} in {clock.Elapsed.TotalMilliseconds:0.0} ms, {Triangles} triangles, {props} props");
         _ = SampleHeightsAsync(load, scene, map);
     }
 
@@ -86,6 +88,25 @@ public sealed class ThemeMapView : IMapView
         if (packed?.Instantiate() is Node3D scene) return scene;
         if (_warned.Add(key)) GD.PushWarning($"[theme] asset '{key}': {path} is not a 3D scene; using a fallback");
         return null;
+    }
+
+    // T-1069: each map prop marker (MapPropMarker) gets its key's model as a child, near mesh only (a prop stands still, so the far mesh would only be drawn
+    // twice); a key no theme gives a file shows nothing there, with one warning. Returns the props placed.
+    private int PlaceProps(Node node)
+    {
+        var placed = 0;
+        foreach (var child in node.GetChildren()) placed += PlaceProps(child);
+        if (node is not Node3D marker || !marker.HasMeta(MapPropMarker.MetaKey)) return placed;
+        var key = marker.GetMeta(MapPropMarker.MetaKey).AsString();
+        if (!_catalog.ResolveProp(key, out var path)) return placed;
+        if (ResourceLoader.Load<PackedScene>("res://" + path)?.Instantiate() is not Node3D model)
+        {
+            if (_warned.Add(key)) GD.PushWarning($"[theme] asset '{key}': {path} is not a 3D scene; the prop is left out");
+            return placed;
+        }
+        model.FindChild(ModelVisual.FarMeshName, true, false)?.Free();
+        marker.AddChild(model);
+        return placed + 1;
     }
 
     // Shadows are for the player only (§9), whatever the scene says. Counts the triangles while walking the tree.

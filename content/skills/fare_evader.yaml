@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.fare_evader
+name: Fare Evader
+description: Monster skill. Whoever rides with it pays, and pays more each time.
+max_level: 1
+target: { range: 2, ground: false, friendly: false }
+sp_cost: "0"
+# T-1069: the threat punish, as the Legacy Mainframe's Lock-In without the pull: the one it fights (the one holding its threat) is hit and gets a stack of
+# Fare Evasion (+8% damage taken each, up to five, 15 s). Whoever keeps it too long pays: hand it over.
+cast_time_ms: "1300"
+cooldown_ms: "7000"
+effects:
+  - type: damage
+    multiplier: "1.3"
+  - type: apply_status
+    status_id: status.fare_evasion
+    duration_ms: "15000"
+animation_id: attack
+vfx_asset_key: vfx.skill.debuff.wave
+sfx_asset_key: sfx.skill.slam

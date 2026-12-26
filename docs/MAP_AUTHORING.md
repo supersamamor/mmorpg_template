@@ -179,6 +179,24 @@ with the skywalk's writer and `redress.py`'s pieces and check. What it adds for 
   is `dotnet build client/GameClient.csproj`, `godot --headless --path client --import`, then
   `godot --headless --path client res://addons/map_authoring/ExportRunner.tscn -- --map <name>` (and `-- --all --content <dir> --pictures <dir>` to compare).
 
+## A station and a train depot (T-1069)
+
+`python tools/mapgen/station.py <repo root> <godot console exe>` writes Sinag Central Station and Train Depot's two scenes in `themes/default/maps`
+(`central_station.tscn`, `central_station.authoring.tscn`) with the skywalk's writer and `redress.py`'s pieces and check; `office_maps.py ... station` writes its
+office diorama (`themes/office/maps/central_station.tscn`, D-1074's station page). What it adds:
+- **Tracks are low obstacles.** A rail bed is a cell nobody walks that blocks no line of sight (the open-air box of the skywalk, flat and dark): a coin spray or a
+  spark's chain crosses the tracks, a character crosses them only at the depot's two-cell crossing. The ticket gates and the depot fence are the same kind of cell,
+  with gaps (three in the gates, five in the fence) where the fights bunch up.
+- **Four zones in one 48 x 30 grid:** the concourse west of the gates (landing, booth, departures board), three platforms between tracks, the hall south of them,
+  and the depot east of the fence (bays, the yard, a siding with its buffer stop). 1,440 cells of `movement.max_nodes_expanded` 2,048.
+- **The skywalk's far door.** The skywalk got a door in its east wall at 63,11 (the wall box is split round it, with a frame and a chevron on the deck); it is the
+  skywalk's first warp in the grid's order (by row) and now its farthest from the west landing: a scripted run with `--e2e-warp-far` from there reaches the
+  station, not the basement; the nearest warp is unchanged. The station's door is in its west wall at 0,25, one step off the landing.
+- **Hero props** in the office scene: `L.prop("model.prop.parked_train_car", x, z, yaw)` (THEMES.md §6.5); each must stand on blocked cells, so the booth and the
+  board's niche are wall cells in the plan (`BOOTH`, `BOARD`) and the train car stands on the north track.
+- Order of work as for the rooftop: run `station.py`, export the station, write its YAML and the default manifest's keys, build the client, run `skywalk.py` for the
+  door and export the skywalk, then `office_maps.py ... station` and `dotnet run --project tools/themegen` (it writes the office manifest's scene entry).
+
 ## A hub with channels (T-1025)
 
 A shared map that fills up can run as several full copies of itself, its channels (ARCHITECTURE §5.3.3, VOCABULARY "Map channels"). Nothing in the scene or the

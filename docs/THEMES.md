@@ -692,6 +692,11 @@ minimap pictures and budget unchanged, so scripted runs with `--set theme=defaul
   against it (a theme's scene with no authoring scene beside it restyles the map below), and `export-maps -Check` stays byte for byte.
 - **The manifest** names `scene.map.<map>` -> `maps/<map>.tscn` for every scene in the folder; `tools/themegen` writes those entries from the files, so run it after
   `office_maps.py`. Each key's asset-plan row says `in_game` once its scene is here.
+- **Hero props** (T-1069). A map scene may place theme models as **map prop markers** (VOCABULARY "Map look"): `DioramaLook.prop(key, x, z, yaw)` in a
+  plan writes an empty `Node3D` under `Props` with `metadata/prop_asset_key`, after checking that the model's footprint (its `Body_LOD0` bounds, read from the
+  office manifest's file) lies on blocked cells. The client puts the model there (`ThemeMapView.PlaceProps`, near mesh only); `validate` refuses a marker whose key
+  is not a `model.prop.*` the chain has a file for (`map.prop`). Each prop is one draw call more where it is in view. Sinag Central Station places five
+  (departures board, ticket booth, parked train car, signal gantry, depot crane); the default theme's scene places none.
 
 ## 7. Generated models: `tools/meshgen` and their records (T-1036)
 

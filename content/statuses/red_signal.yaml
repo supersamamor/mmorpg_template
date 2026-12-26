@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.red_signal
+name: Red Signal
+description: Held at a red signal. Your hits land softer.
+debuff: true
+# Held by the Signal Light's Stop (no timer; it ends three steps away): 20% less damage dealt.
+tags: [mark]
+max_stacks: 1
+on_apply:
+  - type: modify_stat
+    modifier: { stat: damage_dealt, op: flat, value: "-20" }
+icon_asset_key: icon.status.on_hold
+vfx_asset_key: vfx.status.debuff.mark

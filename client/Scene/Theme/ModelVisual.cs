@@ -19,6 +19,9 @@ public sealed class ModelVisual : IEntityVisual
     private const string Lod0Name = "Body_LOD0";
     private const string Lod1Name = "Body_LOD1";
 
+    /// <summary>The far mesh's node name (ARCHITECTURE §7.7), for what places a model without this class (a map's props, T-1069).</summary>
+    internal const string FarMeshName = Lod1Name;
+
     /// <summary>A piece standing in for a missing or wrong key is the theme's missing model, drawn this small so it marks the problem without hiding the character.</summary>
     private const float FallbackPieceScale = 0.3f;
 

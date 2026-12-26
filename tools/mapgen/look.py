@@ -23,6 +23,8 @@ from redress import COLORS, Look, ROOT, linear, merge, f, LOW
 MASK_PER_CELL = 4                       # pixels a cell in the look mask
 MASK_SUFFIX = ".look.png"
 OFFICE_MAPS = os.path.join(ROOT, "themes", "office", "maps")
+OFFICE_MANIFEST = os.path.join(ROOT, "themes", "office", "asset-manifest.json")
+PROP_META = "prop_asset_key"            # a map prop marker's metadata (T-1069, Game.Content.Maps.MapPropMarker)
 DEFAULT_MAPS = os.path.join(ROOT, "themes", "default", "maps")
 THEME_ENVIRONMENT = os.path.join(ROOT, "themes", "default", "render", "environment.tscn")
 PATTERNS = {"soft_tiles": 0, "tiles": 1, "planks": 2, "slabs": 3, "carpet": 4, "asphalt": 5}   # map_ground.gdshader's `pattern`
@@ -63,6 +65,7 @@ class DioramaLook(Look):
         self.name = name
         self.preset = preset
         self.motion = None
+        self.props = []
 
     # A code for the pieces added inside `with L.code("plain"):` (merge_look.gd's "motion"). "plain" is only for what lies outside the map: inside it, every
     # top must take the cutaway and the floor's wear, or the readability rule would not hold.
@@ -183,6 +186,18 @@ class DioramaLook(Look):
             self.box(x, y0, z + 0.02, min(x + step, x1), y1, z + 0.03, "asphalt_deep", "s")
             x += 2 * step
 
+    # ---- hero props (T-1069): models of the theme, placed by key ----
+    def prop(self, key, x, z, yaw=0):
+        """A map prop marker: the client puts the model of `key` (a model.prop.* key of the game theme) at x, z on the ground, turned `yaw` degrees (0, 90,
+        180, 270) about the up axis. Its footprint, read from the model, must lie on blocked cells as every piece that stands up (Look's check): a prop is
+        look only, the collision already holds its cells."""
+        assert yaw in (0, 90, 180, 270), yaw
+        (x0, y0, z0), (x1, y1, z1) = _prop_extent(key)
+        if yaw in (90, 270):
+            x0, z0, x1, z1 = z0, x0, z1, x1
+        self._stands("the prop " + key, x + x0, z + z0, x + x1, z + z1, y0, y1, False)
+        self.props.append((key, x, z, yaw))
+
 
 def _lighter(tone):
     c = COLORS[tone] if isinstance(tone, str) else tone
@@ -232,6 +247,18 @@ def _noise(seed, x, z):
     a, b = lattice(i, j), lattice(i + 1, j)
     c, d = lattice(i, j + 1), lattice(i + 1, j + 1)
     return (a * (1 - sx) + b * sx) * (1 - sz) + (c * (1 - sx) + d * sx) * sz
+
+
+def _prop_extent(key):
+    """The model's extent at rest (min and max x, y, z of its Body_LOD0 in metres), read from its .glb through the game theme's manifest."""
+    entry = json.load(open(OFFICE_MANIFEST, encoding="utf-8"))[key]
+    data = open(os.path.join(ROOT, "themes", "office", entry["file"]), "rb").read()
+    length = struct.unpack("<I", data[12:16])[0]
+    gltf = json.loads(data[20:20 + length])
+    node = next(n for n in gltf["nodes"] if n.get("name") == "Body_LOD0" and "mesh" in n)
+    accessor = gltf["accessors"][gltf["meshes"][node["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
+    assert not any(k in node for k in ("translation", "rotation", "scale", "matrix")), key + ": Body_LOD0 is not at the model's origin"
+    return accessor["min"], accessor["max"]
 
 
 def bake_mask(look):
@@ -407,10 +434,16 @@ def write_office(name, look):
     assert len(nodes) == len(kept_nodes) + 1, "the ground's shape was not found"
     nodes.append('[node name="Decoration" type="Node3D" parent="."]')
     nodes.append('[node name="Look" type="MeshInstance3D" parent="Decoration"]\nmesh = SubResource("look_mesh")')
+    if look.props:
+        nodes.append('[node name="Props" type="Node3D" parent="."]\nmetadata/about = "Map prop markers (T-1069): the client puts each marker\'s model here, by its asset key."')
+        for (key, x, z, yaw) in look.props:
+            c, s = round(math.cos(math.radians(yaw)), 6), round(math.sin(math.radians(yaw)), 6)
+            nodes.append('[node name="%s" type="Node3D" parent="Props"]\ntransform = Transform3D(%s, 0, %s, 0, 1, 0, %s, 0, %s, %s, 0, %s)\nmetadata/%s = "%s"'
+                         % (key.split(".")[-1], f(c), f(s), f(-s), f(c), f(x), f(z), PROP_META, key))
     nodes += env_nodes
     path = os.path.join(OFFICE_MAPS, name + ".tscn")
     with open(path, "w", newline="\n", encoding="utf-8") as out:
         out.write("[gd_scene format=4]\n\n" + "\n\n".join(exts) + "\n\n" + "\n\n".join(subs) + "\n\n" + "\n\n".join(nodes) + "\n")
-    print("%s: %d pieces in one mesh, %d vertices; %d collision sections kept as they were; scene %d bytes, mask %dx%d %d bytes; floor %.4f, tops at most %.4f"
-          % (name, look.count(), look.vertices, len(kept_subs) + len(kept_nodes), os.path.getsize(path), width, height,
+    print("%s: %d pieces in one mesh, %d vertices, %d props; %d collision sections kept as they were; scene %d bytes, mask %dx%d %d bytes; floor %.4f, tops at most %.4f"
+          % (name, look.count(), look.vertices, len(look.props), len(kept_subs) + len(kept_nodes), os.path.getsize(path), width, height,
              os.path.getsize(os.path.join(OFFICE_MAPS, mask_file)), floor, obstacle))

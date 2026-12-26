@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.derailed_coach
+name: Derailed Coach Car
+level: 48
+race: formless
+size: large
+element: neutral
+# T-1069: the depot's elite at its dead-end siding (`boss: false`, rare: one spawn, ten minutes), a party fight (D-1070 elite 10: 2.5 tall, about 5
+# long; hit_radius 1, so its 3 x 3 body is reached from round it). `immovable`. Buffer Shield is the UPS Battery Bank's recharging pool (an `absorb` of a
+# tenth of its HP, topped up every 2.5 s while Buffering, which a hit that takes HP breaks, T-1002, T-1003); Re-railed cheats death once (T-1002
+# `on_lethal`): back up at a fifth of its HP. Coupling Slam hits everyone within two cells after a long wind-up.
+boss: false
+immovable: true
+hit_radius: 1
+stats: { str: 50, agi: 4, vit: 80, int: 20, dex: 44, luk: 6, max_hp: 5400, atk: 88, def: 30, mdef: 26, move_speed: 1 }
+attack_range: 1
+base_exp: 72000
+job_exp: 46800
+drop_table_ids: [drop.derailed_coach, drop.tier5_supplies]
+ai:
+  aggressive: false
+  aggro_range: 0
+  chase_range: 6
+  taunt_resist: 0.2
+  skills:
+    - skill_id: skill.rerail
+      level: 1
+      chance: 1
+    - skill_id: skill.buffer_recharge
+      level: 1
+      chance: 1
+    - skill_id: skill.coupling_slam
+      level: 1
+      chance: 0.35
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.derailed_coach
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

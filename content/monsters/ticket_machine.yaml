@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/monster.schema.json
+id: monster.ticket_machine
+name: Ticket Vending Machine
+level: 37
+race: formless
+size: medium
+element: neutral
+# T-1069: one in each alcove of the concourse's north wall (D-1070 card 2). Bolted down (`immovable`: no pull or push moves it), it shoots from four
+# cells and attacks on sight; Coin Spray is a chain (T-1008) that jumps to two more within three cells: spread out.
+immovable: true
+stats: { str: 30, agi: 4, vit: 40, int: 16, dex: 28, luk: 6, max_hp: 1250, atk: 96, def: 22, mdef: 16, move_speed: 1 }
+attack_range: 4
+base_exp: 18400
+job_exp: 11960
+drop_table_ids: [drop.ticket_machine, drop.tier5_supplies]
+ai:
+  aggressive: true
+  aggro_range: 6
+  chase_range: 6
+  skills:
+    - skill_id: skill.coin_spray
+      level: 1
+      chance: 0.4
+# The D-1070 model in the game's theme (T-1036); a variant of an existing rig in the template's.
+model_asset_key: model.monster.ticket_machine
+sounds:
+  aggro: sfx.monster.aggro.generic
+  hit: sfx.monster.hit.generic
+  die: sfx.monster.die.generic

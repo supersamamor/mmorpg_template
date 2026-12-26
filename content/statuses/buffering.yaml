@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.buffering
+name: Buffering
+description: Pumping its buffers back up. Leave it alone and its shield is back.
+debuff: false
+# T-1069: the Derailed Coach Car's shield comes back unless it is hit without pause, as the UPS Battery Bank's (T-1065): every 2.5 s this tops up Buffer
+# Charge (an `absorb` pool, a refresh raises it to full, T-1002); a hit that takes HP breaks it (T-1003 `breaks_on_damage`), a hit the pool soaks does not.
+tags: [buff]
+max_stacks: 1
+breaks_on_damage: true
+tick_interval_ms: 2500
+on_tick:
+  - type: apply_status
+    status_id: status.buffer_charge
+    duration_ms: "12000"
+icon_asset_key: icon.status.restocked
+vfx_asset_key: vfx.status.shield.charge

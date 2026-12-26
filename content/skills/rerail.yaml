@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/skill.schema.json
+id: skill.rerail
+name: Re-rail
+description: Monster skill. The coach braces itself. Knock it off the rails once, it gets back on.
+max_level: 1
+target: { range: 0, ground: false, friendly: true }
+sp_cost: "0"
+cast_time_ms: "0"
+cooldown_ms: "120000"
+effects:
+  - type: apply_status
+    status_id: status.rerailed
+    duration_ms: "300000"
+animation_id: cast
+sfx_asset_key: sfx.skill.buff

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/status.schema.json
+id: status.signal_proceed
+name: Proceed
+description: Green for go. Hit it and the signal turns red.
+debuff: false
+# T-1069: the Signal Light's green state. Its trigger (T-1006 `damaged`): at the first hit that takes HP it ends and the light shows Stop for eight seconds.
+tags: [buff]
+max_stacks: 1
+triggers:
+  - on: damaged
+    target: self
+    effects:
+      - type: remove_status
+        status_ids: [status.signal_proceed]
+      - type: apply_status
+        status_id: status.signal_stop
+        duration_ms: "8000"
+icon_asset_key: icon.status.fast_lane
+vfx_asset_key: vfx.status.aura.watch
