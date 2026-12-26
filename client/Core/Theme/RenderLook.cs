@@ -77,6 +77,21 @@ public sealed class RenderPlan
 }
 
 /// <summary>
+/// Where the haze lies for the camera where it is now (T-1075, #1086): an environment's haze is authored for the usual camera distance, and when a camera zone (a
+/// boss room, T-1043) or the player's zoom takes the camera further back, the haze moves back by the same distance, so it always starts beyond what the camera
+/// looks at and fades only the far edge, never the fight. Closer than the usual distance it stays where it was authored. Pure.
+/// </summary>
+public static class HazeRange
+{
+    /// <summary>The haze's start and end for a camera <paramref name="cameraDistance"/> from its target, given the authored <paramref name="begin"/> and <paramref name="end"/> at <paramref name="usualDistance"/>.</summary>
+    public static (double Begin, double End) Follow(double begin, double end, double usualDistance, double cameraDistance)
+    {
+        var back = Math.Max(0, cameraDistance - usualDistance);
+        return (begin + back, end + back);
+    }
+}
+
+/// <summary>
 /// Which entities get an outline this frame (ADR-003 point 2, T-222): characters, monsters, NPCs and ground items (the things a player taps), alive, within
 /// <c>distanceCells</c> of the camera target, and of those the nearest <c>maxCount</c> (ties to the lower id), so a crowd never pushes the draw calls past §9: each
 /// outline is one more draw call. Terrain and props are never entities, so never outlined. Reuses its arrays: planning allocates nothing once warm.

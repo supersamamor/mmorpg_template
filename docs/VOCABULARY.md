@@ -1270,6 +1270,19 @@ A model or animation-library entry may carry `impact_delay` (seconds from the st
 Theme data, not content and not asset keys. A theme chain that leaves a role out draws that part as before T-222, with one warning. A vertex with colour alpha 0
 is a glowing part, drawn unlit by the toon material.
 
+## Map look (client, game theme)
+T-1075 (D-1074 option B): terms of the game theme's map scenes (`themes/office/maps`, written by `tools/mapgen/office_maps.py`). Theme data, not content.
+- **Look mask:** `maps/<map>.look.png`, RGBA8, 4 pixels a cell over the map, baked from the grid by the map writer and read once a pixel by both map shaders:
+  R contact shadow on walkable floor next to anything blocked; G the cell's class (0 walkable, 0.5 blocked, 1 blocks the line of sight); B 1 either side of an edge
+  between a wall and walkable floor (the cutaway rim); A wear and stains, stored from 0.25 (none) to 1.
+- **Ground patterns** (`map_ground.gdshader`'s `pattern`): `0` soft tiles, `1` tiles with joints, `2` planks, `3` large slabs, `4` carpet speckle, `5` asphalt.
+- **Cutaway top:** the top of whatever blocks the line of sight, drawn toward the map's dark tone with a light rim where it meets walkable floor; every top on a
+  blocked cell is held darker than the walkable floor (`obstacle_max`).
+- **Map look codes** (the merged mesh's vertex alpha, `merge_look.gd`'s `motion`): `0` glow, `0.25` blink (a glow that blinks), `0.5` sway (moves a little by its
+  height), `0.75` plain (outside the map: drawn as it is, no cutaway or wear), `1` an ordinary surface. The toon material of other themes still reads only "below
+  0.5 glows".
+- **Map environment:** a `WorldEnvironment` with one key light inside a map scene; the client shows it instead of the theme's `scene.environment` while the map is shown.
+
 ## Currency
 Engine id `currency`; the display name is data (`currency_name` in `balance.yaml`, default "crowns"; in the display bundle since format 6).
 The reward type is also `currency`. Per character, kept and saved with the bag (`InventoryState.Currency`) and sent as `currency` in `inventory` and

@@ -9,7 +9,7 @@ namespace Game.Client.Scene;
 /// <summary>
 /// The map's look from the theme (§5.3): the bundle's scene key, resolved by the catalog (active theme, then default), instanced under the world. A scene that cannot be found or loaded falls back to
 /// <see cref="PlaceholderMap"/>, with one warning per key. Once the scene's collision reaches the physics server, one downward ray per walkable cell fills <see cref="GroundHeights"/>, so entities stand on the terrain with
-/// no per-frame query (§4, §9). Height is only for looking at: the simulation never sees it. The authoring scene (markers, paint) is not in the app.
+/// no per-frame query (§4, §9). Height is only for looking at: the simulation never sees it. A scene with its own environment is lit by it while it is shown (T-1075). The authoring scene (markers, paint) is not in the app.
 /// </summary>
 public sealed class ThemeMapView : IMapView
 {
@@ -61,6 +61,7 @@ public sealed class ThemeMapView : IMapView
 
         var clock = Stopwatch.StartNew();
         var scene = Instantiate(map.SceneKey);
+        _look?.UseEnvironmentOf(scene); // T-1075: before the scene enters the world, so there is never a second environment in it
         if (scene is null)
         {
             _placeholder.Load(map);

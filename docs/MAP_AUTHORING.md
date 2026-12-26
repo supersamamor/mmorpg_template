@@ -105,6 +105,25 @@ look. It is the case "a change to meshes, materials or lights does not count" ab
 - **Looking at it:** `.\client\run-e2e.ps1 -Run tour -Windowed -Screenshot shots\map.png -TourStops "start@12,12;ramp@44,16;warp;arrival@2,7"` walks a new character to each
   cell (`warp` takes the nearest warp), and at each saves `map-<label>.png` and prints the frame's draw calls and triangles.
 
+## The game theme's look for a map (T-1075, D-1074)
+
+`python tools/mapgen/office_maps.py <repo root> <godot console exe> [basement]`, then `dotnet run --project tools/themegen`, writes a map's scene in the game's theme
+(`themes/office/maps`, THEMES.md §6.5) in the approved look: the template scene's collision copied text for text, a ground pattern and a look mask baked from the grid,
+cutaway wall tops with a light rim, trimmed walls, dressing in the one merged mesh and the map's own sky, light and haze. Batch 1 converted Basement Parking; the
+other maps follow with the same system.
+- **A preset per map** (`PRESETS`): sky or background, key light and ambient (colour, strength; the sun's angle stays the theme's), haze (colour, start and end at
+  the usual camera distance: the client moves it back in a camera zone), ground (pattern, two tones, tile size, joint, bevel, grain), wear, contact shadow, cutaway
+  tone and strength, rim. The writer refuses a preset whose joints are darker than about 15 % below the tile tone or whose cutaway tone is not darker than the floor.
+- **A plan per map** uses `DioramaLook`: everything of `Look` (redress.py) plus `wall(...)` (a block with sides darker at the floor, a light cap lip and, on the face
+  toward walkable floor only, a foot band, pilasters every 3 cells and accent panels every other bay; `skip` leaves a door clear), dressing (`pipe`, `cable_tray`,
+  `tube_light`, `puddle`, `stain`, `wheel_stop`, `hazard_south`) and codes: `with L.code("plain"):` for pieces outside the map that must not take the cutaway (a
+  ramp), `"blink"` for a glow that blinks, `"sway"` for leaves. The same stand-up check as redress.py applies.
+- **Readability** (`OfficeMapLookTests`): every top on a blocked cell draws darker than the walkable floor's darkest large area (the shader holds it below
+  `obstacle_max`, which the writer sets from the preset), and the cutaway tone is darker still. Walkable versus blocked is also told by height, the rim and the contact
+  shadow, never by colour alone.
+- **After a change:** run the import (`godot --headless --path client --import`) before looking at it in the client, since a running game does not reimport the mask;
+  then the tour, as above. Do not export the map.
+
 ## A hunting map with holes in it (T-1033)
 
 `python tools/mapgen/skywalk.py <repo root> <godot console exe>` writes the Sinag Skywalk's two scenes (`skywalk.tscn`, `skywalk.authoring.tscn`) from a plan of

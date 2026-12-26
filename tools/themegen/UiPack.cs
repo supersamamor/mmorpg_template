@@ -102,6 +102,8 @@ public static class UiPack
             if (piece.Tile) entry["tile"] = true;
             entries[piece.Key] = entry;
         }
+        // T-1075: the map scenes tools/mapgen wrote into the theme (maps/<name>.tscn, D-1074's look), each under its map's scene key.
+        foreach (var (key, file) in MapScenes(themesDir ?? Path.Combine(RepoRoot(), "themes"))) entries[key] = new JsonObject { ["file"] = file };
         // T-1092: the effect sprite sheet, outlined in plum (ADR-006: the darkest colour of the game's palette); the recipes are the theme's own entries, kept.
         entries[FxSheet.Key] = new JsonObject { ["file"] = FxSheet.File, ["render"] = Game.Content.Themes.EffectRecipe.SheetRole };
         var manifest = new JsonObject();
@@ -116,6 +118,27 @@ public static class UiPack
         return files;
     }
 
+    /// <summary>The folder of the theme's map scenes (T-1075): written by <c>tools/mapgen/office_maps.py</c>, with a size budget of their own (<c>OfficeMapLookTests</c>).</summary>
+    public const string MapsFolder = "maps";
+
+    /// <summary>The key prefix of a map's scene; the rest of the key is the scene file's name (<c>scene.map.thistle_hollow</c> is <c>maps/thistle_hollow.tscn</c>).</summary>
+    public const string MapScenePrefix = "scene.map.";
+
+    private const string SceneSuffix = ".tscn";
+
+    /// <summary>The map scenes on disk in the theme's <see cref="MapsFolder"/>, by key, in key order (an authoring scene never ships, so none is here).</summary>
+    public static IEnumerable<(string Key, string File)> MapScenes(string themesDir)
+    {
+        var folder = Path.Combine(themesDir, Theme, MapsFolder);
+        if (!Directory.Exists(folder)) return Array.Empty<(string, string)>();
+        return Directory.EnumerateFiles(folder, "*" + SceneSuffix)
+            .Select(Path.GetFileName)
+            .Where(name => !name!.EndsWith(Game.Content.Maps.MapSceneHash.AuthoringSuffix, StringComparison.Ordinal))
+            .Select(name => (MapScenePrefix + name![..^SceneSuffix.Length], MapsFolder + "/" + name))
+            .OrderBy(p => p.Item1, StringComparer.Ordinal)
+            .ToList();
+    }
+
     /// <summary>The manifest's table of sound defaults and events (ARCHITECTURE §8); not an asset key.</summary>
     private const string AudioTable = "audio";
 
@@ -123,8 +146,8 @@ public static class UiPack
     private const string ModelPrefix = "model.";
 
     /// <summary>
-    /// The entries of the theme's manifest on disk that other tools own: the sound entries and the audio table (soundgen), the model entries (meshgen, T-1036) and
-    /// the effect recipes (written by hand, T-1092);
+    /// The entries of the theme's manifest on disk that other tools own: the sound entries and the audio table (soundgen), the model entries (meshgen, T-1036),
+    /// the map scenes (mapgen, T-1075) and the effect recipes (written by hand, T-1092);
     /// empty when there is no manifest yet.
     /// </summary>
     private static Dictionary<string, JsonNode> KeptSounds(string themesDir)
@@ -134,6 +157,7 @@ public static class UiPack
         if (!File.Exists(path)) return kept;
         foreach (var (key, node) in JsonNode.Parse(File.ReadAllText(path))!.AsObject())
             if (node is not null && (key == AudioTable || Pack.IsSound(key) || key.StartsWith(ModelPrefix, StringComparison.Ordinal)
+                || key.StartsWith(MapScenePrefix, StringComparison.Ordinal)   // T-1075: written for the scenes tools/mapgen made (below), kept like meshgen's
                 || node[Game.Content.Themes.EffectRecipe.Field] is not null)) kept[key] = node.DeepClone();   // T-1092: the effect recipes are written by hand
         return kept;
     }

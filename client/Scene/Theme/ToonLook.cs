@@ -8,6 +8,8 @@ namespace Game.Client.Scene;
 /// The storybook toon look (ADR-003, T-222), from the theme: the environment scene (sky gradient, flat ambient, haze, the warm key light with the player's one
 /// shadow), the toon material that replaces the plain materials of models and map meshes, and the outline material drawn over nearby characters. Which files
 /// those are is theme data (<see cref="RenderPlan"/>, the manifest's <c>"render"</c> tags); a theme without them keeps the look from before T-222, with one warning.
+/// <para>T-1075: a map scene may bring its own environment (a <see cref="WorldEnvironment"/> and its key light, D-1074): while that map is shown the theme's is out
+/// of the world, so there is still one environment and one light. Whichever is shown, its haze moves back with the camera (<see cref="HazeRange"/>).</para>
 /// <para>Conversion keeps one surface per character (§9): an untextured opaque <see cref="BaseMaterial3D"/> becomes a toon material with the same colour, vertex
 /// colours and texture, and identical looks share one material. Anything else (unshaded, transparent, already a shader) is left as it is.</para>
 /// </summary>
@@ -18,12 +20,22 @@ public sealed class ToonLook
     private readonly Dictionary<string, ShaderMaterial> _byLook = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Material> _tinted = new(StringComparer.Ordinal);
     private readonly Dictionary<ThemeColor, Material> _outlines = new();
+    private readonly Node3D? _world;
+    private readonly Node3D? _themeEnvironment;
+    private readonly double _usualDistance;
+    private Godot.Environment? _haze;
+    private double _hazeBegin;
+    private double _hazeEnd;
+    private double _hazeAt = double.NaN;
 
-    private ToonLook(RenderPlan plan, ShaderMaterial? toon, Material? outline)
+    private ToonLook(RenderPlan plan, ShaderMaterial? toon, Material? outline, Node3D? world = null, Node3D? themeEnvironment = null, double usualDistance = 0)
     {
         Plan = plan;
         _toon = toon;
         Outline = outline;
+        _world = world;
+        _themeEnvironment = themeEnvironment;
+        _usualDistance = usualDistance;
     }
 
     /// <summary>What the theme gave.</summary>
@@ -45,11 +57,89 @@ public sealed class ToonLook
     public static ToonLook Mount(Node3D parent, ClientConfig config, ThemeCatalog catalog)
     {
         var plan = config.ToonShading ? RenderPlan.Resolve(catalog) : RenderPlan.Off;
-        AddEnvironment(parent, plan.Environment);
+        // T-1075: under a holder of its own, so a map with its own environment can take the theme's out of the world while it is shown.
+        var holder = new Node3D { Name = ThemeEnvironmentNode };
+        parent.AddChild(holder);
+        AddEnvironment(holder, plan.Environment);
         var toon = plan.Toon is { } t ? Load<ShaderMaterial>(t) : null;
         var outline = plan.Outline is { } o ? Load<Material>(o) : null;
         GD.Print($"[client] look: {(toon is null ? "plain (before T-222)" : "toon")}, outlines {(outline is null ? "off" : $"within {config.OutlineDistanceCells:0.#} cells, nearest {config.OutlineMaxCount}")}, environment {(plan.Environment ?? "built-in")}");
-        return new ToonLook(plan, toon, outline);
+        var look = new ToonLook(plan, toon, outline, parent, holder, config.CameraDistance);
+        look.WatchHaze(FindEnvironment(holder));
+        return look;
+    }
+
+    /// <summary>The node that holds the theme's environment in the world.</summary>
+    public const string ThemeEnvironmentNode = "ThemeEnvironment";
+
+    /// <summary>True while a map's own environment is shown instead of the theme's (for measuring and the scripted runs).</summary>
+    public bool MapEnvironmentShown => _themeEnvironment is not null && _themeEnvironment.GetParent() is null;
+
+    /// <summary>
+    /// Call before a map scene enters the world (T-1075, D-1074): a scene that brings its own environment (a <see cref="WorldEnvironment"/> anywhere in it, with
+    /// its key light beside it) is shown with it, and the theme's environment and light leave the world until a map without one (or the placeholder,
+    /// <paramref name="scene"/> null) comes back. Either way the haze of the one shown follows the camera from then on.
+    /// </summary>
+    public void UseEnvironmentOf(Node? scene)
+    {
+        if (_world is null || _themeEnvironment is null) return;
+        var own = scene is null ? null : FindEnvironment(scene);
+        if (own is not null)
+        {
+            if (_themeEnvironment.GetParent() is not null) _world.RemoveChild(_themeEnvironment);
+            WatchHaze(own);
+            return;
+        }
+        if (_themeEnvironment.GetParent() is null) _world.AddChild(_themeEnvironment);
+        WatchHaze(FindEnvironment(_themeEnvironment));
+    }
+
+    /// <summary>
+    /// Moves the shown environment's haze back when the camera is further than the usual distance (a boss room's camera zone, #1086), so the fight is never
+    /// drawn through it. Call every frame with the camera's distance; it changes the environment only when the distance has changed.
+    /// </summary>
+    public void FollowCamera(double distance)
+    {
+        if (_haze is null || Math.Abs(distance - _hazeAt) < 0.01) return;
+        _hazeAt = distance;
+        var (begin, end) = HazeRange.Follow(_hazeBegin, _hazeEnd, _usualDistance, distance);
+        _haze.FogDepthBegin = (float)begin;
+        _haze.FogDepthEnd = (float)end;
+    }
+
+    /// <summary>Frees the theme's environment when it is out of the world (the world frees it otherwise).</summary>
+    public void Release()
+    {
+        if (_themeEnvironment is not null && GodotObject.IsInstanceValid(_themeEnvironment) && _themeEnvironment.GetParent() is null) _themeEnvironment.Free();
+    }
+
+    // The environment the haze follows from now on: once per node a copy of its own (the loaded one is shared by every instance of the scene), with the
+    // authored haze kept beside it, so moving the copy's haze never moves what it was authored at.
+    private void WatchHaze(WorldEnvironment? node)
+    {
+        _haze = null;
+        _hazeAt = double.NaN;
+        if (node?.Environment is not { FogEnabled: true } environment) return;
+        if (!node.HasMeta(AuthoredHaze))
+        {
+            node.SetMeta(AuthoredHaze, new Vector2(environment.FogDepthBegin, environment.FogDepthEnd));
+            environment = (Godot.Environment)environment.Duplicate();
+            node.Environment = environment;
+        }
+        var authored = node.GetMeta(AuthoredHaze).AsVector2();
+        _haze = environment;
+        _hazeBegin = authored.X;
+        _hazeEnd = authored.Y;
+    }
+
+    private static readonly StringName AuthoredHaze = "authored_haze";
+
+    private static WorldEnvironment? FindEnvironment(Node node)
+    {
+        if (node is WorldEnvironment found) return found;
+        foreach (var child in node.GetChildren())
+            if (FindEnvironment(child) is { } inner) return inner;
+        return null;
     }
 
     private static T? Load<T>(string path) where T : Resource

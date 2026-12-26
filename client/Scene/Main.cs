@@ -192,6 +192,7 @@ public partial class Main : Node3D
             // T-1043: a camera zone of the map (a boss room) moves the camera back while the player's own character stands in it. The distance is content; the pitch is fixed.
             _camera.SetZoneScale(_mapData?.CameraScaleAt(own.Cell.X, own.Cell.Y) ?? 1, delta);
         }
+        _look?.FollowCamera(_camera!.EffectiveDistance);   // T-1075 (#1086): the haze moves back with the camera, so a boss room is not drawn through it
         _hud!.Refresh();
         _hud.UpdatePartyMarks(_camera!.Camera, _groundAt ??= (x, z) => _map!.Ground.At(x, z));   // T-902; T-820: made once, a new delegate each frame was 64 bytes
         _audio!.Update(Clocks.View());
@@ -216,6 +217,7 @@ public partial class Main : Node3D
     {
         _socket?.Shutdown();
         _entities?.Shutdown();
+        _look?.Release();
     }
 
     /// <inheritdoc />

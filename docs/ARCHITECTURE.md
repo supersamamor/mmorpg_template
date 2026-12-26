@@ -3117,6 +3117,13 @@ T-222 draws ADR-003's storybook toon in the Mobile renderer. Pure parts in `clie
 - **World.** `scene.environment` holds a sky shader (a soft gradient; at the 50° camera mostly its lower half shows past the map's edge), a flat ambient (colour, not sky),
   depth haze from 17 to 60 units, no tone mapping, and the warm key light with the one shadow (§9: only the player casts). The shadow map is 1024² (project
   setting, also on mobile), orthogonal, 24 units, hard edges.
+- **A map's own environment (T-1075, D-1074).** A map scene may bring its own (a `WorldEnvironment` and one key light, at the theme's sun angle): `ToonLook.UseEnvironmentOf`
+  takes the theme's environment out of the world before such a scene enters it and puts it back for a map without one, so there is always one environment and one light.
+  The game theme's map scenes (`themes/office/maps`, THEMES.md §6.5) all bring one: no sky and a dark background underground and indoors, a sky gradient outdoors.
+- **Haze follows the camera (T-1075, #1086).** Haze is authored for the usual camera distance (15). When a camera zone (§7.2) or the player's zoom moves the camera
+  further back, the shown environment's haze moves back by the same distance (`HazeRange.Follow`, every frame, changed only when the distance changes), so a boss
+  room 27 to 30 units away is never drawn through it; closer than usual it stays where it was authored. `OfficeMapLookTests` checks every environment against every
+  camera zone of the content.
 - **Placeholders** (`tools/themegen`): the humanoid's head is about a third of its height and its face sits above the head's equator, tipped toward the camera;
   silhouettes differ by headgear (hood, crested helm, pointed hat) and shoulders. Colours come from `themes/<theme>/palette.json` (ADR-003 point 4): each job's two
   colours, monsters two colours from the shared creature list. Rigs, bones, attach points and clip names are unchanged.
@@ -3417,6 +3424,30 @@ Every stop is inside the 100 draw calls and the 150k triangles, and lower than t
 frame held the 30 fps cap at every stop timed with the window in view (33.3 ms each second, one second of 34.5 ms while the scene loaded); in a second run the
 window was behind another and Godot drew one frame a second, so the frame time of the later stops is not measured. Not run on a phone (ADR-002 row 112), not with a
 crowd of players.
+
+**Map look, batch 1: Basement Parking in the game theme (T-1075, D-1074 option B), measured** on this Linux laptop (Intel UHD Graphics, CML GT2), windowed
+1280x720 in view. A local server on a copy of the content (every monster harmless and not aggressive, the start cell 2,7 of the basement, the quiet calendar), the
+client started by hand (`run-e2e.ps1` needs PowerShell): the tour (`godot --path client --resolution 1280x720 --print-fps -- --e2e-tour "arrival@2,7;mid@9,6;far@15,12"
+--server ws://127.0.0.1:<port>/ws --screenshot .task-queue/shots/T-1075_<before|after>.png`) for draw calls and triangles at D-1074's stops, and the measuring run
+uncapped (`--disable-vsync -- --measure 4 --set fps_cap=0`, 15 s at the start cell, twice each) for the frame time. *Before* is the same build with the office
+manifest's `scene.map.thistle_hollow` entry left out, so the template's scene and the theme's environment draw it.
+
+| | Map triangles | Map draw calls | Draw calls avg at arrival / mid / far (entities on screen) | Triangles peak (stops) | Uncapped, 15 s at arrival | At the 30 fps cap |
+|---|---:|---:|---|---|---|---|
+| Before | 563 | 2 | 31.0 (5) / 36.3 (8) / 35.0 (7) | 18.4k to 21.5k | 244 and 249 fps (4.0 ms), worst 12.7 ms | 33.3 ms |
+| After | 1,039 | 2 | 32.0 (6) / 34.0 (8) / 34.0 (6) | 20.0k to 20.1k | 220 and 220 fps (4.5 ms), worst 13.7 ms | 33.3 ms (one second of 34.5 while loading) |
+
+- The map is still **2 draw calls** (the ground and one merged mesh; the measuring run's breakdown: 3D 2). Its shadow-pass line reads 1 after and 0 before only
+  because the key light now lives in the map scene, so hiding the scene hides the player's shadow too: no new shadow caster.
+- **The shaders cost about 0.45 ms a frame** uncapped on this GPU (the ground's pattern arithmetic and one mask read in each of the two shaders), with the
+  background colour in place of the sky shader. At the 30 fps cap the frame time does not change. D-1074's per-pixel prototype lost 17 to 30 % on the same machine;
+  the baked mask keeps the loss near 10 % of an uncapped frame. A phone may differ (ADR-002 row 112): T-803's checklist.
+- **Sizes:** the game theme's maps and map shaders are 62 KB of their 1.5 MB budget (the scene 50 KB of text, the mask 80x56 at 4.1 KB, the shaders 7.6 KB;
+  `OfficeMapLookTests`); `themes/default` is unchanged and inside its 3 MB. Memory: static 73 MB, video 110 to 118 MB, as before.
+- **Haze in a boss room (#1086):** with the camera at 27 units in the After-Hours Floor's boss room, the haze now starts at 29 instead of 17 (it moves back with
+  the camera, §7.9); the picture's saturation went from 30.5 to 36.8 (`.task-queue/shots/T-1075_boss_before-room.png`, `..._after-room.png`). Draw calls there 34 and
+  35 (7 on screen).
+- Not run on a phone, not with a crowd of players.
 
 **The skywalk's loading bay and annex (T-1018), measured** the same way on the same machine (`run-e2e.ps1 -Run tour -Windowed -ClientArgs "--offscreen"`, 1280x720,
 the weak-monster copy, the server on the real clock in December, so the horde and two event marks were there), one second at each stop. The map is still **2 draw

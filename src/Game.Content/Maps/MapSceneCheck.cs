@@ -80,19 +80,24 @@ public static class MapSceneCheck
         return File.Exists(full) ? File.ReadAllBytes(full) : null;
     }
 
-    // <theme>/<file> of a scene key, looking in the theme, then in the default theme (the client's fallback order, §7.7).
+    // <theme>/<file> of a scene key, looking in the theme, then in the default theme (the client's fallback order, §7.7). T-1075: a theme's scene with no
+    // authoring scene beside it restyles a map whose grid comes from the theme below (themes/office/maps, D-1074; OfficeMapLookTests holds its collision to
+    // the template's), so the first scene that has one is the grid's source; with none anywhere, the first scene found is named in the finding.
     private static string? FindScene(string themesDir, string theme, string key)
     {
+        string? first = null;
         foreach (var candidate in theme == DefaultTheme ? new[] { theme } : new[] { theme, DefaultTheme })
         {
             var manifest = AssetManifest.PathFor(themesDir, candidate);
             if (!File.Exists(manifest)) continue;
             using var document = JsonDocument.Parse(File.ReadAllText(manifest));
-            if (document.RootElement.TryGetProperty(key, out var entry) && entry.ValueKind == JsonValueKind.Object
-                && entry.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)
-                return candidate + "/" + file.GetString();
+            if (!(document.RootElement.TryGetProperty(key, out var entry) && entry.ValueKind == JsonValueKind.Object
+                && entry.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)) continue;
+            var scene = candidate + "/" + file.GetString();
+            first ??= scene;
+            if (File.Exists(Path.Combine(themesDir, MapSceneHash.AuthoringPathOf(scene).Replace('/', Path.DirectorySeparatorChar)))) return scene;
         }
-        return null;
+        return first;
     }
 
     private static int LineOfHash(string gridPath)

@@ -543,7 +543,7 @@ at 2.99 MB of its 3 MB test budget, and it is the template's, not the game's. **
 (ADR-006: "a new theme pack for the game, a theme folder of its own with its own size budget"). `default` gets no new file and its budget and test are unchanged.
 
 - **`office` is partial.** It holds the UI art and, since T-1061, the game's icons (§6.4), and since T-1036 the generated models (§7), and the asset plan (§8, T-1085); the client finds every other key in `default` (the chain of the introduction). Models, icons,
-  sounds and maps move into it as the game's art arrives, key by key, with no code change.
+  sounds and maps move into it as the game's art arrives, key by key, with no code change (the maps since T-1075, §6.5).
 - **The client's setting** `theme` in `client/client_settings.json` is `office`, so the game and the scripted runs use it. `--set theme=default` (or `test`) still
   works: a theme without the UI keys is drawn with flat boxes in the same colours, built in code (`client/Scene/Kit/UiSkin.cs`). A missing `ui.*` key is never an error.
 - **One atlas.** Every piece is in `themes/office/ui/atlas.png`, 1024 x 512: 2 MB in memory uncompressed. If the art outgrows 512 rows the generator makes it
@@ -677,6 +677,21 @@ The approved icon style (D-1047, style A "flat vector") is built as **SVG drawin
   ```
   dotnet run --project tools/themegen -- --list-missing     # writes the pack and names every icon key that has no drawing yet
   ```
+
+### 6.5 The game's maps (T-1075, D-1074)
+
+The approved map look (D-1074, option B) does not fit the placeholder pack's 3 MB, so **the game's map scenes live in `themes/office/maps`** with a budget of their own:
+**1.5 MB** for `maps/` and `render/` together (`OfficeMapLookTests`; the basement alone is about 62 KB). `themes/default` keeps the template's scenes, authoring scenes,
+minimap pictures and budget unchanged, so scripted runs with `--set theme=default` and forks see the template's maps.
+
+- **What a map scene is.** `tools/mapgen/office_maps.py` (the presets and plans; the shared system in `tools/mapgen/look.py`) writes `maps/<map>.tscn` and its look mask
+  `maps/<map>.look.png`. The scene has the template scene's collision text for text, the ground (`render/map_ground.gdshader`), one merged mesh
+  (`render/map_look.gdshader`) and its own environment: 2 draw calls (ARCHITECTURE §9). The shaders include the default theme's `toon_light.gdshaderinc`, so terrain,
+  props and characters keep one ramp. VOCABULARY "Map look" names the parts.
+- **No authoring scene here.** The grid, its hash and the minimap come from the authoring scene in `themes/default/maps`; `validate --theme office` checks the grid
+  against it (a theme's scene with no authoring scene beside it restyles the map below), and `export-maps -Check` stays byte for byte.
+- **The manifest** names `scene.map.<map>` -> `maps/<map>.tscn` for every scene in the folder; `tools/themegen` writes those entries from the files, so run it after
+  `office_maps.py`. Each key's asset-plan row says `in_game` once its scene is here.
 
 ## 7. Generated models: `tools/meshgen` and their records (T-1036)
 

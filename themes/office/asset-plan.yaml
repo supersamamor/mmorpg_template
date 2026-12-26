@@ -1306,8 +1306,8 @@ assets:
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 1: themes/office/maps/thistle_hollow.tscn by tools/mapgen/office_maps.py (ground, cutaway walls with trims, dressing, its own environment); the hatchback (H4) and the ticket barrier (H5) are batch 5's hero props"
   - key: scene.map.tower_rooftop
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved); its props in D-1066"

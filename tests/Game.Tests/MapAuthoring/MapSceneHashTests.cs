@@ -288,11 +288,42 @@ public class MapSceneHashTests : IDisposable
         return (content, themes);
     }
 
-    private static IReadOnlyList<ValidationIssue> Check(string content, string themes)
+    private static IReadOnlyList<ValidationIssue> Check(string content, string themes, string theme = "default")
     {
         var load = ContentLoader.Load(content);
         load.Database.ShouldNotBeNull();
-        return MapSceneCheck.Check(load.Database!, content, themes, "default");
+        return MapSceneCheck.Check(load.Database!, content, themes, theme);
+    }
+
+    // T-1075: the game theme restyles a map with a scene of its own and no authoring scene; the grid's source is still the template's authoring scene.
+    private static void RestyleInGameTheme(string themes, string stem)
+    {
+        var maps = Path.Combine(themes, "office", "maps");
+        Directory.CreateDirectory(maps);
+        File.Copy(Path.Combine(themes, "default", "maps", stem + ".tscn"), Path.Combine(maps, stem + ".tscn"));
+        File.WriteAllText(Path.Combine(themes, "office", "asset-manifest.json"), $"{{ \"scene.map.{stem}\": {{ \"file\": \"maps/{stem}.tscn\" }} }}");
+    }
+
+    [Fact]
+    public void Committed_grids_match_their_scenes_through_the_game_theme()
+    {
+        var root = RepoRoot();
+
+        Check(Path.Combine(root, "content"), Path.Combine(root, "themes"), "office").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_scene_restyled_in_the_game_theme_is_checked_against_the_authoring_scene_of_the_theme_below()
+    {
+        var (content, themes) = CopyRepo();
+        RestyleInGameTheme(themes, "thistle_hollow");
+        Check(content, themes, "office").ShouldBeEmpty();
+
+        // and the template's authoring scene still decides: a changed marker there makes the grid stale, named by that file
+        Edit(Path.Combine(themes, "default", "maps", "thistle_hollow.authoring.tscn"), "map_count = 4", "map_count = 5");
+        var issue = Check(content, themes, "office").ShouldHaveSingleItem();
+        issue.Code.ShouldBe(ValidationCodes.GridSceneStale);
+        issue.Message.ShouldContain("themes/default/maps/thistle_hollow.authoring.tscn");
     }
 
     private static void Edit(string path, string from, string to)

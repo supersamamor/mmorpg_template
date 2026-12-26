@@ -1798,6 +1798,9 @@
     "file": "audio/music/map/war.ogg",
     "loop": true
   },
+  "scene.map.thistle_hollow": {
+    "file": "maps/thistle_hollow.tscn"
+  },
   "ui.attack.pressed": {
     "file": "ui/atlas.png",
     "region": [2, 2, 184, 192],
