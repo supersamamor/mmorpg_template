@@ -681,10 +681,11 @@ The approved icon style (D-1047, style A "flat vector") is built as **SVG drawin
 ### 6.5 The game's maps (T-1075, D-1074)
 
 The approved map look (D-1074, option B) does not fit the placeholder pack's 3 MB, so **the game's map scenes live in `themes/office/maps`** with a budget of their own:
-**1.5 MB** for `maps/` and `render/` together (`OfficeMapLookTests`; the basement alone is about 62 KB). `themes/default` keeps the template's scenes, authoring scenes,
+**1.5 MB** for `maps/` and `render/` together (`OfficeMapLookTests`; the basement alone is about 62 KB; all ten maps, T-1075 batches 2 to 4, are 1.15 MB). `themes/default` keeps the template's scenes, authoring scenes,
 minimap pictures and budget unchanged, so scripted runs with `--set theme=default` and forks see the template's maps.
 
-- **What a map scene is.** `tools/mapgen/office_maps.py` (the presets and plans; the shared system in `tools/mapgen/look.py`) writes `maps/<map>.tscn` and its look mask
+- **What a map scene is.** `tools/mapgen/office_maps.py` (the presets and plans, with `office_outdoor.py` and `office_indoor.py`; the shared system in
+  `tools/mapgen/look.py`) writes `maps/<map>.tscn` and its look mask
   `maps/<map>.look.png`. The scene has the template scene's collision text for text, the ground (`render/map_ground.gdshader`), one merged mesh
   (`render/map_look.gdshader`) and its own environment: 2 draw calls (ARCHITECTURE §9). The shaders include the default theme's `toon_light.gdshaderinc`, so terrain,
   props and characters keep one ramp. VOCABULARY "Map look" names the parts.

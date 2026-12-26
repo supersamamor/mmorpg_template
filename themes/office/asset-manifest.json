@@ -1798,11 +1798,35 @@
     "file": "audio/music/map/war.ogg",
     "loop": true
   },
+  "scene.map.after_hours_floor": {
+    "file": "maps/after_hours_floor.tscn"
+  },
+  "scene.map.boardroom_floor": {
+    "file": "maps/boardroom_floor.tscn"
+  },
   "scene.map.central_station": {
     "file": "maps/central_station.tscn"
   },
+  "scene.map.coffee_break": {
+    "file": "maps/coffee_break.tscn"
+  },
+  "scene.map.dagsa_underpass": {
+    "file": "maps/dagsa_underpass.tscn"
+  },
+  "scene.map.office_floor": {
+    "file": "maps/office_floor.tscn"
+  },
+  "scene.map.skywalk": {
+    "file": "maps/skywalk.tscn"
+  },
+  "scene.map.starter_meadow": {
+    "file": "maps/starter_meadow.tscn"
+  },
   "scene.map.thistle_hollow": {
     "file": "maps/thistle_hollow.tscn"
+  },
+  "scene.map.tower_rooftop": {
+    "file": "maps/tower_rooftop.tscn"
   },
   "ui.attack.pressed": {
     "file": "ui/atlas.png",

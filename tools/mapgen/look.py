@@ -1,7 +1,7 @@
 # The map look system of the game's theme (T-1075, D-1074 option B), shared by every map writer: a preset per map (sky or background, key light, ambient, haze,
 # ground pattern, cutaway tops), the look mask baked from the grid, wall trims (a cap lip, a foot band, pilasters every 3 cells and accent panels on faces toward
 # the floor), dressing pieces for the one merged mesh, and the writer of the map scene into themes/office/maps.
-#   imported by office_maps.py:  python tools/mapgen/office_maps.py <repo root> <godot console exe> [basement]
+#   imported by office_maps.py:  python tools/mapgen/office_maps.py <repo root> <godot console exe> [<map key>]
 # Only the LOOK is new. The collision of the map's scene in themes/default (every StaticBody3D and CollisionShape3D, their shapes, transforms and map_* metadata)
 # is copied text for text, and nothing in themes/default or content/ is written, so the grid, the minimap picture and `export-maps -Check` stay as they are
 # (OfficeMapLookTests compares the collision). The client draws the office scene because the game's theme comes first in the chain; themes/default keeps the
@@ -11,6 +11,8 @@
 # And its own environment (sky or a background colour, ambient, haze, the key light at the theme's sun angle): the client uses it instead of the theme's
 # one environment while the map is shown (ToonLook.UseEnvironmentOf).
 import base64
+import contextlib
+import io
 import json
 import math
 import os
@@ -34,6 +36,27 @@ FOOT = 0.3                              # wall sides this much darker at the flo
 WALL_TRIM_STEP = 3                      # a pilaster every this many cells on a long face
 
 
+def template_plan(script, marker="# ---- the look ----", grid_name=None):
+    """T-1075 batches 2-4: the plan part of a template map writer (skywalk.py, rooftop.py, office_floor.py, dungeons.py, takeover.py): its source run up to
+    `marker` in a namespace of its own, so its constants (and its cell grid, where it makes one: '.' walkable, '#' a wall, anything else blocked) can be read
+    without writing its scenes (those writers write when they run). A grid it makes is checked against the committed one: the office look follows the grid
+    the server has."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), script)
+    text = open(path, encoding="utf-8").read()
+    assert marker in text, (script, "no marker", marker)
+    space = {"__name__": "template_plan", "__file__": path}
+    with contextlib.redirect_stdout(io.StringIO()):
+        exec(compile(text[:text.index(marker)], path, "exec"), space)
+    if "grid" in space:
+        grid = space["grid"]
+        committed = json.load(open(os.path.join(ROOT, "content", "maps", (grid_name or space.get("NAME", script[:-3])) + ".grid.json"), encoding="utf-8"))
+        cells = base64.b64decode(committed["cells"])
+        for y, row in enumerate(grid):
+            for x, mark in enumerate(row):
+                assert (cells[y * committed["width"] + x] & 3) == (1 if mark == "." else 2 if mark == "#" else 0), (script, x, y, mark, "the template's plan and the committed grid differ")
+    return space
+
+
 def hex_rgb(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
@@ -52,6 +75,12 @@ def walkable_min(ground, wear):
     return tone * (1 - ground.get("bevel", 0.06)) * (1 - ground.get("grain", 0.0) / 2) * (1 - wear)
 
 
+def deck_min(tones, wear):
+    """T-1075 batches 2-4: on a map whose walkable floor is drawn in the merged mesh (the skywalk's deck, the rooftop's membrane: the ground plane is the street
+    far below), the darkest the floor's large areas draw: the darkest of the preset's "deck" tones and the most wear (OfficeMapLookTests repeats this)."""
+    return min(luma(hex_rgb(c)) for c in tones) * (1 - wear)
+
+
 def color(srgb):
     return "Color(%s, %s, %s, 1)" % tuple(f(v) for v in srgb)
 
@@ -66,9 +95,45 @@ class DioramaLook(Look):
         self.preset = preset
         self.motion = None
         self.props = []
+        grid = json.load(open(os.path.join(ROOT, "content", "maps", name + ".grid.json"), encoding="utf-8"))
+        self.zones = grid["zones"]          # T-1075 batches 2-4: the safe zones, bases and camera zones a plan paints or dresses around
+        self.spawns = grid.get("spawns", [])
 
-    # A code for the pieces added inside `with L.code("plain"):` (merge_look.gd's "motion"). "plain" is only for what lies outside the map: inside it, every
-    # top must take the cutaway and the floor's wear, or the readability rule would not hold.
+    def blocked(self, x, y):
+        """Whether cell x, y cannot be walked (outside the map counts as blocked)."""
+        return not (0 <= x < self.w and 0 <= y < self.h) or not self.walkable[y][x]
+
+    def wall_cell(self, x, y):
+        """Whether cell x, y blocks the line of sight (a wall; outside the map counts as one)."""
+        return not (0 <= x < self.w and 0 <= y < self.h) or self.blocks_los[y][x]
+
+    def cell_runs(self, test):
+        """The cells for which test(x, y) holds, as rectangles (x0, y0, x1, y1), inclusive: runs along a row, joined with the same run in the rows below (as
+        the template writers' runs(), but read from the committed grid)."""
+        out, open_runs = [], {}
+        for y in range(self.h + 1):
+            row, x = {}, 0
+            while y < self.h and x < self.w:
+                if test(x, y):
+                    start = x
+                    while x < self.w and test(x, y):
+                        x += 1
+                    row[(start, x - 1)] = True
+                else:
+                    x += 1
+            for key in list(open_runs):
+                if key not in row:
+                    out.append((key[0], open_runs.pop(key), key[1], y - 1))
+            for key in row:
+                open_runs.setdefault(key, y)
+        return sorted(out)
+
+    def zone_areas(self, kind):
+        """The areas (x, y, w, h) of the grid's zones of this kind."""
+        return [(z["area"]["x"], z["area"]["y"], z["area"]["w"], z["area"]["h"]) for z in self.zones if z["kind"] == kind]
+
+    # A code for the pieces added inside `with L.code("plain"):` (merge_look.gd's "motion"). "plain" is only for what lies outside the map or far below it:
+    # on it, every top must take the cutaway and the floor's wear, or the readability rule would not hold.
     class _Code:
         def __init__(self, look, motion):
             self.look, self.motion = look, motion
@@ -91,7 +156,8 @@ class DioramaLook(Look):
             glow = False
             if self.motion == "plain":
                 x0, z0, x1, z1 = _extent(kind, piece)
-                if x1 > 0 and z1 > 0 and x0 < self.w and z0 < self.h:
+                # outside the map, or (T-1075 batches 2-4) far below its floor: the street under the skywalk, the city under the rooftop
+                if x1 > 0 and z1 > 0 and x0 < self.w and z0 < self.h and _top(kind, piece) > BELOW:
                     self.problems.append("a plain piece (%s) lies over the map at %.2f,%.2f to %.2f,%.2f" % (kind, x0, z0, x1, z1))
         super()._add(kind, piece, glow, vertices)
 
@@ -116,9 +182,15 @@ class DioramaLook(Look):
         floor a dark foot band, a pilaster every 3 cells and, every other bay, an accent panel in one of the `kit` colours (never writing). `skip`: (from, to)
         spans along the face that get no trim (a door, an opening)."""
         self.box(x0, 0, z0, x1, height, z1, tone, faces, foot=FOOT)
+        self.trim(x0, z0, x1, z1, height, tone, faces, side, kit, skip, cap, band)
+
+    def trim(self, x0, z0, x1, z1, height, tone, faces="tse", side=None, kit=(), skip=(), cap="cap", band="foot_band"):
+        """wall()'s trims alone, on a block drawn otherwise (T-1075 batches 2-4: a shop front, a rack row): the cap lip and, on the face toward the floor, the
+        foot band, the pilasters and the accent panels. `cap` None leaves the lip out."""
         lip = 0.05
         grow = {"s": (0, 0, 0, lip), "e": (0, 0, lip, 0), "w": (-lip, 0, 0, 0)}.get(side, (0, 0, 0, 0))
-        self.box(x0 + grow[0], height, z0 + grow[1], x1 + grow[2], height + 0.06, z1 + grow[3], cap, faces)
+        if cap:
+            self.box(x0 + grow[0], height, z0 + grow[1], x1 + grow[2], height + 0.06, z1 + grow[3], cap, faces)
         if side is None or not self._floor_side(x0, z0, x1, z1, side):
             return
         along = (x0, x1) if side == "s" else (z0, z1)
@@ -186,6 +258,88 @@ class DioramaLook(Look):
             self.box(x, y0, z + 0.02, min(x + step, x1), y1, z + 0.03, "asphalt_deep", "s")
             x += 2 * step
 
+    # ---- dressing of T-1075 batches 2-4 (D-1074 "Props": repeated pieces in the one mesh, spare with their vertices) ----
+    def shrub(self, x, z, radius, y0, y1, tone="hedge", segments=5):
+        """A rounded green clump that sways: a short cylinder with a smaller one on top (on a blocked cell, or outside the map)."""
+        with self.code("sway"):
+            self.cyl(x, z, radius, y0, y0 + (y1 - y0) * 0.65, tone, segments)
+            self.cyl(x, z, radius * 0.62, y0 + (y1 - y0) * 0.65, y1, _lighter(tone), segments)
+
+    def planter(self, x0, z0, x1, z1, top=0.45, tone="kerb", plant="hedge", faces="tsew", height=0.55):
+        """A low box of soil with a shrub `height` high in it, on blocked cells (a pool's corner, beside a partition); a long one gets a shrub a cell."""
+        self.box(x0, 0, z0, x1, top, z1, tone, faces, foot=0.2)
+        self.flat(x0 + 0.06, z0 + 0.06, x1 - 0.06, z1 - 0.06, "soil", top + 0.002)
+        long_x = (x1 - x0) >= (z1 - z0)
+        n = max(1, int(round((x1 - x0) if long_x else (z1 - z0))))
+        r = min(x1 - x0, z1 - z0, 1.0) * 0.42
+        for i in range(n):
+            t = (i + 0.5) / n
+            cx, cz = (x0 + (x1 - x0) * t, (z0 + z1) / 2) if long_x else ((x0 + x1) / 2, z0 + (z1 - z0) * t)
+            self.shrub(cx, cz, r, top, top + height, plant)
+
+    def tree(self, x, z, base=0.0, trunk=1.4, crown=0.9, tone="hedge"):
+        """A tree: a trunk and a crown of two stacked cylinders that sway. Only outside the map or on blocked cells north of everything (it is tall)."""
+        self.box(x - 0.08, base, z - 0.08, x + 0.08, base + trunk, z + 0.08, "bark", "sew")
+        with self.code("sway"):
+            self.cyl(x, z, crown, base + trunk - 0.2, base + trunk + crown * 0.8, tone, 6)
+            self.cyl(x, z, crown * 0.6, base + trunk + crown * 0.8, base + trunk + crown * 1.3, _lighter(tone), 5)
+
+    def bollard(self, x, z, height=0.6, tone="steel_deep"):
+        self.cyl(x, z, 0.09, 0, height, tone, 6)
+        self.disc(x, z, 0.09, "sun", height + 0.001, 6)
+
+    def cone(self, x, z, height=0.45):
+        """A traffic cone: a square base and an orange post with a white band."""
+        self.box(x - 0.16, 0, z - 0.16, x + 0.16, 0.04, z + 0.16, "asphalt_deep", "tsew")
+        self.box(x - 0.08, 0.04, z - 0.08, x + 0.08, height, z + 0.08, "amber", "tsew")
+        self.box(x - 0.085, height * 0.55, z - 0.085, x + 0.085, height * 0.7, z + 0.085, "white", "sew")
+
+    def vent(self, x, z, tone="steel"):
+        """A mushroom roof vent, 0.5 high (on a blocked cell)."""
+        self.cyl(x, z, 0.1, 0, 0.35, tone, 6)
+        self.cyl(x, z, 0.24, 0.35, 0.48, _lighter(tone), 6)
+
+    def rug(self, x0, z0, x1, z1, tone, border, y=0.009, edge=0.16):
+        """A bordered rug lying on the floor (paint: it takes the floor's wear and contact shadow)."""
+        self.flat(x0, z0, x1, z1, border, y)
+        self.flat(x0 + edge, z0 + edge, x1 - edge, z1 - edge, tone, y + 0.001)
+
+    def joints(self, x0, z0, x1, z1, step, tone, y=0.008, width=0.03, along="xz"):
+        """Thin joint lines every `step` cells across a floor drawn in the mesh (a deck's tiles, a membrane's seams)."""
+        if "x" in along:
+            x = math.floor(x0 / step) * step + step
+            while x < x1 - 1e-6:
+                self.flat(x - width / 2, z0, x + width / 2, z1, tone, y)
+                x += step
+        if "z" in along:
+            z = math.floor(z0 / step) * step + step
+            while z < z1 - 1e-6:
+                self.flat(x0, z - width / 2, x1, z + width / 2, tone, y)
+                z += step
+
+    def desk_clutter(self, x0, z0, x1, z1, top, seed=0):
+        """What lies on a desk: a monitor with a glowing screen every other place, a mug, a sheet of paper. Deterministic from the desk and the seed."""
+        places = max(1, int((x1 - x0) // 1))
+        for i in range(places):
+            cx = x0 + (i + 0.5) * (x1 - x0) / places
+            k = (i + seed + int(x0 * 7 + z0 * 3)) % 4
+            if k in (0, 2):
+                self.box(cx - 0.28, top, z0 + 0.12, cx + 0.28, top + 0.36, z0 + 0.18, "ink", "tsew")
+                self.box(cx - 0.24, top + 0.06, z0 + 0.18, cx + 0.24, top + 0.32, z0 + 0.185, "screen", "s", glow=True)
+            if k in (1, 2):
+                self.flat(cx - 0.18, z1 - 0.42, cx + 0.12, z1 - 0.2, "white", top + 0.003)
+            if k in (0, 3):
+                self.cyl(cx + 0.3, z1 - 0.3, 0.06, top, top + 0.12, ("berry", "sun", "teal", "lumen_blue")[(i + seed) % 4], 5)
+
+    def lamp_strip(self, x0, x1, z, y, tone="lamp", blink=False):
+        """A glowing strip lamp along x on a wall's face (z) in a dark housing; blink: it flickers."""
+        self.box(x0 - 0.04, y - 0.03, z, x1 + 0.04, y + 0.09, z + 0.06, "ink", "ts")
+        if blink:
+            with self.code("blink"):
+                self.box(x0, y, z + 0.06, x1, y + 0.06, z + 0.08, tone, "ts", glow=True)
+        else:
+            self.box(x0, y, z + 0.06, x1, y + 0.06, z + 0.08, tone, "ts", glow=True)
+
     # ---- hero props (T-1069): models of the theme, placed by key ----
     def prop(self, key, x, z, yaw=0):
         """A map prop marker: the client puts the model of `key` (a model.prop.* key of the game theme) at x, z on the ground, turned `yaw` degrees (0, 90,
@@ -219,6 +373,22 @@ def _spans(along, skip):
                 nxt.append((s1, b))
         spans = nxt
     return [(a, b) for (a, b) in spans if b - a > 1e-6]
+
+
+BELOW = -1.0                            # a piece whose top is lower than this lies under the map (a street, a city), not on it
+
+
+def _top(kind, piece):
+    """The highest y of a piece."""
+    if kind == "boxes":
+        return piece["max"][1]
+    if kind == "planes":
+        return piece["y"]
+    if kind == "cylinders":
+        return piece["y"] + piece["height"]
+    if kind == "discs":
+        return piece["y"]
+    return max(p[1] for p in piece["points"])
 
 
 def _extent(kind, piece):
@@ -370,7 +540,8 @@ def write_office(name, look):
         raise SystemExit(name + ": the look disagrees with the grid:\n  " + "\n  ".join(look.problems))
     preset = look.preset
     ground, wear, contact = preset["ground"], preset.get("wear", 0.15), preset.get("contact", 0.35)
-    floor = walkable_min(ground, wear)
+    deck = preset.get("deck")               # the walkable floor's tones when it is drawn in the mesh, over a ground far below (the skywalk, the rooftop)
+    floor = deck_min(deck, wear) if deck else walkable_min(ground, wear)
     obstacle = round(floor * OBSTACLE_SHARE, 4)
     darker = min(luma(hex_rgb(ground["tone_a"])), luma(hex_rgb(ground["tone_b"])))
     assert luma(hex_rgb(ground["joint"])) >= JOINT_SHARE * darker, name + ": the joints are darker than the readability rule allows"
@@ -402,10 +573,16 @@ def write_office(name, look):
     size = "Vector2(%d, %d)" % (look.w, look.h)
     common = ['shader_parameter/look_mask = ExtResource("look_mask")', "shader_parameter/map_size = " + size,
               "shader_parameter/wear = " + f(wear), "shader_parameter/contact = " + f(contact)]
+    # A ground far below the walkable floor (the street under the skywalk, the city under the rooftop) lies under the mask's map, not on it: no wear, no contact
+    # shadow on it, and it reaches past the map's edges as the template's plane did.
+    below = ground.get("below")
+    ground_common = common if below is None else common[:2] + ["shader_parameter/wear = 0", "shader_parameter/contact = 0"]
+    pad_x, pad_z = ground.get("pad", (0, 0))
+    ground_size = "Vector2(%s, %s)" % (f(look.w + pad_x), f(look.h + pad_z))
     exts = ['[ext_resource type="Shader" path="../render/map_ground.gdshader" id="ground_shader"]',
             '[ext_resource type="Shader" path="../render/map_look.gdshader" id="look_shader"]',
             '[ext_resource type="Texture2D" path="%s" id="look_mask"]' % mask_file]
-    ground_mat = ['[sub_resource type="ShaderMaterial" id="ground_mat"]', 'shader = ExtResource("ground_shader")'] + common + [
+    ground_mat = ['[sub_resource type="ShaderMaterial" id="ground_mat"]', 'shader = ExtResource("ground_shader")'] + ground_common + [
         "shader_parameter/pattern = %d" % PATTERNS[ground["pattern"]],
         "shader_parameter/tone_a = " + color(hex_rgb(ground["tone_a"])),
         "shader_parameter/tone_b = " + color(hex_rgb(ground["tone_b"])),
@@ -423,17 +600,19 @@ def write_office(name, look):
         "shader_parameter/obstacle_max = " + f(obstacle)]
     env_subs, env_nodes = environment(preset)
     subs = kept_subs + ["\n".join(ground_mat),
-                        '[sub_resource type="PlaneMesh" id="ground_mesh"]\nmaterial = SubResource("ground_mat")\nsize = ' + size,
+                        '[sub_resource type="PlaneMesh" id="ground_mesh"]\nmaterial = SubResource("ground_mat")\nsize = ' + ground_size,
                         "\n".join(look_mat),
                         '[sub_resource type="ArrayMesh" id="look_mesh"]\n' + merge(look.plan).replace('"index_count"', '"material": SubResource("look_mat"),\n"index_count"', 1)] + env_subs
     nodes = []
     for s in kept_nodes:
         nodes.append(s)
         if s.startswith('[node name="Shape" type="CollisionShape3D" parent="Ground"]'):
-            nodes.append('[node name="Mesh" type="MeshInstance3D" parent="Ground"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)\nmesh = SubResource("ground_mesh")')
+            nodes.append('[node name="Mesh" type="MeshInstance3D" parent="Ground"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, %s, %s)\nmesh = SubResource("ground_mesh")'
+                         % (f(0.5 + (below or 0)), f(ground.get("shift", 0))))
     assert len(nodes) == len(kept_nodes) + 1, "the ground's shape was not found"
     nodes.append('[node name="Decoration" type="Node3D" parent="."]')
-    nodes.append('[node name="Look" type="MeshInstance3D" parent="Decoration"]\nmesh = SubResource("look_mesh")')
+    nodes.append('[node name="Look" type="MeshInstance3D" parent="Decoration"]\nmesh = SubResource("look_mesh")' + (
+        "" if not deck else "\nmetadata/walkable_tones = PackedColorArray(%s)" % ", ".join("%s, %s, %s, 1" % tuple(f(v) for v in hex_rgb(c)) for c in deck)))
     if look.props:
         nodes.append('[node name="Props" type="Node3D" parent="."]\nmetadata/about = "Map prop markers (T-1069): the client puts each marker\'s model here, by its asset key."')
         for (key, x, z, yaw) in look.props:

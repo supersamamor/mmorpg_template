@@ -1248,44 +1248,44 @@ assets:
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 3: themes/office/maps/after_hours_floor.tscn by tools/mapgen/office_indoor.py (night: carpet speckle, navy cutaway walls with dark-wood and coral trims, a bordered rug per room, glowing monitors, its own environment); the dark cubicle (H14), executive desk (H15), water dispenser (H8) and copier (H9) are batch 5's hero props"
   - key: scene.map.boardroom_floor
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 3: themes/office/maps/boardroom_floor.tscn by tools/mapgen/office_indoor.py (polished stone slabs, navy cutaway partitions, a navy rug with a gold border, team-coloured trims at the bases, its own environment); the boardroom tables (H18) and ferns (H10) are batch 5's hero props"
   - key: scene.map.coffee_break
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 3: themes/office/maps/coffee_break.tscn by tools/mapgen/office_indoor.py (plank floor, espresso cutaway walls with mint trims, a rug in the entry room, its own environment); the espresso counter (H12) and fridge (H13) are batch 5's hero props"
   - key: scene.map.dagsa_underpass
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 4: themes/office/maps/dagsa_underpass.tscn by tools/mapgen/office_indoor.py (sodium light, asphalt with lane lines, puddles and oil, lamp strips on the north walls, striped works with cones, dark brown cutaway walls, its own environment); the roadworks barriers (H16) and the Bureau counter (H17) are batch 5's hero props"
   - key: scene.map.office_floor
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 3: themes/office/maps/office_floor.tscn by tools/mapgen/office_indoor.py (carpet tiles, department carpets, desk clutter, plum cutaway walls with trims in each department's colour, its own environment); the water dispenser (H8), copier (H9), ferns (H10) and vending machine (H11) are batch 5's hero props"
   - key: scene.map.skywalk
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 2: themes/office/maps/skywalk.tscn by tools/mapgen/office_outdoor.py (deck tiles, teal-capped railings, lamp posts, planters, the street with cars below, its own sky); the umbrella stall (H6) and pigeon lamp post (H7) are batch 5's hero props"
   - key: scene.map.starter_meadow
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 2: themes/office/maps/starter_meadow.tscn by tools/mapgen/office_outdoor.py (sandstone slabs, the pool's kerb, lily pads and planters, trees, shrubs, bollards, stone NPC mats, its own sky); the market stall (H1), sun sculpture (H2) and fountain (H3) are batch 5's hero props"
   - key: scene.map.thistle_hollow
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved)"
@@ -1302,8 +1302,8 @@ assets:
     kind: scene
     source: "D-1074 round 1 (.task-queue/designs/1074/maps.html), the map's look (approved); its props in D-1066"
     route: code
-    status: designed
-    notes: "made by tools/mapgen into themes/default today; the approved look (ground, walls, sky, light, props) is not built yet"
+    status: in_game
+    notes: "T-1075 batch 2: themes/office/maps/tower_rooftop.tscn by tools/mapgen/office_outdoor.py (dusk; membrane with seams and puddles, the D-1066 helipad with chevrons round a yellow dot, yellow rails, the wing's raised floor and navy cutaway walls, the city below, its own sky); the D-1066 hero props (water tanks, masts, hatch, cooling units, console, helpdesk counter, extinguisher, spool) are batch 5's"
 
   # ---- Animation clips a skill's animation_id needs on each rig that uses the skill: <library key>.<animation id> ----
   - key: anim.blob.attack

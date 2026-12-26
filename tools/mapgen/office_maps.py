@@ -1,6 +1,7 @@
 # The maps of the game's theme in the look of D-1074 option B (T-1075): each map's preset and plan, written into themes/office/maps by look.py.
-#   python tools/mapgen/office_maps.py <repo root> <godot console exe> [basement|station]
-# Batch 1 converts Basement Parking (map.thistle_hollow); the other maps follow in batches 2 to 4 with the same system (T-1075 in docs/TASKS.md).
+#   python tools/mapgen/office_maps.py <repo root> <godot console exe> [basement|station|plaza|skywalk|rooftop|office|coffee_break|after_hours|boardroom|dagsa]
+# Batch 1 converted Basement Parking (map.thistle_hollow), below. Batches 2 to 4 convert the other maps with the same system: the hub and outdoor maps in
+# office_outdoor.py, the indoor office maps and the Dagsa Underpass in office_indoor.py (each with its presets beside its plans); this script writes them all.
 # T-1069 builds Sinag Central Station and Train Depot (map.central_station) in this look from the start, with the D-1070 hero props as map prop markers.
 # The presets are D-1074's "Presets per map" (system.html), tuned on the pictures; a phone may tune them again. Colours are sRGB.
 # The plans are the source to edit, as redress.py's: they read the committed grid, and a piece that stands up from the ground must stand on blocked cells or
@@ -310,7 +311,10 @@ def station():
     return L
 
 
-MAPS = (("basement", basement), ("station", station))
+import office_indoor    # noqa: E402  (after COLORS above: their plans use this file's colours too)
+import office_outdoor   # noqa: E402
+
+MAPS = (("basement", basement), ("station", station)) + office_outdoor.MAPS + office_indoor.MAPS
 
 if __name__ == "__main__":
     for (key, build) in MAPS:

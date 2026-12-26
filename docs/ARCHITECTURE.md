@@ -3460,6 +3460,36 @@ manifest's `scene.map.thistle_hollow` entry left out, so the template's scene an
   35 (7 on screen).
 - Not run on a phone, not with a crowd of players.
 
+**Map look, batches 2 to 4: the other eight maps in the game theme (T-1075, D-1074 option B), measured** on this Linux laptop (Intel UHD Graphics, CML GT2),
+windowed 1280x720 in view, as batch 1: a local development server on a copy of the content (every monster at 12 HP, ATK 1, none aggressive; the start cell set to
+the first stop; an instanced map's instance keys removed so it can be the start map; for the Boardroom Floor its team and capture zones and the war removed, with a
+display bundle exported from that copy and passed with `--bundle`), the client by hand: the tour (`godot --path client --resolution 1280x720 --print-fps --
+--e2e-tour "<stops>" --server ws://127.0.0.1:<port>/ws --screenshot .task-queue/shots/T-1075_<map>-<before|after>.png`) for draw calls and triangles at each
+stop, and the measuring run uncapped at the first stop (`--disable-vsync -- --measure <n> --set fps_cap=0`, 15 s, twice where both runs finished) for the frame
+time. *Before* is the same build before the map's office scene existed (the template's scene and the theme's environment).
+
+| Map (stops) | Map triangles before / after | Draw calls avg at the stops, before / after | Triangles peak at the stops, after | Uncapped at the first stop, before / after |
+|---|---:|---|---|---|
+| Plaza (court, pool, fountain) | 1,821 / 3,486 | 32.5, 30, 33 / 32.5, 30, 33 | 20.9k to 34.8k | 235 and 229 fps (4.3 ms) / 199 and 200 fps (5.0 ms) |
+| Skywalk (landing, lane, concourse, catwalk) | 1,793 / 3,351 | 29, 42, 37, 34 / 29, 42, 37, 34 | 18.6k to 30.9k | 234 fps (4.3 ms) / 175 fps (5.7 ms) |
+| Rooftop (landing, helipad, aircon, aisle, core) | 645 / 2,739 | 28, 37, 36, 32, 31 / 28, 37, 36, 32, 33 | 16.4k to 27.1k | 217 and 230 fps (4.5 ms) / 162 and 160 fps (6.2 ms) |
+| 12F (lobby, desks, north, pantry) | 858 / 2,328 | 32, 29, 28, 27 / 31, 29, 28, 27 | 15.0k to 27.4k | 256 and 256 fps (3.9 ms) / 198 and 194 fps (5.1 ms) |
+| Coffee Break (entry, room) | 132 / 467 | 30, 35 / 30, 35 | 15.0k to 19.9k | 239 and 253 fps (4.1 ms) / 201 and 198 fps (5.0 ms) |
+| After-Hours (entry, room, hall, boss) | 256 / 993 | 28, 35, 30, 31 / 28, 35, 30, 31 | 14.6k to 20.7k | 252 and 254 fps (4.0 ms) / 206 and 205 fps (4.9 ms) |
+| Dagsa (entry, room, hall, boss) | 294 / 1,704 | 29, 32, 29, 30 / 29, 32, 29, 30 | 16.0k to 22.9k | 260 and 257 fps (3.9 ms) / 204 and 202 fps (4.9 ms) |
+| Boardroom (base, mid, north) | 86 / 518 | 27, 27, 27 / 27, 27, 27 | 13.2k at every stop | 278 and 274 fps (3.6 ms) / 235 and 233 fps (4.3 ms) |
+
+- Every map is still **2 draw calls** (ground and one merged mesh): the draw calls at each stop are the same before and after within one (the rooftop's core stop
+  32 to 33 is a character more on screen). No hero prop is placed in these batches (batch 5).
+- **The look costs 0.7 to 1.7 ms a frame uncapped** on this GPU: about 0.9 ms indoors (the ground's pattern and the mask read, as batch 1's 0.45 ms plus a larger
+  share of the screen covered by floor and tops), 1.4 to 1.7 ms on the skywalk and the rooftop, where the sky shader and a ground plane far below the deck add
+  overdraw. At the 30 fps cap (33.3 ms) all of it is headroom; a phone may differ (ADR-002 row 112, T-803's checklist). Worst frames 8 to 15.7 ms, as before.
+- **Sizes:** the game theme's maps and map shaders are **1.15 MB of their 1.5 MB budget** (`OfficeMapLookTests`): scenes of 29 KB (Coffee Break) to 183 KB
+  (Plaza) of text, masks of 3 to 24 KB; `themes/default` unchanged (3.08 MB of its 3.15 MB).
+- The Boardroom Floor can only be toured as a plain map (above): with no one else there, the whole small floor is in view from every stop, so the three stops
+  read the same.
+- Pictures: `.task-queue/shots/T-1075_<map>-<before|after>-<stop>.png` for the eight maps. Not run on a phone, not with a crowd of players.
+
 **Sinag Central Station and Train Depot (T-1069, §5.3), measured** on this Linux laptop (Intel UHD Graphics, CML GT2), windowed 1280x720 in view. A local
 development server (no database) on a copy of the content with every monster's ATK set to 1 and none aggressive, the start cell on the station's landing (3,24);
 the client started by hand (`run-e2e.ps1` needs PowerShell), theme `office`: the tour (`godot --path client --resolution 1280x720 --print-fps -- --e2e-tour

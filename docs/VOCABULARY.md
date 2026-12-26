@@ -1305,6 +1305,9 @@ T-1075 (D-1074 option B): terms of the game theme's map scenes (`themes/office/m
 - **Map look codes** (the merged mesh's vertex alpha, `merge_look.gd`'s `motion`): `0` glow, `0.25` blink (a glow that blinks), `0.5` sway (moves a little by its
   height), `0.75` plain (outside the map: drawn as it is, no cutaway or wear), `1` an ordinary surface. The toon material of other themes still reads only "below
   0.5 glows".
+- **Walkable tones** (T-1075 batches 2-4): `metadata/walkable_tones` on a map scene's `Look` node, a `PackedColorArray` of the walkable floor's colours when that
+  floor is drawn in the merged mesh over a ground plane far below it (the skywalk's deck, the rooftop's roof); the readability rule compares tops with these
+  instead of the ground plane's tones. Generator and test data only: the client does not read it.
 - **Map environment:** a `WorldEnvironment` with one key light inside a map scene; the client shows it instead of the theme's `scene.environment` while the map is shown.
 - **Map prop markers** (T-1069): an empty `Node3D` under a map scene's `Props` node with the metadata `prop_asset_key = "model.prop.<name>"`
   (`MapPropMarker.MetaKey`). The client puts the key's model (its `Body_LOD0`; the far mesh is dropped) at the marker's transform when the map is shown; the key

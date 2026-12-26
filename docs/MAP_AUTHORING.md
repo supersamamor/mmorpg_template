@@ -107,17 +107,27 @@ look. It is the case "a change to meshes, materials or lights does not count" ab
 
 ## The game theme's look for a map (T-1075, D-1074)
 
-`python tools/mapgen/office_maps.py <repo root> <godot console exe> [basement]`, then `dotnet run --project tools/themegen`, writes a map's scene in the game's theme
-(`themes/office/maps`, THEMES.md §6.5) in the approved look: the template scene's collision copied text for text, a ground pattern and a look mask baked from the grid,
-cutaway wall tops with a light rim, trimmed walls, dressing in the one merged mesh and the map's own sky, light and haze. Batch 1 converted Basement Parking; the
-other maps follow with the same system.
+`python tools/mapgen/office_maps.py <repo root> <godot console exe> [<map key>]`, then `dotnet run --project tools/themegen`, writes a map's scene in the game's
+theme (`themes/office/maps`, THEMES.md §6.5) in the approved look: the template scene's collision copied text for text, a ground pattern and a look mask baked from
+the grid, cutaway wall tops with a light rim, trimmed walls, dressing in the one merged mesh and the map's own sky, light and haze. Every map of the game has one
+(batch 1 the basement and, with T-1069, the station, in `office_maps.py`; batches 2 to 4 the plaza, skywalk and rooftop in `office_outdoor.py`, the office floors
+and the underpass in `office_indoor.py`); the map keys are `basement`, `station`, `plaza`, `skywalk`, `rooftop`, `office`, `coffee_break`, `after_hours`,
+`boardroom`, `dagsa`.
 - **A preset per map** (`PRESETS`): sky or background, key light and ambient (colour, strength; the sun's angle stays the theme's), haze (colour, start and end at
   the usual camera distance: the client moves it back in a camera zone), ground (pattern, two tones, tile size, joint, bevel, grain), wear, contact shadow, cutaway
   tone and strength, rim. The writer refuses a preset whose joints are darker than about 15 % below the tile tone or whose cutaway tone is not darker than the floor.
 - **A plan per map** uses `DioramaLook`: everything of `Look` (redress.py) plus `wall(...)` (a block with sides darker at the floor, a light cap lip and, on the face
   toward walkable floor only, a foot band, pilasters every 3 cells and accent panels every other bay; `skip` leaves a door clear), dressing (`pipe`, `cable_tray`,
   `tube_light`, `puddle`, `stain`, `wheel_stop`, `hazard_south`) and codes: `with L.code("plain"):` for pieces outside the map that must not take the cutaway (a
-  ramp), `"blink"` for a glow that blinks, `"sway"` for leaves. The same stand-up check as redress.py applies.
+  ramp, or the street far below a deck), `"blink"` for a glow that blinks, `"sway"` for leaves. The same stand-up check as redress.py applies.
+- **Batches 2 to 4 added** `trim(...)` (a wall's cap, foot band, pilasters and panels on a box drawn some other way), `shrub`, `planter`, `tree`, `bollard`, `cone`,
+  `vent`, `rug` (a bordered rug or mat), `joints` (painted tile joints on a floor drawn in the mesh), `desk_clutter` (monitors, mugs and paper on a desk top),
+  `lamp_strip`, and grid readers: `cell_runs(test)` (rectangles of cells), `zone_areas(kind)`, `blocked`, `wall_cell`, the grid's `spawns`. A plan never imports a
+  template writer (they write `themes/default` when they run): `look.template_plan(script, marker)` runs a writer's plan part only, up to its look, and checks its
+  cell grid against the committed one, so the office look follows the server's grid.
+- **A floor in the mesh, the plane below** (the skywalk's deck, the rooftop's roof): the preset's `ground` gets `below` (the plane's height: the street, the
+  city), `pad` and `shift` (its size and place beyond the map), and `deck` names the walkable floor's tones for the readability rule (the Look node carries them
+  as `metadata/walkable_tones`); the ground below takes no wear or contact shadow.
 - **Readability** (`OfficeMapLookTests`): every top on a blocked cell draws darker than the walkable floor's darkest large area (the shader holds it below
   `obstacle_max`, which the writer sets from the preset), and the cutaway tone is darker still. Walkable versus blocked is also told by height, the rim and the contact
   shadow, never by colour alone.

@@ -20,7 +20,8 @@ public class OfficeMapLookTests
 {
     /// <summary>
     /// The budget on disk of the game theme's map scenes, their look masks and the two map shaders (D-1074 question 2, approved: "about 1.5 MB", a budget of
-    /// their own; the placeholder pack's 3 MB is <see cref="ThemePackTests"/>'). Measured with the basement alone: 62 KB. D-1074's prototype put the nine maps
+    /// their own; the placeholder pack's 3 MB is <see cref="ThemePackTests"/>'). Measured with the basement alone: 62 KB; with all ten maps (T-1075 batches 2-4): see
+    /// docs/THEMES.md §6.5. D-1074's prototype put the nine maps
     /// at about 1.04 MB of text and 84 KB of masks unoptimised, so the nine fit with room for the station (#1069).
     /// </summary>
     private const long BudgetBytes = 1536 * 1024;
@@ -95,6 +96,8 @@ public class OfficeMapLookTests
     public void The_game_theme_has_map_scenes_and_the_basement_is_one_of_them()
     {
         Scenes().Select(s => s.Stem).ShouldContain("thistle_hollow", "T-1075 batch 1 converts Basement Parking end to end");
+        Scenes().Select(s => s.Stem).ShouldBe(Directory.EnumerateFiles(Path.Combine(TestGrids.RepoRoot(), "content", "maps"), "*.grid.json")
+            .Select(f => Path.GetFileName(f)[..^".grid.json".Length]), ignoreOrder: true, "T-1075 batches 2 to 4: every map of the game has its scene in the game's theme");
         foreach (var (stem, path) in Scenes())
         {
             File.Exists(path).ShouldBeTrue(path);
@@ -260,10 +263,23 @@ public class OfficeMapLookTests
             var toneA = Luma(Color(ground.Property("shader_parameter/tone_a")));
             var toneB = Luma(Color(ground.Property("shader_parameter/tone_b")));
             var darker = Math.Min(toneA, toneB);
-            var wear = Number(ground.Property("shader_parameter/wear"));
-            look.Property("shader_parameter/wear").ShouldBe(ground.Property("shader_parameter/wear"), stem);
-            // The darkest the walkable floor's large areas draw: the darker tone, its shaded bevel, grain and the most wear (tools/mapgen/look.py walkable_min).
-            var floor = darker * (1 - Number(ground.Property("shader_parameter/bevel"))) * (1 - Number(ground.Property("shader_parameter/grain")) / 2) * (1 - wear);
+            double floor;
+            if (scene.Single(s => s.Kind == "node" && s.Name == "Look").Property("metadata/walkable_tones") is { } deck)
+            {
+                // A deck or a roof drawn in the merged mesh over a ground plane far below it (the skywalk, the rooftop): the walkable floor is the mesh's
+                // tones, at the look's wear (tools/mapgen/look.py deck_min); the plane below takes no wear and is never stood on.
+                var tones = Regex.Matches(deck, @"([\d.]+), ([\d.]+), ([\d.]+), 1").Select(m => Luma((Number(m.Groups[1].Value), Number(m.Groups[2].Value), Number(m.Groups[3].Value)))).ToList();
+                tones.ShouldNotBeEmpty(stem);
+                Number(ground.Property("shader_parameter/wear")).ShouldBe(0, $"{stem}: the ground below a deck takes no wear");
+                floor = tones.Min() * (1 - Number(look.Property("shader_parameter/wear")));
+            }
+            else
+            {
+                var wear = Number(ground.Property("shader_parameter/wear"));
+                look.Property("shader_parameter/wear").ShouldBe(ground.Property("shader_parameter/wear"), stem);
+                // The darkest the walkable floor's large areas draw: the darker tone, its shaded bevel, grain and the most wear (tools/mapgen/look.py walkable_min).
+                floor = darker * (1 - Number(ground.Property("shader_parameter/bevel"))) * (1 - Number(ground.Property("shader_parameter/grain")) / 2) * (1 - wear);
+            }
             var obstacle = Number(look.Property("shader_parameter/obstacle_max"));
             obstacle.ShouldBeLessThan(floor, $"{stem}: a top on a blocked cell may draw at {obstacle:0.000}, not below the walkable floor's {floor:0.000}");
             obstacle.ShouldBeGreaterThan(floor * ObstacleShare * 0.9, $"{stem}: tops held far darker than needed");
