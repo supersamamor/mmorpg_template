@@ -298,5 +298,23 @@ public static partial class TriggerFixture
                 effects:
                   - { type: damage, magic: true, multiplier: "200" }
             """,
+        // T-1105: a ground skill that hits at once and leaves a hidden trap behind, for the hidden-zone wire tests: its hits keep their damage, not its id.
+        ["skills/t_ambush.yaml"] = """
+            id: skill.t_ambush
+            name: Ambush
+            target: { range: 20, ground: true, friendly: false }
+            effects:
+              - type: area
+                radius: 1
+                effects:
+                  - { type: damage, amount: "7" }
+              - type: zone
+                radius: 1
+                hidden: true
+                duration_ms: "5000"
+                max_triggers: 1
+                on_enter:
+                  - { type: apply_status, status_id: status.t_rooted, duration_ms: "3000" }
+            """,
     };
 }

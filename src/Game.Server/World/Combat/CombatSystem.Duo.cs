@@ -26,9 +26,20 @@ public sealed partial class CombatSystem
                 if (!_combatants.TryGetValue(request.Caster.Value, out var caster) || caster.Entity.Dead) continue;
                 if (!_combatants.TryGetValue(request.Target.Value, out var partner) || !_content.Effects.TryGetSkill(request.SkillId, out var skill)) continue;
                 if (partner.Entity.Side != caster.Entity.Side) continue;   // T-1026: a duo's skill does not cross teams
-                _runner!.Run(skill.Effects, ActorOf(caster), request.Target.Value, null, 1);
+                // T-1105: the caster is marked while its effects run, so a hidden zone it places keeps this use off the wire (its hits still name no skill here).
+                (_runningCaster, _runningPlacedHidden) = (request.Caster.Value, false);
+                bool placedHidden;
+                try
+                {
+                    _runner!.Run(skill.Effects, ActorOf(caster), request.Target.Value, null, 1);
+                }
+                finally
+                {
+                    placedHidden = _runningPlacedHidden;
+                    (_runningCaster, _runningPlacedHidden) = (0, false);
+                }
                 SkillsUsed++;
-                context.Publish(new SkillUsed(request.Caster, request.SkillId, 1, request.Target, null));
+                context.Publish(new SkillUsed(request.Caster, request.SkillId, 1, request.Target, null) { PlacedHiddenZone = placedHidden });
             }
         }
         finally

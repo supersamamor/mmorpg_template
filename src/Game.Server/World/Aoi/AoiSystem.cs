@@ -43,7 +43,7 @@ public sealed record AttachView(EntityId Entity, IViewSink? Sink) : IIntent;
 /// which give the warper a fresh snapshot, a monster's phase (<c>BossPhaseChanged</c> sets it, <c>MonsterReturned</c> with <c>ai.heal_on_return</c>
 /// clears it, as the AI starts the fight over then; T-1046), and the tick's attacks (<c>DamageDealt</c>), which go into the <c>hits</c> of every observer that
 /// sees the attacker or the target, with the skill that dealt them (T-1092), and the tick's skills used (<c>SkillUsed</c>) whose caster dealt no hit with them, which
-/// go into the <c>uses</c> of every observer that sees the caster or the target (T-1092). HP is read from <see cref="Entity.Vitals"/> as a percentage (a change only when the percentage moves),
+/// go into the <c>uses</c> of every observer that sees the caster or the target (T-1092), except a use that placed a hidden ground zone, which goes to nobody and takes the skill off its hits (T-1105). HP is read from <see cref="Entity.Vitals"/> as a percentage (a change only when the percentage moves),
 /// so others never learn exact HP; the observer's own exact vitals ride along when they change.</para>
 /// <para>Per observer, the window's buckets are checked for a change this tick; only then is the window gathered, cut to the crowd cap
 /// (<see cref="VisibleCap"/>), sorted by id and merged with the last visible set, so the cost is a few reads for a quiet view and
@@ -322,6 +322,11 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
     /// </summary>
     private void OnSkillUsed(Effects.SkillUsed e)
     {
+        if (e.PlacedHiddenZone)
+        {
+            HideHiddenZoneUse(e);
+            return;
+        }
         var target = e.Cell is null ? e.Target : null;
         GridCell cell;
         if (e.Cell is { } ground) cell = ground;
@@ -329,6 +334,22 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
         else if (_byId.TryGetValue(e.Caster.Value, out var by)) cell = by.Entity.Cell;
         else return;
         _uses.Add(new UseView(e.Caster, e.SkillId, target, cell));
+    }
+
+    /// <summary>
+    /// T-1105: a skill that placed a hidden ground zone is told to no observer, by the zones' own rule (<see cref="OnZonePlaced"/>: a hidden zone is never
+    /// kept, so it reaches no client, not even its caster's side; hard rule 11). No use (its cell is where the trap lies, and a use without one would still say
+    /// something was placed), and its hits this tick keep their damage but lose the skill id (the hit stands in for the use). What the trap does when sprung is
+    /// told as before: the status it applies, a plain hit for its damage. Not covered here: a cast time's <c>casts</c> / <c>cast_ends</c> still name the skill
+    /// and the caster still turns to face the cell, so a watcher can tell such a skill was cast and roughly which way (follow-up task), never the cell.
+    /// </summary>
+    private void HideHiddenZoneUse(Effects.SkillUsed e)
+    {
+        for (var i = 0; i < _hits.Count; i++)
+        {
+            var hit = _hits[i];
+            if (hit.Attacker == e.Caster && string.Equals(hit.Skill, e.SkillId, StringComparison.Ordinal)) _hits[i] = hit with { Skill = null };
+        }
     }
 
     /// <summary>T-1092: a use whose caster dealt a hit with the same skill this tick is told by that hit (<c>hits</c> carry the skill), not again as a use.</summary>

@@ -182,6 +182,12 @@ public sealed record SkillUsed(EntityId Caster, string SkillId, int Level, Entit
 {
     /// <inheritdoc />
     public string Name => EventNames.SkillUsed;
+
+    /// <summary>
+    /// T-1105: its effects placed a <c>hidden</c> ground zone of its caster's (a trap). A hidden zone reaches no client (T-1081), so neither does this use: the
+    /// AOI sends no <c>uses</c> entry for it and drops the skill id from its hits, to every observer.
+    /// </summary>
+    public bool PlacedHiddenZone { get; init; }
 }
 
 /// <summary><c>SkillRefused</c>: a <c>SkillRequested</c> was dropped for a <see cref="SkillReasons"/> term; nothing ran.</summary>

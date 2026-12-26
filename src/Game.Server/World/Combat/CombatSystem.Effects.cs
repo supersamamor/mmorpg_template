@@ -18,6 +18,7 @@ public sealed partial class CombatSystem
 {
     private string? _runningSkill;   // T-1092: the skill whose effects are running now, and its caster's id
     private long _runningCaster;
+    private bool _runningPlacedHidden;   // T-1105: the running skill (or duo skill) placed a hidden ground zone of its caster's
 
     /// <summary>The instance's effect runner (after the first tick); tests use it to run effects directly.</summary>
     public EffectRunner? Runner => _runner;
@@ -72,17 +73,19 @@ public sealed partial class CombatSystem
         var self = !skill!.Def.Target.Ground && skill.Def.Target.Range <= 0;
         var target = self ? caster!.Entity.Id : request.Target;
         // T-1092: the hits its caster deals while its effects run carry its id (the client shows its effect); a trigger of someone else's carries none.
-        (_runningSkill, _runningCaster) = (request.SkillId, request.Caster.Value);
+        (_runningSkill, _runningCaster, _runningPlacedHidden) = (request.SkillId, request.Caster.Value, false);
+        bool placedHidden;
         try
         {
             _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
         }
         finally
         {
-            (_runningSkill, _runningCaster) = (null, 0);
+            placedHidden = _runningPlacedHidden;
+            (_runningSkill, _runningCaster, _runningPlacedHidden) = (null, 0, false);
         }
         SkillsUsed++;
-        context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost));
+        context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost) { PlacedHiddenZone = placedHidden });
     }
 
     /// <summary>
@@ -534,6 +537,8 @@ public sealed partial class CombatSystem
         public void PlaceZone(in EffectActor caster, CompiledZone zone, GridCell center, int level, long durationMs)
         {
             if (!combat._instance!.Grid.InBounds(center.X, center.Y)) return;
+            // T-1105: a hidden zone (its content's `hidden` flag) placed by the running skill's caster keeps that use off the wire (AoiSystem.OnSkillUsed).
+            if (zone.Zone.Hidden && combat._runningCaster != 0 && caster.Id == combat._runningCaster) combat._runningPlacedHidden = true;
             Publish(new GroundZones.ZoneRequested(new EntityId(caster.Id), zone, center, level, durationMs));
         }
 
