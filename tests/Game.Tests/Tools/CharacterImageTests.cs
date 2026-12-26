@@ -41,17 +41,23 @@ public class CharacterImageTests
     }
 
     [Fact]
-    public void The_pieces_switched_on_are_the_level_10_and_tier_gear_and_the_job_pieces_wait()
+    public void The_pieces_switched_on_are_the_level_10_and_tier_gear_and_the_job_pieces()
     {
+        // T-1101: D-1038's 17 generated job pieces are worn by their jobs (look.pieces), so they are packed too; a piece still planned ahead keeps its own image.
         var plan = Plan();
         var packed = Packed.Value.Regions.Select(r => r.Key).Where(k => !IsGeneratedPart(k)).ToList();
-        packed.Count.ShouldBe(43, "D-1040's 19 and D-1072's 24 generated pieces (T-1103's base bodies aside)");
-        foreach (var row in plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.PlannedFor is not null))
+        packed.Count.ShouldBe(60, "D-1040's 19, D-1072's 24 and D-1038's 17 generated pieces (T-1103's base bodies aside)");
+        var jobRows = plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.Key.StartsWith("model.equip.", StringComparison.Ordinal)).ToList();
+        jobRows.Count.ShouldBe(17);
+        foreach (var row in jobRows)
         {
-            packed.ShouldNotContain(row.Key, "a job piece no job wears yet keeps its own image");
-            row.Status.ShouldBe(AssetPlanStatuses.Generated, row.Key);
+            packed.ShouldContain(row.Key, "a job piece its job wears is on the character image");
+            row.PlannedFor.ShouldBeNull(row.Key);
         }
+        foreach (var row in plan.Assets.Where(r => r.PlannedFor is not null)) packed.ShouldNotContain(row.Key, "a piece planned ahead of its content keeps its own image");
         foreach (var key in packed) plan.Assets.Single(r => r.Key == key).Status.ShouldBe(AssetPlanStatuses.InGame, key);
+        var worn = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).ToHashSet();
+        jobRows.Select(r => r.Key).ShouldAllBe(k => worn.Contains(k), "every packed job piece is worn by a job");
     }
 
     [Fact]
@@ -112,32 +118,25 @@ public class CharacterImageTests
                 page.Rgba.AsSpan(((region.Y + row) * page.Width + region.X) * 4, region.Size * 4).SequenceEqual(scaled.Rgba.AsSpan(row * region.Size * 4, region.Size * 4))
                     .ShouldBeTrue($"{region.Key}: row {row} of its cell is its own texture");
         }
-        Packed.Value.Regions.Count(r => r.Size == CharacterImage.SmallCell).ShouldBe(41, "measured 2026-12-26: every worn piece but the two big calculators");
-        Packed.Value.Regions.Count(r => r.Size == CharacterImage.Cell).ShouldBe(2);
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.SmallCell).ShouldBe(55, "measured 2026-12-26: every worn piece but the two big calculators, the half helmet, the file cabinet and the supply crate");
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.Cell).ShouldBe(5);
     }
 
     [Fact]
     public void The_room_left_takes_the_planned_job_pieces_and_hairstyles()
     {
-        // T-1106: after today's pack 33 cells of 128 and 2 small cells are free (T-1103 left 2 cells of 128). The next pieces must fit beside it: D-1038's 17
-        // generated job pieces (measured: the cell rule on their files); and, none made yet, the 8 generated hairstyles at the cell today's hairstyles measure
-        // (default's, the head they are made for), D-1068's 16 job look pieces (head, back, shoulder and neck) at 128 (the worst case) and its 13 signature
-        // weapons at 64 (33 of today's 35 hand-held pieces measure small).
+        // T-1106 left 33 cells of 128 and 2 small cells; T-1101 packed D-1038's 17 job pieces (14 small, 3 at 128), leaving 27 cells of 128. The next pieces
+        // must still fit beside them: none made yet, the 8 generated hairstyles at the cell today's hairstyles measure (default's, the head they are made for),
+        // D-1068's 16 job look pieces (head, back, shoulder and neck) at 128 (the worst case) and its 13 signature weapons at 64 (33 of today's 35 hand-held pieces
+        // measure small).
         var pack = Packed.Value;
-        (pack.Placement.FreeCells, pack.Placement.FreeSmallCells).ShouldBe((33, 2));
-        var plan = Plan();
-        var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
-        var jobPieces = plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.PlannedFor is not null && r.Key.StartsWith("model.equip.", StringComparison.Ordinal))
-            .Select(r => list.Asset(r.Key)).Where(s => File.Exists(Path.Combine(Office, s.File))).ToList();
-        jobPieces.Count.ShouldBe(17);
-        var measured = jobPieces.Select(s => (s.Key, CharacterImage.CellFor(CharacterImage.SurfaceArea(GltfFile.Load(Path.Combine(Office, s.File)))))).ToList();
-        measured.Count(p => p.Item2 == CharacterImage.SmallCell).ShouldBe(14, "all but the half helmet, the file cabinet and the supply crate");
+        (pack.Placement.FreeCells, pack.Placement.FreeSmallCells).ShouldBe((27, 0));
         var defaults = Manifest("default");
         var hair = defaults.Where(p => p.Key.StartsWith("model.char.hair_", StringComparison.Ordinal))
             .Select(p => CharacterImage.CellFor(CharacterImage.SurfaceArea(GltfFile.Load(Path.Combine(Themes, "default", p.Value!["file"]!.GetValue<string>()))))).ToList();
         hair.Count.ShouldBe(8);
         hair.ShouldAllBe(side => side == CharacterImage.SmallCell, "today's hairstyles are 0.87 to 1.0 square cells of surface");
-        var items = pack.Regions.Select(r => (r.Key, r.Size)).Concat(measured)
+        var items = pack.Regions.Select(r => (r.Key, r.Size))
             .Concat(hair.Select((side, i) => ($"model.char.hair_planned_{i}", side)))
             .Concat(Enumerable.Range(0, 16).Select(i => ($"model.equip.look_{i:D2}", CharacterImage.Cell)))
             .Concat(Enumerable.Range(0, 13).Select(i => ($"model.equip.weapon_{i:D2}", CharacterImage.SmallCell))).ToList();
@@ -173,6 +172,7 @@ public class CharacterImageTests
         var office = Manifest("office");
         var parts = database.Appearance.Genders.Values.SelectMany(g => new[] { g.BodyModelAssetKey }.Concat(g.Faces.Select(f => f.ModelAssetKey)).Concat(g.Hairstyles.Select(h => h.ModelAssetKey)))
             .Concat(database.Outfits.All.SelectMany(o => o.Pieces).Select(p => p.ModelAssetKey))
+            .Concat(database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey))
             .Concat(database.Items.All.Select(i => i.Equip?.VisualAssetKey).OfType<string>())
             .Distinct().ToList();
         string? group = null;
@@ -249,30 +249,42 @@ public class CharacterImageTests
     public void Every_job_in_its_level_10_and_its_tier_gear_is_one_surface_inside_both_budgets()
     {
         // T-1103: each job, either gender, in the best piece of each slot it may wear at base level 10 and in the best of all (its tier gear); its first face and
-        // hairstyle unless a piece hides the hair. Every part is on the one image in one material group (so the merge makes one surface), and the sums stay inside
-        // ARCHITECTURE §9's near and far budgets.
+        // hairstyle unless a drawn piece hides the hair. T-1101: with its job pieces (look.pieces) for that gender, each drawn unless an item worn takes the slot it
+        // yields to, as the client's dress plan does; and once more with the gear of those slots taken off, so every job piece shows beside the rest of the gear
+        // (the most a character of the job draws). Every part is on the one image in one material group (so the merge makes one surface), and the sums stay
+        // inside ARCHITECTURE §9's near and far budgets.
         var database = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!;
         var office = Manifest("office");
         var gearItems = database.Items.All.Where(i => i.Equip?.VisualAssetKey is not null).ToList();
+        var dressed = 0;
         foreach (var job in database.Jobs.All)
             foreach (var level in new[] { 10, int.MaxValue })
             {
-                var worn = gearItems.Where(i => (i.Equip!.JobIds.Count == 0 || i.Equip.JobIds.Contains(job.Id)) && i.Equip.MinBaseLevel <= level)
+                var best = gearItems.Where(i => (i.Equip!.JobIds.Count == 0 || i.Equip.JobIds.Contains(job.Id)) && i.Equip.MinBaseLevel <= level)
                     .GroupBy(i => i.Equip!.Slots[0])
                     .Select(g => g.OrderByDescending(i => i.Equip!.MinBaseLevel).ThenByDescending(i => i.Equip!.JobIds.Count > 0).ThenBy(i => i.Id, StringComparer.Ordinal).First())
-                    .Select(i => i.Equip!.VisualAssetKey!).ToList();
-                worn.ShouldNotBeEmpty($"{job.Id} at level {level}");
-                foreach (var gender in database.Appearance.Genders.Values)
-                {
-                    var hidesHair = worn.Any(k => office[k]!["hides_hair"]?.GetValue<bool>() == true);
-                    var keys = new[] { gender.BodyModelAssetKey, gender.Faces[0].ModelAssetKey }
-                        .Concat(hidesHair ? [] : new[] { gender.Hairstyles[0].ModelAssetKey }).Concat(worn).ToList();
-                    var facts = keys.Select(k => Facts(office[k]!["file"]!.GetValue<string>())).ToList();
-                    facts.SelectMany(f => f.MaterialGroups.Values).Distinct().ShouldHaveSingleItem($"{job.Id} at level {level}: one surface");
-                    facts.Sum(f => f.Body0!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod0Triangles, $"{job.Id} at level {level}, near");
-                    facts.Sum(f => (f.Body1 ?? f.Body0)!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, $"{job.Id} at level {level}, far");
-                }
+                    .ToList();
+                best.ShouldNotBeEmpty($"{job.Id} at level {level}");
+                var yielded = job.Look.Pieces.Select(p => p.Slot).OfType<string>().ToHashSet(StringComparer.Ordinal);
+                foreach (var (label, items) in new[] { ("worn", best), ("job pieces bared", best.Where(i => !i.Equip!.Slots.Any(yielded.Contains)).ToList()) })
+                    foreach (var (genderId, gender) in database.Appearance.Genders)
+                    {
+                        var what = $"{job.Id} at level {level}, {label}, {genderId}";
+                        var worn = items.Select(i => i.Equip!.VisualAssetKey!).ToList();
+                        var pieces = job.Look.Pieces.Where(p => (p.Gender is null || p.Gender == genderId) && (p.Slot is null || !items.Any(i => i.Equip!.Slots.Contains(p.Slot))))
+                            .Select(p => p.ModelAssetKey).ToList();
+                        if (label != "worn") pieces.Count.ShouldBe(job.Look.Pieces.Count(p => p.Gender is null || p.Gender == genderId), what);
+                        var hidesHair = worn.Concat(pieces).Any(k => office[k]!["hides_hair"]?.GetValue<bool>() == true);
+                        var keys = new[] { gender.BodyModelAssetKey, gender.Faces[0].ModelAssetKey }
+                            .Concat(hidesHair ? [] : new[] { gender.Hairstyles[0].ModelAssetKey }).Concat(pieces).Concat(worn).ToList();
+                        var facts = keys.Select(k => Facts(office[k]!["file"]!.GetValue<string>())).ToList();
+                        facts.SelectMany(f => f.MaterialGroups.Values).Distinct().ShouldHaveSingleItem($"{what}: one surface");
+                        facts.Sum(f => f.Body0!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod0Triangles, $"{what}, near");
+                        facts.Sum(f => (f.Body1 ?? f.Body0)!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, $"{what}, far");
+                        dressed += pieces.Count;
+                    }
             }
+        dressed.ShouldBeGreaterThan(0, "the job pieces are counted");
     }
 
     [Fact]

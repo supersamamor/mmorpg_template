@@ -473,9 +473,11 @@ public class AppearanceDrawingTests
         var root = TestGrids.RepoRoot();
         var path = Path.Combine(root, "themes", "default", "asset-manifest.json");
         ThemeManifest.TryParse("default", File.ReadAllText(path), out var manifest, out _).ShouldBeTrue();
-        // The cap, and since T-1036 the two gear-tier hats that have keys of their own (D-1072): each takes the top of the hair, as the cap does.
+        // The cap, and since T-1036 the two gear-tier hats that have keys of their own (D-1072): each takes the top of the hair, as the cap does. T-1101: and the
+        // three job head pieces that cover the hair (D-1038's half helmet, hard hat and delivery cap), worn through the jobs' look.pieces.
         manifest!.Keys.Where(k => k.StartsWith("model.equip.", StringComparison.Ordinal) && manifest.TryGet(k, out var asset) && asset.HidesHair).Order(StringComparer.Ordinal)
-            .ShouldBe(["model.equip.conductor_cap", "model.equip.facilities_hard_hat", "model.equip.leather_cap"]);
+            .ShouldBe(["model.equip.billing_collection_half_helmet", "model.equip.conductor_cap", "model.equip.facilities_hard_hat", "model.equip.leather_cap",
+                "model.equip.network_engineer_hard_hat", "model.equip.procurement_delivery_cap"]);
         manifest.Keys.Where(k => manifest.TryGet(k, out var asset) && asset.HidesHair && !k.StartsWith("model.equip.", StringComparison.Ordinal)).ShouldBe(["model.outfit.rain_hood"]);   // T-708
         foreach (var key in new[] { "model.char.body_male", "model.char.body_female" })
         {

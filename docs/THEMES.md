@@ -773,8 +773,8 @@ cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <o
   packed pieces drop `KHR_materials_unlit` and take the bodies' roughness and metallic; with the hand-built bodies (unlit) the pack turns unlit again.
   **Why meshgen and not themegen:** meshgen owns the worn pieces (their cards, records and plan rows) and reads their PNGs; the pack is the last step of their
   route. `meshgen check` (and `CharacterImageTests`) compare the theme with a fresh pack byte for byte (the image is written with the canonical deflate), so a
-  regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. The job pieces of D-1038 keep their own image until a job
-  wears them.
+  regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. A generated worn piece is packed once a job or an item
+  draws it (`default` has a worn entry for it) and its plan row is no longer planned ahead; since T-1101 the jobs wear D-1038's 17 pieces (`look.pieces`).
 - **Mixed cell sizes** (T-1106; the owner chose smaller cells over a second image, which would be one more draw call a character). The page is 8 x 8 cells of
   128; a cell can be split into four **small cells** of 64. `CharacterParts.Layout` places, in this order: each base body on an aligned 3 x 3 block from the
   end of the page; each 128 piece on the next free cell from cell 1; each small piece on the next free small cell: first the three beside the **white cell**
@@ -795,7 +795,8 @@ cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <o
   - **Room** (2026-12-26): 41 of the 43 worn pieces are on small cells, the two calculators on 128 cells, the bodies on two 3 x 3 blocks: **33 cells of 128
     and 2 small cells free** (134 small cells), against 2 cells before T-1106. Beside it fit D-1038's 17 job pieces (measured: 14 small, 3 at 128), the 8
     generated hairstyles (small, as today's measure), D-1068's 16 job look pieces even all at 128, and its 13 signature weapons at 64, with 5 cells and 3 small
-    cells to spare (`CharacterImageTests`).
+    cells to spare (`CharacterImageTests`). **T-1101** packed those 17 job pieces: 55 worn pieces on small cells, 5 on 128 cells, **27 cells of 128 free**;
+    the hairstyles, D-1068's look pieces at 128 and its weapons at 64 still fit with the same 5 cells and 3 small cells to spare.
 - **Generated base bodies** (T-1103, after the T-1098 pilot; ADR-006 point 6, amendment 1). `model.char.body_male` and `model.char.body_female` (kind `char`,
   `auto_rig: true`) are made from `tools/meshgen/base/base_bodies.html`: a head about 40 % of the height, bald and faceless (the face part draws the face,
   a hairstyle covers the head), minimal base clothing (a tee in the cloth paint, knee shorts, sneakers). Only `office` points the keys at them

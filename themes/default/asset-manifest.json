@@ -1187,6 +1187,77 @@
     "file": "models/equip/desk_tsinelas.glb",
     "skinned": "humanoid"
   },
+  "model.equip.wanderer_backpack": {
+    "file": "models/equip/wanderer_backpack.glb",
+    "attach": "spine"
+  },
+  "model.equip.warden_headset": {
+    "file": "models/equip/warden_headset.glb",
+    "attach": "head"
+  },
+  "model.equip.spellbinder_rubber_duck": {
+    "file": "models/equip/spellbinder_rubber_duck.glb",
+    "attach": "head"
+  },
+  "model.equip.spellbinder_monitors": {
+    "file": "models/equip/spellbinder_monitors.glb",
+    "attach": "spine"
+  },
+  "model.equip.project_accountant_eyeshade": {
+    "file": "models/equip/project_accountant_eyeshade.glb",
+    "attach": "head"
+  },
+  "model.equip.accounts_payable_file_cabinet": {
+    "file": "models/equip/accounts_payable_file_cabinet.glb",
+    "attach": "spine"
+  },
+  "model.equip.accounts_payable_pencil_headband": {
+    "file": "models/equip/accounts_payable_pencil_headband.glb",
+    "attach": "head"
+  },
+  "model.equip.billing_collection_half_helmet": {
+    "file": "models/equip/billing_collection_half_helmet.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.sales_marketing_megaphone": {
+    "file": "models/equip/sales_marketing_megaphone.glb",
+    "attach": "hips"
+  },
+  "model.equip.sales_marketing_sunglasses": {
+    "file": "models/equip/sales_marketing_sunglasses.glb",
+    "attach": "head"
+  },
+  "model.equip.human_resources_glasses": {
+    "file": "models/equip/human_resources_glasses.glb",
+    "attach": "head"
+  },
+  "model.equip.network_engineer_hard_hat": {
+    "file": "models/equip/network_engineer_hard_hat.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.procurement_supply_crate": {
+    "file": "models/equip/procurement_supply_crate.glb",
+    "attach": "spine"
+  },
+  "model.equip.procurement_delivery_cap": {
+    "file": "models/equip/procurement_delivery_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.project_manager_earpiece": {
+    "file": "models/equip/project_manager_earpiece.glb",
+    "attach": "head"
+  },
+  "model.equip.business_analyst_round_glasses": {
+    "file": "models/equip/business_analyst_round_glasses.glb",
+    "attach": "head"
+  },
+  "model.equip.quality_assurance_lens": {
+    "file": "models/equip/quality_assurance_lens.glb",
+    "attach": "head"
+  },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",
     "rig": "quadruped",

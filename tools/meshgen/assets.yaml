@@ -2581,7 +2581,7 @@ assets:
     center: [0, 0, -0.137]
     max_file_kb: 160
 
-  # D-1038 round 2, job.wanderer back piece: 350 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.wanderer back piece: 350 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.wanderer_backpack
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.wanderer (Trainee), back piece (approved)"
     kind: equip
@@ -2610,7 +2610,7 @@ assets:
     center: [0, 0.1, 0.28]
     max_file_kb: 320
 
-  # D-1038 round 2, job.warden head piece: 300 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.warden head piece: 300 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.warden_headset
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.warden (Customer Service), head piece (approved)"
     kind: equip
@@ -2639,7 +2639,7 @@ assets:
     center: [0, 0.3, 0]
     max_file_kb: 160
 
-  # D-1038 round 2, job.spellbinder head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.spellbinder head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.spellbinder_rubber_duck
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), head piece (approved)"
     kind: equip
@@ -2667,7 +2667,7 @@ assets:
     center: [0, 0.68, 0]
     max_file_kb: 160
 
-  # D-1038 round 2, job.spellbinder back piece: 400 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.spellbinder back piece: 400 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.spellbinder_monitors
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), back piece (approved)"
     kind: equip
@@ -2696,7 +2696,7 @@ assets:
     center: [0, 0.15, 0.3]
     max_file_kb: 320
 
-  # D-1038 round 2, job.project_accountant head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.project_accountant head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.project_accountant_eyeshade
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.project_accountant (Project Accountant), head piece (approved)"
     kind: equip
@@ -2725,7 +2725,7 @@ assets:
     center: [0, 0.42, -0.25]
     max_file_kb: 160
 
-  # D-1038 round 2, job.accounts_payable back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.accounts_payable back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.accounts_payable_file_cabinet
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), back piece (approved)"
     kind: equip
@@ -2754,7 +2754,7 @@ assets:
     center: [0, 0.05, 0.32]
     max_file_kb: 320
 
-  # D-1038 round 2, job.accounts_payable head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.accounts_payable head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.accounts_payable_pencil_headband
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), head piece (approved)"
     kind: equip
@@ -2783,7 +2783,7 @@ assets:
     center: [0, 0.45, -0.1]
     max_file_kb: 160
 
-  # D-1038 round 2, job.billing_collection head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.billing_collection head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.billing_collection_half_helmet
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.billing_collection (Billing and Collection), head piece (approved)"
     kind: equip
@@ -2813,7 +2813,7 @@ assets:
     hides_hair: true
     max_file_kb: 320
 
-  # D-1038 round 2, job.sales_marketing belt piece: 300 triangles, 128 texture, on hips; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.sales_marketing belt piece: 300 triangles, 128 texture, on hips; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.sales_marketing_megaphone
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), belt piece (approved)"
     kind: equip
@@ -2842,7 +2842,7 @@ assets:
     center: [0.3, 0, -0.05]
     max_file_kb: 160
 
-  # D-1038 round 2, job.sales_marketing head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.sales_marketing head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.sales_marketing_sunglasses
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), head piece (approved)"
     kind: equip
@@ -2871,7 +2871,7 @@ assets:
     center: [0, 0.4, -0.28]
     max_file_kb: 160
 
-  # D-1038 round 2, job.human_resources head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.human_resources head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.human_resources_glasses
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.human_resources (Human Resource), head piece (approved)"
     kind: equip
@@ -2900,7 +2900,7 @@ assets:
     center: [0, 0.35, -0.15]
     max_file_kb: 160
 
-  # D-1038 round 2, job.network_engineer head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.network_engineer head piece: 350 triangles, 256 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.network_engineer_hard_hat
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.network_engineer (Network Engineer), head piece (approved)"
     kind: equip
@@ -2930,7 +2930,7 @@ assets:
     hides_hair: true
     max_file_kb: 320
 
-  # D-1038 round 2, job.procurement back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.procurement back piece: 450 triangles, 256 texture, on spine; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.procurement_supply_crate
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), back piece (approved)"
     kind: equip
@@ -2959,7 +2959,7 @@ assets:
     center: [0, 0.1, 0.32]
     max_file_kb: 320
 
-  # D-1038 round 2, job.procurement head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.procurement head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.procurement_delivery_cap
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), head piece (approved)"
     kind: equip
@@ -2989,7 +2989,7 @@ assets:
     hides_hair: true
     max_file_kb: 160
 
-  # D-1038 round 2, job.project_manager head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.project_manager head piece: 150 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.project_manager_earpiece
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.project_manager (Project Manager), head piece (approved)"
     kind: equip
@@ -3018,7 +3018,7 @@ assets:
     center: [0, 0.35, 0]
     max_file_kb: 160
 
-  # D-1038 round 2, job.business_analyst head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.business_analyst head piece: 200 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.business_analyst_round_glasses
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.business_analyst (Business Analyst), head piece (approved)"
     kind: equip
@@ -3047,7 +3047,7 @@ assets:
     center: [0, 0.3, -0.25]
     max_file_kb: 160
 
-  # D-1038 round 2, job.quality_assurance head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: no content uses it until look.pieces exist.
+  # D-1038 round 2, job.quality_assurance head piece: 250 triangles, 128 texture, on head; placed on today's placeholder body (to be checked on the hand-built chibi bodies). A job piece: the job wears it through its look.pieces (T-1101).
   - key: model.equip.quality_assurance_lens
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.quality_assurance (Quality Assurance), head piece (approved)"
     kind: equip

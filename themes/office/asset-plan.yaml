@@ -521,121 +521,104 @@ assets:
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.wanderer (Trainee), back piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.warden_headset
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.warden (Customer Service), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.spellbinder_rubber_duck
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.spellbinder_monitors
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.spellbinder (Software Developer), back piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.project_accountant_eyeshade
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.project_accountant (Project Accountant), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.accounts_payable_file_cabinet
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), back piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.accounts_payable_pencil_headband
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.accounts_payable (Accounts Payable), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.billing_collection_half_helmet
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.billing_collection (Billing and Collection), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.sales_marketing_megaphone
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), belt piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.sales_marketing_sunglasses
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), job.sales_marketing (Sales and Marketing), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.human_resources_glasses
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.human_resources (Human Resource), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.network_engineer_hard_hat
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.network_engineer (Network Engineer), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.procurement_supply_crate
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), back piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.procurement_delivery_cap
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.procurement (Procurement), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.project_manager_earpiece
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.project_manager (Project Manager), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.business_analyst_round_glasses
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.business_analyst (Business Analyst), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.quality_assurance_lens
     kind: model
     source: "D-1038 round 2 (.task-queue/designs/1038/jobs-2.html), job.quality_assurance (Quality Assurance), head piece (approved)"
     route: meshy
-    status: generated
-    planned_for: "the task that gives the jobs their look.pieces (D-1038; no job has pieces in content yet)"
-    notes: "a rigid job piece, generated as D-1038 allows; placed on today's placeholder body, to be checked on the hand-built chibi bodies"
+    status: in_game
+    notes: "a rigid job piece, generated as D-1038 allows; worn by the job through its look.pieces (T-1101), packed on the character image"
   - key: model.equip.iron_blade
     kind: model
     source: "D-1040 round 1 (.task-queue/designs/1040/weapons.html), item.iron_blade (approved)"

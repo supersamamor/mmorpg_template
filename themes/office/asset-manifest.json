@@ -1137,6 +1137,14 @@
     "file": "character/placeholder/hair_male_topknot.glb",
     "attach": "head"
   },
+  "model.equip.accounts_payable_file_cabinet": {
+    "file": "character/worn/accounts_payable_file_cabinet.glb",
+    "attach": "spine"
+  },
+  "model.equip.accounts_payable_pencil_headband": {
+    "file": "character/worn/accounts_payable_pencil_headband.glb",
+    "attach": "head"
+  },
   "model.equip.acid_proof_respirator": {
     "file": "character/worn/acid_proof_respirator.glb",
     "attach": "head"
@@ -1148,6 +1156,11 @@
   "model.equip.barrier_gate_shield": {
     "file": "character/worn/barrier_gate_shield.glb",
     "attach": "hand_l"
+  },
+  "model.equip.billing_collection_half_helmet": {
+    "file": "character/worn/billing_collection_half_helmet.glb",
+    "attach": "head",
+    "hides_hair": true
   },
   "model.equip.binder_clip_knuckles": {
     "file": "character/worn/binder_clip_knuckles.glb",
@@ -1168,6 +1181,10 @@
   "model.equip.boom_gate_greatsword": {
     "file": "character/worn/boom_gate_greatsword.glb",
     "attach": "hand_r"
+  },
+  "model.equip.business_analyst_round_glasses": {
+    "file": "character/worn/business_analyst_round_glasses.glb",
+    "attach": "head"
   },
   "model.equip.cat6_whip": {
     "file": "character/worn/cat6_whip.glb",
@@ -1219,6 +1236,10 @@
     "file": "character/worn/giant_thermometer.glb",
     "attach": "hand_r"
   },
+  "model.equip.human_resources_glasses": {
+    "file": "character/worn/human_resources_glasses.glb",
+    "attach": "head"
+  },
   "model.equip.invoice_chains": {
     "file": "character/worn/invoice_chains.glb",
     "attach": "hand_r"
@@ -1237,6 +1258,11 @@
   },
   "model.equip.leather_cap": {
     "file": "character/worn/leather_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.network_engineer_hard_hat": {
+    "file": "character/worn/network_engineer_hard_hat.glb",
     "attach": "head",
     "hides_hair": true
   },
@@ -1268,9 +1294,30 @@
     "file": "character/worn/process_flowchart.glb",
     "attach": "hand_r"
   },
+  "model.equip.procurement_delivery_cap": {
+    "file": "character/worn/procurement_delivery_cap.glb",
+    "attach": "head",
+    "hides_hair": true
+  },
+  "model.equip.procurement_supply_crate": {
+    "file": "character/worn/procurement_supply_crate.glb",
+    "attach": "spine"
+  },
+  "model.equip.project_accountant_eyeshade": {
+    "file": "character/worn/project_accountant_eyeshade.glb",
+    "attach": "head"
+  },
+  "model.equip.project_manager_earpiece": {
+    "file": "character/worn/project_manager_earpiece.glb",
+    "attach": "head"
+  },
   "model.equip.purchase_order_cannon": {
     "file": "character/worn/purchase_order_cannon.glb",
     "attach": "hand_r"
+  },
+  "model.equip.quality_assurance_lens": {
+    "file": "character/worn/quality_assurance_lens.glb",
+    "attach": "head"
   },
   "model.equip.rack_panel_shield": {
     "file": "character/worn/rack_panel_shield.glb",
@@ -1296,12 +1343,28 @@
     "file": "character/worn/safety_goggles.glb",
     "attach": "head"
   },
+  "model.equip.sales_marketing_megaphone": {
+    "file": "character/worn/sales_marketing_megaphone.glb",
+    "attach": "hips"
+  },
+  "model.equip.sales_marketing_sunglasses": {
+    "file": "character/worn/sales_marketing_sunglasses.glb",
+    "attach": "head"
+  },
   "model.equip.signal_lamp_staff": {
     "file": "character/worn/signal_lamp_staff.glb",
     "attach": "hand_r"
   },
   "model.equip.signal_lens_visor": {
     "file": "character/worn/signal_lens_visor.glb",
+    "attach": "head"
+  },
+  "model.equip.spellbinder_monitors": {
+    "file": "character/worn/spellbinder_monitors.glb",
+    "attach": "spine"
+  },
+  "model.equip.spellbinder_rubber_duck": {
+    "file": "character/worn/spellbinder_rubber_duck.glb",
     "attach": "head"
   },
   "model.equip.station_bell_mace": {
@@ -1327,6 +1390,14 @@
   "model.equip.twin_box_cutters": {
     "file": "character/worn/twin_box_cutters.glb",
     "attach": "hand_r"
+  },
+  "model.equip.wanderer_backpack": {
+    "file": "character/worn/wanderer_backpack.glb",
+    "attach": "spine"
+  },
+  "model.equip.warden_headset": {
+    "file": "character/worn/warden_headset.glb",
+    "attach": "head"
   },
   "model.equip.wooden_buckler": {
     "file": "character/worn/wooden_buckler.glb",
