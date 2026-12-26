@@ -61,13 +61,10 @@ public class CharacterImageTests
         GltfFile.ImageSize(png).ShouldBe((CharacterImage.Side, CharacterImage.Side));
         CharacterImage.Side.ShouldBeLessThanOrEqualTo(ThemeContract.MaxTextureSize);
         Packed.Value.Files.Keys.Count(f => f.EndsWith(".png", StringComparison.Ordinal)).ShouldBe(1, "one image for every character part");
-        var regions = Packed.Value.Regions;
-        var white = CharacterImage.CellAt(CharacterImage.WhiteCell);
+        // T-1106: the white cell counts as a region, so no piece may sit on it.
+        var regions = Packed.Value.Regions.Append(CharacterImage.White).ToList();
         foreach (var r in regions)
-        {
             (r.X >= 0 && r.Y >= 0 && r.X + r.Size <= CharacterImage.Side && r.Y + r.Size <= CharacterImage.Side).ShouldBeTrue(r.Key);
-            (r.X == white.X && r.Y == white.Y).ShouldBeFalse($"{r.Key} is on the placeholders' white cell");
-        }
         for (var i = 0; i < regions.Count; i++)
             for (var j = i + 1; j < regions.Count; j++)
             {
@@ -97,12 +94,64 @@ public class CharacterImageTests
     }
 
     [Fact]
+    public void Each_piece_takes_the_cell_its_surface_asks_for_and_its_texture_fills_exactly_that_cell()
+    {
+        // T-1106 (THEMES §7, the cell rule): a rigid piece of at most CharacterImage.SmallPieceArea square cells of surface on a 64 cell, a larger one on a 128
+        // cell, a body on its 384 block; the page inside each region is the piece's own texture scaled to the region, so no piece writes outside its cell.
+        var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
+        var page = Png.Read(Packed.Value.Files[ThemeContract.CharacterImageFile]);
+        foreach (var region in Packed.Value.Regions)
+        {
+            var spec = list.Asset(region.Key);
+            var source = GltfFile.Load(Path.Combine(Office, spec.File.Replace('/', Path.DirectorySeparatorChar)));
+            region.Size.ShouldBe(spec.Body ? CharacterParts.BodySide : CharacterImage.CellFor(CharacterImage.SurfaceArea(source)), region.Key);
+            var grid = spec.Body ? CharacterImage.Cell : region.Size;
+            (region.X % grid, region.Y % grid).ShouldBe((0, 0), $"{region.Key}: on its own grid");
+            var scaled = CharacterImage.Scale(Png.Read(source.ImageBytes(0)!), region.Size);
+            for (var row = 0; row < region.Size; row++)
+                page.Rgba.AsSpan(((region.Y + row) * page.Width + region.X) * 4, region.Size * 4).SequenceEqual(scaled.Rgba.AsSpan(row * region.Size * 4, region.Size * 4))
+                    .ShouldBeTrue($"{region.Key}: row {row} of its cell is its own texture");
+        }
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.SmallCell).ShouldBe(41, "measured 2026-12-26: every worn piece but the two big calculators");
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.Cell).ShouldBe(2);
+    }
+
+    [Fact]
+    public void The_room_left_takes_the_planned_job_pieces_and_hairstyles()
+    {
+        // T-1106: after today's pack 33 cells of 128 and 2 small cells are free (T-1103 left 2 cells of 128). The next pieces must fit beside it: D-1038's 17
+        // generated job pieces (measured: the cell rule on their files); and, none made yet, the 8 generated hairstyles at the cell today's hairstyles measure
+        // (default's, the head they are made for), D-1068's 16 job look pieces (head, back, shoulder and neck) at 128 (the worst case) and its 13 signature
+        // weapons at 64 (33 of today's 35 hand-held pieces measure small).
+        var pack = Packed.Value;
+        (pack.Placement.FreeCells, pack.Placement.FreeSmallCells).ShouldBe((33, 2));
+        var plan = Plan();
+        var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
+        var jobPieces = plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.PlannedFor is not null && r.Key.StartsWith("model.equip.", StringComparison.Ordinal))
+            .Select(r => list.Asset(r.Key)).Where(s => File.Exists(Path.Combine(Office, s.File))).ToList();
+        jobPieces.Count.ShouldBe(17);
+        var measured = jobPieces.Select(s => (s.Key, CharacterImage.CellFor(CharacterImage.SurfaceArea(GltfFile.Load(Path.Combine(Office, s.File)))))).ToList();
+        measured.Count(p => p.Item2 == CharacterImage.SmallCell).ShouldBe(14, "all but the half helmet, the file cabinet and the supply crate");
+        var defaults = Manifest("default");
+        var hair = defaults.Where(p => p.Key.StartsWith("model.char.hair_", StringComparison.Ordinal))
+            .Select(p => CharacterImage.CellFor(CharacterImage.SurfaceArea(GltfFile.Load(Path.Combine(Themes, "default", p.Value!["file"]!.GetValue<string>()))))).ToList();
+        hair.Count.ShouldBe(8);
+        hair.ShouldAllBe(side => side == CharacterImage.SmallCell, "today's hairstyles are 0.87 to 1.0 square cells of surface");
+        var items = pack.Regions.Select(r => (r.Key, r.Size)).Concat(measured)
+            .Concat(hair.Select((side, i) => ($"model.char.hair_planned_{i}", side)))
+            .Concat(Enumerable.Range(0, 16).Select(i => ($"model.equip.look_{i:D2}", CharacterImage.Cell)))
+            .Concat(Enumerable.Range(0, 13).Select(i => ($"model.equip.weapon_{i:D2}", CharacterImage.SmallCell))).ToList();
+        var after = CharacterParts.Layout(items);
+        (after.FreeCells, after.FreeSmallCells).ShouldBe((5, 3), "they fit, with five cells of 128 and three small cells left");
+    }
+
+    [Fact]
     public void The_placeholders_read_the_white_cell_so_their_colours_are_unchanged()
     {
-        var white = CharacterImage.CellAt(CharacterImage.WhiteCell);
+        var white = CharacterImage.White;
         var page = Png.Read(Packed.Value.Files[ThemeContract.CharacterImageFile]);
-        for (var y = white.Y; y < white.Y + CharacterImage.Cell; y++)
-            for (var x = white.X; x < white.X + CharacterImage.Cell; x++)
+        for (var y = white.Y; y < white.Y + white.Size; y++)
+            for (var x = white.X; x < white.X + white.Size; x++)
                 page.Rgba.AsSpan((y * page.Width + x) * 4, 3).ToArray().ShouldBe(new byte[] { 255, 255, 255 });
         Packed.Value.Placeholders.Count.ShouldBe(26, "6 faces, 8 hairstyles, 7 outfit pieces and 5 worn pieces with no art yet (T-1103: the bodies are generated)");
         foreach (var key in Packed.Value.Placeholders)
@@ -111,7 +160,7 @@ public class CharacterImageTests
             foreach (var primitive in file.Json["meshes"]!.AsArray().SelectMany(m => m!["primitives"]!.AsArray()))
             {
                 var uvs = file.ReadFloats(primitive!["attributes"]!["TEXCOORD_0"]!.GetValue<int>());
-                uvs.Distinct().ToArray().ShouldBe(new[] { (white.X + CharacterImage.Cell / 2f) / CharacterImage.Side }, key);
+                uvs.Distinct().ToArray().ShouldBe(new[] { (white.X + white.Size / 2f) / CharacterImage.Side }, key);
                 primitive["attributes"]!["COLOR_0"].ShouldNotBeNull($"{key} keeps its vertex colours");
             }
         }

@@ -577,6 +577,7 @@ namespace Game.MeshGen
             var changed = CharacterImage.Write(ThemeDir, pack);
             foreach (var region in pack.Regions) _log($"  {region.Key}: cell {region.X},{region.Y} ({region.Size}x{region.Size})");
             _log($"packed {pack.Regions.Count} worn piece(s) and {pack.Placeholders.Count} placeholder part(s) onto themes/{Theme}/{ThemeContract.CharacterImageFile}; {changed} file(s) written or removed");
+            _log($"room left: {pack.Placement.FreeCells} cell(s) of {CharacterImage.Cell} and {pack.Placement.FreeSmallCells} of {CharacterImage.SmallCell} ({pack.Placement.FreeAsSmallCells} small cells in all)");
             return 0;
         }
 

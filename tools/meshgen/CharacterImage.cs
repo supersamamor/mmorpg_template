@@ -25,8 +25,53 @@ public static class CharacterImage
     /// <summary>The image's side: the largest texture §9 allows a character.</summary>
     public const int Side = ThemeContract.MaxTextureSize;
 
-    /// <summary>A piece's cell. 1024 / 128 = 8 x 8 cells; cell 0 is the placeholders' white, so 63 pieces fit.</summary>
+    /// <summary>A big piece's cell. 1024 / 128 = 8 x 8 cells; the bodies take 3 x 3 blocks of them (<see cref="CharacterParts.BodySide"/>).</summary>
     public const int Cell = 128;
+
+    /// <summary>
+    /// T-1106: a small piece's cell, a quarter of a 128 cell (<see cref="SmallPerCell"/> to one). The white cell is one too, the first quarter of cell 0.
+    /// </summary>
+    public const int SmallCell = 64;
+
+    /// <summary>Small cells in one 128 cell.</summary>
+    public const int SmallPerCell = Cell / SmallCell * (Cell / SmallCell);
+
+    /// <summary>
+    /// T-1106, the cell rule: a rigid piece whose near mesh has at most this much surface, in square cells (world units) of its own space, takes a
+    /// <see cref="SmallCell"/>; a larger one a <see cref="Cell"/>. Its texels spread over its surface, so a piece's sharpness is its cell's side over the square root
+    /// of its surface: at this limit a 64 cell still gives 64 / sqrt(1.25), about 57 texels per cell of surface, against the about 90 pixels a cell is drawn at by the
+    /// game camera on the 720p frame (134 on a 1080p phone): slightly soft up close, not seen at the game camera (THEMES §7). Every hairstyle and cap of today's head (0.87 to 1.03), glasses, masks, badges, daggers, knuckles, shields and most
+    /// weapons (thin, 0.05 to 0.95) are under it; the big calculators, crates and cabinets (1.3 to 3) are over it. Chosen over the triangle count (a 74-triangle
+    /// pair of glasses and a 306-triangle cap are both small, and a 465-triangle hammer has a fifth of the cap's surface) and over a declared size (measured, it
+    /// cannot drift from the model). A head piece is drawn larger by the head bone's scale (T-1103); the rule measures the file as it is.
+    /// </summary>
+    public const double SmallPieceArea = 1.25;
+
+    /// <summary>T-1106: the cell side a rigid piece of <paramref name="area"/> square cells of surface takes (<see cref="SmallPieceArea"/>).</summary>
+    public static int CellFor(double area) => area <= SmallPieceArea ? SmallCell : Cell;
+
+    /// <summary>T-1106: the surface of a part's near mesh (<see cref="ModelFacts.Lod0"/>, its node's scale applied), in square cells.</summary>
+    public static double SurfaceArea(GltfFile file)
+    {
+        var node = file.Nodes.OfType<JsonObject>().FirstOrDefault(n => n["name"]?.GetValue<string>() == ModelFacts.Lod0 && n["mesh"] is not null)
+            ?? throw new MeshGenException($"the part has no {ModelFacts.Lod0} mesh to measure");
+        var scale = node["scale"] is JsonArray s ? new System.Numerics.Vector3((float)s[0]!.GetValue<double>(), (float)s[1]!.GetValue<double>(), (float)s[2]!.GetValue<double>()) : System.Numerics.Vector3.One;
+        var mesh = (file.Json["meshes"] as JsonArray)![node["mesh"]!.GetValue<int>()]!;
+        var area = 0.0;
+        foreach (var primitive in (mesh["primitives"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+        {
+            if (primitive["attributes"]?["POSITION"]?.GetValue<int>() is not { } at || primitive["indices"]?.GetValue<int>() is not { } ia) continue;
+            var p = file.ReadFloats(at);
+            var indices = file.ReadFloats(ia);
+            System.Numerics.Vector3 V(float i) => new System.Numerics.Vector3(p[(int)i * 3], p[(int)i * 3 + 1], p[(int)i * 3 + 2]) * scale;
+            for (var t = 0; t + 2 < indices.Length; t += 3)
+            {
+                var a = V(indices[t]);
+                area += System.Numerics.Vector3.Cross(V(indices[t + 1]) - a, V(indices[t + 2]) - a).Length() / 2;
+            }
+        }
+        return area;
+    }
 
     /// <summary>Where the packed worn pieces go, inside the theme.</summary>
     public const string WornFolder = ThemeContract.CharacterFolder + "/worn/";
@@ -34,8 +79,11 @@ public static class CharacterImage
     /// <summary>The image as every part in <see cref="ThemeContract.CharacterFolder"/>'s sub-folders names it.</summary>
     public const string ImageUri = "../character.png";
 
-    /// <summary>The placeholders' cell: plain white, so vertex colours times the image are the vertex colours.</summary>
+    /// <summary>The 128 cell that holds the placeholders' white cell (its first <see cref="SmallCell"/> quarter): plain white, so vertex colours times the image are the vertex colours.</summary>
     public const int WhiteCell = 0;
+
+    /// <summary>T-1106: the white cell itself, a small cell at the top left (the placeholders read one point, its middle).</summary>
+    public static Region White => new("white", CellAt(WhiteCell).X, CellAt(WhiteCell).Y, SmallCell);
 
     /// <summary>The name of the one material every part has.</summary>
     private const string MaterialName = "character";
@@ -51,7 +99,8 @@ public static class CharacterImage
     public sealed record Region(string Key, int X, int Y, int Size);
 
     /// <summary>What a pack makes: the files (relative to the theme folder), the manifest entries, the regions and the placeholder keys copied.</summary>
-    public sealed record Result(SortedDictionary<string, byte[]> Files, SortedDictionary<string, JsonObject> Entries, IReadOnlyList<Region> Regions, IReadOnlyList<string> Placeholders);
+    public sealed record Result(SortedDictionary<string, byte[]> Files, SortedDictionary<string, JsonObject> Entries, IReadOnlyList<Region> Regions, IReadOnlyList<string> Placeholders,
+        CharacterParts.Placement Placement);
 
     /// <summary>
     /// The pieces to pack: generated worn pieces (records of <c>kind: equip</c>) whose key the content draws (default has a worn entry for it) and whose plan row
@@ -80,7 +129,11 @@ public static class CharacterImage
         var records = ThemeWriter.Load(themeDir);
         var pieces = Pieces(list, records, defaults, plan);
         var parts = CharacterParts.Parts(list, records);
-        var layout = CharacterParts.Layout(pieces.Count, parts);
+        GltfFile Read(AssetSpec spec) => GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
+        // T-1106: the worn pieces in key order, then the bodies and hairstyles; each rigid one on the cell its surface asks for.
+        var all = pieces.Select(s => (Spec: s, Folder: WornFolder)).Concat(parts.Select(s => (Spec: s, Folder: CharacterParts.Folder)))
+            .Select(p => (p.Spec, p.Folder, File: Read(p.Spec))).ToList();
+        var layout = CharacterParts.Layout(all.Select(p => (p.Spec.Key, p.Spec.Body ? CharacterParts.BodySide : CellFor(SurfaceArea(p.File)))).ToList());
 
         var material = Settings(defaults, themesDir);
         var page = new Picture(Side, Side);
@@ -89,42 +142,26 @@ public static class CharacterImage
         var entries = new SortedDictionary<string, JsonObject>(StringComparer.Ordinal);
         var regions = new List<Region>();
 
-        for (var i = 0; i < pieces.Count; i++)
+        for (var i = 0; i < all.Count; i++)
         {
-            var spec = pieces[i];
-            var at = layout.Pieces[i];
-            var region = new Region(spec.Key, at.X, at.Y, Cell);
+            var (spec, folder, file) = all[i];
+            var region = layout.Regions[i];
             regions.Add(region);
-            var file = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
-            var texture = Png.Read(file.ImageBytes(0) ?? throw new MeshGenException($"{spec.Key}: {spec.File} has no embedded image to pack"));
-            Blit(Scale(texture, Cell), page, at.X, at.Y);
-            MoveUvs(file, region);
-            AddFar(file);
-            var name = WornFolder + Path.GetFileName(spec.File);
-            files[name] = Finish(file, material);
-            var entry = new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
-            if (spec.HidesHair) entry["hides_hair"] = true;
-            entries[spec.Key] = entry;
-        }
-
-        // T-1103: the generated base bodies (and hairstyles) on regions of their own, from the end of the page.
-        foreach (var (spec, region) in layout.Parts)
-        {
-            regions.Add(region);
-            var file = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
             var texture = Png.Read(file.ImageBytes(0) ?? throw new MeshGenException($"{spec.Key}: {spec.File} has no embedded image to pack"));
             Blit(Scale(texture, region.Size), page, region.X, region.Y);
             MoveUvs(file, region);
             if (!spec.Body) AddFar(file);
-            var name = CharacterParts.Folder + Path.GetFileName(spec.File);
+            var name = folder + Path.GetFileName(spec.File);
             files[name] = Finish(file, material);
-            entries[spec.Key] = spec.Body ? new JsonObject { ["file"] = name, ["rig"] = spec.Rig, ["anims"] = spec.Anims } : new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
+            var entry = spec.Body ? new JsonObject { ["file"] = name, ["rig"] = spec.Rig, ["anims"] = spec.Anims } : new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
+            if (!spec.Body && spec.HidesHair) entry["hides_hair"] = true;
+            entries[spec.Key] = entry;
         }
 
-        var packed = pieces.Select(p => p.Key).Concat(layout.Parts.Select(p => p.Spec.Key)).ToHashSet(StringComparer.Ordinal);
+        var packed = all.Select(p => p.Spec.Key).ToHashSet(StringComparer.Ordinal);
         var placeholders = new List<string>();
-        var white = CellAt(WhiteCell);
-        var point = new[] { (white.X + Cell / 2f) / Side, (white.Y + Cell / 2f) / Side };
+        var white = White;
+        var point = new[] { (white.X + white.Size / 2f) / Side, (white.Y + white.Size / 2f) / Side };
         foreach (var (key, node) in defaults)
         {
             if (packed.Contains(key) || node is not JsonObject entry || !TexturedTheme.PartPrefixes.Any(p => key.StartsWith(p, StringComparison.Ordinal))) continue;
@@ -149,7 +186,7 @@ public static class CharacterImage
         }
 
         files[ThemeContract.CharacterImageFile] = Png.Write(page, canonical: true);
-        return new Result(files, entries, regions, placeholders);
+        return new Result(files, entries, regions, placeholders, layout);
     }
 
     /// <summary>The top left corner of cell <paramref name="index"/>, row by row.</summary>

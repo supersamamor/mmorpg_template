@@ -756,7 +756,7 @@ cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <o
   Placements follow today's placeholder body and are checked again on the hand-built chibi bodies.
 - **The character image** (T-1089, `meshgen pack`, no network, no credits): the generated worn pieces that content draws (a manifest-worthy piece: `default` has a
   worn entry for its key, and its plan row is not `planned_for`) are packed onto `office`'s one character image, `character/character.png` (1024 x 1024, cells of
-  128: cell 0 is plain white, then one cell a piece in key order, 63 at most). Each piece's texture is scaled into its cell (a 256 texture averaged down, a 64 one
+  128 and, since T-1106, small cells of 64: "Mixed cell sizes" below). Each piece's texture is scaled into its cell (a 256 texture averaged down, a 64 one
   repeated up) and its texture coordinates moved into the cell, half a texel inside its edge; its embedded image is dropped and it names the character image by
   `uri` (§1.9). The pieces go to `character/worn/`, with the manifest entry (`file`, `attach`, `hides_hair` from the card, the same as `default`'s; never
   `"outline": false`), their record's hand work says "packed", and their plan row moves to `in_game`. **Why the placeholders are copied too:** `office` has no
@@ -768,7 +768,28 @@ cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <o
   **Why meshgen and not themegen:** meshgen owns the worn pieces (their cards, records and plan rows) and reads their PNGs; the pack is the last step of their
   route. `meshgen check` (and `CharacterImageTests`) compare the theme with a fresh pack byte for byte (the image is written with the canonical deflate), so a
   regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. The job pieces of D-1038 keep their own image until a job
-  wears them; 2 cells are left after the base bodies (T-1103; the second jobs will need a second page or smaller cells, D-1072's finding).
+  wears them.
+- **Mixed cell sizes** (T-1106; the owner chose smaller cells over a second image, which would be one more draw call a character). The page is 8 x 8 cells of
+  128; a cell can be split into four **small cells** of 64. `CharacterParts.Layout` places, in this order: each base body on an aligned 3 x 3 block from the
+  end of the page; each 128 piece on the next free cell from cell 1; each small piece on the next free small cell: first the three beside the **white cell**
+  (itself a small cell, the top left quarter of cell 0, which the placeholders read at its middle), then the four quarters of each next free cell, left to right
+  and top to bottom. Pieces are taken in key order (worn pieces, then bodies and hairstyles), so the same inputs give the same page byte for byte.
+  - **The cell rule** (`CharacterImage.CellFor`): a rigid piece (worn piece or generated hairstyle) whose near mesh has at most **1.25 square cells of
+    surface** (`SmallPieceArea`, measured on the file in its own space, `CharacterImage.SurfaceArea`) takes a small cell; a larger one a 128 cell. Why the
+    surface: a piece's texels spread over its surface, so its sharpness is the cell's side over the square root of its surface; the triangle count says
+    little (a 74-triangle pair of glasses and a 300-triangle cap are both small, a 465-triangle hammer has a fifth of the surface of a 306-triangle cap), and a
+    declared size in `assets.yaml` could drift from the model. At the limit a small cell still gives about 57 texels per cell of surface; today's hairstyles
+    (0.87 to 1.0) and caps (about 1.0) are under it, and so are glasses, masks, daggers, knuckles, shields and most weapons (thin: 0.05 to 0.95); the two big
+    calculators (1.7 and 3.1), the half helmet, the file cabinet and the supply crate (1.3 to 2.9) are over it.
+  - **Texel density at the game camera** (pitch 50 degrees, fov 30, distance 15): about 8 cells of height fill the frame at the target, so a cell is about 90
+    pixels high on a 720p frame and 134 on a 1080p phone. A small-cell piece gets 57 to 290 texels per cell of surface, a 128 piece twice that; a head
+    piece is drawn larger by the head bone's scale (1.36 to 1.48, T-1103), so a cap or hairstyle at its limit is about 40 texels per cell on screen: a little
+    soft close up (camera at 8), not seen at the game camera. Compare `.task-queue/shots/T-1106_before.png` and `T-1106_after.png` (dressed characters at the
+    game camera and at 5 cells, `character_preview.gd`), and `T-1106_closer_before_after.png`.
+  - **Room** (2026-12-26): 41 of the 43 worn pieces are on small cells, the two calculators on 128 cells, the bodies on two 3 x 3 blocks: **33 cells of 128
+    and 2 small cells free** (134 small cells), against 2 cells before T-1106. Beside it fit D-1038's 17 job pieces (measured: 14 small, 3 at 128), the 8
+    generated hairstyles (small, as today's measure), D-1068's 16 job look pieces even all at 128, and its 13 signature weapons at 64, with 5 cells and 3 small
+    cells to spare (`CharacterImageTests`).
 - **Generated base bodies** (T-1103, after the T-1098 pilot; ADR-006 point 6, amendment 1). `model.char.body_male` and `model.char.body_female` (kind `char`,
   `auto_rig: true`) are made from `tools/meshgen/base/base_bodies.html`: a head about 40 % of the height, bald and faceless (the face part draws the face,
   a hairstyle covers the head), minimal base clothing (a tee in the cloth paint, knee shorts, sneakers). Only `office` points the keys at them
@@ -792,9 +813,8 @@ cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <o
     vertices where roles meet are split, `skin` and `cloth` triangles get the contract's paint by vertex colour (§1.7) and their texels are divided by the
     role's brightest colour, so the client's skin tone and job colour apply.
   - **On the character image:** each body on a 384 x 384 region (3 x 3 cells; the pilot's 256 was soft up close), taken from the end of the page
-    (`CharacterParts.Layout`); the worn pieces fill the cells left, in order from cell 1. **Not a second page:** a second image is one more draw call for every
-    character (§1.9, ADR-006 "the squeeze"). The page now holds the white cell, 43 worn pieces and 18 body cells; 2 cells are free, so the job pieces of
-    D-1038 and generated hairstyles need smaller cells for small pieces or the second-image decision first.
+    (`CharacterParts.Layout`); the worn pieces and hairstyles fill the cells left by the cell rule (T-1106, "Mixed cell sizes" above). **Not a second page:** a
+    second image is one more draw call for every character (§1.9, ADR-006 "the squeeze").
   - **Far meshes:** a body keeps the service's own lower level (`lod1`); `meshgen pack` gives every rigid worn piece and every attached placeholder copy a
     `Body_LOD1` of at most a third of its triangles (`CharacterImage.FarDivisor`, colours and outline directions carried from the nearest near vertex), so a
     dressed character far away stays inside ARCHITECTURE §9's 2,000 (the pilot's was about 2,400). Skinned parts (faces) keep one level.

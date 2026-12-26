@@ -471,28 +471,113 @@ public sealed class GeneratedBodyTests : IDisposable
     // ---------------- the character image ----------------
 
     [Fact]
-    public void The_bodies_take_three_by_three_blocks_from_the_end_of_the_page_and_the_worn_pieces_fill_the_cells_left_in_order()
+    public void The_bodies_take_three_by_three_blocks_from_the_end_of_the_page_and_the_big_pieces_fill_the_cells_left_in_order()
     {
         var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
-        var parts = list.Assets.Where(a => a.Kind == AssetSpec.CharKind).OrderBy(a => a.Body ? 0 : 1).ThenBy(a => a.Key, StringComparer.Ordinal).ToList();
-        parts.Count(p => p.Body).ShouldBe(2);
-        var layout = CharacterParts.Layout(43, parts);
-        var bodyCells = layout.Parts.SelectMany(p => Enumerable.Range(0, p.Region.Size / CharacterImage.Cell).SelectMany(dy => Enumerable.Range(0, p.Region.Size / CharacterImage.Cell)
-            .Select(dx => (p.Region.Y / CharacterImage.Cell + dy) * 8 + p.Region.X / CharacterImage.Cell + dx))).ToHashSet();
+        var bodies = list.Assets.Where(a => a.Body).OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => (a.Key, CharacterParts.BodySide)).ToList();
+        bodies.Count.ShouldBe(2);
+        (string, int) Big(int i) => ($"model.equip.big_{i:D2}", CharacterImage.Cell);
+        var items = Enumerable.Range(0, 43).Select(Big).Concat(bodies).ToList();
+        var layout = CharacterParts.Layout(items);
+        layout.Regions.Select(r => r.Key).ShouldBe(items.Select(i => i.Item1), "one region for each item, in the items' order");
+        var bodyRegions = layout.Regions.Where(r => r.Size == CharacterParts.BodySide).ToList();
+        var bodyCells = bodyRegions.SelectMany(r => Enumerable.Range(0, 3).SelectMany(dy => Enumerable.Range(0, 3).Select(dx => (r.Y / CharacterImage.Cell + dy) * 8 + r.X / CharacterImage.Cell + dx))).ToHashSet();
         bodyCells.Count.ShouldBe(18);
-        layout.Pieces.ShouldBe(Enumerable.Range(1, 63).Where(c => !bodyCells.Contains(c)).Take(43).Select(CharacterImage.CellAt).ToList(),
-            "the worn pieces fill the cells left, in order from cell 1 (two 3 x 3 blocks in the last three rows take cells 42 and 43)");
+        layout.Regions.Take(43).Select(r => (r.X, r.Y)).ShouldBe(Enumerable.Range(1, 63).Where(c => !bodyCells.Contains(c)).Take(43).Select(CharacterImage.CellAt).ToList(),
+            "the 128 pieces fill the cells left, in order from cell 1 (two 3 x 3 blocks in the last three rows)");
         CharacterParts.BodySide.ShouldBe(3 * CharacterImage.Cell, "2.25 times the pilot's 256 x 256 region");
-        foreach (var (spec, region) in layout.Parts)
+        foreach (var region in bodyRegions)
         {
-            region.Size.ShouldBe(spec.Body ? CharacterParts.BodySide : CharacterImage.Cell, spec.Key);
-            (region.X % CharacterImage.Cell, region.Y % CharacterImage.Cell).ShouldBe((0, 0), $"{spec.Key}: on whole cells");
-            (region.X + region.Size, region.Y + region.Size).ShouldBe((Math.Min(region.X + region.Size, CharacterImage.Side), CharacterImage.Side), $"{spec.Key}: on the page, on its last rows");
-            (region.Y / CharacterImage.Cell).ShouldBeGreaterThanOrEqualTo(5, $"{spec.Key}: in the last rows");
+            (region.X % CharacterImage.Cell, region.Y % CharacterImage.Cell).ShouldBe((0, 0), $"{region.Key}: on whole cells");
+            (region.Y + region.Size).ShouldBe(CharacterImage.Side, $"{region.Key}: on the last rows");
         }
-        Should.Throw<MeshGenException>(() => CharacterParts.Layout(46, parts)).Message.ShouldContain("do not fit");
-        CharacterParts.Layout(45, parts).Pieces.Count.ShouldBe(45, "two cells are left beside today's 43 pieces and the two bodies");
-        CharacterParts.Layout(63, Array.Empty<AssetSpec>()).Pieces.Count.ShouldBe(63, "without generated parts the page is as before");
+        (layout.FreeCells, layout.FreeSmallCells).ShouldBe((2, 3), "T-1103's page at 128 a piece: two cells left beside 43 pieces and the two bodies (and the white cell's three neighbours)");
+        Should.Throw<MeshGenException>(() => CharacterParts.Layout(Enumerable.Range(0, 46).Select(Big).Concat(bodies).ToList())).Message.ShouldContain("do not fit");
+        CharacterParts.Layout(Enumerable.Range(0, 45).Select(Big).Concat(bodies).ToList()).FreeCells.ShouldBe(0);
+        CharacterParts.Layout(Enumerable.Range(0, 63).Select(Big).ToList()).Regions.Count.ShouldBe(63, "without bodies the page holds 63 cells of 128 beside the white cell's");
+    }
+
+    [Fact]
+    public void Small_pieces_share_cells_four_to_one_after_the_white_cell_and_fill_the_page_exactly()
+    {
+        // T-1106: cell 0 holds the white cell and three small cells; each further small cell opens the next free 128 cell in four.
+        (string, int) Small(int i) => ($"model.equip.small_{i:D3}", CharacterImage.SmallCell);
+        (string, int) Big(int i) => ($"model.equip.big_{i:D2}", CharacterImage.Cell);
+        var bodies = new[] { ("model.char.body_female", CharacterParts.BodySide), ("model.char.body_male", CharacterParts.BodySide) };
+        CharacterImage.SmallPerCell.ShouldBe(4);
+        CharacterImage.White.ShouldBe(new CharacterImage.Region("white", 0, 0, CharacterImage.SmallCell));
+
+        var three = CharacterParts.Layout(Enumerable.Range(0, 3).Select(Small).ToList());
+        three.Regions.Select(r => (r.X, r.Y)).ShouldBe(new[] { (64, 0), (0, 64), (64, 64) }, "the white cell's three neighbours first");
+        (three.FreeCells, three.FreeSmallCells).ShouldBe((63, 0));
+        var four = CharacterParts.Layout(Enumerable.Range(0, 4).Select(Small).Append(Big(0)).ToList());
+        four.Regions[3].ShouldBe(new CharacterImage.Region("model.equip.small_003", 256, 0, 64), "the big piece takes cell 1 first; the fourth small one opens cell 2");
+        four.Regions[4].ShouldBe(new CharacterImage.Region("model.equip.big_00", 128, 0, 128));
+        (four.FreeCells, four.FreeSmallCells, four.FreeAsSmallCells).ShouldBe((61, 3, 247));
+
+        // The whole page beside the bodies: 45 free cells, 3 small cells in cell 0. 40 big pieces and 23 small ones (3 + 5 x 4) fill it exactly.
+        var full = Enumerable.Range(0, 40).Select(Big).Concat(Enumerable.Range(0, 23).Select(Small)).Concat(bodies).ToList();
+        var layout = CharacterParts.Layout(full);
+        (layout.FreeCells, layout.FreeSmallCells).ShouldBe((0, 0));
+        Should.Throw<MeshGenException>(() => CharacterParts.Layout(full.Append(Small(23)).ToList())).Message.ShouldContain("do not fit");
+        Should.Throw<MeshGenException>(() => CharacterParts.Layout(full.Append(Big(40)).ToList())).Message.ShouldContain("do not fit");
+        Should.Throw<MeshGenException>(() => CharacterParts.Layout(new[] { ("model.equip.odd", 96) })).Message.ShouldContain("not a size");
+    }
+
+    [Fact]
+    public void Mixed_sizes_never_overlap_stay_on_the_page_and_on_their_own_grid_and_the_same_items_give_the_same_page()
+    {
+        // T-1106: shuffled mixes of bodies, 128 and 64 items (a fixed seed: the test is the same every run).
+        var random = new Random(1106);
+        for (var run = 0; run < 50; run++)
+        {
+            var bodies = random.Next(0, 3);
+            var big = random.Next(0, 64 - 9 * bodies - 1 + 1);
+            var room = 64 - 9 * bodies - 1 - big;
+            var small = random.Next(0, Math.Max(0, room * 4 + 3) + 1);
+            var items = Enumerable.Range(0, bodies).Select(i => ($"model.char.body_{i}", CharacterParts.BodySide))
+                .Concat(Enumerable.Range(0, big).Select(i => ($"model.equip.big_{i}", CharacterImage.Cell)))
+                .Concat(Enumerable.Range(0, small).Select(i => ($"model.equip.small_{i}", CharacterImage.SmallCell)))
+                .OrderBy(_ => random.Next()).ToList();
+            var layout = CharacterParts.Layout(items);
+            var regions = layout.Regions.Append(CharacterImage.White).ToList();
+            foreach (var r in regions)
+            {
+                (r.X >= 0 && r.Y >= 0 && r.X + r.Size <= CharacterImage.Side && r.Y + r.Size <= CharacterImage.Side).ShouldBeTrue($"run {run}: {r.Key} off the page");
+                var grid = r.Size == CharacterParts.BodySide ? CharacterImage.Cell : r.Size;
+                (r.X % grid, r.Y % grid).ShouldBe((0, 0), $"run {run}: {r.Key} on its own grid");
+            }
+            for (var i = 0; i < regions.Count; i++)
+                for (var j = i + 1; j < regions.Count; j++)
+                {
+                    var (a, b) = (regions[i], regions[j]);
+                    (a.X + a.Size <= b.X || b.X + b.Size <= a.X || a.Y + a.Size <= b.Y || b.Y + b.Size <= a.Y).ShouldBeTrue($"run {run}: {a.Key} and {b.Key} overlap");
+                }
+            var used = regions.Sum(r => r.Size * r.Size) + (layout.FreeCells * CharacterImage.Cell * CharacterImage.Cell) + layout.FreeSmallCells * CharacterImage.SmallCell * CharacterImage.SmallCell;
+            used.ShouldBe(CharacterImage.Side * CharacterImage.Side, $"run {run}: every texel is a region or counted as free");
+            var again = CharacterParts.Layout(items.ToList());
+            again.Regions.ShouldBe(layout.Regions, $"run {run}: the same items give the same page");
+            (again.FreeCells, again.FreeSmallCells).ShouldBe((layout.FreeCells, layout.FreeSmallCells), $"run {run}");
+        }
+    }
+
+    [Fact]
+    public void The_cell_rule_takes_a_small_cell_up_to_the_surface_limit()
+    {
+        CharacterImage.CellFor(0.05).ShouldBe(CharacterImage.SmallCell, "a pair of glasses");
+        CharacterImage.CellFor(CharacterImage.SmallPieceArea).ShouldBe(CharacterImage.SmallCell, "at the limit");
+        CharacterImage.CellFor(CharacterImage.SmallPieceArea + 0.01).ShouldBe(CharacterImage.Cell);
+        CharacterImage.CellFor(3.0).ShouldBe(CharacterImage.Cell, "the giant calculator");
+        // A 64 cell at the limit still gives about 57 texels per cell of surface (THEMES §7).
+        (CharacterImage.SmallCell / Math.Sqrt(CharacterImage.SmallPieceArea)).ShouldBeInRange(56, 58);
+
+        // A unit square at twice the scale on one axis: 2 square cells.
+        var file = GltfFile.FromJson("{\"asset\":{\"version\":\"2.0\"}}", Array.Empty<byte>());
+        var positions = file.AddFloatAccessor(new float[] { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0 }, "VEC3", minMax: true);
+        var indices = ModelBuilder.Accessor(file, new ushort[] { 0, 1, 2, 0, 2, 3 }.SelectMany(BitConverter.GetBytes).ToArray(), 5123, 6, "SCALAR", 34963);
+        file.Array("meshes").Add(new JsonObject { ["name"] = ModelFacts.Lod0, ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = new JsonObject { ["POSITION"] = positions }, ["indices"] = indices }) });
+        file.Nodes.Add(new JsonObject { ["name"] = ModelFacts.Lod0, ["mesh"] = 0, ["scale"] = new JsonArray(2.0, 1.0, 1.0) });
+        CharacterImage.SurfaceArea(file).ShouldBe(2.0, 1e-6);
     }
 
     [Fact]
