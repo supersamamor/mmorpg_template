@@ -477,6 +477,9 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>PremiumShortfall</c> (T-1053, ADR-008 R17): a refund could not take all it granted because it was spent already: the account, the order and what is unrecovered, for staff.</summary>
         public const string PremiumShortfall = "PremiumShortfall";
 
+        /// <summary><c>SupportShareChanged</c> (T-1097): whether a follower in support mode shares its party's EXP changed (the anti-leech guard, <c>support.share_window_ms</c>); combat holds it.</summary>
+        public const string SupportShareChanged = "SupportShareChanged";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(
             EntitySpawned,
@@ -628,6 +631,7 @@ namespace Game.Shared.Vocabulary
             WarPointChanged,
             WarMatchEnded,
             PremiumBalanceChanged,
-            PremiumShortfall);
+            PremiumShortfall,
+            SupportShareChanged);
     }
 }

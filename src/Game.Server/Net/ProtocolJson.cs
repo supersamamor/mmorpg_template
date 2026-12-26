@@ -54,6 +54,9 @@ public static class ProtocolJson
             Utf8JsonReader questsAt = default, skillsAt = default;
             bool hasQuests = false, hasSkills = false;
             string? battle = null;   // start_autopilot's auto-battle filter (T-811)
+            long? support = null;    // start_autopilot's support mode (T-1097): the leader, the heal share and assist
+            int? healBelow = null;
+            bool? assist = null;
             string? track = null;    // track_claim (T-1016)
             int? points = null;
             string? playstyle = null, shift = null, voice = null;   // duo_card (T-1019): option ids; its tags are read once the type is known
@@ -104,6 +107,9 @@ public static class ProtocolJson
                     case "stat": stat = String(ref reader); break;
                     case "quest": quest = String(ref reader); break;
                     case "battle": battle = String(ref reader); break;
+                    case "support": support = reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var sp) ? sp : throw Bad(); break;
+                    case "heal_below": healBelow = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var hb) ? hb : throw Bad(); break;
+                    case "assist": assist = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
                     case "track": track = String(ref reader); break;
                     case "points": points = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var pt) ? pt : throw Bad(); break;
                     case "voucher": voucher = reader.TokenType is JsonTokenType.True or JsonTokenType.False ? reader.GetBoolean() : throw Bad(); break;
@@ -190,9 +196,9 @@ public static class ProtocolJson
                     ? new TrackClaimMessage(claimed, points ?? 0, voucher == true) : null,
                 MessageTypes.ShopBuy => itemId is { } bought && quantity is { } units ? new ShopBuyMessage(bought, units) : null,
                 MessageTypes.ShopSell => entry is { } sold && quantity is { } amountSold ? new ShopSellMessage(sold, amountSold) : null,
-                // T-811: an auto-battle start (battle) needs no quests
-                MessageTypes.StartAutopilot => hasQuests || battle is not null
-                    ? new StartAutopilotMessage(hasQuests ? ReadStrings(ref questsAt) : [], hasSkills ? ReadLevels(ref skillsAt) : [], battle) : null,
+                // T-811: an auto-battle start (battle) needs no quests; T-1097: nor does a support start (support)
+                MessageTypes.StartAutopilot => hasQuests || battle is not null || support is not null
+                    ? new StartAutopilotMessage(hasQuests ? ReadStrings(ref questsAt) : [], hasSkills ? ReadLevels(ref skillsAt) : [], battle, support, healBelow, assist) : null,
                 MessageTypes.StopAutopilot => new StopAutopilotMessage(),
                 // exactly one of slot (with an outfit, or nothing) and hidden
                 MessageTypes.SetOutfit => (slot is null) != (hidden is null) && (outfit is null || slot is not null) ? new SetOutfitMessage(slot, outfit, hidden) : null,
@@ -420,6 +426,9 @@ public static class ProtocolJson
                 WriteStrings(w, "quests", start.Quests);
                 WriteLevels(w, "skills", start.Skills);
                 if (start.Battle is not null) w.WriteString("battle", start.Battle);
+                if (start.Support is { } leader) w.WriteNumber("support", leader);
+                if (start.HealBelow is { } share) w.WriteNumber("heal_below", share);
+                if (start.Assist is { } assists) w.WriteBoolean("assist", assists);
                 break;
             case ChatMessage chat:
                 w.WriteString("channel", chat.Channel);

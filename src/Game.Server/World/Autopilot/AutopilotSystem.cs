@@ -18,7 +18,8 @@ namespace Game.Server.World.Autopilot;
 
 /// <summary>
 /// Plays a player's ticked quests on the server (T-604, ARCHITECTURE §6.4.2): travels, hunts, gathers, walks, talks and turns in, one quest after the other. Its second mode,
-/// auto-battle (T-811, §6.4.3), fights the monsters around the cell it was started on with the same skills, intents and limits. Owns
+/// auto-battle (T-811, §6.4.3), fights the monsters around the cell it was started on with the same skills, intents and limits; its third, support mode (T-1097, §6.4.4), follows a
+/// party member and heals and buffs the party. Owns
 /// <see cref="StartAutopilot"/>, <see cref="StopAutopilot"/> and <see cref="ManualInput"/>. Runs after the quest system, before the AOI.
 /// </summary>
 /// <remarks>
@@ -104,6 +105,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         if (!ReferenceEquals(_instance, context.Instance)) Setup(context.Instance);
         _searches = _balance.SearchesPerTick;
         _partnersOf = null;   // T-817: the partners are looked up again in each thought that needs them
+        CountSupport();       // T-1097
 
         var intents = context.Intents;
         for (var i = 0; i < intents.Count; i++)
@@ -154,15 +156,18 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private void Start(Entity player, StartAutopilot start)
     {
         if (!_progressions.TryGet(player.Id, out var state)) return;
-        if (_instance!.Private is not null)
+        if (_instance!.Private is { } lease && !(start.Support is not null && lease.Rules.Mode == MapInstanceModes.Party))
         {
-            // T-1020: no autopilot and no auto-battle inside a private instance: a dungeon is played by hand.
+            // T-1020: no autopilot and no auto-battle inside a private instance: a dungeon is played by hand. T-1097: support mode only in a party dungeon.
             _context!.Publish(new AutopilotRefused(player.Id, AutopilotReasons.Instance, null, null));
             return;
         }
         var usage = player.AutopilotUsage ??= new AutopilotUsage();   // auto-battle counts against the same daily limit (T-811)
         usage.Roll(_clock.NowMilliseconds);
-        var refusal = start.Battle is { } filter
+        var refusal = start.Support is { } options
+            ? AutopilotRules.CheckSupportStart(_content.Support, _balance, player.Dead, usage.UsedMs, state, SkillOf, start.Quests.Count > 0 || start.Battle is not null,
+                LeaderFacts(player, options.Leader), options.HealBelow, start.Skills)
+            : start.Battle is { } filter
             ? AutopilotRules.CheckBattleStart(_content.Battle, _balance, player.Dead, usage.UsedMs, state, SkillOf, filter, start.Quests, start.Skills)
             : AutopilotRules.CheckStart(_balance, player.Dead, usage.UsedMs, state, _content.Quests, SkillOf, start.Quests, start.Skills);
         if (refusal is { } no)
@@ -176,19 +181,31 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
             _content.TryGetSkill(start.Skills[i].Skill, out var skill);
             slots[i] = new AutopilotRun.Slot(start.Skills[i].Skill, start.Skills[i].Level, skill);
         }
-        var run = new AutopilotRun(player, start.Battle is null ? start.Quests.ToArray() : [], slots, usage);
-        if (start.Battle is { } fights) run.Battle = new AutopilotRun.AutoBattle(fights, _instance!.MapId, player.Cell);
+        var run = new AutopilotRun(player, start.Battle is null && start.Support is null ? start.Quests.ToArray() : [], slots, usage);
+        if (start.Support is { } support)
+            run.Support = new AutopilotRun.SupportMode(support.Leader, support.HealBelow ?? _content.Support.HealBelowPercent, support.Assist, _instance!);
+        else if (start.Battle is { } fights) run.Battle = new AutopilotRun.AutoBattle(fights, _instance!.MapId, player.Cell);
         run.ResetPlan(_balance.LegCells);
         if (RunOf(player.Id) is { } replaced)
         {
-            // T-811: between the two modes the old run's walk or fight is not the new one's (a quest journey would carry an auto-battle away from its anchor).
-            if ((replaced.Battle is null) != (run.Battle is null)) Halt(replaced);
+            // T-811: between the modes the old run's walk or fight is not the new one's (a quest journey would carry an auto-battle away from its anchor).
+            if (ModeOf(replaced) != ModeOf(run)) Halt(replaced);
             else if (replaced.Talk != AutopilotRun.TalkState.None) Send(new DialogueClose(player.Id));
+            if (replaced.Support is { } before && run.Support is { } after)
+            {
+                // T-1097: new options for the same follower: what it did for the party still counts.
+                after.LastSupportMs = before.LastSupportMs;
+                after.Earns = before.Earns;
+            }
+            else ShareOver(replaced);
         }
         _runs[player.Id.Value] = run;
         player.Autopilot = run;
-        Tell(run, new AutopilotStatus(AutopilotModes.Running, run.QuestId, AutopilotActivities.Waiting, null));
+        Tell(run, new AutopilotStatus(AutopilotModes.Running, run.QuestId, run.Support is null ? AutopilotActivities.Waiting : AutopilotActivities.Following, null));
     }
+
+    /// <summary>0 for a quest run, 1 for auto-battle, 2 for support mode.</summary>
+    private static int ModeOf(AutopilotRun run) => run.Battle is not null ? 1 : run.Support is not null ? 2 : 0;
 
     private SkillDef? SkillOf(string id) => _content.TryGetSkill(id, out var skill) ? skill.Skill.Def : null;
 
@@ -208,6 +225,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
 
     private void End(AutopilotRun run, string reason)
     {
+        ShareOver(run);
         _runs.Remove(run.Player.Id.Value);
         Tell(run, new AutopilotStatus(AutopilotModes.Off, null, null, reason));
     }
@@ -266,7 +284,7 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         {
             run.Usage.Roll(_clock.NowMilliseconds);
             run.Usage.Add(deltaMs);
-            if (run.Usage.UsedMs >= AutopilotRules.DailyLimitMs(_balance))
+            if (run.Usage.UsedMs >= (run.Support is null ? AutopilotRules.DailyLimitMs(_balance) : AutopilotRules.SupportLimitMs(_content.Support, _balance)))
             {
                 Stop(run, AutopilotStops.TimeLimit);
                 return;
@@ -279,6 +297,11 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         if (run.Battle is not null)
         {
             StepBattle(run, state);
+            return;
+        }
+        if (run.Support is not null)
+        {
+            StepSupport(run, state);
             return;
         }
         if (!state.ActiveQuests.TryGetValue(run.QuestId!, out var progress))
@@ -550,7 +573,9 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
         events.Subscribe<EntityLeftMap>(OnLeft);
         events.Subscribe<MovementStarted>(e =>
         {
-            if (RunOf(e.Entity) is { Leg: { } leg } run && Same(leg, e.Goal)) run.Walking = true;
+            if (RunOf(e.Entity) is not { Leg: { } leg } run || !Same(leg, e.Goal)) return;
+            run.Walking = true;
+            if (run.Support is { } support) support.FollowFails = 0;   // T-1097: a walk after the leader was taken up
         });
         events.Subscribe<MovementStopped>(e =>
         {
@@ -567,20 +592,35 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
             run.Leg = null;
             run.Walking = false;
             run.LegCells = Math.Max(1, run.LegCells / 2);   // too far for one search: in smaller pieces
+            if (run.Support is { } support)
+            {
+                support.FollowFails++;   // T-1097: no walk to the leader (or onto its warp); a few in a row end the run
+                support.Warp = null;
+            }
         });
         events.Subscribe<AttackStarted>(e =>
         {
+            Engaged(e.Attacker, e.Target);   // T-1097: what a leader fights, for assist
             if (RunOf(e.Attacker) is { } run && run.Target == e.Target) run.Attacking = true;
         });
-        events.Subscribe<AttackStopped>(e => OnAttackOver(e.Attacker, e.Target, e.Reason));
+        events.Subscribe<AttackStopped>(e =>
+        {
+            Disengaged(e.Attacker, e.Target);
+            OnAttackOver(e.Attacker, e.Target, e.Reason);
+        });
         events.Subscribe<AttackRefused>(e => OnAttackOver(e.Attacker, e.Target, e.Reason));
-        events.Subscribe<SkillRequested>(e => OnCastOver(e.Caster, null));
+        events.Subscribe<SkillRequested>(e =>
+        {
+            OnSupportCast(e.Caster, e.SkillId, e.Target, e.Cell);   // T-1097: the anti-leech guard counts a heal or a buff
+            OnCastOver(e.Caster, null);
+        });
         events.Subscribe<SkillRefused>(e => OnCastOver(e.Caster, e.SkillId));
         events.Subscribe<SkillCastEnded>(e => OnCastOver(e.Caster, null));
         events.Subscribe<DamageDealt>(e =>
         {
             if (e.Amount <= 0) return;
             OnPartyHit(e);   // T-817: a party member's attacker, for its partners to fight back
+            if (_instance!.TryGetEntity(e.Target, out var hit) && hit.Kind == EntityKind.Monster) Engaged(e.Source, e.Target);   // T-1097: a skill's hit counts too
             if (RunOf(e.Target) is not { } run) return;
             run.Attacker = e.Source;
             run.AttackerMs = _balance.RetaliateMs;
@@ -657,11 +697,19 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
     private void OnEntered(EntityEnteredMap e)
     {
         if (e.Kind != EntityKind.Player || !_instance!.TryGetEntity(e.Entity, out var player) || player.Autopilot is not { Active: true } run) return;
-        if (run.Battle is not null || _instance.Private is not null)
+        if (run.Support is { } support && ReferenceEquals(support.Instance, _instance) && _runs.ContainsKey(e.Entity.Value))
+        {
+            // T-1097: a same-map warp (most likely the one the leader took): the follower goes on from the other side.
+            support.Warp = null;
+            run.ResetPlan(_balance.LegCells);
+            return;
+        }
+        if (run.Battle is not null || run.Support is not null || _instance.Private is not null)
         {
             // T-811: auto-battle fights around its anchor; somewhere else (a warp, another map) it has nothing to do. Ended, not carried on: the player chose that place.
-            // T-1020: and no run of either kind goes on inside a private instance.
+            // T-1020: and no run of either kind goes on inside a private instance. T-1097: a support run follows on its own map instance only.
             _runs.Remove(e.Entity.Value);
+            ShareOver(run);
             Tell(run, new AutopilotStatus(AutopilotModes.Off, null, null, AutopilotStops.LeftArea));
             return;
         }
@@ -672,8 +720,13 @@ public sealed partial class AutopilotSystem : ITickSystem, Reload.IContentReload
 
     private void OnLeft(EntityLeftMap e)
     {
-        if (_instance!.TryGetEntity(e.Entity, out _)) return;   // a same-map warp comes straight back
+        if (_instance!.TryGetEntity(e.Entity, out _))
+        {
+            if (_anySupport && e.Reason == MapChangeReason.Warp && e.Kind == EntityKind.Player) OnLeaderWarped(e.Entity, e.Cell);   // T-1097
+            return;   // a same-map warp comes straight back
+        }
         _hits.Remove(e.Entity.Value);
+        _engaged.Remove(e.Entity.Value);
         if (_runs.Count == 0) return;
         if (!_runs.Remove(e.Entity.Value, out var run)) return;
         // Only a character that left the world is still ours to touch: one that warped is on the other instance's thread.

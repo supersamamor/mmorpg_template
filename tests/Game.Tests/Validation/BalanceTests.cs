@@ -138,7 +138,7 @@ public class BalanceTests : IDisposable
     [InlineData("daily_limit_minutes: 0", "daily_limit_minutes: -1", "autopilot.daily_limit_minutes")]
     [InlineData("daily_limit_minutes: 0", "daily_limit_minutes: 1441", "autopilot.daily_limit_minutes")]
     [InlineData("no_progress_ms: 120000", "no_progress_ms: 0", "autopilot.no_progress_ms")]
-    [InlineData("decide_interval_ms: 300", "decide_interval_ms: 0", "autopilot.decide_interval_ms")]
+    [InlineData("decide_interval_ms: 300\n  # Path searches", "decide_interval_ms: 0\n  # Path searches", "autopilot.decide_interval_ms")]   // T-1097: support has one too
     [InlineData("searches_per_tick: 4", "searches_per_tick: 0", "autopilot.searches_per_tick")]
     [InlineData("leg_cells: 24", "leg_cells: 0", "autopilot.leg_cells")]
     [InlineData("leg_cells: 24", "leg_cells: 65", "autopilot.leg_cells")]
@@ -149,6 +149,13 @@ public class BalanceTests : IDisposable
     [InlineData("avoid_ms: 10000", "avoid_ms: -1", "autopilot.avoid_ms")]
     [InlineData("party_range_cells: 12", "party_range_cells: 0", "auto_battle.party_range_cells")]   // T-817
     [InlineData("party_range_cells: 12", "party_range_cells: 13", "auto_battle.party_range_cells")]  // beyond party.exp_range
+    [InlineData("follow_distance_cells: 3", "follow_distance_cells: 0", "support.follow_distance_cells")]   // T-1097
+    [InlineData("follow_distance_cells: 3", "follow_distance_cells: 13", "support.follow_distance_cells")]  // beyond sight
+    [InlineData("heal_below_percent: 70", "heal_below_percent: 5", "support.heal_below_percent")]           // below heal_below_min_percent
+    [InlineData("heal_below_max_percent: 95", "heal_below_max_percent: 101", "support.heal_below_max_percent")]
+    [InlineData("buff_refresh_ms: 3000", "buff_refresh_ms: -1", "support.buff_refresh_ms")]
+    [InlineData("share_window_ms: 30000", "share_window_ms: 0", "support.share_window_ms")]
+    [InlineData("daily_limit_minutes: 240", "daily_limit_minutes: 1441", "support.daily_limit_minutes")]
     public void Autopilot_numbers_out_of_range_are_errors(string from, string to, string path)
     {
         Edit(from, to);

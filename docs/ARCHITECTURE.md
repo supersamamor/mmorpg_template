@@ -1135,6 +1135,34 @@ The autopilot's second mode: no quest, the server fights the monsters around whe
   100 runs in twenty parties of five 141 us against 209 us for the same 100 alone (shared targets save searches), at most 348 partner reads in a tick (bound: 4 a run).
 - **Limits.** Monsters on the way back to the anchor are not avoided. Partners do not follow each other across maps or anchors (each fights around its own).
 
+#### 6.4.4 Support mode (T-1097)
+The autopilot's third mode, for a healer or buffer in a party: the server follows a chosen party member on the same map and casts the bar's heals and buffs on the party. Same run, same system
+(`AutopilotSystem.Support.cs` beside the hunt and the battle), so §6.4.2's deciding, intents, skills, searches and ending hold; only what differs is here. Numbers: `balance.yaml` `support` (and
+`autopilot` for the shared ones; nothing in `formulas.yaml`); terms: VOCABULARY "Autopilot activities", "Autopilot stops", "Support reasons".
+- **Start.** `start_autopilot` with `support` (the leader's entity id), no quests and no `battle`, and the optional `heal_below` (a percent) and `assist` (default false). The skill bar is sent as for the
+  other modes; the run uses only those skills. A run in progress of any mode is replaced; a support start for a run that is already support keeps the follower's anti-leech record, so the client
+  sends the same start again to change an option. Refusals, in order (`AutopilotRules.CheckSupportStart`, pure): `support_disabled` (`support.enabled`), `dead`, `time_limit`, `mixed_modes` (quests or
+  `battle` too), `leader_is_self`, `not_in_party`, `leader_away` (not on this map instance), `leader_dead`, `heal_below_out_of_range` (outside `support.heal_below_min_percent`..`max_percent`), then the
+  skill bar's. Private instances: allowed only in a **party dungeon** (`MapInstanceModes.Party`); any other refuses `instance` as the other modes do.
+- **Deciding** (every `support.decide_interval_ms`), first that applies: (1) **heal**: a heal on the bar (`AutopilotSkills.Heals`) with a use, on the member with the lowest HP share below the heal share among
+  the follower and its party members alive on the instance within the skill's range (never walking to reach one); (2) **buff**: a self-buff (`AutopilotSkills.Buffs`) with a use: its status missing, or
+  ending within `support.buff_refresh_ms`, follower first then party order; (3) **follow**: farther than `support.follow_distance_cells` (Chebyshev) from the leader, one bounded search to the leader's
+  cell (shared `searches_per_tick`), re-planned when the leader moved; (4) **assist** (only with `assist` on, when nobody needs a heal): the monster the leader is attacking, through the same fight as
+  auto-battle with attack skills only; (5) otherwise it stands (`following`). Cooldowns, SP, ranges and statuses are combat's and the skill system's, as for every run. `doing`: `following`, `healing`,
+  `buffing`, `assisting` (only support runs say these: that is how the client tells the mode, §10).
+- **Same-map warps.** When the leader steps on a warp of its own map, the run walks to that warp cell, crosses it and goes on following on the far side. Another map is not followed.
+- **Staying alive.** Below `support.stop_below_hp_percent` the follower first heals itself if it can, even when a partner is more hurt (the caster first, as auto-battle); otherwise it stops `low_hp`.
+- **Ends.** §6.4.2's (own order, `stop_autopilot`, death, leaving, the daily limit) and: `leader_left_map` (the leader is no longer on the instance), `left_party` (either left the party),
+  `leader_died`, `leader_lost` (three walks to the leader in a row refused: no way there), and `left_area` when the follower itself arrives on another map. It never pauses.
+- **Anti-leech.** A follower earns its party EXP share only while it has cast a heal or a buff **for someone else** within `support.share_window_ms`: a `SkillRequested` of one on another party
+  member, or a friendly area that reaches another member where it lands. A buff or heal on itself alone does not count. A fresh run starts not earning until its first one. Each change publishes
+  `SupportShareChanged` on the event bus, and combat treats a withheld member as in no party for a kill: its own damage is its own share (split by damage as between players in no party) and it
+  takes no part of the party's (the others share as if it were not there). Assisting earns no share. When the run ends the follower earns again.
+- **Daily limit.** The same `AutopilotUsage` saved with the character (no new saved state, no `Persistence/**` change), held to the lower of `support.daily_limit_minutes` and
+  `autopilot.daily_limit_minutes` (0 = none).
+- **Cost.** Searches never exceed `searches_per_tick`, however many follow (the test runs 12 followers on 2 searches a tick). Partner reads as §6.4.3's parties: one roster read and one entity read per member.
+- **Limits.** The follower does not dodge monsters while following; it does not follow across maps; area heals are cast for the most hurt member like single ones.
+
 ### 6.5 Progression
 Base level + job level, separate EXP tables. Stat points per base level and skill points
 per job level, stat point cost, the stat range and combat clamps come from `balance.yaml`
@@ -2691,6 +2719,13 @@ The HUD is built in code (`client/Scene/Hud*.cs`) under one `CanvasLayer`; its r
   (or "gathering") over "Around where it started"; a tap sends `stop_autopilot`. Ends and refusals go on the flash line in auto-battle's words ("Auto-battle stopped: your HP is low.", "... you left the area.",
   "... nothing to fight here.", "Auto-battle is switched off here."): a refusal is told as auto-battle's when the last start sent was one. Only the server's word decides what the indicator shows. The new row
   is in the `-Run ui` matrix with the quest log open (longest choice); the HUD gets no new node, so its draw calls and per-frame work are T-605's.
+- **Support mode** (T-1097, §6.4.4; the same `AutopilotModel` and indicator). **Start:** in the party panel, **Follow** beside another member on this map who is alive (the row's buttons wrap onto a
+  second line where they do not fit) closes the panel and opens the **support sheet** (`SupportPanel`, a kit `PanelFrame`): what the run does now for that member, or what Follow will do; **Heal below**
+  (default, 30, 50, 70, 90 %; a tap picks the next, "default" is the server's) and **Assist** on or off (off by default) with a line on what it does; the skill bar's skills as switches, one a line
+  ("On: name" / "Off: name" with a check or cross glyph, never colour alone; a long name ends in an ellipsis); then one primary action pinned under the scroll, **Follow (name)** or **Stop following**. An option changed while it runs sends the same
+  start again. The choices are kept in memory only. **Indicator:** "Stop support: following" / "healing" / "buffing" / "assisting" over "Following (name)"; a tap sends `stop_autopilot`. Ends and
+  refusals go on the flash line in support mode's words ("Support stopped: the leader left the map.", "You can only follow a member of your party."): a refusal is told as support mode's when the last
+  start sent was one. The sheet is in the `-Run ui` matrix with the longest name, a full page of the longest skill names and a run going.
 - **Short screens at a large scale** (T-811, ADR-002 row 528). Where the safe area is under 260 dp divided by the UI scale (360 dp at 1.5x) the centre column is compact: the autopilot indicator
   is one line at the 48 dp touch minimum and the target's name one line with an ellipsis (the label keeps the whole name; the long-press info shows it). Where that centre column is also under
   120 dp divided by the scale (640x360 dp with a notch at 1.5x) the flash line wraps up to just under the target frame, so the indicator steps aside while the flash area is in use (a flash or
@@ -3911,7 +3946,7 @@ drawing the loops and the pips allocate nothing a frame. Screenshots: `meshgen-o
   | `duo_discover` | C→S | `page`: a page of the characters looking for a duo; answered with `duo_list` |
   | `duo_ask`, `duo_answer` | C→S | `name` or `target` (an entity id of the list), exactly one; `accept`: ask a character to bond, answer the ask one has |
   | `duo_break`, `duo_check_in`, `duo_teleport`, `duo_revive` | C→S | no fields: break the bond at once; check in with the partner; teleport to it; revive it. A refusal is a `duo_refused` with a "Duo reasons" term |
-  | `start_autopilot` | C→S | `quests` (active quest ids, in the order to play), `skills` (`[["skill.x",level],...]`: the shortcut slots in order; level 0 = the learned one; may be left out). Replaces a run in progress; may come back `rejected` with an "Autopilot reasons" term and the `quest` or `skill` (T-604). With `battle` (an "Auto-battle filters" term; `quests` then empty or left out) it starts auto-battle around the cell the character stands on; refusals may also carry an "Auto-battle reasons" term (T-811) |
+  | `start_autopilot` | C→S | `quests` (active quest ids, in the order to play), `skills` (`[["skill.x",level],...]`: the shortcut slots in order; level 0 = the learned one; may be left out). Replaces a run in progress; may come back `rejected` with an "Autopilot reasons" term and the `quest` or `skill` (T-604). With `battle` (an "Auto-battle filters" term; `quests` then empty or left out) it starts auto-battle around the cell the character stands on; refusals may also carry an "Auto-battle reasons" term (T-811). With `support` (a party member's entity id; no quests, no `battle`) and the optional `heal_below` (percent) and `assist` (bool) it starts support mode, or changes its options when one runs; refusals may also carry a "Support reasons" term (T-1097) |
   | `stop_autopilot` | C→S | none: switch it off; ignored when it is off (T-604) |
   | `set_outfit` | C→S | either `slot` (an "Outfit slots" term) and `outfit` (left out: nothing), or `hidden` (true hides every outfit, false shows the choices again); a request, it may come back `rejected` (`intent` `set_outfit`, an "Outfit reasons" term, `slot`, `item` the outfit) (T-708) |
   | `chat` | C→S | `channel` (a "Chat channels" term a player may send on), `to` (a whisper's character name, any letter case), `text`: an intent; the server answers with `chat_line` to everyone it reaches (the sender included) or `chat_refused` (T-901, "Chat" below) |
@@ -3990,7 +4025,7 @@ drawing the loops and the pips allocate nothing a frame. Screenshots: `meshgen-o
   | `channels` | S→C (owner) | `channels`: `{map, current, capacity, cooldown?, list: [{n, players, party?, duo?}]}`: with every fresh view of a map with channels (none on any other map: a client forgets its list when a view of another map arrives), after a `channel_list` and with a refused switch. `cooldown` is seconds; `party` counts the other members of the reader's party on that channel; no name and no cell |
   | `quest` | S→C (owner) | `change` (a "Quest changes" term), `quest`, `state` (the quest as it is now, the shape of an `active` entry; absent for `completed` and `abandoned`) (T-602) |
   | `wardrobe` | S→C (owner) | `owned` (outfit ids the content has, by id), `chosen` (`{"<slot>":"outfit.x"}`, also while hidden), `hidden` (only when true). After every snapshot and every change; it replaces what the client had (T-708) |
-  | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |
+  | `autopilot` | S→C (owner) | `mode` (an "Autopilot modes" term), `quest` (while running or paused; none while running or paused means auto-battle, T-811, or support mode when `doing` is `following`, `healing`, `buffing` or `assisting`, T-1097), `doing` (an "Autopilot activities" term, while running), `reason` (why it paused or ended). On change only, and once after the first snapshot of a connection that took over a character that has had a run. Never anything about monsters, spawns or routes (T-604) |
   | `skills` | S→C (owner) | `job`, `points` (unspent), `levels` (`[["skill.x",2],...]`), `cooldowns` (`[["skill.x",ms left],...]`), `jobs` (the jobs `change_job` would accept now). After every snapshot, a learn, a job change and a level (T-502) |
   | `stats` | S→C (owner) | `points` (unspent stat points), `stats` (`[["str",3,2],...]`: stat id, base value, the cost of its next +1, 0 at the maximum), `derived` (`[["atk",12],...]`: `DerivedStats.Panel`, floored from the sheet). After every snapshot, a raise, a stat reset, a level, a job change, a learned skill, a skill reset and a gear change (T-503). The client never computes a cost or a derived value |
   | `cooldown` | S→C (owner) | `skill`, `ms`: the skill went on cooldown when its cast ended (T-502) |

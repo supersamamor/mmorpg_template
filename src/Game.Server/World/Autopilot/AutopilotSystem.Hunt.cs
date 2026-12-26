@@ -115,7 +115,7 @@ public sealed partial class AutopilotSystem
             return;
         }
         if (!Stand(run)) return;
-        if (TryCast(run, state, target)) return;
+        if (TryCast(run, state, target, run.Support is null ? CastFor.Any : CastFor.Attack)) return;   // T-1097: assist casts only hostile skills
         if (run.Attacking || run.AttackMs > 0 || run.Player.CannotAttack) return;
         if (!Send(new AttackTarget(run.Player.Id, target.Id))) return;
         run.AttackMs = AnswerMs;
@@ -297,7 +297,7 @@ public sealed partial class AutopilotSystem
     /// Casts the first shortcut skill, in slot order, that the server would accept now (learned, weapon, cooldown, SP) and that has a use (<see cref="AutopilotSkill"/>): offensive ones
     /// on <paramref name="target"/> (none between fights), supportive ones on the player. True when one is on its way.
     /// </summary>
-    private bool TryCast(AutopilotRun run, ProgressionState state, Entity? target)
+    private bool TryCast(AutopilotRun run, ProgressionState state, Entity? target, CastFor kind = CastFor.Any)
     {
         var player = run.Player;
         if (run.Skills.Length == 0 || player.CannotUseSkills || player.Stats is not { } stats || player.Vitals is not { } vitals) return false;
@@ -306,6 +306,7 @@ public sealed partial class AutopilotSystem
             var slot = run.Skills[i];
             var skill = slot.Content.Skill;
             if (slot.RetryMs > 0 || skill.Use == AutopilotSkillUse.Never) continue;
+            if (((kind == CastFor.Heal || kind == CastFor.SelfHeal) && !skill.Heals) || (kind == CastFor.Buff && !skill.Buffs) || (kind == CastFor.Attack && skill.Use == AutopilotSkillUse.OnSelf)) continue;
             if (target is null && skill.Use != AutopilotSkillUse.OnSelf) continue;
             var learned = state.SkillLevel(slot.SkillId);
             var level = slot.Level <= 0 ? learned : slot.Level;
@@ -326,7 +327,18 @@ public sealed partial class AutopilotSystem
                 default:
                     // The caster first (its own low HP ends an auto-battle); else, for a friendly skill with a range, the hurt partner it helps most (T-817).
                     EntityId? on = null;
-                    if (!skill.IsUseful(vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp, player.Statuses, _balance.SupportBelowPercent))
+                    if (kind == CastFor.SelfHeal)
+                    {
+                        // T-1097: low HP: the follower heals itself first, whoever else is hurt (as auto-battle's caster comes first).
+                        if (!skill.IsUseful(vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp, player.Statuses, run.Support!.HealBelow, _nowMs, 0)) continue;
+                    }
+                    else if (run.Support is not null)
+                    {
+                        // T-1097: the most hurt of the party for a heal, the first that needs it for a buff, the follower included.
+                        if (SupportTarget(run, skill) is not { } who) continue;
+                        if (who != player) on = who.Id;
+                    }
+                    else if (!skill.IsUseful(vitals.Hp, vitals.MaxHp, vitals.Sp, vitals.MaxSp, player.Statuses, _balance.SupportBelowPercent))
                     {
                         if (PartnerToHelp(run, skill) is not { } partner) continue;
                         on = partner.Id;
@@ -346,7 +358,8 @@ public sealed partial class AutopilotSystem
     // ---- helpers -------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>What a fight is called to its owner: <c>hunting</c> for a quest, <c>fighting</c> for auto-battle (T-811).</summary>
-    private static string Fighting(AutopilotRun run) => run.Battle is null ? AutopilotActivities.Hunting : AutopilotActivities.Fighting;
+    private static string Fighting(AutopilotRun run) =>
+        run.Battle is not null ? AutopilotActivities.Fighting : run.Support is not null ? AutopilotActivities.Assisting : AutopilotActivities.Hunting;
 
     /// <summary>Rules out, without a search, what no walk leads to and what is farther than a path may be long (a step covers one cell).</summary>
     private bool InReach(Entity player, Entity other) =>

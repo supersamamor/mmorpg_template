@@ -176,8 +176,13 @@ namespace Game.Shared.Protocol
     /// <c>{"type":"start_autopilot","quests":["quest.first_hunt"],"skills":[["skill.twin_strike",2]]}</c>.
     /// <para>With <see cref="Battle"/> (T-811), an "Auto-battle filters" term, it starts <b>auto-battle</b> instead: no quests (an empty or missing <c>quests</c>), the monsters around
     /// the cell it starts on. <c>{"type":"start_autopilot","quests":[],"skills":[["skill.bash",0]],"battle":"nearby"}</c>; refusals may also carry an "Auto-battle reasons" term.</para>
+    /// <para>With <see cref="Support"/> (T-1097), a party member's entity id, it starts <b>support mode</b> instead: follow that member and heal and buff the party with the chosen
+    /// <c>skills</c>; <see cref="HealBelow"/> is the chosen heal share in percent (left out: the content's), <see cref="Assist"/> fights the leader's target while nobody needs a heal
+    /// (left out: off). Sent again while it runs, it changes the options. <c>{"type":"start_autopilot","skills":[["skill.mend",0]],"support":42,"heal_below":60,"assist":false}</c>;
+    /// refusals may also carry a "Support reasons" term.</para>
     /// </summary>
-    public sealed record StartAutopilotMessage(IReadOnlyList<string> Quests, IReadOnlyList<SkillLevelRecord> Skills, string? Battle = null) : ClientMessage
+    public sealed record StartAutopilotMessage(IReadOnlyList<string> Quests, IReadOnlyList<SkillLevelRecord> Skills, string? Battle = null, long? Support = null, int? HealBelow = null,
+        bool? Assist = null) : ClientMessage
     {
         /// <inheritdoc />
         public override string Type => MessageTypes.StartAutopilot;

@@ -471,7 +471,9 @@ public sealed class ClientSession : IViewSink, IChatSink
                 if (Entity is { } seller) _gateway.Enqueue(new ShopSell(seller, sell.Entry, sell.Quantity));
                 break;
             case StartAutopilotMessage start:
-                if (Entity is { } starter) _gateway.Enqueue(new StartAutopilot(starter, start.Quests, start.Skills, start.Battle));
+                if (Entity is { } starter)
+                    _gateway.Enqueue(new StartAutopilot(starter, start.Quests, start.Skills, start.Battle,
+                        start.Support is { } leader ? new SupportOptions(new EntityId(leader), start.HealBelow, start.Assist ?? false) : null));
                 break;
             case StopAutopilotMessage:
                 if (Entity is { } stopper) _gateway.Enqueue(new StopAutopilot(stopper, AutopilotStops.Stopped));

@@ -13,10 +13,20 @@ namespace Game.Client.Core.Autopilot;
 /// HUD and the log redraw only then.
 /// <para>T-811: the same run may be <b>auto-battle</b> (the HUD's Auto toggle): the server's status then names no quest (<see cref="Battle"/>). The fight choice
 /// (<see cref="BattleFilter"/>) is the player's wish for the next start, like the ticks; the server checks it.</para>
+/// <para>T-1097: or <b>support mode</b> (the party panel's Follow): the server follows a party member and heals and buffs the party. A running support run only ever says a
+/// support activity (<see cref="Support"/>). Its options (<see cref="SupportLeader"/>, the skills switched off, <see cref="SupportHealBelow"/>, <see cref="SupportAssist"/>) are the
+/// player's wish, sent with Start and again whenever one changes while it runs; the server checks every one and decides everything the run does.</para>
 /// </summary>
 public sealed class AutopilotModel
 {
     private readonly List<string> _ticked = new();
+    private readonly HashSet<string> _supportOff = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// T-1097: the heal shares the support sheet offers, in the order a tap goes through them; null is "the server's default" (<c>support.heal_below_percent</c>). Choices of the
+    /// screen, not balance: the server refuses one outside its bounds (<c>heal_below_out_of_range</c>).
+    /// </summary>
+    public static readonly IReadOnlyList<int?> HealBelowChoices = [null, 30, 50, 70, 90];
 
     /// <summary>Moves on every change to the ticks or the run.</summary>
     public int Version { get; private set; }
@@ -53,6 +63,66 @@ public sealed class AutopilotModel
 
     /// <summary>True when the last start this client sent was auto-battle's, so a refusal is told as auto-battle's (T-811).</summary>
     public bool StartedBattle { get; private set; }
+
+    /// <summary>T-1097: true when the run that is on (or the last one that ended) is support mode: the server's running status named a support activity. Kept after it ends.</summary>
+    public bool Support { get; private set; }
+
+    /// <summary>T-1097: true when the last start this client sent was support mode's, so a refusal is told as support mode's.</summary>
+    public bool StartedSupport { get; private set; }
+
+    /// <summary>T-1097: the party member the last support start asked to follow (0: none yet).</summary>
+    public long SupportLeader { get; private set; }
+
+    /// <summary>T-1097: the heal share the player chose (one of <see cref="HealBelowChoices"/>); null: the server's default.</summary>
+    public int? SupportHealBelow { get; private set; }
+
+    /// <summary>T-1097: whether the follower fights the leader's target while nobody needs a heal. Off until the player switches it on.</summary>
+    public bool SupportAssist { get; private set; }
+
+    /// <summary>T-1097: true when the skill-bar skill <paramref name="skill"/> is switched on for support mode (every one is, until the player switches it off).</summary>
+    public bool SupportUses(string skill) => !_supportOff.Contains(skill);
+
+    /// <summary>T-1097: switches a skill-bar skill on or off for support mode.</summary>
+    public void ToggleSupportSkill(string skill)
+    {
+        if (!_supportOff.Remove(skill)) _supportOff.Add(skill);
+        Version++;
+    }
+
+    /// <summary>T-1097: the next heal share of <see cref="HealBelowChoices"/>, round again after the last.</summary>
+    public void CycleHealBelow()
+    {
+        var at = 0;
+        for (var i = 0; i < HealBelowChoices.Count; i++)
+            if (HealBelowChoices[i] == SupportHealBelow) at = i;
+        SupportHealBelow = HealBelowChoices[(at + 1) % HealBelowChoices.Count];
+        Version++;
+    }
+
+    /// <summary>T-1097: switches assist on or off.</summary>
+    public void ToggleAssist()
+    {
+        SupportAssist = !SupportAssist;
+        Version++;
+    }
+
+    /// <summary>T-1097: true while a support run is on (running) for <paramref name="leader"/>, as the server said.</summary>
+    public bool Following(long leader) => On && Support && SupportLeader == leader;
+
+    /// <summary>
+    /// T-1097: the support start: <c>start_autopilot</c> with no quests, the leader, the skill bar's skills in slot order less the ones switched off, the heal share (left out for the
+    /// server's default) and assist. Sent again with the same leader while it runs, it changes the options.
+    /// </summary>
+    public StartAutopilotMessage BuildSupportStart(long leader, SkillBook skills, int slotCount)
+    {
+        StartedSupport = true;
+        StartedBattle = false;
+        SupportLeader = leader;
+        Version++;
+        var bar = Bar(skills, slotCount);
+        bar.RemoveAll(s => _supportOff.Contains(s.Skill));
+        return new StartAutopilotMessage([], bar, null, leader, SupportHealBelow, SupportAssist);
+    }
 
     /// <summary>The next fight choice, in the vocabulary's order, round again after the last (T-811).</summary>
     public void CycleBattleFilter()
@@ -120,7 +190,11 @@ public sealed class AutopilotModel
     public bool Apply(AutopilotMessage message)
     {
         var ended = On && message.Mode == AutopilotModes.Off;
-        if (message.Mode != AutopilotModes.Off) Battle = message.Quest is null;
+        if (message.Mode != AutopilotModes.Off)
+        {
+            Support = message.Mode == AutopilotModes.Running && AutopilotActivities.IsSupport(message.Doing);   // T-1097: a support run only ever says a support activity
+            Battle = message.Quest is null && !Support;
+        }
         Mode = message.Mode;
         Quest = message.Mode == AutopilotModes.Off ? null : message.Quest;
         Doing = message.Mode == AutopilotModes.Running ? message.Doing : null;
@@ -160,6 +234,12 @@ public sealed class AutopilotModel
         Battle = false;
         StartedBattle = false;
         BattleFilter = AutoBattleFilters.Nearby;
+        Support = false;
+        StartedSupport = false;
+        SupportLeader = 0;
+        SupportHealBelow = null;
+        SupportAssist = false;
+        _supportOff.Clear();
         Mode = AutopilotModes.Off;
         Quest = null;
         Doing = null;
@@ -175,6 +255,7 @@ public sealed class AutopilotModel
     {
         if (_ticked.Count == 0) return null;
         StartedBattle = false;
+        StartedSupport = false;
         return new StartAutopilotMessage(_ticked.ToArray(), Bar(skills, slotCount));
     }
 
@@ -185,6 +266,7 @@ public sealed class AutopilotModel
     public StartAutopilotMessage BuildBattleStart(SkillBook skills, int slotCount)
     {
         StartedBattle = true;
+        StartedSupport = false;
         return new StartAutopilotMessage([], Bar(skills, slotCount), BattleFilter);
     }
 

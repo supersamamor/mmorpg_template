@@ -95,6 +95,26 @@ public class GatewayAutopilotTests
     }
 
     [Fact]
+    public async Task Support_mode_is_started_reported_as_following_refused_and_stopped_over_the_wire()
+    {
+        // T-1097: the same message with a leader; its status names no quest and only support activities, its refusals come as start_autopilot's, stop_autopilot ends it.
+        await using var rig = await StartAsync();
+        var (client, id) = await JoinAsync(rig);
+        var leaderClient = await rig.JoinAsync("leader");
+        var leader = new EntityId(leaderClient.Id);
+        await client.SendAsync(new StartAutopilotMessage([], [], null, leader.Value));
+        (await client.WaitForAsync<RejectedMessage>(r => r.Intent == MessageTypes.StartAutopilot)).Reason.ShouldBe(SupportReasons.NotInParty);
+
+        rig.Parties.Set(new Game.Server.World.Party.PartyView(1, leader, [leader, id]));
+        await client.SendAsync(new StartAutopilotMessage([], [], null, leader.Value, 999));
+        await client.WaitForAsync<RejectedMessage>(r => r.Reason == SupportReasons.HealBelowOutOfRange);
+        await client.SendAsync(new StartAutopilotMessage([], [], null, leader.Value, 60, true));
+        (await StatusAsync(client, m => m.Mode == AutopilotModes.Running)).ShouldBe(new AutopilotMessage(AutopilotModes.Running, null, AutopilotActivities.Following, null));
+        await client.SendAsync(new StopAutopilotMessage());
+        (await StatusAsync(client, m => m.Mode == AutopilotModes.Off)).Reason.ShouldBe(AutopilotStops.Stopped);
+    }
+
+    [Fact]
     public async Task A_disabled_autopilot_refuses()
     {
         await using var rig = await StartAsync(a => a with { Enabled = false });

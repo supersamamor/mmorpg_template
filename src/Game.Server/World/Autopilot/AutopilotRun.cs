@@ -65,6 +65,9 @@ public sealed class AutopilotRun
 
     /// <summary>Auto-battle (T-811): what it fights and around which cell; null for a quest run.</summary>
     internal AutoBattle? Battle;
+
+    /// <summary>Support mode (T-1097): whom it follows and how; null for the other modes.</summary>
+    internal SupportMode? Support;
     internal bool Retaliating;        // auto-battle: its target hit it, so it may stand a little outside the radius
 
     // Where it is in the list, and how far the current quest was when last looked at.
@@ -154,6 +157,21 @@ public sealed class AutopilotRun
 
     /// <summary>An auto-battle run's filter (an <see cref="AutoBattleFilters"/> term) and its anchor: the map and cell it was started on.</summary>
     internal sealed record AutoBattle(string Filter, string MapId, GridCell Anchor);
+
+    /// <summary>
+    /// A support run (T-1097): the leader, the heal share and assist the player chose, the map instance it runs on (a warp to any other ends it), and what it keeps between thoughts.
+    /// </summary>
+    internal sealed class SupportMode(EntityId leader, int healBelow, bool assist, MapInstance instance)
+    {
+        public readonly EntityId Leader = leader;
+        public readonly int HealBelow = healBelow;
+        public readonly bool Assist = assist;
+        public readonly MapInstance Instance = instance;
+        public long? LastSupportMs;   // when it last healed or buffed somebody (sim time): the anti-leech guard
+        public bool Earns = true;     // what combat was last told (SupportShareChanged); with nothing told it shares
+        public GridCell? Warp;        // the same-map warp the leader took, to be walked onto
+        public int FollowFails;       // walks to the leader refused in a row
+    }
 
     internal sealed class Slot(string skillId, int level, AutopilotSkillContent content)
     {

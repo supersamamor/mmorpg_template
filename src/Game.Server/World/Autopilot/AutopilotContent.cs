@@ -67,6 +67,12 @@ public sealed class AutopilotContent
         Check(Battle.RetaliateExtraCells >= 0 && Battle.RetaliateExtraCells <= Battle.RadiusCells, "auto_battle.retaliate_extra_cells must be from 0 to radius_cells.");
         Check(Battle.PartyRangeCells >= 1 && Battle.PartyRangeCells <= Math.Min(balance.Party.ExpRange, Sight),
             "auto_battle.party_range_cells must be from 1 to party.exp_range and aoi.view_radius x aoi.bucket_size.");
+        Support = balance.Support;   // T-1097
+        Check(Support.FollowDistanceCells >= 1 && Support.FollowDistanceCells <= Sight, "support.follow_distance_cells must be from 1 to aoi.view_radius x aoi.bucket_size.");
+        Check(Support.DecideIntervalMs > 0, "support.decide_interval_ms must be above 0.");
+        Check(Support.ShareWindowMs > 0, "support.share_window_ms must be above 0.");
+        Check(Support.HealBelowMinPercent >= 1 && Support.HealBelowMaxPercent <= 100 && Support.HealBelowPercent >= Support.HealBelowMinPercent
+              && Support.HealBelowPercent <= Support.HealBelowMaxPercent, "support.heal_below_percent must be within heal_below_min_percent to heal_below_max_percent, within 1 to 100.");
         var questList = quests.ToList();
         Quests = new QuestRules(questList, balance.Quests.MaxActive);
         _dialogues = dialogues.ToDictionary(d => d.Id, StringComparer.Ordinal);
@@ -106,6 +112,9 @@ public sealed class AutopilotContent
         ArgumentNullException.ThrowIfNull(content);
         return new AutopilotContent(content.Balance, content.Quests.All, content.Monsters.All, content.Drops.All, content.Skills.All, content.Dialogue.All, content.Grids.Values);
     }
+
+    /// <summary>Support mode (T-1097): the <c>support</c> section of <c>balance.yaml</c>.</summary>
+    public SupportBalanceDef Support { get; }
 
     /// <summary>The <c>autopilot</c> section of <c>balance.yaml</c>.</summary>
     public AutopilotBalanceDef Balance { get; }

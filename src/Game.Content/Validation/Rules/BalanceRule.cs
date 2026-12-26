@@ -356,6 +356,27 @@ public sealed class BalanceRule : IValidationRule
         var partyRange = Math.Min(Math.Max(0, balance.Party.ExpRange), sight > 0 ? sight : int.MaxValue);
         if (b.PartyRangeCells < 1 || b.PartyRangeCells > partyRange)
             Range(context, "auto_battle.party_range_cells", $"must be from 1 to party.exp_range and what every player is sure to see ({partyRange}).");
+
+        // T-1097: support mode keeps its leader in sight.
+        var s = balance.Support;
+        if (s.FollowDistanceCells < 1 || (sight > 0 && s.FollowDistanceCells > sight))
+            Range(context, "support.follow_distance_cells", $"must be from 1 to what every player is sure to see (aoi.view_radius x aoi.bucket_size, {sight}).");
+        if (s.DecideIntervalMs <= 0)
+            Range(context, "support.decide_interval_ms", "must be above 0.");
+        if (s.HealBelowMinPercent < 1 || s.HealBelowMinPercent > 100)
+            Range(context, "support.heal_below_min_percent", "must be from 1 to 100.");
+        if (s.HealBelowMaxPercent < s.HealBelowMinPercent || s.HealBelowMaxPercent > 100)
+            Range(context, "support.heal_below_max_percent", "must be from heal_below_min_percent to 100.");
+        if (s.HealBelowPercent < s.HealBelowMinPercent || s.HealBelowPercent > s.HealBelowMaxPercent)
+            Range(context, "support.heal_below_percent", "must be from heal_below_min_percent to heal_below_max_percent.");
+        if (s.BuffRefreshMs < 0)
+            Range(context, "support.buff_refresh_ms", "must not be negative.");
+        if (s.StopBelowHpPercent < 0 || s.StopBelowHpPercent > 100)
+            Range(context, "support.stop_below_hp_percent", "must be from 0 to 100.");
+        if (s.ShareWindowMs <= 0)
+            Range(context, "support.share_window_ms", "must be above 0.");
+        if (s.DailyLimitMinutes < 0 || s.DailyLimitMinutes > 24 * 60)
+            Range(context, "support.daily_limit_minutes", "must be from 0 (no cap of its own) to 1440.");
     }
 
     /// <summary>There is a slot, the name lengths are ordered and fit the database column, and every letter and separator entry can be read.</summary>

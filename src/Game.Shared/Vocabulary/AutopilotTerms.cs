@@ -40,8 +40,23 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>returning</c> (auto-battle, T-811): walking back to the anchor, with nothing in reach.</summary>
         public const string Returning = "returning";
 
+        /// <summary><c>following</c> (support mode, T-1097): keeping within <c>support.follow_distance_cells</c> of the leader, or walking after them.</summary>
+        public const string Following = "following";
+
+        /// <summary><c>healing</c> (support mode, T-1097): casting a heal on a party member (or itself).</summary>
+        public const string Healing = "healing";
+
+        /// <summary><c>buffing</c> (support mode, T-1097): casting a buff on a party member (or itself), or casting it again before it ends.</summary>
+        public const string Buffing = "buffing";
+
+        /// <summary><c>assisting</c> (support mode, T-1097, when the player switched assist on): fighting the leader's target while nobody needs a heal.</summary>
+        public const string Assisting = "assisting";
+
         /// <summary>Every term in this category, in documentation order.</summary>
-        public static readonly VocabularySet All = new VocabularySet(Travelling, Hunting, Gathering, Talking, Waiting, Fighting, Returning);
+        public static readonly VocabularySet All = new VocabularySet(Travelling, Hunting, Gathering, Talking, Waiting, Fighting, Returning, Following, Healing, Buffing, Assisting);
+
+        /// <summary>True for the activities of a support run (T-1097): a running support run only ever says one of these, so the client tells the mode from it.</summary>
+        public static bool IsSupport(string? doing) => doing == Following || doing == Healing || doing == Buffing || doing == Assisting;
     }
 
     /// <summary>
@@ -167,9 +182,21 @@ namespace Game.Shared.Vocabulary
         /// <summary><c>nothing_to_fight</c> (auto-battle, T-811): no kill for <c>auto_battle.idle_stop_ms</c>.</summary>
         public const string NothingToFight = "nothing_to_fight";
 
+        /// <summary><c>leader_left_map</c> (support mode, T-1097): the leader is no longer on the follower's map instance (another map, channel or dungeon, or out of the world).</summary>
+        public const string LeaderLeftMap = "leader_left_map";
+
+        /// <summary><c>left_party</c> (support mode, T-1097): the leader or the follower is no longer in the party they shared.</summary>
+        public const string LeftParty = "left_party";
+
+        /// <summary><c>leader_died</c> (support mode, T-1097): the leader died.</summary>
+        public const string LeaderDied = "leader_died";
+
+        /// <summary><c>leader_lost</c> (support mode, T-1097): no walk to the leader could be found several times in a row.</summary>
+        public const string LeaderLost = "leader_lost";
+
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(Finished, Stopped, ManualInput, Died, Logout, Disconnected, BagFull, TimeLimit, QuestAbandoned, LowHp, LeftArea,
-            NothingToFight);
+            NothingToFight, LeaderLeftMap, LeftParty, LeaderDied, LeaderLost);
     }
 
     /// <summary>
@@ -208,5 +235,36 @@ namespace Game.Shared.Vocabulary
 
         /// <summary>Every term in this category, in documentation order.</summary>
         public static readonly VocabularySet All = new VocabularySet(BattleDisabled, UnknownFilter, QuestsGiven);
+    }
+
+    /// <summary>
+    /// Why a support-mode start was refused (T-1097), beside the <see cref="AutopilotReasons"/> it shares (<c>dead</c>, <c>time_limit</c>, <c>instance</c> and the skill ones): on the wire
+    /// as <c>rejected</c> with <c>intent</c> <c>start_autopilot</c>. Nothing changed. VOCABULARY.md: "Support reasons".
+    /// </summary>
+    public static class SupportReasons
+    {
+        /// <summary><c>support_disabled</c>: <c>support.enabled</c> is false.</summary>
+        public const string SupportDisabled = "support_disabled";
+
+        /// <summary><c>mixed_modes</c>: a support start names quests or an auto-battle filter too.</summary>
+        public const string MixedModes = "mixed_modes";
+
+        /// <summary><c>not_in_party</c>: the character and the leader are not in one party.</summary>
+        public const string NotInParty = "not_in_party";
+
+        /// <summary><c>leader_is_self</c>: a character cannot follow itself.</summary>
+        public const string LeaderIsSelf = "leader_is_self";
+
+        /// <summary><c>leader_away</c>: the leader is not on the character's map instance.</summary>
+        public const string LeaderAway = "leader_away";
+
+        /// <summary><c>leader_dead</c>: the leader is dead.</summary>
+        public const string LeaderDead = "leader_dead";
+
+        /// <summary><c>heal_below_out_of_range</c>: the chosen heal share is outside <c>support.heal_below_min_percent</c> to <c>support.heal_below_max_percent</c>.</summary>
+        public const string HealBelowOutOfRange = "heal_below_out_of_range";
+
+        /// <summary>Every term in this category, in documentation order.</summary>
+        public static readonly VocabularySet All = new VocabularySet(SupportDisabled, MixedModes, NotInParty, LeaderIsSelf, LeaderAway, LeaderDead, HealBelowOutOfRange);
     }
 }

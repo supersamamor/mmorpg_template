@@ -186,7 +186,14 @@ public sealed class UiRuns
         ("storage", () => ShotStorageAsync(StorageSampleState.Moving), () => Hud.Storage!.ClearSamples()),
         ("storage-empty", () => ShotStorageAsync(StorageSampleState.Empty), () => Hud.Storage!.ClearSamples()),
         ("quests-untouched", ShotQuestsAsync, () => Hud.Quests!.ClearSamples()),
+        ("support", ShotSupportAsync, () => Hud.Support!.ClearSamples()),   // T-1097: the support sheet with a run going
     ];
+
+    private async Task ShotSupportAsync()
+    {
+        Hud.Support!.ShowSamples(LongName);
+        await FramesAsync(6);
+    }
 
     private async Task ShotBagAsync(BagSampleState state)
     {
@@ -378,6 +385,13 @@ public sealed class UiRuns
         Check(Hud.Blocks(party.LeaveButton.GetGlobalRect().GetCenter()), "a touch on the party panel never reaches the world");
         Check(Hud.Blocks(party.AcceptButton.GetGlobalRect().GetCenter()), "a touch on the invite prompt never reaches the world");
         party.ClearSamples();
+        // T-1097: the support sheet at its fullest: the longest member name, a full skill-bar page of the longest skill names as switches, the longest heal share, a run going.
+        var support = Hud.Support!;
+        support.ShowSamples(LongName);
+        await FramesAsync(3);
+        await LayoutMatrixAsync("support sheet");
+        Check(Hud.Blocks(support.GoButton.GetGlobalRect().GetCenter()), "a touch on the support sheet never reaches the world");
+        support.ClearSamples();
         // T-1019: the duo panel's three pages with the longest words: a bond with every unlock and the break confirmation open, a card with nine options a field of the
         // longest names, and a full page of the discover list; the ask prompt over each.
         var duo = Hud.Duo!;

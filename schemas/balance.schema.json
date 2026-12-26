@@ -552,6 +552,53 @@
       "additionalProperties": false,
       "description": "Auto-battle, the autopilot's second mode (T-811, ARCHITECTURE §6.4.3)."
     },
+    "support": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "False refuses every support start (support_disabled); the other modes are not affected."
+        },
+        "follow_distance_cells": {
+          "type": "integer",
+          "description": "The follower keeps within this many cells (Chebyshev) of its leader; beyond it, it walks after them. From 1 to what every player is sure to see."
+        },
+        "decide_interval_ms": {
+          "type": "integer",
+          "description": "How often a run that waits for nothing looks at what to do next. Above 0."
+        },
+        "heal_below_percent": {
+          "type": "integer",
+          "description": "A heal is cast on a party member (the follower included) below this share of the maximum HP, unless the player chose another share. From HealBelowMinPercent to HealBelowMaxPercent."
+        },
+        "heal_below_min_percent": {
+          "type": "integer",
+          "description": "The lowest share the player may choose. From 1 to 100."
+        },
+        "heal_below_max_percent": {
+          "type": "integer",
+          "description": "The highest share the player may choose. From HealBelowMinPercent to 100."
+        },
+        "buff_refresh_ms": {
+          "type": "integer",
+          "description": "A buff still on a party member is cast again when it ends within this long. 0 or more."
+        },
+        "stop_below_hp_percent": {
+          "type": "integer",
+          "description": "Below this share of its own maximum HP, with no heal it can cast, the follower stops (low_hp). 0 = never; at most 100."
+        },
+        "share_window_ms": {
+          "type": "integer",
+          "description": "The anti-leech guard: a follower in support mode shares its party's EXP for a kill only if it healed or buffed somebody within this long before it. Above 0."
+        },
+        "daily_limit_minutes": {
+          "type": "integer",
+          "description": "Support mode ends (time_limit), and may not start, once the day's autopilot time (every mode together, the usage saved with the character) reaches this many minutes. From 0 (no cap of its own) to 1440. autopilot.daily_limit_minutes applies too."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Support mode, the autopilot's third mode: follow a party member, heal and buff the party (T-1097, ARCHITECTURE §6.4.4)."
+    },
     "party": {
       "type": "object",
       "properties": {

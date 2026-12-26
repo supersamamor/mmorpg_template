@@ -992,6 +992,10 @@ The quest autopilot (T-604, ARCHITECTURE §6.4.2) plays a player's ticked quests
 **Partner** (T-817, ARCHITECTURE §6.4.3): another member of the run's party, alive on the same map instance within `auto_battle.party_range_cells`. The **shared target** is the monster most
 of a run's partners' auto-battle runs are fighting, which it prefers over a nearer free one while it is in its own area; it also fights back what hit a partner and casts ranged friendly
 skills on a hurt partner.
+**Support mode** (T-1097, ARCHITECTURE §6.4.4): the autopilot's third mode, a run with no quest that follows a party member, its **leader**, on the same map within `support.follow_distance_cells`
+and casts the bar's heals on the most hurt member in range and its buffs before they end; with **assist** on it fights the leader's target while nobody needs a heal. The **heal share** is the HP
+percent below which a member needs a heal (`heal_below`, default `support.heal_below_percent`). **Anti-leech**: a follower earns its party EXP share only while it healed or buffed another member within
+`support.share_window_ms`; withheld, it keeps only what its own damage earns.
 
 ## Autopilot modes
 The `mode` of an `autopilot` message: `running`, `paused` (it waits; it goes on by itself when the quest moves), `off` (the run is over).
@@ -999,7 +1003,8 @@ The `mode` of an `autopilot` message: `running`, `paused` (it waits; it goes on 
 ## Autopilot activities
 The `doing` of an `autopilot` message while `running`: `travelling` (to a hunting ground, an NPC, a cell or a warp), `hunting` (after a monster, or fighting it), `gathering` (picking a
 wanted item up; auto-battle: its own drops), `talking` (with the NPC, or turning the step in), `waiting` (at the hunting ground, nothing left to hunt until it respawns; auto-battle: at the anchor),
-`fighting` (auto-battle: after a monster in the area, or fighting it), `returning` (auto-battle: walking back to the anchor).
+`fighting` (auto-battle: after a monster in the area, or fighting it), `returning` (auto-battle: walking back to the anchor), and for support mode only (T-1097; how the client tells the mode)
+`following` (walking after the leader, or standing near it), `healing` (casting a heal), `buffing` (casting a buff), `assisting` (fighting the leader's target).
 
 ## Autopilot reasons
 Why a `start_autopilot` was refused, in `AutopilotRefused` and on the wire as `rejected` (`intent` `start_autopilot`, with the `quest` or `skill` it is about). Nothing changed: a run in
@@ -1017,7 +1022,9 @@ dialogue offers nothing the autopilot may pick).
 The `reason` of an `autopilot` message with `mode` `off`: `finished` (every quest of the list is done), `stopped` (`stop_autopilot`), `manual_input` (the player's own order), `died`, `logout` (the
 character left the world), `disconnected` (the connection ended, or another took the character over), `bag_full` (a wanted item or a turn-in does not fit, or the load is too heavy to fight),
 `time_limit`, `quest_abandoned` (the player dropped the quest it was playing), and for auto-battle (T-811) `low_hp` (below `auto_battle.stop_below_hp_percent` with no heal left to cast),
-`left_area` (it arrived somewhere else: a warp, another map), `nothing_to_fight` (no kill for `auto_battle.idle_stop_ms`).
+`left_area` (it arrived somewhere else: a warp, another map), `nothing_to_fight` (no kill for `auto_battle.idle_stop_ms`), and for support mode (T-1097; `low_hp` is below
+`support.stop_below_hp_percent`, `left_area` the follower arriving on another map) `leader_left_map` (the leader is no longer on the map instance), `left_party` (the follower or the leader
+left the party), `leader_died`, `leader_lost` (no way to the leader: its walks were refused three times in a row).
 
 ## Auto-battle filters
 The `battle` of an auto-battle `start_autopilot` (T-811): what it fights, always within `auto_battle.max_levels_above` of the character's base level. `nearby` (every monster in the area but bosses),
@@ -1026,6 +1033,12 @@ The `battle` of an auto-battle `start_autopilot` (T-811): what it fights, always
 ## Auto-battle reasons
 Why an auto-battle start was refused, beside the "Autopilot reasons" it shares (`dead`, `time_limit`, the skill ones); on the wire as `rejected` with `intent` `start_autopilot`. Checked in this order:
 `battle_disabled` (`auto_battle.enabled` is false), then `dead`, `time_limit`, then `quests_given` (a start is quests or a battle, not both), `unknown_filter`, then the skill bar's.
+
+## Support reasons
+Why a support start was refused (T-1097), beside the "Autopilot reasons" it shares (`dead`, `time_limit`, `instance`, the skill ones); on the wire as `rejected` with `intent` `start_autopilot`.
+Checked in this order: `support_disabled` (`support.enabled` is false), `dead`, `time_limit` (the lower of `support.daily_limit_minutes` and `autopilot.daily_limit_minutes`), `mixed_modes` (quests or
+a `battle` with it), `leader_is_self`, `not_in_party`, `leader_away` (not on the follower's map instance), `leader_dead`, `heal_below_out_of_range` (outside `support.heal_below_min_percent`..
+`support.heal_below_max_percent`), then the skill bar's. Inside a private instance only a party dungeon allows it; any other refuses `instance`.
 
 ## Dialogue condition types
 The `type` of a choice's `conditions` entry (T-601); a choice is shown only when every condition holds (ARCHITECTURE §6.4).
@@ -1077,7 +1090,8 @@ Any reason other than `finished` ends the services the dialogue opened too.
 `StatRaised`, `StatRaiseRefused`, `StatsReset`, `SkillsReset`,
 `DialogueShown`, `DialogueEnded`, `DialogueRefused`, `ServiceOpened`, `ServiceRequested` (T-1022: an `open_service` effect ran, and combat asks the dialogue system to open the service for its caster with no NPC: player, service. Server bus only), `ShopOpened`, `QuestStartRequested`, `SavePointSet`, `DialogueEffectsRequested`, `DialogueItemsRequested`, `DialogueItemsResolved`,
 `QuestProgressed`, `QuestAbandoned`, `QuestRefused`, `QuestItemsRequested`, `QuestItemsResolved`, `QuestRewardsRequested`, `QuestRewarded`, `QuestMarkersChanged`,
-`AutopilotChanged`, `AutopilotRefused`,
+`AutopilotChanged`, `AutopilotRefused`, `SupportShareChanged` (T-1097: a support follower starts or stops earning its party EXP share (anti-leech); combat leaves a withheld member out of the
+party's sharing. Server bus only),
 `OutfitGranted`, `WardrobeChanged`, `OutfitRefused`,
 `AdminActionApplied` (on the admin event bus, not an instance's: T-804),
 `PartyKillCredit` (T-902: party members alive, on the instance and within `party.kill_credit_range` of a kill, who had no kill credit of their own; the quest system counts their `kill` objectives),

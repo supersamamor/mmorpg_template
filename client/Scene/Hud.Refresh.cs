@@ -81,6 +81,7 @@ public sealed partial class Hud
                 _statsPanel?.SetOpen(false);
                 _wardrobe?.SetOpen(false);
                 _partyPanel?.SetOpen(false);
+                _supportPanel?.SetOpen(false);
                 _duoPanel?.SetOpen(false);
                 _queuePanel?.SetOpen(false);
                 _warPanel?.SetOpen(false);
@@ -139,6 +140,7 @@ public sealed partial class Hud
         if (_session.Party.Tapped != 0 && _partyPanel is { Open: false } && _tappedShown != _session.Party.Tapped) _partyPanel.SetOpen(true);   // T-902: a player was tapped
         _tappedShown = _session.Party.Tapped;
         _partyPanel?.Refresh(connection.Phase);
+        _supportPanel?.Refresh(connection.Phase);   // T-1097
         if (_duoPanel is not null)
         {
             _duoPanel.SetPromptTop(_partyPanel is { PromptShown: true } party ? party.PromptHeight : 0);   // T-1019: a duo ask's prompt goes under a party invite's

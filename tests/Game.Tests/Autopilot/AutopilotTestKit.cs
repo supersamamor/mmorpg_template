@@ -209,6 +209,7 @@ public sealed class AutopilotRig
     public readonly InMemorySavePointStore SavePoints = new();
     public readonly Game.Server.World.Party.PartyRoster Roster = new();   // T-817: who is in whose party, as the party service would write it
     public readonly List<(string Map, long Tick, IGameEvent Event)> Events = new();
+    public readonly List<AutopilotSystem> Autopilots = new();   // T-1097: the systems of a rig without quests, to count their searches
     private readonly NewCharacters _start;
     private readonly InventoryContent _items;
     private readonly MonsterCatalog _monsters;
@@ -234,7 +235,12 @@ public sealed class AutopilotRig
             .Add(() => new DialogueSystem(DialogueContent.From(Content), SavePoints, Progressions, Inventories))
             .Add(() => new CombatSystem(CombatContent.From(Content, _monsters), Progressions, SavePoints))
             .Add(() => new InventorySystem(_items, Inventories, Clock, Progressions))
-            .Add(() => new AutopilotSystem(autopilot, Progressions, Clock, Roster));
+            .Add(() =>
+            {
+                var system = new AutopilotSystem(autopilot, Progressions, Clock, Roster);
+                Autopilots.Add(system);
+                return system;
+            });
     }
 
     /// <summary>Puts a quest in the log without any system noticing.</summary>
@@ -315,6 +321,10 @@ public sealed class AutopilotRig
     /// <summary>Starts auto-battle (T-811) where the player stands, with the shortcut skills in slot order.</summary>
     public void Battle(EntityId player, string filter = AutoBattleFilters.Nearby, params string[] skills) =>
         Send(new StartAutopilot(player, [], skills.Select(s => new SkillLevelRecord(s, 0)).ToArray(), filter));
+
+    /// <summary>Starts support mode (T-1097): follow <paramref name="leader"/> with the shortcut skills in slot order.</summary>
+    public void Support(EntityId player, EntityId leader, int? healBelow = null, bool assist = false, params string[] skills) =>
+        Send(new StartAutopilot(player, [], skills.Select(s => new SkillLevelRecord(s, 0)).ToArray(), null, new SupportOptions(leader, healBelow, assist)));
 
     public void StartWith(EntityId player, string[] quests, params string[] skills) => Send(new StartAutopilot(player, quests, skills.Select(s => new SkillLevelRecord(s, 0)).ToArray()));
 

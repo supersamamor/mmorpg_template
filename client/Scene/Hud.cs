@@ -101,6 +101,7 @@ public sealed partial class Hud
     private ChatPanel? _chatPanel;   // T-901: the strip at the bottom, and the panel at the top
     private GuildPanel? _guildPanel;   // T-904: the invite prompt
     private PartyPanel? _partyPanel;   // T-902: the invite prompt and the marks of members off the screen
+    private SupportPanel? _supportPanel;   // T-1097: support mode's sheet, opened by a member's Follow
     private DuoPanel? _duoPanel;       // T-1019: the ask prompt
     private QueuePanel? _queuePanel;   // T-1021: the match prompt
     private WarPanel? _warPanel;       // T-1026: the score line and the result
@@ -311,6 +312,8 @@ public sealed partial class Hud
         if (_partyPanel is not null) _partyPanel.OpenDuo = () => { _partyPanel.SetOpen(false); _duoPanel?.SetOpen(true); };
         if (session is not null) _queuePanel = new QueuePanel(_safe, session, _interactive, Tap);   // T-1021
         if (_partyPanel is not null) _partyPanel.OpenQueue = () => { _partyPanel.SetOpen(false); _queuePanel?.SetOpen(true); };
+        if (session is not null) _supportPanel = new SupportPanel(_safe, session, bundle, _interactive, Tap);   // T-1097
+        if (_partyPanel is not null) _partyPanel.OpenSupport = (id, name) => { _partyPanel.SetOpen(false); _supportPanel?.ShowFor(id, name); };
         if (session is not null) _riskPanel = new RiskPanel(_safe, session, bundle, _interactive, Tap);   // T-1023
         if (session is not null) _channelPanel = new MapChannelPanel(_safe, session, _interactive, Tap);   // T-1025
         if (_minimap is not null) _minimap.OpenChannels = () => { _minimap.SetOpen(false); _channelPanel?.SetOpen(true); };
@@ -518,6 +521,9 @@ public sealed partial class Hud
 
     /// <summary>The party panel (T-902), or null without a session.</summary>
     public PartyPanel? Party => _partyPanel;
+
+    /// <summary>Support mode's sheet (T-1097), or null without a session.</summary>
+    public SupportPanel? Support => _supportPanel;
 
     /// <summary>The trade window and ask prompt (T-903), or null without a session.</summary>
     public TradePanel? Trade => _tradePanel;
@@ -847,6 +853,13 @@ public sealed partial class Hud
         _indicatorWanted = online && autopilot.On;
         _autopilot.Visible = _indicatorWanted;
         if (!_indicatorWanted) return;
+        if (autopilot.Support)
+        {
+            // T-1097: support mode has no quest; what it does is the server's word, and whom it follows the start's.
+            var leader = _session.Party.Members.FirstOrDefault(m => m.Id == autopilot.SupportLeader)?.Name ?? string.Empty;
+            SetIndicator(UiText.SupportRunning(autopilot.Doing) + "\n" + UiText.SupportLeaderLine(leader));
+            return;
+        }
         if (autopilot.Battle)
         {
             // T-811: auto-battle has no quest; what it does is the server's word.

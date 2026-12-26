@@ -61,6 +61,11 @@ public class ProtocolJsonTests
             "start_autopilot, auto-battle (T-811)", new StartAutopilotMessage([], [new SkillLevelRecord("skill.twin_strike", 0)], "nearby"),
             """{"type":"start_autopilot","quests":[],"skills":[["skill.twin_strike",0]],"battle":"nearby"}"""
         },
+        {
+            "start_autopilot, support mode (T-1097)", new StartAutopilotMessage([], [new SkillLevelRecord("skill.second_wind", 0)], null, 42, 60, true),
+            """{"type":"start_autopilot","quests":[],"skills":[["skill.second_wind",0]],"support":42,"heal_below":60,"assist":true}"""
+        },
+        { "start_autopilot, support mode with the content's options", new StartAutopilotMessage([], [], null, 7), """{"type":"start_autopilot","quests":[],"skills":[],"support":7}""" },
         { "stop_autopilot", new StopAutopilotMessage(), """{"type":"stop_autopilot"}""" },
         { "set_outfit", new SetOutfitMessage("head", "outfit.rain_cloak"), """{"type":"set_outfit","slot":"head","outfit":"outfit.rain_cloak"}""" },
         { "set_outfit to nothing", new SetOutfitMessage("head"), """{"type":"set_outfit","slot":"head"}""" },
@@ -734,6 +739,10 @@ public class ProtocolJsonTests
     [InlineData("""{"type":"start_autopilot","quests":"quest.first_hunt"}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"start_autopilot","quests":[7]}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"start_autopilot","battle":7}""", ByeReasons.Malformed)]
+    [InlineData("""{"type":"start_autopilot","support":"Ada"}""", ByeReasons.Malformed)]               // T-1097: an entity id
+    [InlineData("""{"type":"start_autopilot","support":7,"heal_below":"60"}""", ByeReasons.Malformed)]
+    [InlineData("""{"type":"start_autopilot","support":7,"assist":1}""", ByeReasons.Malformed)]
+    [InlineData("""{"type":"start_autopilot","heal_below":60}""", ByeReasons.Malformed)]                // options without a leader: no mode at all
     [InlineData("""{"type":"start_autopilot","quests":["quest.a"],"skills":[["skill.a"]]}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"start_autopilot","quests":["quest.a"],"skills":[["skill.a",1.5]]}""", ByeReasons.Malformed)]
     [InlineData("""{"type":"start_autopilot","quests":["quest.a"],"skills":[["skill.a",99999999999]]}""", ByeReasons.Malformed)]
@@ -800,6 +809,15 @@ public class ProtocolJsonTests
         read.Battle.ShouldBe("attackers");
         ProtocolJson.ReadClient("""{"type":"start_autopilot","quests":["quest.a"],"battle":"anything"}"""u8).Message.ShouldBeOfType<StartAutopilotMessage>().Battle.ShouldBe("anything");
         ProtocolJson.ReadClient("""{"type":"start_autopilot","quests":["quest.a"]}"""u8).Message.ShouldBeOfType<StartAutopilotMessage>().Battle.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_support_start_needs_no_quests_and_leaves_the_leader_and_the_share_to_the_server()
+    {
+        // T-1097: the reader takes the shape only; the autopilot checks the leader (not_in_party, leader_away, ...) and the share (heal_below_out_of_range).
+        var read = ProtocolJson.ReadClient("""{"support":9,"type":"start_autopilot","heal_below":1000}"""u8).Message.ShouldBeOfType<StartAutopilotMessage>();
+        read.Quests.ShouldBeEmpty();
+        (read.Support, read.HealBelow, read.Assist, read.Battle).ShouldBe((9L, (int?)1000, (bool?)null, (string?)null));
     }
 
     [Fact]

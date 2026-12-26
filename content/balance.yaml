@@ -215,6 +215,27 @@ auto_battle:
   party_enabled: true
   # Partners stand within twelve cells of each other: the party's EXP range (party.exp_range), so whoever they help shares the kill, and all of it is in sight.
   party_range_cells: 12
+support:
+  # Support mode (T-1097): the autopilot's third mode follows a chosen party member and heals and buffs the party. Searches, skills and the shared daily usage are autopilot's above.
+  enabled: true
+  # Three cells behind the leader: inside every friendly skill's range of the sample jobs (5), so the leader is always in reach of a heal, and out of the way of their fight.
+  follow_distance_cells: 3
+  # Three decisions a second, as the other modes: a heal comes within a third of a second of the hit that made it needed.
+  decide_interval_ms: 300
+  # A party member under 70% HP gets a heal unless the player picks another share: early enough that a second hard hit before the heal lands does not kill.
+  heal_below_percent: 70
+  # The player may pick a share from 10% (heal only in an emergency, SP saved) to 95% (top everyone up).
+  heal_below_min_percent: 10
+  heal_below_max_percent: 95
+  # A buff still on is cast again in its last three seconds: about ten decisions, so the gap between the old one ending and the new one landing is none.
+  buff_refresh_ms: 3000
+  # Below a fifth of its own HP, with no heal it can cast, it stops and hands over, as auto-battle does.
+  stop_below_hp_percent: 20
+  # Anti-leech: a follower shares the party's EXP for a kill only if it healed or buffed within the last 30 seconds: longer than any buff's refresh, so a buffer that keeps its
+  # buffs up always earns, while one that only walks behind does not.
+  share_window_ms: 30000
+  # Four hours of autopilot a day, every mode together (the usage saved with the character), then support mode ends: a session of play, not a character left on all day.
+  daily_limit_minutes: 240
 characters:
   # Three characters per account: one per job path to try, and a small list that fits the character-select screen of a phone without scrolling far.
   max_slots: 3

@@ -29,6 +29,31 @@ namespace Game.Shared.Autopilot
         public string? Skill { get; }
     }
 
+    /// <summary>What the server knows of a support run's chosen leader when it starts (T-1097).</summary>
+    public readonly struct SupportLeaderFacts
+    {
+        /// <summary>Creates the facts.</summary>
+        public SupportLeaderFacts(bool isSelf, bool sameParty, bool here, bool dead)
+        {
+            IsSelf = isSelf;
+            SameParty = sameParty;
+            Here = here;
+            Dead = dead;
+        }
+
+        /// <summary>The character chose itself.</summary>
+        public bool IsSelf { get; }
+
+        /// <summary>Both are in one party.</summary>
+        public bool SameParty { get; }
+
+        /// <summary>The leader is a player on the character's map instance.</summary>
+        public bool Here { get; }
+
+        /// <summary>The leader is dead.</summary>
+        public bool Dead { get; }
+    }
+
     /// <summary>
     /// What the quest autopilot decides from data alone (T-604, ARCHITECTURE §6.4.2): whether a run may start, which objective is next, and which dialogue choice it may pick; and
     /// for auto-battle (T-811, §6.4.3) whether it may start and what it may fight. Pure and
@@ -94,6 +119,51 @@ namespace Game.Shared.Autopilot
             if (monsterLevel - baseLevel > battle.MaxLevelsAbove) return false;
             if (boss && filter != AutoBattleFilters.WithBosses) return false;
             return filter != AutoBattleFilters.Attackers || hitMe;
+        }
+
+        // ---- support mode (T-1097) ---------------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The day's autopilot time (every mode together) at which support mode ends and may not start: the smaller of <c>autopilot.daily_limit_minutes</c> and
+        /// <c>support.daily_limit_minutes</c> (0 is no limit for either), or <see cref="long.MaxValue"/> without one.
+        /// </summary>
+        public static long SupportLimitMs(SupportBalanceDef support, AutopilotBalanceDef balance)
+        {
+            if (support == null) throw new ArgumentNullException(nameof(support));
+            var own = support.DailyLimitMinutes <= 0 ? long.MaxValue : support.DailyLimitMinutes * 60_000L;
+            return Math.Min(own, DailyLimitMs(balance));
+        }
+
+        /// <summary>
+        /// Why a support run (T-1097) may not start, or null when it may: <c>support_disabled</c>, <c>dead</c>, <c>time_limit</c> (<see cref="SupportLimitMs"/>), <c>mixed_modes</c>
+        /// (quests or a battle filter given too), then the leader (<c>leader_is_self</c>, <c>not_in_party</c>, <c>leader_away</c>, <c>leader_dead</c>), the chosen heal share
+        /// (<c>heal_below_out_of_range</c>; null is the content's default) and the skills exactly as for the other modes. The leader's facts are the server's.
+        /// </summary>
+        public static AutopilotRefusal? CheckSupportStart(SupportBalanceDef support, AutopilotBalanceDef balance, bool dead, long usedMs, ProgressionState state,
+            Func<string, SkillDef?> skillOf, bool mixed, SupportLeaderFacts leader, int? healBelow, IReadOnlyList<SkillLevelRecord> skills)
+        {
+            if (support == null) throw new ArgumentNullException(nameof(support));
+            if (!support.Enabled) return new AutopilotRefusal(SupportReasons.SupportDisabled);
+            if (dead) return new AutopilotRefusal(AutopilotReasons.Dead);
+            if (usedMs >= SupportLimitMs(support, balance)) return new AutopilotRefusal(AutopilotReasons.TimeLimit);
+            if (mixed) return new AutopilotRefusal(SupportReasons.MixedModes);
+            if (leader.IsSelf) return new AutopilotRefusal(SupportReasons.LeaderIsSelf);
+            if (!leader.SameParty) return new AutopilotRefusal(SupportReasons.NotInParty);
+            if (!leader.Here) return new AutopilotRefusal(SupportReasons.LeaderAway);
+            if (leader.Dead) return new AutopilotRefusal(SupportReasons.LeaderDead);
+            if (healBelow is int share && (share < support.HealBelowMinPercent || share > support.HealBelowMaxPercent))
+                return new AutopilotRefusal(SupportReasons.HealBelowOutOfRange);
+            return CheckSkills(balance, state, skillOf, skills);
+        }
+
+        /// <summary>
+        /// The anti-leech guard (T-1097): a follower in support mode shares its party's EXP for a kill at <paramref name="nowMs"/> only if it healed or buffed somebody within
+        /// <c>support.share_window_ms</c> before (<paramref name="lastSupportMs"/>; null when it has not yet).
+        /// </summary>
+        public static bool EarnsShare(SupportBalanceDef support, long? lastSupportMs, long nowMs)
+        {
+            if (support == null) throw new ArgumentNullException(nameof(support));
+            return lastSupportMs is long last && nowMs - last <= support.ShareWindowMs;
         }
 
         private static AutopilotRefusal? CheckSkills(AutopilotBalanceDef balance, ProgressionState state, Func<string, SkillDef?> skillOf, IReadOnlyList<SkillLevelRecord> skills)

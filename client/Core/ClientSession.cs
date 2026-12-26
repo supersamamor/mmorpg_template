@@ -38,7 +38,7 @@ public sealed class ClientSession
         _socket = socket;
         Connection = new ConnectionMachine(config, random);
         World = new WorldView(config);
-        Ui = new UiState(config, bundle) { StartedBattle = () => Autopilot.StartedBattle };   // T-811: a refused auto-battle start is told as such
+        Ui = new UiState(config, bundle) { StartedBattle = () => Autopilot.StartedBattle, StartedSupport = () => Autopilot.StartedSupport };   // T-811, T-1097: a refused start is told as its mode's
         Skills = new SkillBook(bundle, config.HotbarSlots);
         Stats = new StatBook();
         Wardrobe = new WardrobeBook(bundle);
@@ -526,6 +526,21 @@ public sealed class ClientSession
         return true;
     }
 
+    /// <summary>
+    /// The support sheet's Follow (T-1097): support mode after the party member <paramref name="leader"/>, with the skill bar's switched-on skills, the heal share and assist the
+    /// player chose. Replaces any run in progress. Only start, stop and options go out: the server decides whom to heal, when to buff and where to walk (CLAUDE.md rule 1).
+    /// Returns true when it was sent.
+    /// </summary>
+    public bool StartSupport(long leader)
+    {
+        if (Connection.Phase != ConnectionPhase.Online || leader == 0) return false;
+        Send(Autopilot.BuildSupportStart(leader, Skills, Hotbar.PageSize));
+        return true;
+    }
+
+    /// <summary>T-1097: an option changed on the support sheet: while support mode runs, the same start again carries the new options (the server keeps the follower's record).</summary>
+    public bool UpdateSupport() => Autopilot.On && Autopilot.Support && StartSupport(Autopilot.SupportLeader);
+
     /// <summary>The HUD indicator's tap and the log's Stop button (T-605): <c>stop_autopilot</c>. Does nothing while no run is on (the server would ignore it).</summary>
     public bool StopAutopilot()
     {
@@ -781,7 +796,7 @@ public sealed class ClientSession
                 ServiceOpened?.Invoke(service);
                 break;
             case AutopilotMessage autopilot:
-                if (Autopilot.Apply(autopilot)) Ui.OnAutopilotEnded(autopilot.Reason, viewNow, Autopilot.Battle);
+                if (Autopilot.Apply(autopilot)) Ui.OnAutopilotEnded(autopilot.Reason, viewNow, Autopilot.Battle, Autopilot.Support);
                 break;
             case RejectedMessage rejected:
                 if (rejected.Intent == MessageTypes.Refine && rejected.Reason == Game.Shared.Vocabulary.ItemReasons.ServiceRequired) Dialogue.ServiceClosed();

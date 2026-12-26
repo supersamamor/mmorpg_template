@@ -70,6 +70,9 @@ namespace Game.Shared.Definitions
         /// <summary>Auto-battle, the autopilot's second mode (T-811, ARCHITECTURE §6.4.3).</summary>
         public AutoBattleBalanceDef AutoBattle { get; init; } = new AutoBattleBalanceDef();
 
+        /// <summary>Support mode, the autopilot's third mode: follow a party member, heal and buff the party (T-1097, ARCHITECTURE §6.4.4).</summary>
+        public SupportBalanceDef Support { get; init; } = new SupportBalanceDef();
+
         /// <summary>Parties (T-902, ARCHITECTURE §6.9).</summary>
         public PartyBalanceDef Party { get; init; } = new PartyBalanceDef();
 

@@ -80,6 +80,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     private readonly List<RolledDrop> _rolled = new();
     private readonly List<Entity> _eligible = new();
     private readonly Party.PartyRoster? _parties;                     // T-902: who is in which party (the party service writes it)
+    private readonly HashSet<long> _withheld = new();                  // T-1097: followers in support mode that have not healed or buffed lately: no party EXP share
     private FormulaContext _partyContext;
     private long[] _damage = new long[8];
     private long[] _baseShares = new long[8];
@@ -298,6 +299,12 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         events.Subscribe<StatusHoldRequested>(e => _auraChanges.Add(new AuraChange(e.Target.Value, e.Target.Value, e.StatusId, 1, Math.Max(1, e.Stacks))));   // T-1023: its own bearer, at a count
         events.Subscribe<GroundZones.ZoneTriggered>(e => _zoneRuns.Add(e));
         events.Subscribe<Duo.DuoSkillRequested>(e => _duoSkills.Add(e));
+        events.Subscribe<Autopilot.SupportShareChanged>(e =>
+        {
+            // T-1097: the anti-leech guard, as the autopilot judges it.
+            if (e.Earns) _withheld.Remove(e.Player.Value);
+            else _withheld.Add(e.Player.Value);
+        });
 
         // Entities that were there before combat first ran (tests, a system added late) join now.
         foreach (var entity in instance.Entities) Track(entity);
@@ -347,6 +354,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     {
         // A same-map warp leaves and re-enters at once: only forget an entity that is really gone from this instance.
         if (_instance!.TryGetEntity(e.Entity, out _)) return;
+        _withheld.Remove(e.Entity.Value);   // T-1097: a support run ends on leaving
         if (_combatants.Remove(e.Entity.Value, out var combatant))
         {
             combatant.Entity.Cooldowns?.Suspend();   // the next map has its own clock
@@ -873,14 +881,16 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// A kill with a party among the damage dealers (T-902, ARCHITECTURE §6.9). First the EXP is split by damage between the <b>shares</b>: each player in no party, and each party with
     /// its members' damage added up, in first-hit order, exactly as <see cref="ExpSplit"/> splits it between players. A player's share is its own. A party's share goes to the members who
     /// <b>share</b> it (alive, on this instance, within <c>party.exp_range</c> of the death cell; in party order): <c>party_exp</c> of it, split evenly. When none of them may (nobody in
-    /// range, or their base levels differ by more than <c>party.exp_level_gap</c>), the party's damage dealers split its share by damage, as without a party. Allocates (a kill is rare).
+    /// range, or their base levels differ by more than <c>party.exp_level_gap</c>), the party's damage dealers split its share by damage, as without a party. A support follower withheld
+    /// by the anti-leech guard (T-1097) counts as in no party for the kill: it keeps what its own damage earns and takes no part of the party's. Allocates (a kill is rare).
     /// </summary>
     private void PartyReward(TickContext context, Entity monster, MonsterDef def, int count)
     {
         var shares = new List<(Party.PartyView? Party, List<int> Dealers, long Damage)>();
         for (var i = 0; i < count; i++)
         {
-            var party = _parties!.Of(_eligible[i].Id);
+            // T-1097: a withheld support follower (anti-leech) is as if in no party: its own damage is its own share, and it shares nobody else's.
+            var party = _withheld.Contains(_eligible[i].Id.Value) ? null : _parties!.Of(_eligible[i].Id);
             var at = party is null ? -1 : shares.FindIndex(s => s.Party?.Id == party.Id);
             if (at < 0)
             {
@@ -912,6 +922,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
             {
                 if (!_instance!.TryGetEntity(member, out var entity) || entity.Kind != EntityKind.Player || entity.Dead) continue;
                 if (GridDistance.Chebyshev(entity.Cell, monster.Cell) > rule.Balance.ExpRange) continue;
+                if (_withheld.Contains(member.Value)) continue;   // T-1097: a follower that has not healed or buffed lately does not share
                 sharing.Add(entity);
                 var level = _progressions.GetOrCreate(member, _newCharacter).BaseLevel;
                 low = Math.Min(low, level);

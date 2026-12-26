@@ -19,14 +19,16 @@ public sealed partial class AutopilotSystem
 
     /// <summary>
     /// Fills <c>_partners</c> with the run's partners, in party order: the other members of its party who are alive, on this instance and within <c>auto_battle.party_range_cells</c>.
-    /// None for a quest run, with <c>auto_battle.party_enabled</c> off, or outside a party. Costs one roster read and one entity read per other member: no other run is scanned.
+    /// None for a quest run, with <c>auto_battle.party_enabled</c> off, or outside a party. A support run's (T-1097) are every other member alive on this instance within sight. Costs one roster read and one entity read per other member: no other run is scanned.
     /// </summary>
     private void Partners(AutopilotRun run)
     {
         _partners.Clear();
         _partnersOf = run;
         var battle = _content.Battle;
-        if (_parties is not { Any: true } parties || !battle.PartyEnabled || run.Battle is null || parties.Of(run.Player.Id) is not { } party) return;
+        if (_parties is not { Any: true } parties || parties.Of(run.Player.Id) is not { } party) return;
+        if (run.Support is null && (!battle.PartyEnabled || run.Battle is null)) return;
+        var range = run.Support is null ? battle.PartyRangeCells : _content.Sight;   // T-1097: a support run looks after every member it sees
         var members = party.Members;
         for (var i = 0; i < members.Count; i++)
         {
@@ -34,7 +36,7 @@ public sealed partial class AutopilotSystem
             if (id == run.Player.Id) continue;
             PartnerReads++;
             if (!_instance!.TryGetEntity(id, out var member) || member.Kind != EntityKind.Player || member.Dead) continue;
-            if (GridDistance.Chebyshev(run.Player.Cell, member.Cell) > battle.PartyRangeCells) continue;
+            if (GridDistance.Chebyshev(run.Player.Cell, member.Cell) > range) continue;
             _partners.Add(member);
         }
     }

@@ -46,6 +46,37 @@ namespace Game.Shared.Autopilot
             Def = def ?? throw new ArgumentNullException(nameof(def));
             Use = Classify(def, out var radius);
             Radius = radius;
+            Heals = Use == AutopilotSkillUse.OnSelf && Has(def.Effects, e => e is HealEffect || e is RestoreSpEffect);
+            Buffs = Use == AutopilotSkillUse.OnSelf && !Heals && Has(def.Effects, e => e is ApplyStatusEffect);
+            FriendlyRadius = FriendlyReach(def.Effects);
+        }
+
+        /// <summary>
+        /// Support mode (T-1097): the largest radius of a friendly area among the skill's effects, or -1 without one: how far around where it lands a heal or buff also reaches others.
+        /// The anti-leech guard counts a cast on the caster only when another member stands within it.
+        /// </summary>
+        public int FriendlyRadius { get; }
+
+        private static int FriendlyReach(IReadOnlyList<EffectDef> effects)
+        {
+            var reach = -1;
+            foreach (var effect in effects)
+                if (effect is AreaEffect area)
+                    reach = Math.Max(reach, Math.Max(area.Friendly ? area.Radius : -1, FriendlyReach(area.Effects)));
+            return reach;
+        }
+
+        /// <summary>Support mode (T-1097): a friendly skill with a <c>heal</c> or <c>restore_sp</c> effect (an area's too). Cast in the heal pass.</summary>
+        public bool Heals { get; }
+
+        /// <summary>Support mode (T-1097): a friendly skill that heals nothing and applies a status (an area's too). Cast in the buff pass.</summary>
+        public bool Buffs { get; }
+
+        private static bool Has(IReadOnlyList<EffectDef> effects, Func<EffectDef, bool> match)
+        {
+            foreach (var effect in effects)
+                if (match(effect) || (effect is AreaEffect area && Has(area.Effects, match))) return true;
+            return false;
         }
 
         /// <summary>The skill.</summary>
@@ -113,9 +144,16 @@ namespace Game.Shared.Autopilot
         /// never asks for a cast.
         /// </summary>
         public bool IsUseful(int hp, int maxHp, int sp, int maxSp, StatusSet? statuses, int belowPercent) =>
-            IsUseful(Def.Effects, (long)hp * 100 < (long)maxHp * belowPercent, (long)sp * 100 < (long)maxSp * belowPercent, statuses);
+            IsUseful(Def.Effects, (long)hp * 100 < (long)maxHp * belowPercent, (long)sp * 100 < (long)maxSp * belowPercent, statuses, 0, long.MinValue);
 
-        private static bool IsUseful(IReadOnlyList<EffectDef> effects, bool lowHp, bool lowSp, StatusSet? statuses)
+        /// <summary>
+        /// As <see cref="IsUseful(int, int, int, int, StatusSet?, int)"/>, and (support mode, T-1097) an <c>apply_status</c> also when the status is on but ends within
+        /// <paramref name="refreshMs"/> of <paramref name="nowMs"/>, so a buff is cast again just before it ends. A status without an end is never cast again.
+        /// </summary>
+        public bool IsUseful(int hp, int maxHp, int sp, int maxSp, StatusSet? statuses, int belowPercent, long nowMs, long refreshMs) =>
+            IsUseful(Def.Effects, (long)hp * 100 < (long)maxHp * belowPercent, (long)sp * 100 < (long)maxSp * belowPercent, statuses, nowMs, refreshMs);
+
+        private static bool IsUseful(IReadOnlyList<EffectDef> effects, bool lowHp, bool lowSp, StatusSet? statuses, long nowMs, long refreshMs)
         {
             for (var i = 0; i < effects.Count; i++)
             {
@@ -128,13 +166,15 @@ namespace Game.Shared.Autopilot
                         if (lowSp) return true;
                         break;
                     case ApplyStatusEffect apply:
-                        if (statuses?.Find(apply.StatusId) == null) return true;
+                        var on = statuses?.Find(apply.StatusId);
+                        if (on == null) return true;
+                        if (refreshMs > 0 && on.EndsAtMs != StatusSet.NoEnd && on.EndsAtMs - nowMs <= refreshMs) return true;
                         break;
                     case RemoveStatusEffect remove:
                         if (statuses != null && Removes(remove, statuses)) return true;
                         break;
                     case AreaEffect area:
-                        if (IsUseful(area.Effects, lowHp, lowSp, statuses)) return true;
+                        if (IsUseful(area.Effects, lowHp, lowSp, statuses, nowMs, refreshMs)) return true;
                         break;
                 }
             }

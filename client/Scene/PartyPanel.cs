@@ -11,7 +11,8 @@ namespace Game.Client.Scene;
 /// The party on the phone HUD (T-902, ARCHITECTURE §7.4 and §6.9). Three parts:
 /// <list type="bullet">
 /// <item><b>The panel</b>, opened from the chat panel's Party button (the HUD's columns have no room for another button, as the wardrobe opens from the bag): a heading with Duo (T-1019: it opens the duo panel) and Close, the
-/// members in party order (the leader's mark, the name, where it is, HP and SP bars; Lead and Kick beside the others for the leader) in a scroll list, then a name field with Invite, the
+/// members in party order (the leader's mark, the name, where it is, HP and SP bars; Lead and Kick beside the others for the leader; Trade, and Follow (T-1097) for a member on this
+/// map, which opens the support sheet; the buttons wrap under each other where they do not fit) in a scroll list, then a name field with Invite, the
 /// invite of a player tapped in the world beside it; Leave sits in the heading. At the top of the safe area.</item>
 /// <item><b>The invite prompt</b>: who asks and the seconds left, Join and No, at the top of the safe area while an invite waits; it comes up by itself.</item>
 /// <item><b>Marks at the screen edge</b> for members on this map who are off the screen: a short label with an arrow, pushed in from the edge toward the member. No minimap: the HUD has no
@@ -152,6 +153,12 @@ public sealed class PartyPanel
 
     /// <summary>The Duo button (T-1019).</summary>
     public Button DuoButton => _duo;
+
+    /// <summary>What a member's Follow does (T-1097): the HUD closes this panel and opens the support sheet for that member (its entity id and name).</summary>
+    public Action<long, string>? OpenSupport { get; set; }
+
+    /// <summary>Follow on the row of the member <paramref name="id"/> (T-1097), or null.</summary>
+    public Button? FollowButtonOf(long id) => _rows.FirstOrDefault(r => r.Root.Visible && r.Id == id)?.Follow;
 
     /// <summary>What the Queue button does (T-1021): the HUD closes this panel and opens the dungeon queue's.</summary>
     public Action? OpenQueue { get; set; }
@@ -312,6 +319,7 @@ public sealed class PartyPanel
         for (var i = 0; i < 5; i++)
             members.Add(new PartyMemberView(i + 1, name, i == 0, i == 0, 100, 100, string.Empty, new Game.Shared.World.GridCell(1, 1), false, false, true));
         Draw(members, leading: true, inParty: true, tapped: true);
+        for (var i = 1; i < _rows.Count; i++) _rows[i].Follow.Visible = _rows[i].Root.Visible;   // T-1097: every other member followable, the widest rows
         _rows[1].Where.Text = UiText.PartyWhere(true, false, true, UiText.LongestMapNameSample, false);
         _prompt.Visible = true;
         _promptText.Text = UiText.PartyInvited(name, 30);
@@ -352,7 +360,7 @@ public sealed class PartyPanel
         _empty.Visible = !inParty;
         while (_rows.Count < members.Count)
         {
-            var row = new Row(_session, _tap, _interactive);
+            var row = new Row(_session, _tap, _interactive, (id, name) => OpenSupport?.Invoke(id, name));
             row.Apply(_dp, _target);
             _list.AddChild(row.Root);
             _rows.Add(row);
@@ -374,6 +382,8 @@ public sealed class PartyPanel
             row.Sp.Value = m.Sp;
             row.Lead.Visible = row.Kick.Visible = leading && !m.Mine;
             row.Trade.Visible = !m.Mine;   // T-903: a member may be asked to trade from here (the server checks it is near)
+            row.MemberName = m.Name;
+            row.Follow.Visible = !m.Mine && m.Known && !m.Away && !m.Dead && m.Map == own;   // T-1097: only a member on this map can be followed (the server checks it again)
         }
         _leave.Visible = inParty;
         _inviteRow.Visible = !inParty || leading || tapped;
@@ -412,9 +422,13 @@ public sealed class PartyPanel
         public readonly Button Lead = new() { Text = UiText.PartyLead };
         public readonly Button Kick = new() { Text = UiText.PartyKick };
         public readonly Button Trade = new() { Text = UiText.TradeAskButton };
+        public readonly Button Follow = new() { Text = UiText.SupportFollow };   // T-1097: opens the support sheet for this member
+        // T-1097: the row's buttons wrap onto a second line where four do not fit beside the name and bars (the smallest phone at the largest scale).
+        public readonly HFlowContainer Actions = new() { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Alignment = FlowContainer.AlignmentMode.End };
         public long Id;
+        public string MemberName = string.Empty;
 
-        public Row(ClientSession session, Action tap, List<Control> interactive)
+        public Row(ClientSession session, Action tap, List<Control> interactive, Action<long, string> follow)
         {
             Text.AddChild(Name);
             Text.AddChild(Where);
@@ -422,11 +436,15 @@ public sealed class PartyPanel
             Bars.AddChild(Hp);
             Bars.AddChild(Sp);
             Root.AddChild(Bars);
-            Root.AddChild(Lead);
-            Root.AddChild(Kick);
-            Root.AddChild(Trade);
+            Root.AddChild(Actions);
+            Actions.AddChild(Lead);
+            Actions.AddChild(Kick);
+            Actions.AddChild(Trade);
+            Actions.AddChild(Follow);
             Trade.Pressed += () => { tap(); session.AskTrade(Id); };
             interactive.Add(Trade);
+            Follow.Pressed += () => { tap(); follow(Id, MemberName); };
+            interactive.Add(Follow);
             Lead.Pressed += () => { tap(); session.HandPartyLead(Id); };
             Kick.Pressed += () => { tap(); session.KickFromParty(Id); };
             interactive.Add(Lead);
@@ -437,10 +455,12 @@ public sealed class PartyPanel
         {
             Root.AddThemeConstantOverride("separation", Mathf.RoundToInt(dp(6)));
             Text.AddThemeConstantOverride("separation", 0);
+            Actions.AddThemeConstantOverride("h_separation", Mathf.RoundToInt(dp(6)));
+            Actions.AddThemeConstantOverride("v_separation", Mathf.RoundToInt(dp(4)));
             Bars.AddThemeConstantOverride("separation", Mathf.RoundToInt(dp(3)));
             Name.CustomMinimumSize = new Vector2(dp(60), 0);
             foreach (var bar in new[] { Hp, Sp }) bar.CustomMinimumSize = new Vector2(dp(BarWidthDp), dp(7));
-            foreach (var button in new[] { Lead, Kick, Trade }) button.CustomMinimumSize = new Vector2(dp(64), target);
+            foreach (var button in new[] { Lead, Kick, Trade, Follow }) button.CustomMinimumSize = new Vector2(dp(64), target);
         }
 
         private static ProgressBar Bar(Color fill)

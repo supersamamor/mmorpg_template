@@ -2333,6 +2333,10 @@ public static class UiText
         AutopilotActivities.Waiting => "waiting",
         AutopilotActivities.Fighting => "fighting",
         AutopilotActivities.Returning => "returning",
+        AutopilotActivities.Following => "following",   // T-1097
+        AutopilotActivities.Healing => "healing",
+        AutopilotActivities.Buffing => "buffing",
+        AutopilotActivities.Assisting => "assisting",
         _ => "playing",
     };
 
@@ -2460,6 +2464,84 @@ public static class UiText
         AutopilotReasons.TooManySkills or AutopilotReasons.UnknownSkill or AutopilotReasons.NotLearned or AutopilotReasons.PassiveSkill or AutopilotReasons.LevelTooHigh =>
             AutopilotRefused(reason, about),
         _ => "Auto-battle could not start.",
+    };
+
+    // ---- support mode (T-1097) ----
+
+    /// <summary>The party panel's button beside another member on this map: opens the support sheet for them.</summary>
+    public const string SupportFollow = "Follow";
+
+    /// <summary>The support sheet's title.</summary>
+    public const string SupportTitle = "Support";
+
+    /// <summary>The sheet's first line: whom the sheet is about and what the run does now (the server's word), or that it is not running.</summary>
+    public static string SupportStatus(string leader, bool running, string? doing) =>
+        running ? "Following " + leader + ": " + AutopilotDoing(doing) : "Follow " + leader + ", heal and buff the party.";
+
+    /// <summary>The heading over the skill switches.</summary>
+    public const string SupportSkillsHeading = "Skills it may use";
+
+    /// <summary>A skill's switch, with its state in words (never by colour alone).</summary>
+    public static string SupportSkill(string name, bool on) => (on ? "On: " : "Off: ") + name;
+
+    /// <summary>What shows with an empty skill bar.</summary>
+    public const string SupportNoSkills = "Put heals or buffs on your skill bar to use them here.";
+
+    /// <summary>The heal share's button; null is the server's default.</summary>
+    public static string SupportHealBelow(int? percent) =>
+        "Heal below: " + (percent is { } p ? p.ToString(CultureInfo.InvariantCulture) + "%" : "default");
+
+    /// <summary>The assist switch.</summary>
+    public static string SupportAssist(bool on) => on ? "Assist: on" : "Assist: off";
+
+    /// <summary>What assist does.</summary>
+    public const string SupportAssistHint = "With assist on, it fights the leader's target when nobody needs a heal.";
+
+    /// <summary>The sheet's main action while support mode is not running for this member.</summary>
+    public static string SupportStart(string leader) => "Follow " + leader;
+
+    /// <summary>The sheet's main action while it runs for this member.</summary>
+    public const string SupportStop = "Stop following";
+
+    /// <summary>The indicator's first line while support mode runs: the tap stops it.</summary>
+    public static string SupportRunning(string? doing) => "Stop support: " + AutopilotDoing(doing);
+
+    /// <summary>The indicator's second line: whom it follows.</summary>
+    public static string SupportLeaderLine(string leader) => "Following " + leader;
+
+    /// <summary>The flash when a support run ends (an "Autopilot stops" term): always says why.</summary>
+    public static string SupportEnded(string? reason) => reason switch
+    {
+        AutopilotStops.Stopped => "Support stopped.",
+        AutopilotStops.ManualInput => "Support stopped: you took over.",
+        AutopilotStops.Died => "Support stopped: you died.",
+        AutopilotStops.Logout or AutopilotStops.Disconnected => "Support stopped: the connection ended.",
+        AutopilotStops.TimeLimit => "Support stopped: no support time left today.",
+        AutopilotStops.LowHp => "Support stopped: your HP is low.",
+        AutopilotStops.LeftArea => "Support stopped: you left the map.",
+        AutopilotStops.LeaderLeftMap => "Support stopped: the leader left the map.",
+        AutopilotStops.LeftParty => "Support stopped: you are no longer in one party.",
+        AutopilotStops.LeaderDied => "Support stopped: the leader died.",
+        AutopilotStops.LeaderLost => "Support stopped: no way to the leader.",
+        _ => "Support stopped.",
+    };
+
+    /// <summary>The flash for a refused support start (a "Support reasons" term, or a shared "Autopilot reasons" one).</summary>
+    public static string SupportRefused(string reason, string? about = null) => reason switch
+    {
+        SupportReasons.SupportDisabled => "Support mode is switched off here.",
+        SupportReasons.MixedModes => "Support could not start.",
+        SupportReasons.NotInParty => "You can only follow a member of your party.",
+        SupportReasons.LeaderIsSelf => "You cannot follow yourself.",
+        SupportReasons.LeaderAway => "That member is not on this map.",
+        SupportReasons.LeaderDead => "That member is down.",
+        SupportReasons.HealBelowOutOfRange => "That heal share is not allowed here.",
+        AutopilotReasons.Dead => "You cannot use support while dead.",
+        AutopilotReasons.Instance => "No support here: only in a party dungeon.",
+        AutopilotReasons.TimeLimit => "No support time left today.",
+        AutopilotReasons.TooManySkills or AutopilotReasons.UnknownSkill or AutopilotReasons.NotLearned or AutopilotReasons.PassiveSkill or AutopilotReasons.LevelTooHigh =>
+            AutopilotRefused(reason, about),
+        _ => "Support could not start.",
     };
 
     /// <summary>The flash for a refused quest start or abandon (a "Quest reasons" term).</summary>

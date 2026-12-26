@@ -57,6 +57,7 @@ public sealed partial class Hud
         _skillPanel?.ApplyMetrics(_kit);   // T-1046: built on the kit
         _questPanel?.ApplyMetrics(Dp, buttonHeight, size, _theme.DefaultFontSize);
         _partyPanel?.ApplyMetrics(Dp, buttonHeight, size);
+        _supportPanel?.ApplyMetrics(_kit);   // T-1097: built on the kit
         _duoPanel?.ApplyMetrics(Dp, buttonHeight, size);
         _queuePanel?.ApplyMetrics(Dp, buttonHeight, size);
         _warPanel?.ApplyMetrics(Dp, buttonHeight, size);
