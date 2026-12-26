@@ -637,7 +637,11 @@ The approved icon style (D-1047, style A "flat vector") is built as **SVG drawin
     half with cream and 40 % with plum;
   - statuses: the buff frame (rounded, green keyline, light field) or the debuff frame (cut corners, red keyline, plum field), from the status's `debuff`. Two
     statuses that share a key (Gardening Leave uses Sick Leave's) must agree;
-  - jobs: the crest in the job's `look.cloth_color`; guild emblems: the pennant in the drawing's own `data-field` colour (the content gives emblems no colour);
+  - jobs: the crest in the job's `look.cloth_color`; a **promotion** (a job two or more steps from a starting job in the `parent_job_id` chain, VOCABULARY
+    "Job steps") sits on the **senior crest** instead (`job_senior.svg`, D-1068 C6 option B, T-1102): the same crest with a brass top band and a small star,
+    its object scaled to 0.86 under the band. The brass colours are `brass` and `brass_light` of `icons/palette.json`, which any template may name as
+    `{palette.<name>}`. The first jobs (parent `job.wanderer`) keep the plain crest, so T-1102 changed no page; a promotion added to the content needs only its
+    drawing in `icons/job/`; guild emblems: the pennant in the drawing's own `data-field` colour (the content gives emblems no colour);
     outfits: the arch (a wardrobe mirror) in the drawing's `data-tint`.
 - **The SVG it reads** is a small part of the standard, and anything else is refused with the file's name: `g path rect circle ellipse line polyline polygon`;
   path commands `M L H V C S Q T A Z`; `fill`, `stroke` (`#rgb`, `#rrggbb`, `none`), `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`, `fill-rule`,

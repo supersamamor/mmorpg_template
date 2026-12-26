@@ -78,6 +78,15 @@ lower-case letters, digits and underscores after the prefix, 40 characters in al
 `large` — a theme manifest entry's `size_class` (T-1104, THEMES.md §1.1), on a whole static prop (`model.prop.*`) only: big scenery with its own limits (16 units
 long, 4 high, near mesh 3,000 triangles, a far mesh of at most 1,500 required, texture 512). Without it a prop is at most 4 units across. Theme data, not content.
 
+## Job steps
+`starting job`, `first job`, `promotion` — how many steps a job is from a job with no `parent_job_id` (T-1102): a starting job has none (`job.wanderer`), a first
+job's parent is a starting job, and a promotion is two or more steps away (its parent is a first job, D-1068). Worked out from the content's `parent_job_id`
+chain, never named in code; themegen draws a promotion's emblem on the **senior crest** (`icons/templates/job_senior.svg`, THEMES.md §6.4).
+
+## Icon palette colours
+`brass`, `brass_light` — the named colours of `tools/themegen/icons/palette.json` (T-1102) that icon templates use as `{palette.<name>}`: the senior crest's band
+and its star. Tool data, not content; a template naming a colour the file lacks fails the generator.
+
 ## Character image cells
 `cell` (128 x 128), `small cell` (64 x 64, four to a cell), `white cell` — the regions of a game theme's one character image (T-1106, THEMES.md §7), made by
 `meshgen pack`: a generated base body takes a 3 x 3 block of cells, a rigid piece (a worn piece or a generated hairstyle) a cell or a small cell by the **cell

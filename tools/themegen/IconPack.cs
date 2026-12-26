@@ -14,6 +14,7 @@ namespace Game.ThemeGen;
 /// <c>icon.&lt;category&gt;.&lt;name&gt;</c>. A drawing holds only its object; the plate it sits on (the category's silhouette in the icon grammar) is a template
 /// in <c>icons/templates/</c> chosen from the content: an item's kind, and for equipment the mark of the slot the item names. A slot change in content is
 /// therefore a re-export, not a redraw. The content decides which keys exist; this class never names an item, a skill or a status.
+/// T-1102: a job's crest is the senior crest (D-1068 C6 option B) when the job is a promotion, two or more steps from a starting job (<see cref="Depth"/>).
 /// </summary>
 public static class IconPack
 {
@@ -57,6 +58,17 @@ public static class IconPack
     private const string FieldDarkToken = "{field_dark}";
     private const string FieldAttribute = "data-field";
     private const string NoJobField = "no_job";
+    private const string PaletteFile = "palette.json";
+
+    /// <summary>A named colour of <c>icons/palette.json</c> in a template: <c>{palette.brass}</c>.</summary>
+    private static readonly System.Text.RegularExpressions.Regex PaletteToken = new(@"\{palette\.([a-z0-9_]+)\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The crest of a job, and of a promotion (D-1068 C6 option B: the senior crest, a brass top band and a star).</summary>
+    private const string JobTemplate = "job";
+    private const string SeniorJobTemplate = "job_senior";
+
+    /// <summary>How many steps up the <c>parent_job_id</c> chain a job is at least to be a promotion: a starting job is 0, a first job 1.</summary>
+    public const int PromotionDepth = 2;
     private const string Cream = "#fffaf0";
     private const string Plum = "#4a3a5c";
 
@@ -168,6 +180,13 @@ public static class IconPack
                 .Replace(FieldDarkToken, Mix(field, Plum, 0.4f, source), StringComparison.Ordinal)
                 .Replace(FieldToken, Mix(field, field, 0, source), StringComparison.Ordinal);
         }
+        if (PaletteToken.IsMatch(text))
+        {
+            var palette = LoadPalette(sourceDir);
+            text = PaletteToken.Replace(text, m => palette.TryGetValue(m.Groups[1].Value, out var colour)
+                ? Mix(colour, colour, 0, source)
+                : throw new InvalidOperationException($"{TemplateFolder}/{plate.Template}.svg for {source}: {m.Value} is not a colour of {PaletteFile} ({string.Join(", ", palette.Keys)})"));
+        }
         var markElements = plate.Mark is null ? null : XElement.Load(Path.Combine(sourceDir, TemplateFolder, "mark." + plate.Mark + ".svg")).Elements().ToList();
         IconSvg.Draw(canvas, XElement.Parse(text), $"{TemplateFolder}/{plate.Template}.svg for {source}", slot => slot switch
         {
@@ -212,7 +231,7 @@ public static class IconPack
             case "job":
             {
                 var job = content.Jobs.All.First(j => j.IconAssetKey == key);
-                return new Plate("job", Field: job.Look.ClothColor ?? throw new InvalidOperationException($"{source}: {job.Id} has no look.cloth_color, the colour of its crest"));
+                return new Plate(Depth(job, content) >= PromotionDepth ? SeniorJobTemplate : JobTemplate, Field: job.Look.ClothColor ?? throw new InvalidOperationException($"{source}: {job.Id} has no look.cloth_color, the colour of its crest"));
             }
             case "emblem":
                 return new Plate("emblem");
@@ -221,6 +240,31 @@ public static class IconPack
             default:
                 throw new InvalidOperationException($"{source}: no plate for the icon category '{Category(key)}' (IconPack.PlateOf)");
         }
+    }
+
+    /// <summary>
+    /// How many steps a job is from a starting job (one with no <c>parent_job_id</c>): 0 for a starting job, 1 for a first job, 2 for a promotion. The content
+    /// loader already refuses a missing parent; a loop is refused here too, by name.
+    /// </summary>
+    public static int Depth(JobDef job, ContentDatabase content)
+    {
+        var depth = 0;
+        var seen = new HashSet<string>(StringComparer.Ordinal) { job.Id };
+        for (var at = job; at.ParentJobId is { } parent; depth++)
+        {
+            if (!seen.Add(parent)) throw new InvalidOperationException($"{job.Id}: its parent_job_id chain loops at {parent}");
+            if (!content.Jobs.TryGet(parent, out var next)) throw new InvalidOperationException($"{at.Id}: parent_job_id {parent} is not a job");
+            at = next;
+        }
+        return depth;
+    }
+
+    /// <summary>The named colours templates use (<c>icons/palette.json</c>): the brass of the senior crest.</summary>
+    public static IReadOnlyDictionary<string, string> LoadPalette(string sourceDir)
+    {
+        var path = Path.Combine(sourceDir, PaletteFile);
+        if (!File.Exists(path)) throw new InvalidOperationException($"a template names a colour of {PaletteFile}, and {path} does not exist");
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? throw new InvalidOperationException(PaletteFile + " is empty");
     }
 
     /// <summary><paramref name="a"/> moved <paramref name="t"/> of the way to <paramref name="b"/>, as #rrggbb.</summary>

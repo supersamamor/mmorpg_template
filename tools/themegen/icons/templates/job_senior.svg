@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Senior job emblem (D-1068 C6 option B, T-1102): the job crest of job.svg with a brass top band and a small star, for a promotion (a job two or more
+       steps from a starting job in the parent_job_id chain). The object is scaled to 0.86 and moved down under the band. Brass colours: icons/palette.json. -->
+  <path d="M15 9H81Q87 9 87 15V50Q87 76 48 91Q9 76 9 50V15Q9 9 15 9z" fill="{field}" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M18 17H78V50Q78 70 48 82Q18 70 18 50z" fill="none" stroke="{field_light}" stroke-width="2.2"/>
+  <path d="M15 9H81Q87 9 87 15V22H9V15Q9 9 15 9z" fill="{palette.brass}" stroke="#4a3a5c" stroke-width="5"/>
+  <path d="M48 10.5l2.2 4.2l4.6 0.6l-3.4 3.2l0.8 4.6l-4.2 -2.2l-4.2 2.2l0.8 -4.6l-3.4 -3.2l4.6 -0.6z" fill="{palette.brass_light}" stroke="#4a3a5c" stroke-width="1.6"/>
+  <g transform="translate(48 56) scale(0.86) translate(-48 -50)">
+    <g data-object=""/>
+  </g>
+</svg>
