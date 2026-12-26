@@ -1258,6 +1258,86 @@
     "file": "models/equip/quality_assurance_lens.glb",
     "attach": "head"
   },
+  "model.equip.npc_welcome_folder": {
+    "file": "models/equip/npc_welcome_folder.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_service_bell": {
+    "file": "models/equip/npc_service_bell.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_card_terminal": {
+    "file": "models/equip/npc_card_terminal.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_first_aid_kit": {
+    "file": "models/equip/npc_first_aid_kit.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_open_laptop": {
+    "file": "models/equip/npc_open_laptop.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_ledger_book": {
+    "file": "models/equip/npc_ledger_book.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_personnel_folders": {
+    "file": "models/equip/npc_personnel_folders.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_bayong": {
+    "file": "models/equip/npc_bayong.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_cable_coil": {
+    "file": "models/equip/npc_cable_coil.glb",
+    "attach": "spine"
+  },
+  "model.equip.npc_cash_box": {
+    "file": "models/equip/npc_cash_box.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_plan_tablet": {
+    "file": "models/equip/npc_plan_tablet.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_check_clipboard": {
+    "file": "models/equip/npc_check_clipboard.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_gold_trophy": {
+    "file": "models/equip/npc_gold_trophy.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_baton": {
+    "file": "models/equip/npc_baton.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_visitor_logbook": {
+    "file": "models/equip/npc_visitor_logbook.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_inspection_stick": {
+    "file": "models/equip/npc_inspection_stick.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_thermos": {
+    "file": "models/equip/npc_thermos.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_magnifier": {
+    "file": "models/equip/npc_magnifier.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_multi_tool": {
+    "file": "models/equip/npc_multi_tool.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_flashlight": {
+    "file": "models/equip/npc_flashlight.glb",
+    "attach": "hand_r"
+  },
   "model.monster.dewhare": {
     "file": "models/monster/dewhare.glb",
     "rig": "quadruped",
@@ -1414,6 +1494,12 @@
     "tint": "#a7e0e2",
     "scale": 0.9,
     "outline": "#4b3f7a"
+  },
+  "model.monster.rubber_duck": {
+    "variant_of": "model.monster.gel_slime",
+    "tint": "#ffd84a",
+    "scale": 0.8,
+    "outline": "#b07a10"
   },
   "model.monster.ticket_machine": {
     "variant_of": "model.monster.gel_slime",

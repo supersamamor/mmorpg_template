@@ -5,3 +5,13 @@ title: Store Clerk
 dialogue_id: dialogue.merchant_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 9: the market stall's coral (the striped apron is hand work not made yet) and a woven market bag.
+look:
+  gender: male
+  face: face.male_keen
+  hair: hair.male_crop
+  skin: skin.brown
+  hair_color: haircolor.raven
+  cloth_color: "#ff7f8c"
+  pieces:
+    - model_asset_key: model.equip.npc_bayong

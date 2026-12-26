@@ -5,3 +5,14 @@ title: Project Accounting
 dialogue_id: dialogue.finance_lead_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 7: Project Accountant gold, the green eyeshade and a ledger book.
+look:
+  gender: male
+  face: face.male_calm
+  hair: hair.male_crop
+  skin: skin.tan
+  hair_color: haircolor.raven
+  job_id: job.project_accountant
+  pieces:
+    - model_asset_key: model.equip.project_accountant_eyeshade
+    - model_asset_key: model.equip.npc_ledger_book

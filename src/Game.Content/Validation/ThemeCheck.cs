@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Game.Content.Registry;
 using Game.Content.Themes;
+using Game.Shared.Definitions;
 using Game.Shared.Vocabulary;
 
 namespace Game.Content.Validation;
@@ -422,7 +423,8 @@ public static class ThemeCheck
     {
         Manifest? Holder(string key) => chain.FirstOrDefault(m => m.HasFile(key));
 
-        var worn = database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).Concat(database.Outfits.All.SelectMany(o => o.Pieces).Select(p => p.ModelAssetKey));
+        var worn = database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).Concat(database.Outfits.All.SelectMany(o => o.Pieces).Select(p => p.ModelAssetKey))
+            .Concat(NpcPieces(database));   // T-1100: an NPC's look merges its pieces like a job's
         foreach (var key in worn.Distinct(StringComparer.Ordinal))
         {
             if (key.StartsWith("model.equip.", StringComparison.Ordinal)) continue; // checked with the equipment
@@ -503,7 +505,7 @@ public static class ThemeCheck
         Manifest? Holder(string key) => chain.FirstOrDefault(m => m.HasFile(key));
         var splits = new SortedDictionary<string, (string Part, SortedSet<string> Bodies, string Body)>(StringComparer.Ordinal);
         var equipment = database.Items.All.Select(i => i.Equip?.VisualAssetKey).Where(k => !string.IsNullOrEmpty(k)).Select(k => k!).ToList();
-        var jobPieces = database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).ToList();
+        var jobPieces = database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).Concat(NpcPieces(database)).ToList();   // T-1100: NPC looks too
         foreach (var (genderId, gender) in database.Appearance.Genders)
         {
             var bodyKey = gender.BodyModelAssetKey;
@@ -535,6 +537,10 @@ public static class ThemeCheck
                 + "that has it costs one more draw call (§9); paint it on the body's atlas image with the same material settings (docs/THEMES.md 1.9)"));
         }
     }
+
+    /// <summary>The pieces of every NPC's look (T-1100).</summary>
+    private static IEnumerable<string> NpcPieces(ContentDatabase database) =>
+        database.Npcs.All.SelectMany(n => n.Look?.Pieces ?? Array.Empty<NpcPieceDef>()).Select(p => p.ModelAssetKey);
 
     private static HashSet<string> Groups(ModelFacts facts, MeshFacts mesh) =>
         mesh.Materials.Select(m => facts.MaterialGroups.TryGetValue(m, out var g) ? g : "none|r1|m1|one-sided").ToHashSet(StringComparer.Ordinal);

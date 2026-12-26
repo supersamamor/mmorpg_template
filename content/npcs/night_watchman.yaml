@@ -7,3 +7,14 @@ dialogue_id: dialogue.night_watchman_intro
 schedule_id: schedule.night_shift
 model_asset_key: model.npc.guard
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 19: the navy jacket over the guard uniform (no guard cap yet: its generated try is a flat shell), a thermos and a flashlight.
+look:
+  gender: male
+  face: face.male_wry
+  hair: hair.male_swept
+  skin: skin.tan
+  hair_color: haircolor.silver
+  cloth_color: "#2c3e6b"
+  pieces:
+    - model_asset_key: model.equip.npc_thermos
+    - model_asset_key: model.equip.npc_flashlight

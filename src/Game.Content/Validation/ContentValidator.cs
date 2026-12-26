@@ -28,6 +28,7 @@ public static class ContentValidator
         new FormulaRule(),
         new BalanceRule(),
         new AppearanceRule(),
+        new NpcLookRule(),
         new RefineRule(),
         new FileNameRule(),
         new MapGridRule(),

@@ -601,7 +601,7 @@ descriptions, asset keys, skill targeting info, UI text. That is the **client bu
 | Jobs | id, name, description, parent job, usable weapon types, model, icon, skill tree (skill, max level, required skills), look: cloth colour and pieces (model, gender, slot; T-706) | stat bonuses, change requirements, EXP table id |
 | Statuses | id, name, description, buff or debuff, icon, vfx; `aura_radius` (T-1092 batch b: how far its aura reaches in cells, the widest of its auras, left out when it has none: where the client draws the aura's ring) | effects, tick interval, stacks, tags, `prevents_*` flags, an aura's side, status and conditions |
 | Monsters | id, name, model, sound keys (aggro, hit, die), `boss` when true (T-1046: the HUD draws the boss frame) | level, race, size, element, stats, attack range, hit radius, EXP, drop table links, AI, phases and their thresholds, schedule |
-| NPCs | id, name, title, model, portrait | dialogue id |
+| NPCs | id, name, title, model, portrait, look (T-1100: appearance ids, the worked-out cloth colour, piece keys) | dialogue id, schedule, the look's job id |
 | Dialogue | — | the whole graph: nodes, texts, conditions, actions and quest ids (the server runs it and sends one node at a time, T-601) |
 | Quests | id, name, description, giver NPC, display text of each step | prerequisites, objectives and counts, rewards, repeatable flag |
 | Maps | id, name, scene, music, ambience key, width, height, cell flags (`walkable`, `blocks_los`; base64, as in the grid file), warps (cell, target map, target cell), NPC placements, zones | `spawns`, `source_scene_hash` |

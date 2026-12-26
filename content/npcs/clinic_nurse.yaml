@@ -5,3 +5,13 @@ title: Company Clinic
 dialogue_id: dialogue.clinic_nurse_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 5: Company Nurse mint and the first-aid case (the folded cap is hand work not made yet).
+look:
+  gender: female
+  face: face.female_bright
+  hair: hair.female_braid
+  skin: skin.light
+  hair_color: haircolor.raven
+  job_id: job.company_nurse
+  pieces:
+    - model_asset_key: model.equip.npc_first_aid_kit

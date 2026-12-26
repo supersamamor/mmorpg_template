@@ -136,7 +136,9 @@ public sealed class WorldPresenter
     /// </summary>
     public Func<EntityView, Game.Shared.Protocol.AppearanceRecord?>? LooksOverride { get; set; }
 
-    private Game.Shared.Protocol.AppearanceRecord? LooksOf(EntityView entity) => LooksOverride is { } looks && entity.Kind == EntityKinds.Player ? looks(entity) : entity.Appearance;
+    // T-1100: an NPC with a look in the bundle is drawn like a player, by its ids from the bundle.
+    private Game.Shared.Protocol.AppearanceRecord? LooksOf(EntityView entity) => LooksOverride is { } looks && entity.Kind == EntityKinds.Player ? looks(entity)
+        : Bundle is { } bundle ? bundle.LooksOf(entity.Kind, entity.DisplayKey, entity.Appearance) : entity.Appearance;
 
     /// <summary>Measuring only: draws every player in these outfits instead of its own (T-708).</summary>
     public Func<EntityView, IReadOnlyList<Game.Shared.Protocol.ShownOutfit>>? OutfitOverride { get; set; }

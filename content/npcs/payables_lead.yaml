@@ -5,3 +5,14 @@ title: Accounts Payable
 dialogue_id: dialogue.payables_lead_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 11: Accounts Payable slate without the file cabinet, the pencil headband and a petty-cash box.
+look:
+  gender: female
+  face: face.female_sly
+  hair: hair.female_ponytail
+  skin: skin.light
+  hair_color: haircolor.raven
+  job_id: job.accounts_payable
+  pieces:
+    - model_asset_key: model.equip.accounts_payable_pencil_headband
+    - model_asset_key: model.equip.npc_cash_box

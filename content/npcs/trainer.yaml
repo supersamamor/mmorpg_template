@@ -5,3 +5,14 @@ title: CS Team Lead
 dialogue_id: dialogue.trainer_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 2: Customer Service blue, the job's call headset (no shoulder pads) and a service bell.
+look:
+  gender: female
+  face: face.female_calm
+  hair: hair.female_bob
+  skin: skin.light
+  hair_color: haircolor.raven
+  job_id: job.warden
+  pieces:
+    - model_asset_key: model.equip.warden_headset
+    - model_asset_key: model.equip.npc_service_bell

@@ -5,3 +5,13 @@ title: Onboarding Buddy
 dialogue_id: dialogue.guide_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 1: the Trainee's green (no backpack) and a welcome folder held out.
+look:
+  gender: female
+  face: face.female_bright
+  hair: hair.female_ponytail
+  skin: skin.tan
+  hair_color: haircolor.chestnut
+  job_id: job.wanderer
+  pieces:
+    - model_asset_key: model.equip.npc_welcome_folder

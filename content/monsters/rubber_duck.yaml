@@ -19,8 +19,8 @@ ai:
     - skill_id: skill.rubber_duck_squeak
       level: 1
       chance: 1
-# Placeholder: drawn as the coffee spill's blob until the game has its own art (ADR-005).
-model_asset_key: model.monster.gel_slime
+# T-1100: its own model (D-1042's sketch, generated in the D-1093 batch); the placeholder theme draws it as a yellow variant of the coffee spill's blob.
+model_asset_key: model.monster.rubber_duck
 sounds:
   hit: sfx.monster.hit.slime
   die: sfx.monster.die.slime

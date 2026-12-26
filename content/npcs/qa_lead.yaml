@@ -5,3 +5,14 @@ title: Quality Assurance
 dialogue_id: dialogue.qa_lead_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 14: Quality Assurance teal without the lens, a check clipboard and a magnifier.
+look:
+  gender: female
+  face: face.female_sly
+  hair: hair.female_bob
+  skin: skin.fair
+  hair_color: haircolor.raven
+  job_id: job.quality_assurance
+  pieces:
+    - model_asset_key: model.equip.npc_check_clipboard
+    - model_asset_key: model.equip.npc_magnifier

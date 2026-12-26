@@ -5,3 +5,14 @@ title: Software Development
 dialogue_id: dialogue.dev_lead_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 6: Software Developer violet, the duck on the head (no monitors) and an open laptop.
+look:
+  gender: male
+  face: face.male_wry
+  hair: hair.male_long
+  skin: skin.light
+  hair_color: haircolor.raven
+  job_id: job.spellbinder
+  pieces:
+    - model_asset_key: model.equip.spellbinder_rubber_duck
+    - model_asset_key: model.equip.npc_open_laptop

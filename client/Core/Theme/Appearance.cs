@@ -214,7 +214,7 @@ public sealed class AppearanceCatalog
         var hair = Pick(gender.Hairstyles, o => o.Id, ids.Hair, gender.DefaultHairstyleId, "hairstyle");
         var skin = Pick(options.SkinTones, o => o.Id, ids.Skin, options.DefaultSkinToneId, "skin tone");
         var hairColor = Pick(options.HairColors, o => o.Id, ids.HairColor, options.DefaultHairColorId, "hair colour");
-        var job = _bundle.JobLookOf(jobId);
+        var job = _bundle.BodyLookOf(jobId);   // T-1100: an NPC's look adds its cloth colour and pieces the same way
         var pieces = new List<JobPart>();
         foreach (var piece in job.Pieces)
             if (piece.Gender is null || piece.Gender == gender.Gender) pieces.Add(new JobPart(_equipment.ResolveKey(piece.ModelAssetKey, asset.Rig), piece.Slot));

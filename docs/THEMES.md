@@ -109,6 +109,10 @@ theme supplies the models. The character's colours are **vertex colours**: paint
 - **A hairstyle that headgear hides:** `"hides_hair": true` on the worn piece's entry (**checked**: a worn piece, true or false). The hairstyle is then not drawn at all, so the body needs a scalp under it (the placeholder body
   has one, painted `hair`). `default` has one example, `model.equip.leather_cap`.
 - **Job pieces** (`look.pieces` in `content/jobs/*.yaml`) are worn pieces: exactly one of `attach` and `skinned` (**checked**), and gear in the piece's slot is drawn instead of it.
+- **NPC looks** (T-1100, `look` in `content/npcs/*.yaml`, VOCABULARY "NPC look"): an NPC with a look is drawn on its gender's body with its face, hairstyle, colours and `pieces`, by
+  the same merge, so its pieces follow the job pieces' rules (worn pieces, on the one character image, inside the character budgets) and are always drawn. Its
+  `model_asset_key` is only drawn where the theme has no bodies. In `default`, a hand-held piece no item wears (an NPC's held prop) is drawn by themegen as a small
+  box in the hand (about 2 KB), so the placeholder pack stays under its 3 MB.
 - *By eye*, on the creation screen (`run-e2e.ps1 -Run appearance -Windowed -Screenshot shot.png`): every hairstyle on every face, the darkest and lightest tones, and headgear over long hair.
 
 ### 1.8 Outfits (T-708)

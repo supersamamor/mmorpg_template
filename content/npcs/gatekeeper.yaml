@@ -6,3 +6,13 @@ title: Turnstile Guard
 dialogue_id: dialogue.gatekeeper_check
 model_asset_key: model.npc.guard
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 19: the guards' pale blue (the guard cap is left off: its generated try is a flat shell, to be made again) and the visitor logbook.
+look:
+  gender: male
+  face: face.male_calm
+  hair: hair.male_crop
+  skin: skin.brown
+  hair_color: haircolor.silver
+  cloth_color: "#a9c8e8"
+  pieces:
+    - model_asset_key: model.equip.npc_visitor_logbook

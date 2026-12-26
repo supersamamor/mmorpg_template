@@ -297,6 +297,18 @@ public static class ClientBundleWriter
         Opt(w, "title", n.Title);
         Opt(w, "model", n.ModelAssetKey);
         Opt(w, "portrait", n.PortraitAssetKey);
+        if (n.Look is { } look)   // T-1100: the NPC on the player kit
+        {
+            w.WriteStartObject("look");
+            w.WriteString("gender", look.Gender);
+            w.WriteString("skin", look.Skin);
+            w.WriteString("face", look.Face);
+            w.WriteString("hair", look.Hair);
+            w.WriteString("hair_color", look.HairColor);
+            Opt(w, "cloth_color", look.ClothColor);
+            if (look.Pieces.Count > 0) Strings(w, "pieces", look.Pieces);
+            w.WriteEndObject();
+        }
     }
 
     private static void Quest(Utf8JsonWriter w, ClientQuest q)

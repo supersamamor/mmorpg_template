@@ -1270,6 +1270,86 @@
     "file": "character/placeholder/noise_headset.glb",
     "attach": "hand_l"
   },
+  "model.equip.npc_baton": {
+    "file": "character/worn/npc_baton.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_bayong": {
+    "file": "character/worn/npc_bayong.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_cable_coil": {
+    "file": "character/worn/npc_cable_coil.glb",
+    "attach": "spine"
+  },
+  "model.equip.npc_card_terminal": {
+    "file": "character/worn/npc_card_terminal.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_cash_box": {
+    "file": "character/worn/npc_cash_box.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_check_clipboard": {
+    "file": "character/worn/npc_check_clipboard.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_first_aid_kit": {
+    "file": "character/worn/npc_first_aid_kit.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_flashlight": {
+    "file": "character/worn/npc_flashlight.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_gold_trophy": {
+    "file": "character/worn/npc_gold_trophy.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_inspection_stick": {
+    "file": "character/worn/npc_inspection_stick.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_ledger_book": {
+    "file": "character/worn/npc_ledger_book.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_magnifier": {
+    "file": "character/worn/npc_magnifier.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_multi_tool": {
+    "file": "character/worn/npc_multi_tool.glb",
+    "attach": "hand_r"
+  },
+  "model.equip.npc_open_laptop": {
+    "file": "character/worn/npc_open_laptop.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_personnel_folders": {
+    "file": "character/worn/npc_personnel_folders.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_plan_tablet": {
+    "file": "character/worn/npc_plan_tablet.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_service_bell": {
+    "file": "character/worn/npc_service_bell.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_thermos": {
+    "file": "character/worn/npc_thermos.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_visitor_logbook": {
+    "file": "character/worn/npc_visitor_logbook.glb",
+    "attach": "hand_l"
+  },
+  "model.equip.npc_welcome_folder": {
+    "file": "character/worn/npc_welcome_folder.glb",
+    "attach": "hand_l"
+  },
   "model.equip.oak_staff": {
     "file": "character/worn/oak_staff.glb",
     "attach": "hand_r"

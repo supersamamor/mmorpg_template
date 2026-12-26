@@ -5,3 +5,13 @@ title: Bundy Clock
 dialogue_id: dialogue.timekeeper_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 18: cardigan brown, silver hair and half-moon glasses; the bundy clock stands on the map (a ground prop).
+look:
+  gender: male
+  face: face.male_calm
+  hair: hair.male_crop
+  skin: skin.brown
+  hair_color: haircolor.silver
+  cloth_color: "#8d6e4f"
+  pieces:
+    - model_asset_key: model.equip.human_resources_glasses

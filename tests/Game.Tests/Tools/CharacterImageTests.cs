@@ -46,7 +46,7 @@ public class CharacterImageTests
         // T-1101: D-1038's 17 generated job pieces are worn by their jobs (look.pieces), so they are packed too; a piece still planned ahead keeps its own image.
         var plan = Plan();
         var packed = Packed.Value.Regions.Select(r => r.Key).Where(k => !IsGeneratedPart(k)).ToList();
-        packed.Count.ShouldBe(60, "D-1040's 19, D-1072's 24 and D-1038's 17 generated pieces (T-1103's base bodies aside)");
+        packed.Count.ShouldBe(80, "D-1040's 19, D-1072's 24, D-1038's 17 and D-1093's 20 NPC props (T-1100; the guard cap waits) generated pieces (T-1103's base bodies aside)");
         var jobRows = plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.Key.StartsWith("model.equip.", StringComparison.Ordinal)).ToList();
         jobRows.Count.ShouldBe(17);
         foreach (var row in jobRows)
@@ -58,6 +58,16 @@ public class CharacterImageTests
         foreach (var key in packed) plan.Assets.Single(r => r.Key == key).Status.ShouldBe(AssetPlanStatuses.InGame, key);
         var worn = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey).ToHashSet();
         jobRows.Select(r => r.Key).ShouldAllBe(k => worn.Contains(k), "every packed job piece is worn by a job");
+        // T-1100: D-1093's held and worn props are worn by the NPCs' looks, so they are packed too; the guard cap, a flat try, waits for a new one.
+        var npcs = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!.Npcs.All.SelectMany(n => n.Look?.Pieces ?? []).Select(p => p.ModelAssetKey).ToHashSet();
+        var npcRows = plan.Assets.Where(r => r.Source?.Contains("D-1093", StringComparison.Ordinal) == true && r.Key.StartsWith("model.equip.", StringComparison.Ordinal)).ToList();
+        npcRows.Count.ShouldBe(21);
+        foreach (var row in npcRows.Where(r => r.PlannedFor is null))
+        {
+            packed.ShouldContain(row.Key, "an NPC prop its NPC wears is on the character image");
+            npcs.ShouldContain(row.Key, "every packed NPC prop is worn by an NPC");
+        }
+        npcRows.Count(r => r.PlannedFor is null).ShouldBe(20);
     }
 
     [Fact]
@@ -118,8 +128,8 @@ public class CharacterImageTests
                 page.Rgba.AsSpan(((region.Y + row) * page.Width + region.X) * 4, region.Size * 4).SequenceEqual(scaled.Rgba.AsSpan(row * region.Size * 4, region.Size * 4))
                     .ShouldBeTrue($"{region.Key}: row {row} of its cell is its own texture");
         }
-        Packed.Value.Regions.Count(r => r.Size == CharacterImage.SmallCell).ShouldBe(55, "measured 2026-12-26: every worn piece but the two big calculators, the half helmet, the file cabinet and the supply crate");
-        Packed.Value.Regions.Count(r => r.Size == CharacterImage.Cell).ShouldBe(5);
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.SmallCell).ShouldBe(74, "measured 2026-12-26: every worn piece but the two big calculators, the half helmet, the file cabinet, the supply crate and (T-1100) the woven market bag");
+        Packed.Value.Regions.Count(r => r.Size == CharacterImage.Cell).ShouldBe(6);
     }
 
     [Fact]
@@ -128,9 +138,10 @@ public class CharacterImageTests
         // T-1106 left 33 cells of 128 and 2 small cells; T-1101 packed D-1038's 17 job pieces (14 small, 3 at 128), leaving 27 cells of 128. The next pieces
         // must still fit beside them: none made yet, the 8 generated hairstyles at the cell today's hairstyles measure (default's, the head they are made for),
         // D-1068's 16 job look pieces (head, back, shoulder and neck) at 128 (the worst case) and its 13 signature weapons at 64 (33 of today's 35 hand-held pieces
-        // measure small).
+        // measure small). T-1100 packed D-1093's 20 NPC props after them.
         var pack = Packed.Value;
-        (pack.Placement.FreeCells, pack.Placement.FreeSmallCells).ShouldBe((27, 0));
+        // T-1100 packed D-1093's 20 NPC props (19 small, the woven bag at 128): 21 cells of 128 and one small cell left.
+        (pack.Placement.FreeCells, pack.Placement.FreeSmallCells).ShouldBe((21, 1));
         var defaults = Manifest("default");
         var hair = defaults.Where(p => p.Key.StartsWith("model.char.hair_", StringComparison.Ordinal))
             .Select(p => CharacterImage.CellFor(CharacterImage.SurfaceArea(GltfFile.Load(Path.Combine(Themes, "default", p.Value!["file"]!.GetValue<string>()))))).ToList();
@@ -141,7 +152,8 @@ public class CharacterImageTests
             .Concat(Enumerable.Range(0, 16).Select(i => ($"model.equip.look_{i:D2}", CharacterImage.Cell)))
             .Concat(Enumerable.Range(0, 13).Select(i => ($"model.equip.weapon_{i:D2}", CharacterImage.SmallCell))).ToList();
         var after = CharacterParts.Layout(items);
-        (after.FreeCells, after.FreeSmallCells).ShouldBe((5, 3), "they fit, with five cells of 128 and three small cells left");
+        // T-1100: with D-1093's NPC props packed they still fit, exactly: the image is full after them (D-1068's look pieces counted at 128, the worst case).
+        (after.FreeCells, after.FreeSmallCells).ShouldBe((0, 0), "they fit, with nothing left: the next pieces need smaller cells or a second image");
     }
 
     [Fact]
@@ -173,6 +185,7 @@ public class CharacterImageTests
         var parts = database.Appearance.Genders.Values.SelectMany(g => new[] { g.BodyModelAssetKey }.Concat(g.Faces.Select(f => f.ModelAssetKey)).Concat(g.Hairstyles.Select(h => h.ModelAssetKey)))
             .Concat(database.Outfits.All.SelectMany(o => o.Pieces).Select(p => p.ModelAssetKey))
             .Concat(database.Jobs.All.SelectMany(j => j.Look.Pieces).Select(p => p.ModelAssetKey))
+            .Concat(database.Npcs.All.SelectMany(n => n.Look?.Pieces ?? []).Select(p => p.ModelAssetKey))   // T-1100: the NPCs' props
             .Concat(database.Items.All.Select(i => i.Equip?.VisualAssetKey).OfType<string>())
             .Distinct().ToList();
         string? group = null;

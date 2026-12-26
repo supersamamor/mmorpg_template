@@ -159,6 +159,8 @@ public static class ValidationCodes
     public const string AppearanceColor = "appearance.color";
     /// <summary>An appearance default points at an option that does not exist (for that gender).</summary>
     public const string AppearanceDefault = "appearance.default";
+    /// <summary>An NPC's look (T-1100) names an appearance id that is not in <c>appearance.yaml</c> or not its gender's, or gives both a job and a cloth colour.</summary>
+    public const string NpcLook = "npc.look";
     /// <summary>A theme manifest entry's <c>recolor</c> or <c>hides_hair</c> is wrong, or a job's look names a piece that is not a worn piece (T-706, <c>ThemeCheck</c>).</summary>
     public const string ThemeAppearance = "theme.appearance";
     /// <summary>An effect the effect runner cannot run where it stands (T-501, <c>EffectSupport</c>).</summary>

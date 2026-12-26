@@ -5,3 +5,13 @@ title: Procurement
 dialogue_id: dialogue.procurement_lead_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 13: Procurement brown without the supply crate and the delivery cap; the hand truck stands on the map (a ground prop).
+look:
+  gender: male
+  face: face.male_keen
+  hair: hair.male_crop
+  skin: skin.brown
+  hair_color: haircolor.raven
+  job_id: job.procurement
+  pieces:
+    - model_asset_key: model.equip.procurement_delivery_cap

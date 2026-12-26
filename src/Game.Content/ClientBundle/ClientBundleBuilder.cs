@@ -26,7 +26,7 @@ public static class ClientBundleBuilder
         content.Statuses.All.Select(s => new ClientStatus(s.Id, s.Name, s.Description, s.Debuff, s.IconAssetKey, s.VfxAssetKey,
             s.Auras.Count == 0 ? 0 : s.Auras.Max(a => a.Radius))).ToList(),   // T-1092 batch b: the aura ring's reach
         content.Monsters.All.Select(Monster).ToList(),
-        content.Npcs.All.Select(n => new ClientNpc(n.Id, n.Name, n.Title, n.ModelAssetKey, n.PortraitAssetKey)).ToList(),
+        content.Npcs.All.Select(n => new ClientNpc(n.Id, n.Name, n.Title, n.ModelAssetKey, n.PortraitAssetKey, NpcLook(n.Look, content))).ToList(),
         content.Quests.All.Select(q => new ClientQuest(q.Id, q.Name, q.Description, q.GiverNpcId, q.Steps.Select(s => s.Description ?? "").ToList())).ToList(),
         content.Maps.All.Select(m => Map(m, content.GetGrid(m.Id), content.Npcs.All.Where(n => !string.IsNullOrEmpty(n.ScheduleId)).Select(n => n.Id).ToHashSet(StringComparer.Ordinal))).ToList(),
         Appearance(content.Appearance, content.Balance.NewCharacter.StartJobId),
@@ -149,6 +149,11 @@ public static class ClientBundleBuilder
         }
         return null;
     }
+
+    /// <summary>T-1100: an NPC's look as the client draws it; a lead's cloth colour is its job's, worked out here so the job id stays out of it.</summary>
+    private static ClientNpcLook? NpcLook(NpcLookDef? look, ContentDatabase content) => look is null ? null
+        : new ClientNpcLook(look.Gender, look.Skin, look.Face, look.Hair, look.HairColor,
+            look.ClothColor ?? (look.JobId is { } job && content.Jobs.TryGet(job, out var def) ? def.Look.ClothColor : null), look.Pieces.Select(p => p.ModelAssetKey).ToList());
 
     private static ClientJob Job(JobDef job) => new(job.Id, job.Name, job.Description, job.ParentJobId, job.WeaponTypes.ToList(),
         job.ModelAssetKey, job.IconAssetKey,

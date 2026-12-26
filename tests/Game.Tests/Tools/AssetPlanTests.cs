@@ -153,8 +153,9 @@ public sealed class AssetPlanTests : IDisposable
         missing.Key.ShouldBe("model.monster.coffee_spill_v2");
         missing.Message.ShouldContain("monster.gel_slime");
         missing.Message.ShouldContain("monsters/gel_slime.yaml");
-        findings.ShouldContain(f => f.Code == ValidationCodes.AssetPlanShared && f.Key == "model.monster.gel_slime",
-            "the old key's row still lists monster.gel_slime in shared_with, which no longer uses it");
+        // T-1100: the rubber duck draws its own key now, so nothing else uses the old one: its row is reported as unused (before, its shared_with went stale).
+        findings.ShouldContain(f => f.Code == ValidationCodes.AssetPlanUnused && f.Key == "model.monster.gel_slime",
+            "the old key's row is used by no content once the monster moved to a new key");
     }
 
     [Fact]

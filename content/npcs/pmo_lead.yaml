@@ -5,3 +5,14 @@ title: PMO Lead
 dialogue_id: dialogue.pmo_lead_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 12: Project Manager rose, the earpiece and a plan tablet.
+look:
+  gender: female
+  face: face.female_sly
+  hair: hair.female_ponytail
+  skin: skin.tan
+  hair_color: haircolor.auburn
+  job_id: job.project_manager
+  pieces:
+    - model_asset_key: model.equip.project_manager_earpiece
+    - model_asset_key: model.equip.npc_plan_tablet

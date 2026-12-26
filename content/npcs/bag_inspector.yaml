@@ -6,3 +6,13 @@ title: Bag Inspection
 dialogue_id: dialogue.bag_inspector_intro
 model_asset_key: model.npc.guard
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 19: the guards' pale blue (the guard cap is left off: its generated try is a flat shell, to be made again) and the bag-check stick.
+look:
+  gender: female
+  face: face.female_bright
+  hair: hair.female_ponytail
+  skin: skin.light
+  hair_color: haircolor.raven
+  cloth_color: "#a9c8e8"
+  pieces:
+    - model_asset_key: model.equip.npc_inspection_stick

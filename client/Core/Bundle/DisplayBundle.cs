@@ -157,6 +157,7 @@ public sealed class DisplayBundle
     private readonly Dictionary<string, NpcDisplay> _npcs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, QuestDisplay> _quests = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JobLook> _jobLooks = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, NpcLook> _npcLooks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ClientOutfit> _outfits = new(StringComparer.Ordinal);
     private readonly List<ClientOutfit> _outfitList = new();
     private readonly List<RefineStep> _refineSteps = new List<RefineStep>();
@@ -256,6 +257,23 @@ public sealed class DisplayBundle
     /// <summary>What a job adds to a character's body (T-706); <see cref="JobLook.None"/> for an id the bundle does not have or a job that adds nothing.</summary>
     public JobLook JobLookOf(string? jobId) => jobId is not null && _jobLooks.TryGetValue(jobId, out var look) ? look : JobLook.None;
 
+    /// <summary>An NPC's look on the player kit (T-1100), or null for an NPC drawn by its model (or an id the bundle does not have).</summary>
+    public NpcLook? NpcLookOf(string? npcId) => npcId is not null && _npcLooks.TryGetValue(npcId, out var look) ? look : null;
+
+    /// <summary>
+    /// What a body's display key adds to it: a job's look for a player (<see cref="JobLookOf"/>), an NPC's cloth colour and pieces for an NPC with a look (T-1100).
+    /// Ids are namespaced, so one never stands for the other.
+    /// </summary>
+    public JobLook BodyLookOf(string? displayKey) =>
+        displayKey is not null && _npcLooks.TryGetValue(displayKey, out var npc) ? npc.Look : JobLookOf(displayKey);
+
+    /// <summary>
+    /// The appearance ids an entity is drawn with (T-1100): a player's own (<paramref name="own"/>, from the server), an NPC's from its look in the bundle (the same
+    /// object every time, so a visual sees no change), else null (drawn by its model).
+    /// </summary>
+    public Game.Shared.Protocol.AppearanceRecord? LooksOf(string kind, string? displayKey, Game.Shared.Protocol.AppearanceRecord? own) =>
+        kind == Game.Shared.Protocol.EntityKinds.Npc ? NpcLookOf(displayKey)?.Ids : own;
+
     private readonly List<string> _guildEmblems = new();
 
     /// <summary>The emblems a guild founder picks from (T-904): asset keys of the theme, in content order.</summary>
@@ -318,6 +336,7 @@ public sealed class DisplayBundle
                     if (list == "items") result._items[id] = ReadItem(id, result._names[id], entry);
                     if (list == "monsters" && Flag(entry, "boss")) result._bosses.Add(id);   // T-1046
                     if (list == "npcs") result._npcs[id] = new NpcDisplay(id, result._names[id], OptionalText(entry, "title"), OptionalText(entry, "portrait"));
+                    if (list == "npcs" && ReadNpcLook(entry) is { } npcLook) result._npcLooks[id] = npcLook;   // T-1100
                     if (list == "quests") result._quests[id] = ReadQuest(id, result._names[id], entry);
                     if (list == "statuses")
                         result._statuses[id] = new StatusDisplay(id, result._names[id], entry.TryGetProperty("debuff", out var debuff) && debuff.ValueKind == JsonValueKind.True,
@@ -473,6 +492,18 @@ public sealed class DisplayBundle
             foreach (var piece in list.EnumerateArray()) pieces.Add(new ClientJobPiece(Text(piece, "model"), OptionalText(piece, "gender"), OptionalText(piece, "slot")));
         var cloth = OptionalText(entry, "cloth_color");
         return cloth is null && pieces.Count == 0 ? JobLook.None : new JobLook(cloth, pieces);
+    }
+
+    /// <summary>An NPC's "look" (T-1100), or null when it has none.</summary>
+    private static NpcLook? ReadNpcLook(JsonElement entry)
+    {
+        if (!entry.TryGetProperty("look", out var look) || look.ValueKind != JsonValueKind.Object) return null;
+        var pieces = new List<ClientJobPiece>();
+        if (look.TryGetProperty("pieces", out var list) && list.ValueKind == JsonValueKind.Array)
+            foreach (var piece in list.EnumerateArray())
+                if (piece.GetString() is { Length: > 0 } key) pieces.Add(new ClientJobPiece(key, null, null));   // always drawn: an NPC wears no equipment
+        var ids = new Game.Shared.Protocol.AppearanceRecord(Text(look, "gender"), Text(look, "skin"), Text(look, "face"), Text(look, "hair"), Text(look, "hair_color"));
+        return new NpcLook(ids, new JobLook(OptionalText(look, "cloth_color"), pieces));
     }
 
     private static void ReadOutfits(DisplayBundle result, JsonElement root)
@@ -728,3 +759,8 @@ public sealed record JobLook(string? ClothColor, IReadOnlyList<ClientJobPiece> P
     /// <summary>A job that adds nothing.</summary>
     public static readonly JobLook None = new JobLook(null, Array.Empty<ClientJobPiece>());
 }
+
+/// <summary>An NPC's look on the player kit (T-1100): its appearance ids and what is merged into its body (cloth colour and pieces, drawn like a job's).</summary>
+/// <param name="Ids">Gender, skin, face, hairstyle and hair colour, as a player's appearance.</param>
+/// <param name="Look">Its cloth colour and pieces.</param>
+public sealed record NpcLook(Game.Shared.Protocol.AppearanceRecord Ids, JobLook Look);

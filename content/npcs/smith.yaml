@@ -5,3 +5,13 @@ title: IT Asset Desk
 dialogue_id: dialogue.smith_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 17: workshop brown (the tool apron is hand work not made yet) and the big screwdriver; the IT workbench stands on the map (a ground prop).
+look:
+  gender: male
+  face: face.male_calm
+  hair: hair.male_topknot
+  skin: skin.olive
+  hair_color: haircolor.raven
+  cloth_color: "#8a5a32"
+  pieces:
+    - model_asset_key: model.equip.npc_multi_tool

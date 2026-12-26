@@ -41,7 +41,75 @@
         "null"
       ],
       "pattern": "^model\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$",
-      "description": "3D model (model.*)."
+      "description": "3D model (model.*). With a Look it is only drawn where the look cannot be (a theme without the character bodies)."
+    },
+    "look": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "gender": {
+          "type": "string",
+          "enum": [
+            "male",
+            "female"
+          ],
+          "description": "A Genders term."
+        },
+        "skin": {
+          "type": "string",
+          "description": "Skin tone (skin.*)."
+        },
+        "face": {
+          "type": "string",
+          "description": "Face of the gender (face.*)."
+        },
+        "hair": {
+          "type": "string",
+          "description": "Hairstyle of the gender (hair.*)."
+        },
+        "hair_color": {
+          "type": "string",
+          "description": "Hair colour (haircolor.*)."
+        },
+        "job_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^job\\.[a-z0-9_]+$",
+          "description": "A job (job.*) whose cloth colour the NPC wears (a lead in its job's uniform). Not its pieces: those are listed in Pieces."
+        },
+        "cloth_color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Colour of the body's cloth as #RRGGBB, for an NPC that wears no job's colour. Not with JobId. Neither: the cloth as painted."
+        },
+        "pieces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "model_asset_key": {
+                "type": "string",
+                "pattern": "^model\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+                "description": "Piece model (model.*): attach or skinned in the theme manifest, like worn equipment."
+              }
+            },
+            "additionalProperties": false,
+            "description": "One piece of an NPC's look.",
+            "required": [
+              "model_asset_key"
+            ]
+          },
+          "description": "Pieces merged into the body (held props, headgear, a job's head piece), always drawn."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The NPC as a person on the player kit (T-1100, D-1093 option A, ARCHITECTURE §7.5.1): drawn like a player's character, one surface. Null (default): drawn by ModelAssetKey. Display only: nothing here changes a rule."
     },
     "portrait_asset_key": {
       "type": [

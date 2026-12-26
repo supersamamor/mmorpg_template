@@ -107,7 +107,8 @@ public class ClientBundleTests
             "ClientMap: Id,Name,SceneAssetKey,MusicAssetKey,AmbienceAssetKey,Width,Height,Cells,Warps,Npcs,Zones",
             "ClientMonster: Id,Name,ModelAssetKey,Sounds,Boss",   // T-1046: the boss flag, for the boss frame; nothing else of a monster
             "ClientMonsterSounds: Aggro,Hit,Die",
-            "ClientNpc: Id,Name,Title,ModelAssetKey,PortraitAssetKey",
+            "ClientNpc: Id,Name,Title,ModelAssetKey,PortraitAssetKey,Look",   // T-1100: the NPC on the player kit
+            "ClientNpcLook: Gender,Skin,Face,Hair,HairColor,ClothColor,Pieces",   // T-1100: appearance ids, the worked-out cloth colour and piece keys; no job id
             "ClientNpcPlacement: NpcId,Cell,Facing",
             "ClientOutfit: Id,Name,Description,IconAssetKey,TakesColors,Pieces",
             "ClientOutfitPiece: Slot,ModelAssetKey,Gender",

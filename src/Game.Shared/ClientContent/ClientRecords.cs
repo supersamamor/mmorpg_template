@@ -177,7 +177,21 @@ namespace Game.Shared.ClientContent
     /// <param name="Title">Title under the name, or null.</param>
     /// <param name="ModelAssetKey">Model key, or null.</param>
     /// <param name="PortraitAssetKey">Portrait key, or null.</param>
-    public sealed record ClientNpc(string Id, string Name, string? Title, string? ModelAssetKey, string? PortraitAssetKey);
+    /// <param name="Look">The NPC as a person on the player kit (T-1100), or null to draw <paramref name="ModelAssetKey"/>.</param>
+    public sealed record ClientNpc(string Id, string Name, string? Title, string? ModelAssetKey, string? PortraitAssetKey, ClientNpcLook? Look = null);
+
+    /// <summary>
+    /// An NPC's look (T-1100): display data only, drawn by the player merge. The cloth colour is worked out when the bundle is built (a lead's job colour), so no job
+    /// id goes with it.
+    /// </summary>
+    /// <param name="Gender">A <c>Genders</c> term.</param>
+    /// <param name="Skin">Skin tone id.</param>
+    /// <param name="Face">Face id.</param>
+    /// <param name="Hair">Hairstyle id.</param>
+    /// <param name="HairColor">Hair colour id.</param>
+    /// <param name="ClothColor">The cloth colour as <c>#RRGGBB</c>, or null to leave the cloth as painted.</param>
+    /// <param name="Pieces">Piece model keys merged into the body, always drawn.</param>
+    public sealed record ClientNpcLook(string Gender, string Skin, string Face, string Hair, string HairColor, string? ClothColor, IReadOnlyList<string> Pieces);
 
     /// <summary>A quest's display text. Objectives, prerequisites and rewards are server-only.</summary>
     /// <param name="Id">Quest id.</param>

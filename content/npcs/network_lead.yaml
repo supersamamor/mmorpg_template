@@ -5,3 +5,14 @@ title: Network Team
 dialogue_id: dialogue.network_lead_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 10: Network Engineer slate, the hard hat and a cable coil over the shoulder.
+look:
+  gender: male
+  face: face.male_wry
+  hair: hair.male_crop
+  skin: skin.olive
+  hair_color: haircolor.raven
+  job_id: job.network_engineer
+  pieces:
+    - model_asset_key: model.equip.network_engineer_hard_hat
+    - model_asset_key: model.equip.npc_cable_coil

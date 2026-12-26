@@ -5,3 +5,13 @@ title: Front Desk
 dialogue_id: dialogue.receptionist_intro
 model_asset_key: model.npc.guide
 portrait_asset_key: portrait.npc.guide
+# T-1100: drawn as a person on the player kit. D-1093 card 15: front-desk navy (the neck scarf is hand work not made yet) and the call headset; the helpdesk counter is on the map.
+look:
+  gender: female
+  face: face.female_bright
+  hair: hair.female_braid
+  skin: skin.light
+  hair_color: haircolor.chestnut
+  cloth_color: "#3d5288"
+  pieces:
+    - model_asset_key: model.equip.warden_headset

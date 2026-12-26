@@ -5,3 +5,13 @@ title: Billing and Collection
 dialogue_id: dialogue.billing_lead_intro
 model_asset_key: model.npc.trainer
 portrait_asset_key: portrait.npc.trainer
+# T-1100: drawn as a person on the player kit. D-1093 card 4: Billing wine without the half helmet, a card terminal in hand.
+look:
+  gender: male
+  face: face.male_keen
+  hair: hair.male_swept
+  skin: skin.tan
+  hair_color: haircolor.raven
+  job_id: job.billing_collection
+  pieces:
+    - model_asset_key: model.equip.npc_card_terminal

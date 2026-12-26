@@ -239,6 +239,7 @@ internal static class ContentWalker
         {
             if (!string.IsNullOrEmpty(n.DialogueId)) yield return new(n.Id, "dialogue_id", n.DialogueId!, RefKind.Dialogue);
             if (!string.IsNullOrEmpty(n.ScheduleId)) yield return new(n.Id, "schedule_id", n.ScheduleId!, RefKind.Schedule);   // T-1017: the schedule an NPC keeps
+            if (!string.IsNullOrEmpty(n.Look?.JobId)) yield return new(n.Id, "look.job_id", n.Look!.JobId!, RefKind.Job);   // T-1100: the job whose colour it wears
         }
 
         foreach (var s in db.Statuses.All)   // T-1017: the outfit a status shows on its bearer
@@ -367,6 +368,8 @@ internal static class ContentWalker
         {
             yield return new(n.Id, "model_asset_key", n.ModelAssetKey, false);
             yield return new(n.Id, "portrait_asset_key", n.PortraitAssetKey, false);
+            if (n.Look is { } look)   // T-1100: the pieces of its look
+                for (var i = 0; i < look.Pieces.Count; i++) yield return new(n.Id, $"look.pieces[{i}].model_asset_key", look.Pieces[i].ModelAssetKey, true);
         }
         foreach (var m in db.Maps.All)
         {

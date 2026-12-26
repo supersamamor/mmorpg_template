@@ -180,9 +180,13 @@ public sealed class ThemedEntities : IEntityVisualSource
         if (_catalog.ResolveAnimations(resolution.Asset, out var animations) is not null) _store.Request(animations);
     }
 
-    /// <summary>The model an entity is drawn with: a player's own body when it has looks (T-706), else what its display key names.</summary>
+    /// <summary>
+    /// The model an entity is drawn with: a player's own body when it has looks (T-706), an NPC's when the bundle gives it a look (T-1100), else what its display key
+    /// names.
+    /// </summary>
     private ModelResolution ModelOf(string kind, string? displayKey, AppearanceRecord? looks) =>
-        _config.DrawAppearance && looks is not null && _appearance.Resolve(looks, displayKey) is { } look ? look.Body : _catalog.ResolveModel(_bundle.ModelKeyOf(displayKey), kind);
+        _config.DrawAppearance && _bundle.LooksOf(kind, displayKey, looks) is { } ids && _appearance.Resolve(ids, displayKey) is { } look
+            ? look.Body : _catalog.ResolveModel(_bundle.ModelKeyOf(displayKey), kind);
 
     /// <summary>
     /// A visual of its own under <paramref name="parent"/>, for the creation preview and the character list (T-706): the same models, merges and materials as the world's,

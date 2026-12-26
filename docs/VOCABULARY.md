@@ -55,6 +55,13 @@ lower-case letters, digits and underscores after the prefix, 40 characters in al
 ## Appearance colour roles
 `skin`, `hair`, `cloth` (T-706: the painted colours of a character's models that its own colours replace, in a manifest entry's `recolor`; `skin` takes the skin tone, `hair` the hair colour, `cloth` the job's `look.cloth_color`)
 
+## NPC look
+`look` on an NPC (T-1100, D-1093 option A, ARCHITECTURE §7.5.1): the NPC as a person on the player kit, drawn by the player merge (one surface). Fields: `gender`,
+`skin`, `face`, `hair`, `hair_color` (the ids of a player's appearance, from `appearance.yaml`; the face and hairstyle of that gender), `job_id` (a lead wears its
+job's `look.cloth_color`, not the job's pieces) or `cloth_color` (`#RRGGBB`), never both, and `pieces` (`model_asset_key` each: held props, headgear, a job's head
+piece; always drawn, no slot). Every id and key is checked at load (`npc.look`, references, asset keys). The display bundle carries it with the cloth colour worked
+out and no job id. An NPC without a look is drawn by its `model_asset_key`, which stays the fallback for a theme without the character bodies. Cosmetic only.
+
 ## Asset key prefixes
 | Prefix      | Asset                                              |
 |-------------|----------------------------------------------------|

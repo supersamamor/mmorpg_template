@@ -33,6 +33,21 @@ public static class WeaponShapes
         return result;
     }
 
+    /// <summary>
+    /// Every worn visual key of <paramref name="contentDir"/>'s items (T-1100): a hand-held piece that is not one of them (an NPC's held prop) is drawn as a small held
+    /// box, not a weapon or a shield.
+    /// </summary>
+    public static IReadOnlySet<string> VisualKeys(string contentDir)
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        var items = Path.Combine(contentDir, "items");
+        if (!Directory.Exists(items)) return result;
+        foreach (var file in Directory.GetFiles(items, "*.yaml"))
+            foreach (var line in File.ReadLines(file))
+                if (VisualLine.Match(line) is { Success: true } v) result.Add(v.Groups[1].Value);
+        return result;
+    }
+
     /// <summary>Which of the shapes a weapon type gets: its own, else the one-handed sword's.</summary>
     public static string ShapeOf(string? weaponType) => weaponType switch
     {
