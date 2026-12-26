@@ -98,7 +98,7 @@ public sealed class ViewMessageWriter
             for (var i = 0; i < hits.Count; i++)
             {
                 var h = hits[i];
-                ProtocolJson.WriteHit(w, h.Attacker.Value, h.Target.Value, h.Amount, h.Result);
+                ProtocolJson.WriteHit(w, h.Attacker.Value, h.Target.Value, h.Amount, h.Result, h.Skill);
             }
             w.WriteEndArray();
         }
@@ -123,6 +123,13 @@ public sealed class ViewMessageWriter
         {
             w.WriteStartArray(ProtocolJson.ZonesGoneKey);
             for (var i = 0; i < zonesGone.Count; i++) w.WriteNumberValue(zonesGone[i]);
+            w.WriteEndArray();
+        }
+        var uses = delta.Uses;   // T-1092
+        if (uses.Count > 0)
+        {
+            w.WriteStartArray(ProtocolJson.UsesKey);
+            for (var i = 0; i < uses.Count; i++) ProtocolJson.WriteUse(w, uses[i].Caster.Value, uses[i].Skill, uses[i].Target?.Value, uses[i].Cell);
             w.WriteEndArray();
         }
         w.WriteEndObject();

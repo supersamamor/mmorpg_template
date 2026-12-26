@@ -19,5 +19,5 @@ effects:
         chance: "0.5"
         duration_ms: "1000"
 animation_id: attack
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.burst.neutral
 sfx_asset_key: sfx.skill.slam

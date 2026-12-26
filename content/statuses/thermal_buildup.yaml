@@ -12,4 +12,4 @@ on_tick:
   - type: damage
     amount: level
 icon_asset_key: icon.status.burnout
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.burn

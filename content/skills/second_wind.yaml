@@ -12,5 +12,5 @@ effects:
     amount: 20 + level * 15 + int
 animation_id: sit
 icon_asset_key: icon.skill.second_wind
-vfx_asset_key: vfx.skill.heal
+vfx_asset_key: vfx.skill.heal.hp
 sfx_asset_key: sfx.skill.heal

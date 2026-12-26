@@ -12,5 +12,5 @@ on_tick:
     magic: true
     multiplier: "0.05"
     element: fire
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.burn
 icon_asset_key: icon.status.surcharge

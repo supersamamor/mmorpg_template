@@ -18,5 +18,5 @@ effects:
         element: shadow
       - type: interrupt
 animation_id: cast
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.burst.shadow
 sfx_asset_key: sfx.skill.slam

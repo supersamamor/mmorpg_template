@@ -237,6 +237,12 @@ public sealed class WorldView
     /// </summary>
     public void ApplyHits(IReadOnlyList<HitRecord> hits, double now, long tick = -1) => Combat.Apply(hits, now, tick);
 
+    /// <summary>
+    /// T-1092: a delta's <c>uses</c> (skills used in view that hit nothing): each shows when render time reaches it (<see cref="CombatTimeline.Used"/>). Visual only.
+    /// A tick not newer than the last is a duplicate and shows nothing; below 0 means unknown.
+    /// </summary>
+    public void ApplyUses(IReadOnlyList<UseRecord> uses, double now, long tick = -1) => Combat.ApplyUses(uses, now, tick);
+
     /// <summary><c>exp</c>: own levels and EXP.</summary>
     public void ApplyExp(ExpMessage exp)
     {

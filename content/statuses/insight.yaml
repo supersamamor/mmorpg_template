@@ -9,4 +9,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: crit_damage, op: flat, value: level }
 icon_asset_key: icon.status.insight
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.buff.focus

@@ -173,6 +173,8 @@ public static class ValidationCodes
     public const string ThemeBudget = "theme.budget";
     /// <summary>A theme manifest entry's atlas piece is wrong (T-1046, docs/THEMES.md "The UI atlas"): <c>region</c>, <c>margin</c>, <c>expand</c>, <c>density</c> or <c>tile</c> is malformed, or the piece lies outside its image.</summary>
     public const string ThemeAtlas = "theme.atlas";
+    /// <summary>An effect recipe (<c>fx</c>, T-1092, docs/THEMES.md "Effect recipes") is malformed, the theme chain has no sprite sheet for it, or a vfx key content uses plays nothing.</summary>
+    public const string ThemeEffect = "theme.effect";
     /// <summary>A theme model will not get the whole toon look (T-224): a see-through material, no outline directions, its origin off the ground (warning).</summary>
     public const string WarnThemeLook = "warn.theme_look";
     /// <summary>An item's worn visual key has no model file in the theme chain, so the missing model is drawn (warning, T-405).</summary>

@@ -9,5 +9,5 @@ max_stacks: 10
 on_apply:
   - type: modify_stat
     modifier: { stat: move_speed, op: percent, value: "-5" }
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.slow
 icon_asset_key: icon.status.kulit

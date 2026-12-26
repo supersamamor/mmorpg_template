@@ -9,4 +9,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: def, op: flat, value: ceil(level / 2) }
 icon_asset_key: icon.status.thicker_skin
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.buff.guard

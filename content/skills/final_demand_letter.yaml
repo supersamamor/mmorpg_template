@@ -18,5 +18,5 @@ effects:
     status_ids: [status.past_due]
 animation_id: cast
 icon_asset_key: icon.skill.final_demand_letter
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.bolt.shadow
 sfx_asset_key: sfx.skill.slam

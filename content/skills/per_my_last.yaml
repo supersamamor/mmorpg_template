@@ -13,5 +13,5 @@ effects:
     multiplier: "1.9"
     element: shadow
 animation_id: cast
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.bolt.shadow
 sfx_asset_key: sfx.skill.fire

@@ -15,5 +15,5 @@ effects:
     element: fire
 animation_id: cast
 icon_asset_key: icon.skill.ember_bolt
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.bolt.fire
 sfx_asset_key: sfx.skill.fire

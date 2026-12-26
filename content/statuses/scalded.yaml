@@ -11,4 +11,4 @@ on_tick:
     multiplier: 0.1 + level * 0.03
     element: fire
 icon_asset_key: icon.status.scalded
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.burn

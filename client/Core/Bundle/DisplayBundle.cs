@@ -446,6 +446,8 @@ public sealed class DisplayBundle
             CooldownsMs = Numbers(entry, "cooldown_ms"),
             CastTimesMs = Numbers(entry, "cast_times_ms"),
             Animation = OptionalText(entry, "animation"),
+            Vfx = OptionalText(entry, "vfx"),
+            AreaRadius = OptionalText(entry, "area_shape") is null ? 0 : Int(entry, "area_radius", 0),
         };
 
     private static JobDisplay ReadJob(string id, string name, JsonElement entry)
@@ -687,6 +689,12 @@ public sealed record SkillDisplay(string Id, string Name, string? Description, i
 
     /// <summary>T-1090: the skill's <c>animation_id</c> (VOCABULARY "Animation ids"), or null: what its caster's model plays while the cast bar runs.</summary>
     public string? Animation { get; init; }
+
+    /// <summary>T-1092: the skill's vfx asset key, or null: what plays when it hits or is used (resolved through the theme chain, a recipe or a scene).</summary>
+    public string? Vfx { get; init; }
+
+    /// <summary>T-1092: the radius in cells of the skill's area (a square, Chebyshev), 0 when it has none: how far its burst's edge reaches.</summary>
+    public int AreaRadius { get; init; }
 
     /// <summary>The SP a cast at <paramref name="level"/> costs before the character's own changes; 0 when it costs none or the bundle does not say.</summary>
     public int SpCostAt(int level) => (int)Math.Min(int.MaxValue, ByStep.At(SpCosts, level - 1) ?? 0);

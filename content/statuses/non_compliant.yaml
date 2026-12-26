@@ -9,4 +9,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: damage_taken, op: flat, value: 2 + level * 2 }
 icon_asset_key: icon.status.non_compliant
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.mark

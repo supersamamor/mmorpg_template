@@ -653,13 +653,27 @@ namespace Game.Shared.Protocol
         IReadOnlyList<StatusRecord>? Statuses = null, IReadOnlyList<ShownOutfit>? Outfit = null, string? Stall = null, int Phase = 0);
 
     /// <summary>
-    /// One attack seen in a tick, in a delta's <c>hits</c> as a compact array <c>[attacker, target, amount, result]</c>, e.g. <c>[42,7,13,"crit"]</c>.
+    /// One attack seen in a tick, in a delta's <c>hits</c> as a compact array <c>[attacker, target, amount, result]</c>, e.g. <c>[42,7,13,"crit"]</c>, with the skill
+    /// that dealt it as a fifth element when a skill did (T-1092, D-1091: <c>[42,7,13,"hit","skill.bash"]</c>) so the client can show that skill's effect. Never its
+    /// element, numbers or effects (ARCHITECTURE §5.4): the effect is the bundle's vfx key of the skill.
     /// </summary>
     /// <param name="Attacker">Entity id of the attacker.</param>
     /// <param name="Target">Entity id of the target.</param>
     /// <param name="Amount">Damage dealt (0 on a miss).</param>
     /// <param name="Result">A "Hit results" term: <c>hit</c>, <c>crit</c> or <c>miss</c>.</param>
-    public sealed record HitRecord(long Attacker, long Target, int Amount, string Result);
+    /// <param name="Skill">The skill id that dealt it, or null for an auto-attack, a status tick or a ground zone.</param>
+    public sealed record HitRecord(long Attacker, long Target, int Amount, string Result, string? Skill = null);
+
+    /// <summary>
+    /// A skill used in view that hit nothing (T-1092, D-1091 choice 1 A): a heal, a buff, a self skill, an instant skill that only gives a status, in a delta's
+    /// <c>uses</c> as <c>[caster, skill, target, x, y]</c>, e.g. <c>[42,"skill.heal",9,12,7]</c> or <c>[42,"skill.wall",null,15,3]</c> for a ground skill. A skill
+    /// whose use hit someone is told by its <c>hits</c> instead. Only where and by whom: never its effects or numbers.
+    /// </summary>
+    /// <param name="Caster">Entity id of the caster.</param>
+    /// <param name="Skill">The skill id.</param>
+    /// <param name="Target">The entity it was used on (the caster for a self skill), or null for a ground skill.</param>
+    /// <param name="Cell">The cell it was aimed at: a ground skill's cell, else the target's cell.</param>
+    public sealed record UseRecord(long Caster, string Skill, long? Target, GridCell Cell);
 
     /// <summary>
     /// The client's own exact HP and SP, in a snapshot's or delta's <c>vitals</c>: <c>{"hp":40,"max_hp":52,"sp":11,"max_sp":11}</c>. Only the
@@ -720,9 +734,10 @@ namespace Game.Shared.Protocol
     /// <param name="CastEnds">Casts that ended this tick whose caster is in view; null or empty when none.</param>
     /// <param name="Zones">Ground zones that came into view this tick (T-1081), ordered by id; null or empty when none.</param>
     /// <param name="ZonesGone">Ids of ground zones that ended or went out of view this tick (<c>zones_gone</c>); null or empty when none.</param>
+    /// <param name="Uses">Skills used this tick in view that hit nothing (T-1092); null or empty when none.</param>
     public sealed record DeltaMessage(long Tick, IReadOnlyList<EntityRecord> Appeared, IReadOnlyList<ChangeRecord> Changed, IReadOnlyList<long> Disappeared,
         IReadOnlyList<HitRecord>? Hits = null, VitalsRecord? Vitals = null, IReadOnlyList<CastRecord>? Casts = null, IReadOnlyList<CastEndRecord>? CastEnds = null,
-        IReadOnlyList<ZoneRecord>? Zones = null, IReadOnlyList<long>? ZonesGone = null)
+        IReadOnlyList<ZoneRecord>? Zones = null, IReadOnlyList<long>? ZonesGone = null, IReadOnlyList<UseRecord>? Uses = null)
         : ServerMessage
     {
         /// <inheritdoc />

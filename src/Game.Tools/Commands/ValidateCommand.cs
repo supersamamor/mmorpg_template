@@ -70,6 +70,7 @@ internal static class ValidateCommand
         issues.AddRange(SchemaCheck.Check(Path.GetFullPath(content), schemas));
         issues.AddRange(MapSceneCheck.Check(boot.Database, Path.GetFullPath(content), themes, theme));
         issues.AddRange(ThemeCheck.Check(boot.Database, themes, theme));
+        issues.AddRange(EffectRecipeCheck.Check(boot.Database, themes, theme));   // T-1092: effect recipes and the sprite sheet
         var plan = AssetPlan.PathFor(themes, theme);   // T-1085: a theme with an asset-plan.yaml
         if (File.Exists(plan)) issues.AddRange(SchemaCheck.CheckFile(plan, AssetPlanCheck.DisplayPath(theme), Path.Combine(schemas, AssetPlanSchema)));
         issues.AddRange(AssetPlanCheck.Validate(boot.Database, themes, theme));

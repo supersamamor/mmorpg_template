@@ -1443,8 +1443,7 @@ assets:
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [skill.ember_bolt]
-    borrowed_by: [skill.cc_everyone, skill.chismis, skill.deploy_on_friday, skill.final_demand_letter, skill.firewall, skill.infinite_loop, skill.late_penalty, skill.per_my_last, skill.signal_beam, skill.smog_puff]
+    borrowed_by: [skill.cc_everyone, skill.chismis, skill.deploy_on_friday, skill.firewall, skill.infinite_loop, skill.signal_beam]
     notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
   - key: vfx.skill.heal
     kind: vfx
@@ -1452,19 +1451,11 @@ assets:
     status: needs_design
     generic: true
     notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
-  - key: vfx.skill.mana_font
-    kind: vfx
-    route: hand
-    status: needs_design
-    shared_with: [skill.mana_font]
-    borrowed_by: [skill.cost_reallocation]
-    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
   - key: vfx.skill.shockwave
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [skill.shockwave]
-    borrowed_by: [skill.audit_trail, skill.batch_job, skill.bulk_order_barrage, skill.bumper_jam, skill.compressor_surge, skill.drip_puddle, skill.empathy_statement, skill.fatal_exception, skill.filing_cabinet_ram, skill.fwd_fwd_fwd, skill.gap_analysis, skill.mandatory_seminar, skill.need_by_eod, skill.quick_sync, skill.rubber_duck_squeak, skill.rush_hour, skill.step_slam, skill.total_gridlock, skill.trolley_charge, skill.turnstile_spin, skill.unmuted_rant, skill.viral_campaign]
+    borrowed_by: [skill.bumper_jam, skill.compressor_surge, skill.drip_puddle, skill.fatal_exception, skill.gap_analysis, skill.quick_sync, skill.rush_hour, skill.total_gridlock, skill.trolley_charge]
     notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
   - key: vfx.skill.slash
     kind: vfx
@@ -1476,8 +1467,7 @@ assets:
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [skill.venom_sting]
-    borrowed_by: [skill.auto_fail_compliance, skill.cable_lasso, skill.cable_snag, skill.canvass_and_bid, skill.defect_spotter, skill.dusting_scales, skill.feature_creep, skill.garnish_assets, skill.hold_please, skill.legacy_lock_in, skill.namamasko, skill.notice_to_explain, skill.one_star_review, skill.performance_improvement_plan, skill.requirement_gathering, skill.sudden_reply, skill.thirty_day_past_due, skill.wet_floor_splash, skill.zero_tolerance_shot]
+    borrowed_by: [skill.cable_lasso, skill.defect_spotter, skill.garnish_assets, skill.hold_please, skill.legacy_lock_in, skill.notice_to_explain, skill.performance_improvement_plan, skill.requirement_gathering, skill.sudden_reply, skill.thirty_day_past_due]
     notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
   - key: vfx.skill.summon
     kind: vfx
@@ -1495,15 +1485,13 @@ assets:
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [status.iron_skin]
-    borrowed_by: [status.backup_tape, status.bedside_calm, status.budget_cap, status.empathy_shield, status.escalated, status.failover, status.gardening_leave, status.left_on_read, status.red_tape, status.safety_cover, status.scope_grown, status.sick_leave, status.sup_call, status.thicker_skin, status.ups_charge, status.ups_failsafe]
+    borrowed_by: [status.backup_tape, status.bedside_calm, status.budget_cap, status.empathy_shield, status.failover, status.gardening_leave, status.left_on_read, status.red_tape, status.safety_cover, status.sick_leave, status.sup_call, status.ups_charge, status.ups_failsafe]
     notes: "the template placeholder scene today; no effect design yet"
   - key: vfx.status.poison
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [status.poison]
-    borrowed_by: [status.audited, status.bulk_buried, status.burning_ears, status.cold_draft, status.dented, status.garnished, status.hot_aisle, status.kulit, status.lagging, status.micromanaged, status.non_compliant, status.on_pip, status.paper_cut, status.past_due, status.scalded, status.soaked, status.sticky_floor, status.surcharge, status.technical_debt, status.thermal_buildup, status.underdeliver]
+    borrowed_by: [status.hot_aisle]
     notes: "the template placeholder scene today; no effect design yet"
   - key: vfx.status.stun
     kind: vfx
@@ -1515,9 +1503,246 @@ assets:
     kind: vfx
     route: hand
     status: needs_design
-    shared_with: [status.swift]
-    borrowed_by: [status.accrued_interest, status.busog, status.call_stack, status.critical_path, status.deadline_fury, status.defect_spotted, status.duo_tandem, status.extra_budget, status.fast_lane, status.final_final, status.hovering, status.insight, status.iv_drip, status.overflowing, status.overheating, status.overpromise, status.restocked, status.scope_creep, status.tax_savings, status.ticket_intake, status.trending, status.uat_link, status.ups_recharging, status.zero_variance]
+    borrowed_by: [status.duo_tandem, status.hovering, status.overflowing, status.overheating, status.ups_recharging]
     notes: "the template placeholder scene today; no effect design yet"
+  - key: vfx.skill.bolt.fire
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Projectile, variant fire (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.bolt.neutral
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Projectile, variant neutral (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.bolt.shadow
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Projectile, variant shadow (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.buff.area
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant area (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.burst.earth
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Area burst, variant earth (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.burst.fire
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Area burst, variant fire (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.burst.neutral
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Area burst, variant neutral (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.burst.shadow
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Area burst, variant shadow (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.debuff.wave
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant wave (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.heal.cleanse
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Heal, variant cleanse (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.heal.hp
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Heal, variant hp (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.heal.revive
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Heal, variant revive (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.heal.sp
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Heal, variant sp (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.strike.neutral
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Melee hit, variant neutral (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.strike.poison
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Melee hit, variant poison (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.strike.water
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Melee hit, variant water (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.skill.strike.wind
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Melee hit, variant wind (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.focus
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant focus (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.guard
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant guard (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.intake
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant intake (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.plain
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant plain (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.power
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant power (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.buff.speed
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Buff, variant speed (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.bleed
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant bleed (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.burn
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant burn (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.burnout
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant burnout (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.chill
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant chill (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.drain
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant drain (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.mark
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant mark (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.poison
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant poison (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.shred
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant shred (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.slow
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant slow (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.debuff.soak
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant soak (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.heal.regen
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Heal, variant regen (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
 
   # ---- Sound effects (sfx.*), with the sound sheet's keys the client plays ----
   - key: sfx.event.item_acquired

@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using Game.Client.Core;
+using Game.Client.Core.Bundle;
 using Game.Client.Core.Combat;
+using Game.Client.Core.Fx;
 using Game.Client.Core.Theme;
 using Game.Client.Core.World;
+using Game.Shared.Protocol;
 using Godot;
 
 namespace Game.Client.Scene;
@@ -13,6 +16,9 @@ namespace Game.Client.Scene;
 /// Numbers are anchored to the world through the camera on a canvas layer above the HUD, so their size is dp times the UI scale like the rest of the HUD.
 /// All numbers are drawn by one canvas item, outlines first and then fills, each grouped by font size, so the engine batches them into a few draw
 /// calls however many are up (T-220: a label each cost about two calls, up to 32 at the cap of 16, the largest part of a crowd fight's peak, §9).
+/// <para>T-1092 (D-1091): an effect key whose theme entry is a <b>recipe</b> plays in the one effect batch (<see cref="FxBatch"/>, one draw call): a skill's hits
+/// (the wire names the skill), a skill used that hit nothing (<c>uses</c>), a status that starts and a death; a key with a scene plays its scene as before.
+/// <see cref="FxDirector"/> decides what plays (a bolt sets off on the swing, an area once per use); the half-pool rule counts the batch and the scenes together.</para>
 /// </summary>
 public sealed partial class CombatFx
 {
@@ -40,10 +46,19 @@ public sealed partial class CombatFx
     private double _settingsScale = -1;
     private int _levelUpSerial;
     private int _shown;
+    private readonly DisplayBundle? _bundle;
+    private readonly FxBatchModel _fxModel;
+    private readonly FxDirector _director;
+    private readonly FxBatch _batch;
+    private readonly Dictionary<string, FxLook?> _looks = new();   // T-1092: a key's recipe made ready once
+    private readonly FxLook? _deathLook;
+    private GroundHeights? _ground;
+    private string? _fxMap;   // T-1092: the map the playing recipe effects belong to
 
     /// <summary>Builds the pools and listens for impacts. Call after the HUD exists so the numbers draw above it.</summary>
-    public CombatFx(Node3D parent, ClientConfig config, ClientSession session, FollowCamera camera, Hud hud, ThemeCatalog catalog)
+    public CombatFx(Node3D parent, ClientConfig config, ClientSession session, FollowCamera camera, Hud hud, ThemeCatalog catalog, DisplayBundle? bundle = null)
     {
+        _bundle = bundle;
         _parent = parent;
         _config = config;
         _session = session;
@@ -56,6 +71,13 @@ public sealed partial class CombatFx
         _layer.AddChild(_canvas);
         _levelUpSerial = session.Ui.LevelUpSerial;
         session.World.Combat.Impact += OnImpact;
+        // T-1092: the recipe effects: one pool as large as the scenes' (max_effects), one multimesh, the half rule counted over both.
+        _fxModel = new FxBatchModel(config.MaxEffects);
+        _director = new FxDirector(_fxModel, config.MaxEffects, () => _active.Count);
+        _batch = new FxBatch(parent, catalog, _fxModel.Sprites.Length);
+        _deathLook = catalog.ResolveEffectRecipe(EffectNames.Death, out var death) ? FxLook.From(death) : null;
+        session.World.Combat.Swing += OnSwing;
+        session.World.Combat.Used += OnUsed;
         // Resolve the scenes now, on the main thread (they are tiny, and headless loading must stay on it, §7.7).
         foreach (var key in new[] { EffectNames.Hit, EffectNames.Crit, EffectNames.Death, EffectNames.LevelUp }) SceneOf(key);
     }
@@ -76,11 +98,14 @@ public sealed partial class CombatFx
         return count;
     }
 
-    /// <summary>Numbers drawn this frame and effects playing now (for measuring).</summary>
-    public (int Numbers, int Effects) Active => (_session.Numbers.ActiveCount, _active.Count);
+    /// <summary>Numbers drawn this frame and effects playing now, scenes and recipe effects together (for measuring).</summary>
+    public (int Numbers, int Effects) Active => (_session.Numbers.ActiveCount, _active.Count + _fxModel.Count);
 
-    /// <summary>Effects ever started, and numbers dropped for the cap (for measuring).</summary>
-    public (long Effects, long NumbersDropped) Totals => (_started, _session.Numbers.DroppedForCap);
+    /// <summary>Effects ever started (scenes and recipe effects), and numbers dropped for the cap (for measuring).</summary>
+    public (long Effects, long NumbersDropped) Totals => (_started + _fxModel.Started, _session.Numbers.DroppedForCap);
+
+    /// <summary>T-1092: recipe effects playing now, the sprites they draw this frame, and those started in all (for measuring and the scripted run).</summary>
+    public (int Playing, int Sprites, long Started) Recipes => (_fxModel.Count, _batch.Count, _fxModel.Started);
 
     private long _started;
 
@@ -96,8 +121,17 @@ public sealed partial class CombatFx
     private void OnImpact(in HitImpact impact)
     {
         if (impact.Kind is HitKind.Miss or HitKind.Status) return;   // a status tick: its vfx played when the status started
+        // T-1092: a skill's hit plays the skill's recipe in place of the plain hit effect (a bolt set off on its swing and has landed with it).
+        if (impact.Skill is { } skillId && _bundle?.Skill(skillId) is { } skill && skill.Vfx is { } key && LookOf(key) is { } look)
+        {
+            var own = impact.Side != HitSide.Other;
+            var target = Place(impact.Target, impact.X, impact.Z, impact.Attacker, skill.AreaRadius);
+            var centre = skill.OnSelf && _session.World.Find(impact.Attacker) is { } caster ? Place(impact.Attacker, caster.X, caster.Z, impact.Attacker, skill.AreaRadius) : target;
+            _director.Hit(look, impact.Attacker, skillId, centre, target, impact.At, own);
+            return;
+        }
         // Fights this client is not in only take half the effect pool, so a crowd cannot crowd out the player's own hits (and the draw calls stay down).
-        if (impact.Side == HitSide.Other && _active.Count >= _config.MaxEffects / 2) return;
+        if (impact.Side == HitSide.Other && _director.Busy >= _config.MaxEffects / 2) return;
         Spawn(impact.Kind == HitKind.Crit ? EffectNames.Crit : EffectNames.Hit, impact.X, impact.Z, impact.At, _config.EffectSeconds, 1f);
     }
 
@@ -105,10 +139,16 @@ public sealed partial class CombatFx
     /// A status started on an entity (T-501): play its <c>vfx</c> asset key from the bundle once there, resolved through the theme chain (§7.7). A key no
     /// theme has plays nothing (the catalog warns once). Fights this client is not in take only half the effect pool, as hits do.
     /// </summary>
-    public void OnStatusStarted(string? vfxKey, float x, float y, float z, bool own)
+    public void OnStatusStarted(string? vfxKey, long bearer, float x, float y, float z, bool own)
     {
+        if (vfxKey is not null && LookOf(vfxKey) is { } look)   // T-1092: a recipe plays on the bearer, in its side's colour where it touches the ground
+        {
+            var entity = _session.World.Find(bearer);
+            _director.Status(look, FxPlace.At(x, y, z, HeightOf(entity), 0, IsFriend(bearer)), Clocks.View(), own);
+            return;
+        }
         if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
-        if (!own && _active.Count >= _config.MaxEffects / 2) return;
+        if (!own && _director.Busy >= _config.MaxEffects / 2) return;
         SpawnPath(path, x, z, Clocks.View(), _config.LongEffectSeconds, 1.2f, y);
     }
 
@@ -119,16 +159,113 @@ public sealed partial class CombatFx
     public void OnZoneShown(string? vfxKey, float x, float y, float z)
     {
         if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
-        if (_active.Count >= _config.MaxEffects / 2) return;
+        if (_director.Busy >= _config.MaxEffects / 2) return;
         SpawnPath(path, x, z, Clocks.View(), _config.LongEffectSeconds, 1.2f, y);
     }
 
-    /// <summary>A death became visible: play the death effect where the body lies.</summary>
-    public void OnDeath(float x, float y, float z) => Spawn(EffectNames.Death, x, z, Clocks.View(), _config.LongEffectSeconds, 1.4f, y);
+    /// <summary>A death became visible: play the death effect where the body lies (T-1092: the theme's death recipe when it has one).</summary>
+    public void OnDeath(float x, float y, float z)
+    {
+        if (_deathLook is { } look) _director.Death(look, FxPlace.At(x, y, z), Clocks.View());
+        else Spawn(EffectNames.Death, x, z, Clocks.View(), _config.LongEffectSeconds, 1.4f, y);
+    }
+
+    /// <summary>T-1092: a skill's hit swung: a bolt sets off from its attacker and lands with the hit.</summary>
+    private void OnSwing(in SkillSwing swing)
+    {
+        if (_bundle?.Skill(swing.Skill) is not { Vfx: { } key } || LookOf(key) is not { Family: FxFamily.Bolt } look) return;
+        var to = _session.World.Find(swing.Target);
+        var place = new FxPlace((float)swing.FromX, GroundAt(swing.FromX, swing.FromZ), (float)swing.FromZ, (float)swing.ToX, GroundAt(swing.ToX, swing.ToZ), (float)swing.ToZ,
+            HeightOf(to), 0, IsFriend(swing.Attacker));
+        _director.Swing(look, place, swing.At, swing.ImpactAt, swing.Side != HitSide.Other);
+    }
+
+    /// <summary>
+    /// T-1092: a skill used that hit nothing (a heal, a buff, a status-only or ground skill): its recipe plays on its target, or from its caster for a bolt, or round
+    /// the caster for an area it used on itself. A key with only a scene plays nothing here (it never did).
+    /// </summary>
+    private void OnUsed(in SkillUseShown use)
+    {
+        if (_bundle?.Skill(use.Skill) is not { Vfx: { } key } skill || LookOf(key) is not { } look) return;
+        var target = use.Target is { } id ? _session.World.Find(id) : null;
+        var (toX, toZ) = skill.OnSelf && skill.AreaRadius > 0 ? (use.FromX, use.FromZ) : (use.X, use.Z);
+        var place = new FxPlace((float)use.FromX, GroundAt(use.FromX, use.FromZ), (float)use.FromZ, (float)toX, GroundAt(toX, toZ), (float)toZ, HeightOf(target),
+            skill.AreaRadius, IsFriend(use.Caster));
+        _director.Use(look, place, use.At, use.Side != HitSide.Other);
+    }
+
+    /// <summary>
+    /// T-1092, the scripted run's pictures only: plays <paramref name="vfxKey"/>'s recipe from <paramref name="caster"/> to <paramref name="target"/> (an area of
+    /// <paramref name="radius"/> cells round the target) and holds the batch at <paramref name="share"/> of its life until <see cref="EndPreview"/>, so a screenshot
+    /// shows it whatever the frame rate. False for a key with no recipe.
+    /// </summary>
+    public bool Preview(string vfxKey, EntityView caster, EntityView target, int radius, double share)
+    {
+        if (LookOf(vfxKey) is not { } look) return false;
+        _fxModel.Clear();
+        var now = Clocks.View();
+        var flight = look.Family == FxFamily.Bolt ? 0.4 : 0;
+        var place = new FxPlace((float)caster.X, GroundAt(caster.X, caster.Z), (float)caster.Z, (float)target.X, GroundAt(target.X, target.Z), (float)target.Z, HeightOf(target),
+            radius, IsFriend(caster.Id));
+        _fxModel.Play(look, place, now, flight);
+        _holdAt = now + share * (FxFamilies.SecondsOf(look.Family) + flight);
+        return true;
+    }
+
+    /// <summary>T-1092, the scripted run's pictures only: the theme's death recipe held mid-life on <paramref name="at"/>. False when the theme has none.</summary>
+    public bool PreviewDeath(EntityView at)
+    {
+        if (_deathLook is not { } look) return false;
+        _fxModel.Clear();
+        var now = Clocks.View();
+        _fxModel.Play(look, FxPlace.At((float)at.X, GroundAt(at.X, at.Z), (float)at.Z, HeightOf(at)), now);
+        _holdAt = now + 0.35 * FxFamilies.SecondsOf(FxFamily.Death);
+        return true;
+    }
+
+    /// <summary>T-1092: ends <see cref="Preview"/>.</summary>
+    public void EndPreview()
+    {
+        _holdAt = null;
+        _fxModel.Clear();
+    }
+
+    private double? _holdAt;
+
+    /// <summary>T-1092: the family of an effect key's recipe, or null for a scene (for the scripted run's measuring).</summary>
+    public FxFamily? FamilyOf(string vfxKey) => LookOf(vfxKey)?.Family;
+
+    /// <summary>The recipe look of an effect key, made once; null for a key whose theme entry is a scene (or missing).</summary>
+    private FxLook? LookOf(string key)
+    {
+        if (_looks.TryGetValue(key, out var known)) return known;
+        var look = _catalog.TryFindRecipe(key, out var recipe) ? FxLook.From(recipe) : null;
+        _looks[key] = look;
+        return look;
+    }
+
+    /// <summary>Where a hit's effect plays: on the target's spot, its side from the attacker's (an area's edge is the attacker's colour).</summary>
+    private FxPlace Place(long target, double x, double z, long attacker, int radius)
+    {
+        var y = GroundAt(x, z);
+        return FxPlace.At((float)x, y, (float)z, HeightOf(_session.World.Find(target)), radius, IsFriend(attacker));
+    }
+
+    /// <summary>
+    /// D-1091 "Friend is from the viewer": this client's own side is players, except the other team on a war map (T-1026). Monsters are foes; an entity no longer in view
+    /// counts as a foe.
+    /// </summary>
+    private bool IsFriend(long id) =>
+        id == _session.World.OwnId || (_session.World.Find(id) is { Kind: EntityKinds.Player } && !_session.War.IsEnemy(id));
+
+    private static float HeightOf(EntityView? entity) => entity is { DisplayHeight: > 0 } e ? (float)e.DisplayHeight : FxFamilies.DefaultHeight;
+
+    private float GroundAt(double x, double z) => _ground?.At(x, z) ?? 0f;
 
     /// <summary>Once a frame, after the session and presenter ran. Does nothing when no number or effect is playing and no level was gained.</summary>
     public void Update(double now, GroundHeights ground)
     {
+        _ground = ground;
         var ui = _session.Ui;
         if (ui.LevelUpSerial != _levelUpSerial)
         {
@@ -136,6 +273,16 @@ public sealed partial class CombatFx
             if (_session.World.Own is { } own) Spawn(EffectNames.LevelUp, own.X, own.Z, now, _config.LongEffectSeconds, 2f, ground.At(own.X, own.Z));
         }
         UpdateEffects(now);
+        if (!ReferenceEquals(_fxMap, _session.World.MapId))
+        {
+            if (_fxMap is not null && !string.Equals(_fxMap, _session.World.MapId, System.StringComparison.Ordinal)) _fxModel.Clear();   // T-1092: a warp ends the old map's effects
+            _fxMap = _session.World.MapId;
+        }
+        if (_fxModel.Count > 0 || _batch.Count > 0)   // T-1092: nothing to do while no recipe effect plays (§9 battery)
+        {
+            _fxModel.Update(_holdAt ?? now);
+            _batch.Sync(_fxModel);
+        }
         UpdateNumbers(now);
     }
 

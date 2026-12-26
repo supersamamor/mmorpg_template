@@ -2358,5 +2358,255 @@
     "region": [2, 278, 60, 60],
     "margin": [26, 26, 26, 26],
     "density": 2
+  },
+  "vfx.death.generic": {
+    "effect": "effect.death",
+    "fx": {
+      "family": "death",
+      "colors": ["#5a5560", "#4a3a5c"],
+      "motif": "puff"
+    }
+  },
+  "vfx.fx_sheet": {
+    "file": "vfx/fx_sheet.png",
+    "render": "fx_sheet"
+  },
+  "vfx.skill.bolt.fire": {
+    "fx": {
+      "family": "bolt",
+      "colors": ["#f7bb30", "#ff7f8c"],
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.bolt.neutral": {
+    "fx": {
+      "family": "bolt",
+      "colors": ["#fffaf0", "#aab4c6"],
+      "motif": "star"
+    }
+  },
+  "vfx.skill.bolt.shadow": {
+    "fx": {
+      "family": "bolt",
+      "colors": ["#9b7fd1", "#4a3a5c"],
+      "motif": "dot"
+    }
+  },
+  "vfx.skill.buff.area": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30", "#29b8ad"],
+      "motif": "chevron"
+    }
+  },
+  "vfx.skill.burst.earth": {
+    "fx": {
+      "family": "burst",
+      "colors": ["#c9945a", "#8a6a4a"],
+      "motif": "shard"
+    }
+  },
+  "vfx.skill.burst.fire": {
+    "fx": {
+      "family": "burst",
+      "colors": ["#f7bb30", "#ff7f8c"],
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.burst.neutral": {
+    "fx": {
+      "family": "burst",
+      "colors": ["#fffaf0", "#aab4c6"],
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.burst.shadow": {
+    "fx": {
+      "family": "burst",
+      "colors": ["#9b7fd1", "#4a3a5c"],
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.debuff.wave": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#4a3a5c"],
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.heal.cleanse": {
+    "fx": {
+      "family": "heal",
+      "colors": ["#fffaf0", "#ffe9a8"],
+      "motif": "spark"
+    }
+  },
+  "vfx.skill.heal.hp": {
+    "fx": {
+      "family": "heal",
+      "colors": ["#ff9fb2", "#ffe3ea"],
+      "motif": "heart"
+    }
+  },
+  "vfx.skill.heal.revive": {
+    "fx": {
+      "family": "heal",
+      "colors": ["#ffe9a8", "#fffaf0"],
+      "motif": "star"
+    }
+  },
+  "vfx.skill.heal.sp": {
+    "fx": {
+      "family": "heal",
+      "colors": ["#5fb9ea", "#d9f0fb"],
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.strike.neutral": {
+    "fx": {
+      "family": "strike",
+      "colors": ["#fffaf0", "#aab4c6"],
+      "motif": "star"
+    }
+  },
+  "vfx.skill.strike.poison": {
+    "fx": {
+      "family": "strike",
+      "colors": ["#a6d65a", "#7d5a9e"],
+      "motif": "bubble"
+    }
+  },
+  "vfx.skill.strike.water": {
+    "fx": {
+      "family": "strike",
+      "colors": ["#5fb9ea", "#d9f0fb"],
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.strike.wind": {
+    "fx": {
+      "family": "strike",
+      "colors": ["#8fe3bf", "#ffffff"],
+      "motif": "swirl"
+    }
+  },
+  "vfx.status.buff.focus": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30", "#5fb9ea"],
+      "motif": "star"
+    }
+  },
+  "vfx.status.buff.guard": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30", "#aab4c6"],
+      "motif": "shard"
+    }
+  },
+  "vfx.status.buff.intake": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30"],
+      "motif": "slip"
+    }
+  },
+  "vfx.status.buff.plain": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30"],
+      "motif": "chevron"
+    }
+  },
+  "vfx.status.buff.power": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30", "#ff7f8c"],
+      "motif": "chevron"
+    }
+  },
+  "vfx.status.buff.speed": {
+    "fx": {
+      "family": "buff",
+      "colors": ["#f7bb30", "#8fe3bf"],
+      "motif": "feather"
+    }
+  },
+  "vfx.status.debuff.bleed": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#e2495b"],
+      "motif": "drop"
+    }
+  },
+  "vfx.status.debuff.burn": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#f7bb30"],
+      "motif": "flame"
+    }
+  },
+  "vfx.status.debuff.burnout": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#5a5560", "#4a3a5c"],
+      "motif": "puff"
+    }
+  },
+  "vfx.status.debuff.chill": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#d9f0fb"],
+      "motif": "snowflake"
+    }
+  },
+  "vfx.status.debuff.drain": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#f7bb30"],
+      "motif": "ring"
+    }
+  },
+  "vfx.status.debuff.mark": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#ff7f8c"],
+      "motif": "spark"
+    }
+  },
+  "vfx.status.debuff.poison": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#a6d65a", "#7d5a9e"],
+      "motif": "bubble"
+    }
+  },
+  "vfx.status.debuff.shred": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#aab4c6"],
+      "motif": "shard"
+    }
+  },
+  "vfx.status.debuff.slow": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#5a5560"],
+      "motif": "drop"
+    }
+  },
+  "vfx.status.debuff.soak": {
+    "fx": {
+      "family": "debuff",
+      "colors": ["#8e6bbf", "#5fb9ea"],
+      "motif": "drop"
+    }
+  },
+  "vfx.status.heal.regen": {
+    "fx": {
+      "family": "heal",
+      "colors": ["#ff9fb2", "#ffe3ea"],
+      "motif": "heart"
+    }
   }
 }

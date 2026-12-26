@@ -587,7 +587,7 @@ public static class ProtocolJson
                 if (delta.Hits is { Count: > 0 } hits)
                 {
                     w.WriteStartArray("hits");
-                    foreach (var h in hits) WriteHit(w, h.Attacker, h.Target, h.Amount, h.Result);
+                    foreach (var h in hits) WriteHit(w, h.Attacker, h.Target, h.Amount, h.Result, h.Skill);
                     w.WriteEndArray();
                 }
                 if (delta.Casts is { Count: > 0 } casts)
@@ -613,6 +613,12 @@ public static class ProtocolJson
                 {
                     w.WriteStartArray(ZonesGoneKey);
                     foreach (var zoneId in zonesGone) w.WriteNumberValue(zoneId);
+                    w.WriteEndArray();
+                }
+                if (delta.Uses is { Count: > 0 } uses)   // T-1092
+                {
+                    w.WriteStartArray(UsesKey);
+                    foreach (var u in uses) WriteUse(w, u.Caster, u.Skill, u.Target, u.Cell);
                     w.WriteEndArray();
                 }
                 break;
@@ -1496,6 +1502,7 @@ public static class ProtocolJson
             List<CastEndRecord>? castEnds = null;
             List<ZoneRecord>? zoneRecords = null;   // T-1081
             List<long>? zonesGone = null;
+            List<UseRecord>? uses = null;   // T-1092
             List<(string, int)>? levels = null, cooldowns = null, derived = null;
             List<StatRecord>? statRows = null;
             string? stat = null;
@@ -1612,6 +1619,7 @@ public static class ProtocolJson
                     case "casts": casts = ReadCasts(ref reader); break;
                     case "cast_ends": castEnds = ReadCastEnds(ref reader); break;
                     case ZonesKey: zoneRecords = ReadZones(ref reader); break;
+                    case UsesKey: uses = ReadUses(ref reader); break;   // T-1092
                     case ZonesGoneKey:
                         if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
                         zonesGone = new List<long>();
@@ -1720,7 +1728,7 @@ public static class ProtocolJson
             {
                 MessageTypes.Welcome => map is null ? null : new WelcomeMessage(version, id, map, tickRate, content, token),
                 MessageTypes.Snapshot => map is null ? null : new SnapshotMessage(tick, map, id, entities, vitals, zoneRecords),
-                MessageTypes.Delta => new DeltaMessage(tick, entities, changed, gone, hits, vitals, casts, castEnds, zoneRecords, zonesGone),
+                MessageTypes.Delta => new DeltaMessage(tick, entities, changed, gone, hits, vitals, casts, castEnds, zoneRecords, zonesGone, uses),
                 MessageTypes.Rejected => intent is null || reason is null ? null : new RejectedMessage(intent, reason, cell, target, entry, slot, skill, stat, quest, item),
                 MessageTypes.AttackStopped => target is null || reason is null ? null : new AttackStoppedMessage(target.Value, reason),
                 MessageTypes.Exp => baseLevel is null || jobLevel is null ? null : new ExpMessage(baseLevel.Value, baseExp, baseNext, jobLevel.Value, jobExp, jobNext),
@@ -2459,13 +2467,31 @@ public static class ProtocolJson
         return list;
     }
 
-    internal static void WriteHit(Utf8JsonWriter w, long attacker, long target, int amount, string result)
+    /// <summary>One hit: <c>[attacker,target,amount,"result"]</c>, with the skill id as a fifth element when a skill dealt it (T-1092).</summary>
+    internal static void WriteHit(Utf8JsonWriter w, long attacker, long target, int amount, string result, string? skill = null)
     {
         w.WriteStartArray();
         w.WriteNumberValue(attacker);
         w.WriteNumberValue(target);
         w.WriteNumberValue(amount);
         w.WriteStringValue(result);
+        if (skill is not null) w.WriteStringValue(skill);
+        w.WriteEndArray();
+    }
+
+    /// <summary>The key of a delta's skill uses that hit nothing (T-1092).</summary>
+    internal const string UsesKey = "uses";
+
+    /// <summary>One skill use that hit nothing (T-1092): <c>[caster,"skill",target|null,x,y]</c>.</summary>
+    internal static void WriteUse(Utf8JsonWriter w, long caster, string skill, long? target, GridCell cell)
+    {
+        w.WriteStartArray();
+        w.WriteNumberValue(caster);
+        w.WriteStringValue(skill);
+        if (target is { } id) w.WriteNumberValue(id);
+        else w.WriteNullValue();
+        w.WriteNumberValue(cell.X);
+        w.WriteNumberValue(cell.Y);
         w.WriteEndArray();
     }
 
@@ -2680,10 +2706,40 @@ public static class ProtocolJson
             var amount = reader.GetInt32();
             reader.Read();
             var result = String(ref reader) ?? throw Bad();
-            if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
-            hits.Add(new HitRecord(attacker, target, amount, result));
+            if (!reader.Read()) throw Bad();
+            string? skill = null;
+            if (reader.TokenType == JsonTokenType.String)   // T-1092: the skill that dealt it
+            {
+                skill = reader.GetString();
+                if (!reader.Read()) throw Bad();
+            }
+            if (reader.TokenType != JsonTokenType.EndArray) throw Bad();
+            hits.Add(new HitRecord(attacker, target, amount, result, skill));
         }
         return hits;
+    }
+
+    /// <summary><c>[[caster,"skill",target|null,x,y],...]</c> (T-1092).</summary>
+    private static List<UseRecord> ReadUses(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray) throw Bad();
+        var list = new List<UseRecord>();
+        while (reader.Read() && reader.TokenType == JsonTokenType.StartArray)
+        {
+            reader.Read();
+            var caster = reader.GetInt64();
+            reader.Read();
+            var skill = String(ref reader) ?? throw Bad();
+            reader.Read();
+            long? target = reader.TokenType == JsonTokenType.Null ? null : reader.GetInt64();
+            reader.Read();
+            var x = reader.GetInt32();
+            reader.Read();
+            var y = reader.GetInt32();
+            if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw Bad();
+            list.Add(new UseRecord(caster, skill, target, new GridCell(x, y)));
+        }
+        return list;
     }
 
     /// <summary><c>[[caster,"skill",ms],...]</c>.</summary>

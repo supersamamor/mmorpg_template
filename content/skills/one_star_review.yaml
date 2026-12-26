@@ -14,5 +14,5 @@ effects:
     status_id: status.dented
     duration_ms: "6000"
 animation_id: attack
-vfx_asset_key: vfx.skill.sting
+vfx_asset_key: vfx.skill.bolt.neutral
 sfx_asset_key: sfx.skill.slash

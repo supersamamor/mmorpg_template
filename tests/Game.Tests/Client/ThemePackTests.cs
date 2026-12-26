@@ -69,6 +69,12 @@ public class ThemePackTests
             // A variant (THEMES.md §2) has no file of its own: it draws its base's, which must be there (T-1033: the first content that uses variants).
             for (var depth = 0; depth < 4 && entry.TryGetProperty("variant_of", out var of); depth++)
                 if (!manifest.TryGetProperty(of.GetString()!, out entry)) { problems.Add($"{key}: its base {of.GetString()} is not in the manifest"); break; }
+            // T-1092: an effect recipe (THEMES.md §9) has no file: the effect batch draws it from the theme's sprite sheet.
+            if (Game.Content.Themes.EffectRecipe.Has(entry))
+            {
+                if (Game.Content.Themes.EffectRecipe.Read(entry, out var error) is null) problems.Add($"{key}: {error}");
+                continue;
+            }
             var files = FilesOf(entry).ToList();
             if (files.Count == 0) problems.Add($"{key}: names no file");
             foreach (var file in files)

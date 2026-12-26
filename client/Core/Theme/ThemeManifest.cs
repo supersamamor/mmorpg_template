@@ -9,8 +9,10 @@ public sealed class ThemeAsset
 {
     internal ThemeAsset(string key, string? file, string? rig, string? anims, string? attach, string? skinned, IReadOnlyDictionary<string, string> clips, double? impactDelay, string? effect,
         string? render = null, string? variantOf = null, ThemeColor? tint = null, double scale = 1, bool outlineOff = false, ThemeColor? outlineColor = null,
-        RecolorPaint? recolor = null, bool hidesHair = false, AtlasRegion? region = null)
+        RecolorPaint? recolor = null, bool hidesHair = false, AtlasRegion? region = null, Game.Content.Themes.EffectRecipe? recipe = null, string? recipeError = null)
     {
+        Recipe = recipe;
+        RecipeError = recipeError;
         Region = region;
         Recolor = recolor ?? RecolorPaint.Contract;
         HidesHair = hidesHair;
@@ -96,6 +98,12 @@ public sealed class ThemeAsset
 
     /// <summary>The render role this entry fills (a <see cref="RenderRoles"/> term such as <c>toon</c>), or null: how a theme names its toon material, outline and environment (T-222).</summary>
     public string? Render { get; }
+
+    /// <summary>T-1092: the effect recipe of a <c>vfx.*</c> entry (<c>fx</c>, docs/THEMES.md "Effect recipes"), played by the effect batch; null for a scene or another kind.</summary>
+    public Game.Content.Themes.EffectRecipe? Recipe { get; }
+
+    /// <summary>T-1092: why the entry's <c>fx</c> is not a valid recipe, or null (validate reports it; the client plays nothing and warns once).</summary>
+    public string? RecipeError { get; }
 }
 
 /// <summary>
@@ -189,7 +197,8 @@ public sealed class ThemeManifest
         var outlineOff = entry.TryGetProperty("outline", out var outline) && outline.ValueKind == JsonValueKind.False;
         return new ThemeAsset(key, Text(entry, "file"), Text(entry, "rig"), Text(entry, "anims"), Text(entry, "attach"), Text(entry, "skinned"), clips, Number(entry, "impact_delay"), Text(entry, "effect"),
             Text(entry, "render"), Text(entry, "variant_of"), Color(entry, "tint"), Number(entry, "scale") is { } scale && scale > 0 ? scale : 1, outlineOff, Color(entry, "outline"),
-            Paint(entry), entry.TryGetProperty("hides_hair", out var hides) && hides.ValueKind == JsonValueKind.True, AtlasRegion.Read(entry));
+            Paint(entry), entry.TryGetProperty("hides_hair", out var hides) && hides.ValueKind == JsonValueKind.True, AtlasRegion.Read(entry),
+            Game.Content.Themes.EffectRecipe.Read(entry, out var recipeError), recipeError);
     }
 
     private static RecolorPaint? Paint(JsonElement entry)

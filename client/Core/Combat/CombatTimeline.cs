@@ -19,7 +19,9 @@ public sealed class CombatTimeline
     private readonly WorldView _world;
     private readonly ClientConfig _config;
     private readonly List<Pending> _pending = new List<Pending>(64);
+    private readonly List<PendingUse> _uses = new List<PendingUse>(16);   // T-1092
     private long _lastTick = long.MinValue;
+    private long _lastUseTick = long.MinValue;
     private long _expectedAttacker;
     private long _expectedTarget;
     private double _expectedUntil = double.NegativeInfinity;
@@ -32,6 +34,15 @@ public sealed class CombatTimeline
 
     /// <summary>Fires once per hit at the moment it lands on screen. The one timing source for numbers, effects and audio.</summary>
     public event ImpactHandler? Impact;
+
+    /// <summary>T-1092: fires once per skill hit when its attacker swings (not for a stale one): where a bolt sets off.</summary>
+    public event SkillSwingHandler? Swing;
+
+    /// <summary>T-1092: fires once per skill use that hit nothing, when render time reaches it.</summary>
+    public event SkillUseHandler? Used;
+
+    /// <summary>T-1092: skill uses waiting for their moment.</summary>
+    public int PendingUses => _uses.Count;
 
     /// <summary>Hits waiting for their moment.</summary>
     public int PendingCount => _pending.Count;
@@ -76,6 +87,7 @@ public sealed class CombatTimeline
                 Target = hit.Target,
                 Amount = hit.Amount,
                 Kind = kind,
+                Skill = hit.Skill,
                 SwingAt = swingAt,
                 ImpactAt = swingAt + delay,
                 X = target?.X ?? attacker!.X,
@@ -104,10 +116,36 @@ public sealed class CombatTimeline
         return latest;
     }
 
+    /// <summary>
+    /// T-1092: queues a delta's <c>uses</c>; each shows when render time reaches it (now + the render delay, as a swing). A tick not newer than the last is a duplicate
+    /// and ignored; uses whose caster and target are both out of view show nothing.
+    /// </summary>
+    internal void ApplyUses(IReadOnlyList<UseRecord> uses, double now, long tick)
+    {
+        if (tick >= 0)
+        {
+            if (tick <= _lastUseTick) return;
+            _lastUseTick = tick;
+        }
+        var at = now + _world.RenderDelay;
+        for (var i = 0; i < uses.Count; i++)
+        {
+            var use = uses[i];
+            if (_uses.Count >= MaxPending)
+            {
+                _uses.RemoveAt(0);
+                Dropped++;
+            }
+            _uses.Add(new PendingUse { Caster = use.Caster, Skill = use.Skill, Target = use.Target, CellX = use.Cell.X, CellY = use.Cell.Y, At = at });
+        }
+    }
+
     /// <summary>A snapshot replaces state, not history: nothing pending survives it.</summary>
     internal void Clear(long tick)
     {
         _pending.Clear();
+        _uses.Clear();
+        _lastUseTick = tick;
         _lastTick = tick;
         _expectedUntil = double.NegativeInfinity;
     }
@@ -115,6 +153,7 @@ public sealed class CombatTimeline
     /// <summary>Plays what is due at view time <paramref name="now"/>. Costs one comparison when nothing is pending.</summary>
     internal void Advance(double now)
     {
+        if (_uses.Count > 0) AdvanceUses(now);
         if (_pending.Count == 0) return;
         var stale = _config.StaleHitSeconds;
         for (var i = _pending.Count - 1; i >= 0; i--)
@@ -128,6 +167,7 @@ public sealed class CombatTimeline
                 if (pending.Attacker == _expectedAttacker && pending.Target == _expectedTarget && pending.SwingAt <= _expectedUntil && pending.Kind != HitKind.Status)
                     _expectedUntil = double.NegativeInfinity;   // T-1063: this swing was shown at the tap
                 else if (now - pending.SwingAt <= stale && pending.Kind != HitKind.Status) _world.Find(pending.Attacker)?.MarkAttack();
+                if (pending.Skill is not null && pending.Kind != HitKind.Status && now - pending.SwingAt <= stale) SwingOf(in pending, now);
             }
             if (now < pending.ImpactAt) continue;
 
@@ -152,9 +192,48 @@ public sealed class CombatTimeline
             z = target.Z;
             if (pending.Kind is HitKind.Hit or HitKind.Crit) target.MarkHit();
         }
-        var side = pending.Attacker == _world.OwnId ? HitSide.Dealt : pending.Target == _world.OwnId ? HitSide.Taken : HitSide.Other;
-        var impact = new HitImpact(pending.Attacker, pending.Target, pending.Amount, pending.Kind, side, x, z, now);
+        var side = SideOf(pending.Attacker, pending.Target);
+        var impact = new HitImpact(pending.Attacker, pending.Target, pending.Amount, pending.Kind, side, x, z, now, pending.Skill);
         Impact?.Invoke(in impact);
+    }
+
+    private HitSide SideOf(long attacker, long? target) =>
+        attacker == _world.OwnId ? HitSide.Dealt : target == _world.OwnId ? HitSide.Taken : HitSide.Other;
+
+    /// <summary>T-1092: a skill hit's swing, with where its attacker and target stand now.</summary>
+    private void SwingOf(in Pending pending, double now)
+    {
+        if (Swing is null) return;
+        var attacker = _world.Find(pending.Attacker);
+        var target = _world.Find(pending.Target);
+        double toX = target?.X ?? pending.X, toZ = target?.Z ?? pending.Z;
+        var swing = new SkillSwing(pending.Attacker, pending.Target, pending.Skill!, SideOf(pending.Attacker, pending.Target), attacker?.X ?? toX, attacker?.Z ?? toZ,
+            toX, toZ, now, Math.Max(now, pending.ImpactAt));
+        Swing.Invoke(in swing);
+    }
+
+    /// <summary>T-1092: shows the uses whose moment has come (in arrival order); a stale one is dropped, never replayed.</summary>
+    private void AdvanceUses(double now)
+    {
+        var stale = _config.StaleHitSeconds;
+        var shown = 0;
+        while (shown < _uses.Count && _uses[shown].At <= now) shown++;
+        for (var i = 0; i < shown; i++)
+        {
+            var use = _uses[i];
+            if (now - use.At > stale)
+            {
+                Dropped++;
+                continue;
+            }
+            var caster = _world.Find(use.Caster);
+            var target = use.Target is { } id ? _world.Find(id) : null;
+            if (caster is null && target is null && use.Target is not null) continue;   // nobody left in view to show it on
+            double x = target?.X ?? use.CellX + 0.5, z = target?.Z ?? use.CellY + 0.5;
+            var shownUse = new SkillUseShown(use.Caster, use.Skill, use.Target, SideOf(use.Caster, use.Target), caster?.X ?? x, caster?.Z ?? z, x, z, now);
+            Used?.Invoke(in shownUse);
+        }
+        if (shown > 0) _uses.RemoveRange(0, shown);
     }
 
     private struct Pending
@@ -163,10 +242,21 @@ public sealed class CombatTimeline
         public long Target;
         public int Amount;
         public HitKind Kind;
+        public string? Skill;
         public double SwingAt;
         public double ImpactAt;
         public double X;
         public double Z;
         public bool Swung;
+    }
+
+    private struct PendingUse
+    {
+        public long Caster;
+        public string Skill;
+        public long? Target;
+        public int CellX;
+        public int CellY;
+        public double At;
     }
 }

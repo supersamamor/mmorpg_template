@@ -10,3 +10,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: def, op: percent, value: "5" }
 icon_asset_key: icon.status.cleared_inspection
+vfx_asset_key: vfx.status.buff.guard

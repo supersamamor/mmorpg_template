@@ -16,4 +16,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: def, op: percent, value: "-10" }
 icon_asset_key: icon.status.scope_creep
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.buff.power

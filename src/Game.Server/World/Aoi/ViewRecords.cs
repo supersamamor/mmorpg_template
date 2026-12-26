@@ -51,7 +51,17 @@ public readonly record struct OwnVitals(int Hp, int MaxHp, int Sp, int MaxSp);
 /// <param name="Target">The target.</param>
 /// <param name="Amount">Damage dealt.</param>
 /// <param name="Result">A <c>HitResults</c> term.</param>
-public readonly record struct HitView(EntityId Attacker, EntityId Target, int Amount, string Result);
+/// <param name="Skill">The skill that dealt it (T-1092), or null for an auto-attack, a status tick or a zone.</param>
+public readonly record struct HitView(EntityId Attacker, EntityId Target, int Amount, string Result, string? Skill = null);
+
+/// <summary>
+/// A skill used this tick that hit nothing (T-1092, a <c>SkillUsed</c> with no <c>DamageDealt</c> of its own): seen by whoever sees its caster or its target.
+/// </summary>
+/// <param name="Caster">The caster.</param>
+/// <param name="Skill">The skill id.</param>
+/// <param name="Target">The entity it was used on (the caster for a self skill), or null for a ground skill.</param>
+/// <param name="Cell">The ground cell, or the target's cell.</param>
+public readonly record struct UseView(EntityId Caster, string Skill, EntityId? Target, GridCell Cell);
 
 /// <summary>A cast that began (<c>Ms</c> above 0) or, with a <c>Result</c>, ended (T-502); seen by whoever sees the caster.</summary>
 public readonly record struct CastView(EntityId Caster, string Skill, int Ms, string? Result);
@@ -169,6 +179,7 @@ public sealed class ViewDelta
     internal readonly List<CastView> EndList = new();
     internal readonly List<ZoneView> ZoneList = new();
     internal readonly List<long> ZoneGoneList = new();
+    internal readonly List<UseView> UseList = new();
 
     internal ViewDelta()
     {
@@ -210,8 +221,11 @@ public sealed class ViewDelta
     /// <summary>Ids of ground zones that ended or went out of view this tick (T-1081), ascending.</summary>
     public IReadOnlyList<long> ZonesGone => ZoneGoneList;
 
+    /// <summary>Skills used this tick that hit nothing (T-1092), whose caster or target the observer sees, in the order they resolved.</summary>
+    public IReadOnlyList<UseView> Uses => UseList;
+
     internal bool IsEmpty => AppearedList.Count == 0 && ChangedList.Count == 0 && DisappearedList.Count == 0 && HitList.Count == 0 && StartList.Count == 0 && EndList.Count == 0 && Vitals is null
-        && ZoneList.Count == 0 && ZoneGoneList.Count == 0;
+        && ZoneList.Count == 0 && ZoneGoneList.Count == 0 && UseList.Count == 0;
 
     internal void Clear()
     {
@@ -223,6 +237,7 @@ public sealed class ViewDelta
         EndList.Clear();
         ZoneList.Clear();
         ZoneGoneList.Clear();
+        UseList.Clear();
         Vitals = null;
     }
 }

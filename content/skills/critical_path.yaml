@@ -17,5 +17,5 @@ effects:
         duration_ms: 8000 + level * 4000
 animation_id: cast
 icon_asset_key: icon.skill.critical_path
-vfx_asset_key: vfx.skill.buff
+vfx_asset_key: vfx.skill.buff.area
 sfx_asset_key: sfx.skill.buff

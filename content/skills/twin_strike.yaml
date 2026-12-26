@@ -14,5 +14,5 @@ effects:
     hits: 2
 animation_id: attack
 icon_asset_key: icon.skill.twin_strike
-vfx_asset_key: vfx.skill.slash
+vfx_asset_key: vfx.skill.strike.neutral
 sfx_asset_key: sfx.skill.slash

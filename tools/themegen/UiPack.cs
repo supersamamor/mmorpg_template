@@ -22,7 +22,7 @@ public static class UiPack
     public const int MaxSize = 1024;
 
     /// <summary>Folders the generator owns inside the theme; files in them that it does not produce are stale.</summary>
-    public static readonly string[] OwnedFolders = { "ui", IconPack.Folder };
+    public static readonly string[] OwnedFolders = { "ui", IconPack.Folder, "vfx" };   // vfx: the effect sprite sheet (T-1092)
 
     /// <summary>Pixels in one dp for the glyphs: 48 pixels for the design's 32 dp drawing. They are shown at 16 to 24 dp.</summary>
     public const double GlyphDensity = 1.5;
@@ -102,12 +102,15 @@ public static class UiPack
             if (piece.Tile) entry["tile"] = true;
             entries[piece.Key] = entry;
         }
+        // T-1092: the effect sprite sheet, outlined in plum (ADR-006: the darkest colour of the game's palette); the recipes are the theme's own entries, kept.
+        entries[FxSheet.Key] = new JsonObject { ["file"] = FxSheet.File, ["render"] = Game.Content.Themes.EffectRecipe.SheetRole };
         var manifest = new JsonObject();
         foreach (var (key, entry) in entries) manifest[key] = entry;
         if (kept.TryGetValue(AudioTable, out var audio)) manifest[AudioTable] = audio;
         var files = new SortedDictionary<string, byte[]>(icons.Files, StringComparer.Ordinal)
         {
             [Theme + "/" + AtlasFile] = UiPng.Write(rgba, MaxSize, height),
+            [Theme + "/" + FxSheet.File] = FxSheet.Png(Palette["Plum"]),
             [Theme + "/asset-manifest.json"] = Pack.ManifestJson(manifest),
         };
         return files;
@@ -120,7 +123,8 @@ public static class UiPack
     private const string ModelPrefix = "model.";
 
     /// <summary>
-    /// The entries of the theme's manifest on disk that other tools own: the sound entries and the audio table (soundgen) and the model entries (meshgen, T-1036);
+    /// The entries of the theme's manifest on disk that other tools own: the sound entries and the audio table (soundgen), the model entries (meshgen, T-1036) and
+    /// the effect recipes (written by hand, T-1092);
     /// empty when there is no manifest yet.
     /// </summary>
     private static Dictionary<string, JsonNode> KeptSounds(string themesDir)
@@ -129,7 +133,8 @@ public static class UiPack
         var path = Path.Combine(themesDir, Theme, "asset-manifest.json");
         if (!File.Exists(path)) return kept;
         foreach (var (key, node) in JsonNode.Parse(File.ReadAllText(path))!.AsObject())
-            if (node is not null && (key == AudioTable || Pack.IsSound(key) || key.StartsWith(ModelPrefix, StringComparison.Ordinal))) kept[key] = node.DeepClone();
+            if (node is not null && (key == AudioTable || Pack.IsSound(key) || key.StartsWith(ModelPrefix, StringComparison.Ordinal)
+                || node[Game.Content.Themes.EffectRecipe.Field] is not null)) kept[key] = node.DeepClone();   // T-1092: the effect recipes are written by hand
         return kept;
     }
 

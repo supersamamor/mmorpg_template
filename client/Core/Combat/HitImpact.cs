@@ -43,10 +43,30 @@ public enum HitSide
 /// <param name="X">World X of the target when it landed.</param>
 /// <param name="Z">World Z of the target when it landed.</param>
 /// <param name="At">View-clock time of the impact, in seconds.</param>
-public readonly record struct HitImpact(long Attacker, long Target, int Amount, HitKind Kind, HitSide Side, double X, double Z, double At);
+/// <param name="Skill">T-1092: the skill that dealt it (the wire's fifth element), or null for an auto-attack, a status tick or a zone.</param>
+public readonly record struct HitImpact(long Attacker, long Target, int Amount, HitKind Kind, HitSide Side, double X, double Z, double At, string? Skill = null);
 
 /// <summary>Receives an impact. An <c>in</c> parameter keeps it allocation-free.</summary>
 public delegate void ImpactHandler(in HitImpact impact);
+
+/// <summary>
+/// T-1092: a skill's hit swung at <paramref name="At"/> and lands at <paramref name="ImpactAt"/>: what a bolt needs to fly from the caster and arrive with the hit.
+/// Positions are world X and Z of the attacker and the target when it swung.
+/// </summary>
+public readonly record struct SkillSwing(long Attacker, long Target, string Skill, HitSide Side, double FromX, double FromZ, double ToX, double ToZ, double At, double ImpactAt);
+
+/// <summary>Receives a skill swing.</summary>
+public delegate void SkillSwingHandler(in SkillSwing swing);
+
+/// <summary>
+/// T-1092: a skill used in view that hit nothing (a delta's <c>uses</c>: a heal, a buff, a status-only or ground skill), at the moment it shows: render time has
+/// reached the tick it happened in. <paramref name="X"/>/<paramref name="Z"/> is where it was aimed (the target, or the ground cell's centre), <paramref name="FromX"/>/
+/// <paramref name="FromZ"/> the caster (its aim spot when the caster is not in view).
+/// </summary>
+public readonly record struct SkillUseShown(long Caster, string Skill, long? Target, HitSide Side, double FromX, double FromZ, double X, double Z, double At);
+
+/// <summary>Receives a skill use.</summary>
+public delegate void SkillUseHandler(in SkillUseShown use);
 
 /// <summary>Maps wire terms to <see cref="HitKind"/>.</summary>
 public static class HitKinds

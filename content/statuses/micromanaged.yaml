@@ -11,5 +11,5 @@ on_apply:
     modifier: { stat: aspd, op: percent, value: "-6" }
   - type: modify_stat
     modifier: { stat: move_speed, op: percent, value: "-6" }
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.slow
 icon_asset_key: icon.status.micromanaged

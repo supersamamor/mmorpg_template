@@ -13,4 +13,4 @@ on_tick:
     multiplier: 0.03 + level * 0.01
     element: shadow
 icon_asset_key: icon.status.past_due
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.bleed

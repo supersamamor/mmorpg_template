@@ -20,5 +20,5 @@ effects:
         duration_ms: 4000 + level * 1000
 animation_id: cast
 icon_asset_key: icon.skill.clear_the_bottleneck
-vfx_asset_key: vfx.skill.buff
+vfx_asset_key: vfx.skill.buff.area
 sfx_asset_key: sfx.skill.buff

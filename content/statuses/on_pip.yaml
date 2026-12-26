@@ -14,4 +14,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: move_speed, op: percent, value: -(10 + level * 4) }
 icon_asset_key: icon.status.on_pip
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.slow

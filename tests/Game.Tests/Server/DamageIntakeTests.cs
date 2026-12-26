@@ -100,6 +100,9 @@ public class DamageIntakeTests
     }
 
     /// <summary>Publishes a skill request and runs two ticks: dispatched at the end of the first, resolved by combat in the second.</summary>
+    /// <summary>T-1092: the bolt's own hits name it (for the client's effect); a redirected share and a status tick never do.</summary>
+    private const string BoltSkill = "skill.s_bolt";
+
     private static void Use(CombatRig rig, EntityId caster, string skill, EntityId target, int level = 1)
     {
         rig.Instance.Events.Publish(new SkillRequested(caster, skill, level, target, null, rig.Now));
@@ -238,7 +241,7 @@ public class DamageIntakeTests
         events.OfType<DamageRedirected>().Single().ShouldBe(new DamageRedirected(player, bearer, protector, Guard, 50));
         var hits = events.OfType<DamageDealt>().ToList();
         // The protector's part first, then the bearer's: the attack link observers see ends on the entity that was attacked.
-        hits.ShouldBe(new[] { new DamageDealt(player, protector, 50, HitResults.Redirected, 950), new DamageDealt(player, bearer, 50, HitResults.Hit, 950) });
+        hits.ShouldBe(new[] { new DamageDealt(player, protector, 50, HitResults.Redirected, 950), new DamageDealt(player, bearer, 50, HitResults.Hit, 950, Skill: BoltSkill) });
         rig.Combat.Resolved.ShouldBe(1);   // one attack, whatever its damage was split into
     }
 
@@ -250,7 +253,7 @@ public class DamageIntakeTests
 
         var hits = BoltAt(rig, player, bearer).OfType<DamageDealt>().ToList();
 
-        hits.ShouldBe(new[] { new DamageDealt(player, protector, 100, HitResults.Redirected, 900), new DamageDealt(player, bearer, 0, HitResults.Absorbed, 1000) });
+        hits.ShouldBe(new[] { new DamageDealt(player, protector, 100, HitResults.Redirected, 900), new DamageDealt(player, bearer, 0, HitResults.Absorbed, 1000, Skill: BoltSkill) });
     }
 
     [Fact]
@@ -264,12 +267,12 @@ public class DamageIntakeTests
         rig.Ticks();
         Use(rig, far, "skill.s_guard", bearer);
 
-        BoltAt(rig, player, bearer).OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 100, HitResults.Hit, 900));
+        BoltAt(rig, player, bearer).OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 100, HitResults.Hit, 900, Skill: BoltSkill));
 
         Use(rig, near, "skill.s_guard", bearer);   // the newest applier is the protector now
         BoltAt(rig, player, near, level: 10);      // and dies
         rig.Get(near).Dead.ShouldBeTrue();
-        BoltAt(rig, player, bearer).OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 100, HitResults.Hit, 800));
+        BoltAt(rig, player, bearer).OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 100, HitResults.Hit, 800, Skill: BoltSkill));
         rig.Of<DamageRedirected>().ShouldBeEmpty();
     }
 
@@ -303,7 +306,7 @@ public class DamageIntakeTests
         var events = BoltAt(rig, player, bearer);
 
         var hits = events.OfType<DamageDealt>().ToList();
-        hits.ShouldBe(new[] { new DamageDealt(player, protector, 0, HitResults.Absorbed, 1000), new DamageDealt(player, bearer, 50, HitResults.Hit, 950) });
+        hits.ShouldBe(new[] { new DamageDealt(player, protector, 0, HitResults.Absorbed, 1000), new DamageDealt(player, bearer, 50, HitResults.Hit, 950, Skill: BoltSkill) });
         events.OfType<DamageAbsorbed>().Single().ShouldBe(new DamageAbsorbed(player, protector, Layers, 50, 50));
         rig.Hp(player).ShouldBe(500);   // no on_struck for a redirected share
     }
@@ -332,7 +335,7 @@ public class DamageIntakeTests
 
         var events = BoltAt(rig, player, bearer);
 
-        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 59, HitResults.Hit, 1));
+        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 59, HitResults.Hit, 1, Skill: BoltSkill));
         var saved = events.OfType<DeathPrevented>().Single();
         (saved.Entity, saved.Source, saved.StatusId).ShouldBe((bearer, player, Failover));
         saved.ReadyAtMs.ShouldBeInRange(at + FailoverCooldownMs, at + FailoverCooldownMs + 200);
@@ -455,7 +458,7 @@ public class DamageIntakeTests
             new[] { nameof(DamageRedirected), nameof(DamageDealt), nameof(DamageAbsorbed), nameof(DamageDealt), nameof(DeathPrevented), nameof(HpRestored) });
         events.OfType<DamageRedirected>().Single().Amount.ShouldBe(150);
         events.OfType<DamageAbsorbed>().Single().ShouldBe(new DamageAbsorbed(player, bearer, Layers, 100, 0));
-        events.OfType<DamageDealt>().Last().ShouldBe(new DamageDealt(player, bearer, 39, HitResults.Hit, 1));
+        events.OfType<DamageDealt>().Last().ShouldBe(new DamageDealt(player, bearer, 39, HitResults.Hit, 1, Skill: BoltSkill));
         (rig.Hp(protector), rig.Hp(bearer)).ShouldBe((850, 151));
     }
 
@@ -471,7 +474,7 @@ public class DamageIntakeTests
 
         var events = BoltAt(rig, player, bearer, level: 3);
 
-        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 0, HitResults.Immune, 40));
+        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, bearer, 0, HitResults.Immune, 40, Skill: BoltSkill));
         events.Where(e => e is DamageRedirected or DamageAbsorbed or DeathPrevented).ShouldBeEmpty();
         rig.Get(bearer).Statuses!.Find(Layers)!.AbsorbLeft.ShouldBe(100);
         rig.Get(bearer).Statuses!.LethalCooldownLeftMs(Failover, rig.Now).ShouldBe(0);
@@ -495,9 +498,9 @@ public class DamageIntakeTests
 
         events = BoltAt(rig, player, bearer);
 
-        // The bearer is the caster: half of its MATK 100, as status damage (it always lands and shows no swing).
+        // The bearer is the caster: half of its MATK 100, as status damage (it always lands and shows no swing). T-1092: the answer is the thorns', not the bolt's: it names no skill.
         events.OfType<DamageDealt>().ToList().ShouldBe(
-            new[] { new DamageDealt(player, bearer, 100, HitResults.Hit, 800), new DamageDealt(bearer, player, 50, HitResults.Status, 450) });
+            new[] { new DamageDealt(player, bearer, 100, HitResults.Hit, 800, Skill: BoltSkill), new DamageDealt(bearer, player, 50, HitResults.Status, 450) });
     }
 
     [Fact]
@@ -635,7 +638,7 @@ public class DamageIntakeTests
         var events = BoltAt(rig, monster, bearer, level: 3);   // 300: 150 to the friend, 100 soaked, 50 against 30 HP
 
         events.OfType<DamageDealt>().ToList().ShouldBe(
-            new[] { new DamageDealt(monster, friend, 150, HitResults.Redirected, 350), new DamageDealt(monster, bearer, 29, HitResults.Hit, 1) });
+            new[] { new DamageDealt(monster, friend, 150, HitResults.Redirected, 350), new DamageDealt(monster, bearer, 29, HitResults.Hit, 1, Skill: BoltSkill) });
         events.OfType<DeathPrevented>().Single().Entity.ShouldBe(bearer);
         rig.Hp(bearer).ShouldBe(1 + 75);   // 15% of 500
         rig.Of<EntityDied>().ShouldBeEmpty();
@@ -653,7 +656,7 @@ public class DamageIntakeTests
 
         var events = BoltAt(rig, monster, bearer);
 
-        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(monster, bearer, 100, HitResults.Hit, 400));
+        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(monster, bearer, 100, HitResults.Hit, 400, Skill: BoltSkill));
         events.OfType<DamageRedirected>().ShouldBeEmpty();
         rig.Hp(friend).ShouldBe(500);
     }
@@ -666,7 +669,7 @@ public class DamageIntakeTests
 
         var events = BoltAt(rig, player, other);
 
-        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, other, 100, HitResults.Hit, 900));
+        events.OfType<DamageDealt>().Single().ShouldBe(new DamageDealt(player, other, 100, HitResults.Hit, 900, Skill: BoltSkill));
         rig.Get(other).Statuses!.Intakes.ShouldBeFalse();
         rig.Hp(bearer).ShouldBe(1000);
     }

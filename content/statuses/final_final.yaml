@@ -13,5 +13,5 @@ on_apply:
     modifier: { stat: atk, op: percent, value: "10" }
   - type: modify_stat
     modifier: { stat: move_speed, op: percent, value: "10" }
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.buff.power
 icon_asset_key: icon.status.final_final

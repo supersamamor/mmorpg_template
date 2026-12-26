@@ -23,5 +23,5 @@ effects:
         duration_ms: "1500"
 animation_id: attack
 icon_asset_key: icon.skill.filing_cabinet_ram
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.burst.neutral
 sfx_asset_key: sfx.skill.slam

@@ -39,6 +39,14 @@ public static class Pack
             if (node is not JsonObject entry || key is "audio" or "fallbacks") continue;
             if (key.StartsWith("scene.", StringComparison.Ordinal)) continue; // map scenes are authored in the editor (T-208): the manifest's path stands, and validate checks them
             if (key.StartsWith("minimap.", StringComparison.Ordinal)) continue; // minimap pictures are made by the map export (T-812): export-maps.ps1 -Check checks them
+            if (entry[Game.Content.Themes.EffectRecipe.Field] is not null) continue; // T-1092: an effect recipe is data the client's effect batch plays: no file
+            if (entry["render"]?.GetValue<string>() == Game.Content.Themes.EffectRecipe.SheetRole)
+            {
+                // T-1092: the effect sprite sheet is drawn here, outlined in the palette's darkest colour (ink).
+                SetFile(entry, FxSheet.File);
+                files[DefaultTheme + "/" + FxSheet.File] = FxSheet.Png(palette.HexOf(FxSheet.DefaultOutline) ?? FxSheet.FallbackOutline);
+                continue;
+            }
             if (entry["render"] is not null) continue; // the theme's render resources (T-222: toon material, outline, environment) are authored files too
             if (entry["variant_of"] is not null) continue; // a variant (T-224) draws its base's file: nothing to generate
             if (IsChosenSound(key, entry, Path.Combine(themesDir, DefaultTheme))) continue; // a sound the owner chose (T-813, tools/soundgen): theirs, not the generator's

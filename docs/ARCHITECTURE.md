@@ -2996,6 +2996,19 @@ allocates nothing after warm-up.
 each theme layer, then the name chain) to a tiny scene; instances are pooled per scene, at most `max_effects` (10) play at once (the oldest ends early; hits between others use only half of them), and the client pops and
 shrinks them (no animation player, no transparency), so each costs one draw call and a few dozen triangles.
 
+**Recipe effects (T-1092, D-1091).** A skill's or status's vfx key whose theme entry is a recipe (THEMES.md §9: family, colours, motif) plays in **one effect
+batch**: every sprite of every playing effect is one instance of one multimesh of quads with the theme's 256x256 sprite sheet and one unlit shader (a texel times the
+sprite's colour, billboards turned in the vertex shader, flat sprites on the ground), so all of them together are **one draw call** and none while nothing plays
+(`client/Scene/FxBatch.cs`). The family players, the pool and the rules are pure and tested (`client/Core/Fx/`): `FxFamilies` writes each effect's sprites for the
+frame (at most 16 each), `FxBatchModel` keeps at most `max_effects` (the oldest ends early) and writes one buffer with no allocation after warm-up, `FxDirector`
+decides: a skill's hit (the wire names the skill, §10) plays the skill's recipe on landing instead of `effect.hit`; a **bolt** sets off when its hit swings
+(`CombatTimeline.Swing`) and lands with it; an **area** plays once per use at its centre (the caster for a self skill, else its first hit) with its edge on the
+server's square (Chebyshev, `area_radius` from the bundle) and a small star on each body; a skill that hit nothing (`uses`, §10) plays at its target or cell when
+render time reaches it (`CombatTimeline.Used`); a status plays once when it starts on its bearer; `effect.death` plays the theme's death recipe where the body lies.
+Others' fights take only half the pool, counted over the batch and the scenes together. Anything on the ground shows its side from the viewer (a player not on the
+other war team is a friend; teal plain or red-orange dashed, as the decals). Batch a plays strike, bolt, burst, heal, buff, debuff and death; the other families
+show a plain pop until batches b and c (lasting looks, pips, the cap of 8 and Reduced effects are batch c).
+
 ### 7.7 Theme mounting
 `themes/<theme>` is mounted into the Godot project at `res://themes/<theme>` (a directory junction in dev, made by `client/mount-themes.ps1`; copied and packed at export).
 Downloading themes after install is a non-goal. The active theme is the client setting `theme` (default `default`). A theme may be **partial**: lookups search the active
@@ -3626,6 +3639,24 @@ a player standing among 2 to 4 clouds): **30 to 42 draw calls** and at most 22.8
 (the placeholder cloud and the flat UI fallback) drew 56 to 62, so the two runs differ mostly in the UI, not the cloud. Not yet measured: a phone; the texture as Godot
 imports it outside the editor (a headless import kept it lossless, so a desktop holds the 341 KB figure; VRAM compression on import is for the export to settle).
 
+**Recipe effects, batch a (T-1092, D-1091, desktop, not a phone).** Every recipe effect on screen is **one** `MultiMesh` of up to 160 quads (`max_effects` 10 effects of at most 16 sprites) (`client/Scene/FxBatch.cs`)
+sampling the shared 256x256 sheet (`vfx.fx_sheet`, 16 cells, about 27 KB): one draw call however many play, and no ribbon pass yet (batch a needs none; the brief's
+second call is for batch b's chains). Measured on Intel UHD Graphics (CML GT2), Linux, `tools/loadtest --bots 30 --fighters 0.7`, client `--measure 20 --fight`
+(30 fps cap), before = HEAD 33d9670, after = this change:
+
+| Run | Resolution | fps | Draw calls avg / max | Recipe effects at once |
+|---|---|---|---|---|
+| before | 1280x720 | 30.0 | 58.2 / 68 | (none: one model per effect) |
+| after | 1280x720 | 30.0 | 55.6 / 73 | 3 playing, 9 sprites |
+| before | 844x390 | 18.8 (screen locked) | 53.4 / 59 | (none) |
+| after | 844x390 | 30.0 | 51.7 / 65 | 5 playing, 15 sprites |
+| after, `--measure-fx` (every batch a family fired on top) | 1280x720 | 30.0 | 66.3 / 78 | 8 playing, 46 sprites |
+| after, `--measure-fx` | 844x390 | 22.6 | 78.5 / 89 | 9 playing, 56 sprites |
+
+The fight runs before and after are within the run-to-run spread (the crowd on screen differs between runs); the `--measure-fx` runs are a stress case with seven
+families firing every 0.3 s on top of the fight and stay under the budget of 100. The pool and the sprite buffer are fixed: `EffectBatchTests` checks that playing and
+updating allocate nothing a frame. Screenshots: `meshgen-out/screenshots/fx-a-*.png` (one per family). Not measured on a phone (ADR-002 row 112).
+
 ## 10. Networking on mobile
 
 - **TLS required:** `wss://` everywhere except local dev. Cleartext `ws://` is allowed only in
@@ -3761,7 +3792,7 @@ imports it outside the editor (a headless import kept it lossless, so a desktop 
   | `guild_withdraw` | C→S | `entry` and `quantity` (`storage_items`), or `currency` (`storage_currency`): as `guild_deposit` (T-905) |
   | `welcome` | S→C | `version`, `id` (your entity), `map`, `tick_rate`, `content` (the server's content hash, §5.4), `token` (a new resume token) |
   | `snapshot` | S→C | `tick`, `map`, `id`, `entities` (view records), `vitals` (own `hp`, `max_hp`, `sp`, `max_sp`). Replaces the view; a new `map` means you changed maps. A monster's record has `phase` when one of its phases has begun (T-1046, below). `zones` (T-1081): every ground zone in view, as in a delta |
-  | `delta` | S→C | `tick`, `appeared` (records), `changed` (id + changed fields; `"next":null` = stopped), `disappeared` (ids), `hits` (`[attacker,target,amount,"hit"|"crit"|"miss"]`), `casts` (`[caster,"skill",ms]`: a cast with a cast time began in view; never costs or numbers), `cast_ends` (`[caster,"skill","done"|"cancelled"|"interrupted"]`), `vitals` (when changed), `zones` (T-1081: ground zones that came into view, `[id,x,y,radius,friend,ms,arm_ms,"vfx"|null]`: centre cell, radius in cells (a square, Chebyshev), `friend` when its caster is on your side, ms left to its end by time, ms until it arms, the skill's vfx key; never its effects, numbers or caster, and never a `hidden` zone), `zones_gone` (ids of zones that ended or left view); empty ones left out |
+  | `delta` | S→C | `tick`, `appeared` (records), `changed` (id + changed fields; `"next":null` = stopped), `disappeared` (ids), `hits` (`[attacker,target,amount,"hit"|"crit"|"miss"]`, and the skill id as a fifth element when a skill's effects dealt it, T-1092), `uses` (T-1092: `[caster,"skill",target|null,x,y]`, skills used in view that hit nothing: the target, the caster for a self skill, null for a ground skill, and the cell; never effects, numbers or elements), `casts` (`[caster,"skill",ms]`: a cast with a cast time began in view; never costs or numbers), `cast_ends` (`[caster,"skill","done"|"cancelled"|"interrupted"]`), `vitals` (when changed), `zones` (T-1081: ground zones that came into view, `[id,x,y,radius,friend,ms,arm_ms,"vfx"|null]`: centre cell, radius in cells (a square, Chebyshev), `friend` when its caster is on your side, ms left to its end by time, ms until it arms, the skill's vfx key; never its effects, numbers or caster, and never a `hidden` zone), `zones_gone` (ids of zones that ended or left view); empty ones left out |
   | `rejected` | S→C | `intent` (`move`, `attack`, an item intent, or `use_skill`, `learn_skill`, `change_job`, `raise_stat`, `talk`, `dialogue_choice`), `reason` (a `MoveRejected`, "Attack reasons", "Item reasons", "Skill reasons" or "Dialogue reasons" term), `cell` (move), `target` (attack, `pick_up`, `use_skill`, `talk`), `entry` (`use_item`, `equip`, `drop_item`; the equipment entry for `insert_card`, `refine`), `slot` (`equip`, `unequip`), `skill` (the skill, or for `change_job` the job), `quest` (a refused quest start, `intent` `dialogue_choice`, or `abandon_quest`; a "Quest reasons" term, T-602), `item` (a refused `shop_buy`, T-603) |
   | `attack_stopped` | S→C (owner) | `target`, `reason` (an "Attack reasons" term) |
   | `exp` | S→C (owner) | `base_level`, `base_exp`, `base_next`, `job_level`, `job_exp`, `job_next` (`*_next` = EXP the level needs, 0 at the cap) |

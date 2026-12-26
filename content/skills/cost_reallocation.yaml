@@ -16,5 +16,5 @@ effects:
     duration_ms: "15000"
 animation_id: cast
 icon_asset_key: icon.skill.cost_reallocation
-vfx_asset_key: vfx.skill.mana_font
+vfx_asset_key: vfx.skill.heal.sp
 sfx_asset_key: sfx.skill.buff

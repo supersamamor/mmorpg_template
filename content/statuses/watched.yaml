@@ -11,5 +11,5 @@ on_tick:
   - type: apply_status
     status_id: status.micromanaged
     duration_ms: "10000"
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.debuff.mark
 icon_asset_key: icon.status.watched

@@ -10,5 +10,5 @@ on_apply:
     modifier: { stat: atk, op: percent, value: "12" }
   - type: modify_stat
     modifier: { stat: def, op: flat, value: "5" }
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.buff.power
 icon_asset_key: icon.status.scope_grown

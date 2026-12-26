@@ -857,3 +857,34 @@ uses, saying how the finished asset is made and how far it is. The suite fails o
 - **Seeded 2026-12-25** from the content, the manifests and the approved sheets (D-1035, D-1038, D-1040, D-1042, D-1066, D-1072, D-1074): 167 rows. Every monster
   key has an approved card; one model (the Exhaust Cloud) and seven music tracks are in the game; every effect is the template's placeholder scene and every sound
   but the music is silence; creature rigs have no cast clip. Run the report for today's numbers.
+
+## 9. Effect recipes and the sprite sheet (T-1092, D-1091)
+
+Skill and status effects are **data**, not scenes: a `vfx.*` manifest entry may be a **recipe** (`fx`) that the client's one effect batch plays, so a theme
+restyles its effects by changing colours and motifs, and every effect on screen together costs one draw call (ARCHITECTURE §7.6, §9). A key that needs a
+hand-made scene keeps a `file` instead; an entry has one or the other.
+
+```json
+"vfx.skill.bolt.fire": { "fx": { "family": "bolt", "colors": ["#f7bb30", "#ff7f8c"], "motif": "flame", "size": 1 } },
+"vfx.death.generic":   { "effect": "effect.death", "fx": { "family": "death", "colors": ["#5a5560", "#4a3a5c"], "motif": "puff" } },
+"vfx.fx_sheet":        { "file": "vfx/fx_sheet.png", "render": "fx_sheet" }
+```
+
+- **`family`** (required): one of VOCABULARY "Effect families": how it moves and where it plays (a bolt flies from the caster and lands with the hit; a burst's
+  edge grows to the area's real square; good things rise, bad things sink).
+- **`colors`**: 1 to 3 `#rrggbb` (core, edge, accent; a missing one repeats the one before; none: the sheet's white). Element and kind colours follow D-1091
+  "Colours". Anything lying on the ground (an area's edge, a buff's ring) takes the **side** colour instead, from the viewer: teal plain for a friend, red-orange
+  dashed for a foe, as the floor decals (T-1081); no recipe names them.
+- **`motif`**: one of VOCABULARY "Effect motifs", a cell of the sheet; the family's own when left out.
+- **`size`**: 0.25 to 3, a scale on the family's own size (1).
+- **`lasting`**: `head`, `body` or `ground` for a status look that stays while the status lasts (played from batch c; until then once).
+- **The sheet:** one 256x256 PNG of 4 x 4 cells of 64 px, every motif white with a 2 px outline in the theme's darkest colour (plum for `office`, `ink` from the
+  palette for `default`), tinted by each sprite's colour. `tools/themegen` draws it (`tools/themegen/FxSheet.cs`) and writes its entry, tagged with the render
+  role `fx_sheet`; `themegen --check` compares it. The first theme layer with the role gives the sheet.
+- **Where they come from:** `office`'s recipes are written by hand in its manifest (themegen keeps them when it rewrites the manifest); `default` gives each key a
+  plain fallback recipe (family and motif, white) so the content validates against the template's theme too, and keeps its placeholder scenes for the old keys.
+- **The first layer that lists a key decides** (the client's `ThemeCatalog.TryFindRecipe`): a recipe there plays in the batch; a scene file there plays as a scene.
+- **`validate` checks** (`EffectRecipeCheck`, code `theme.effect`): an `fx` only on a `vfx.*` key and never beside a `file`; every field (family, 1 to 3 colours,
+  motif, size, lasting; no unknown field); a chain with recipes has a sheet that is there and 256x256; every vfx key the content names plays something (a valid
+  recipe or a scene file that is there).
+- **Asset plan:** a recipe key is `route: code`, and `in_game` once the theme lists it; family keys are `generic: true` (any content of the kind may use them).

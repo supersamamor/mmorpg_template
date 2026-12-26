@@ -25,8 +25,9 @@ public sealed class GroundZoneDecals
 
     private const float Lift = 0.035f;   // above the ground and the stall and war tiles (0.03), under everything that stands
 
-    private static readonly Color FoeColor = new(0.93f, 0.33f, 0.18f);
-    private static readonly Color FriendColor = new(0.16f, 0.72f, 0.68f);
+    // T-1092: one source for the side colours, shared with the effects that lie on the ground (FxSides).
+    private static readonly Color FoeColor = new(Core.Fx.FxSides.Foe.R, Core.Fx.FxSides.Foe.G, Core.Fx.FxSides.Foe.B);
+    private static readonly Color FriendColor = new(Core.Fx.FxSides.Friend.R, Core.Fx.FxSides.Friend.G, Core.Fx.FxSides.Friend.B);
 
     private readonly WorldView _world;
     private readonly GroundHeights _ground;

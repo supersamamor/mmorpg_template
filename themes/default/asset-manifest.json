@@ -1606,6 +1606,214 @@
   "vfx.status.swift": {
     "file": "vfx/placeholder.tscn"
   },
+  "vfx.fx_sheet": {
+    "file": "vfx/fx_sheet.png",
+    "render": "fx_sheet"
+  },
+  "vfx.skill.bolt.fire": {
+    "fx": {
+      "family": "bolt",
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.bolt.neutral": {
+    "fx": {
+      "family": "bolt",
+      "motif": "star"
+    }
+  },
+  "vfx.skill.bolt.shadow": {
+    "fx": {
+      "family": "bolt",
+      "motif": "dot"
+    }
+  },
+  "vfx.skill.buff.area": {
+    "fx": {
+      "family": "buff",
+      "motif": "chevron"
+    }
+  },
+  "vfx.skill.burst.earth": {
+    "fx": {
+      "family": "burst",
+      "motif": "shard"
+    }
+  },
+  "vfx.skill.burst.fire": {
+    "fx": {
+      "family": "burst",
+      "motif": "flame"
+    }
+  },
+  "vfx.skill.burst.neutral": {
+    "fx": {
+      "family": "burst",
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.burst.shadow": {
+    "fx": {
+      "family": "burst",
+      "motif": "puff"
+    }
+  },
+  "vfx.skill.debuff.wave": {
+    "fx": {
+      "family": "debuff",
+      "motif": "ring"
+    }
+  },
+  "vfx.skill.heal.cleanse": {
+    "fx": {
+      "family": "heal",
+      "motif": "spark"
+    }
+  },
+  "vfx.skill.heal.hp": {
+    "fx": {
+      "family": "heal",
+      "motif": "heart"
+    }
+  },
+  "vfx.skill.heal.revive": {
+    "fx": {
+      "family": "heal",
+      "motif": "star"
+    }
+  },
+  "vfx.skill.heal.sp": {
+    "fx": {
+      "family": "heal",
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.strike.neutral": {
+    "fx": {
+      "family": "strike",
+      "motif": "star"
+    }
+  },
+  "vfx.skill.strike.poison": {
+    "fx": {
+      "family": "strike",
+      "motif": "bubble"
+    }
+  },
+  "vfx.skill.strike.water": {
+    "fx": {
+      "family": "strike",
+      "motif": "drop"
+    }
+  },
+  "vfx.skill.strike.wind": {
+    "fx": {
+      "family": "strike",
+      "motif": "swirl"
+    }
+  },
+  "vfx.status.buff.focus": {
+    "fx": {
+      "family": "buff",
+      "motif": "star"
+    }
+  },
+  "vfx.status.buff.guard": {
+    "fx": {
+      "family": "buff",
+      "motif": "shard"
+    }
+  },
+  "vfx.status.buff.intake": {
+    "fx": {
+      "family": "buff",
+      "motif": "slip"
+    }
+  },
+  "vfx.status.buff.plain": {
+    "fx": {
+      "family": "buff",
+      "motif": "chevron"
+    }
+  },
+  "vfx.status.buff.power": {
+    "fx": {
+      "family": "buff",
+      "motif": "chevron"
+    }
+  },
+  "vfx.status.buff.speed": {
+    "fx": {
+      "family": "buff",
+      "motif": "feather"
+    }
+  },
+  "vfx.status.debuff.bleed": {
+    "fx": {
+      "family": "debuff",
+      "motif": "drop"
+    }
+  },
+  "vfx.status.debuff.burn": {
+    "fx": {
+      "family": "debuff",
+      "motif": "flame"
+    }
+  },
+  "vfx.status.debuff.burnout": {
+    "fx": {
+      "family": "debuff",
+      "motif": "puff"
+    }
+  },
+  "vfx.status.debuff.chill": {
+    "fx": {
+      "family": "debuff",
+      "motif": "snowflake"
+    }
+  },
+  "vfx.status.debuff.drain": {
+    "fx": {
+      "family": "debuff",
+      "motif": "ring"
+    }
+  },
+  "vfx.status.debuff.mark": {
+    "fx": {
+      "family": "debuff",
+      "motif": "spark"
+    }
+  },
+  "vfx.status.debuff.poison": {
+    "fx": {
+      "family": "debuff",
+      "motif": "bubble"
+    }
+  },
+  "vfx.status.debuff.shred": {
+    "fx": {
+      "family": "debuff",
+      "motif": "shard"
+    }
+  },
+  "vfx.status.debuff.slow": {
+    "fx": {
+      "family": "debuff",
+      "motif": "drop"
+    }
+  },
+  "vfx.status.debuff.soak": {
+    "fx": {
+      "family": "debuff",
+      "motif": "drop"
+    }
+  },
+  "vfx.status.heal.regen": {
+    "fx": {
+      "family": "heal",
+      "motif": "heart"
+    }
+  },
   "ambience.map.starter_meadow": {
     "file": "audio/silence.ogg"
   },

@@ -20,5 +20,5 @@ effects:
         debuff: true
 animation_id: cast
 icon_asset_key: icon.skill.gamot_bless
-vfx_asset_key: vfx.skill.heal
+vfx_asset_key: vfx.skill.heal.hp
 sfx_asset_key: sfx.skill.heal

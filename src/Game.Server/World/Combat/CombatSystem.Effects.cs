@@ -16,6 +16,9 @@ namespace Game.Server.World.Combat;
 // The effect runner's host (T-501): skills, consumables and statuses, through the same hit, death and EXP path as auto-attacks.
 public sealed partial class CombatSystem
 {
+    private string? _runningSkill;   // T-1092: the skill whose effects are running now, and its caster's id
+    private long _runningCaster;
+
     /// <summary>The instance's effect runner (after the first tick); tests use it to run effects directly.</summary>
     public EffectRunner? Runner => _runner;
 
@@ -68,7 +71,16 @@ public sealed partial class CombatSystem
         }
         var self = !skill!.Def.Target.Ground && skill.Def.Target.Range <= 0;
         var target = self ? caster!.Entity.Id : request.Target;
-        _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
+        // T-1092: the hits its caster deals while its effects run carry its id (the client shows its effect); a trigger of someone else's carries none.
+        (_runningSkill, _runningCaster) = (request.SkillId, request.Caster.Value);
+        try
+        {
+            _runner!.Run(skill.Effects, ActorOf(caster!), target?.Value ?? 0, skill.Def.Target.Ground ? request.Cell : null, Math.Max(1, request.Level));
+        }
+        finally
+        {
+            (_runningSkill, _runningCaster) = (null, 0);
+        }
         SkillsUsed++;
         context.Publish(new SkillUsed(request.Caster, request.SkillId, request.Level, target, request.Cell, request.SpCost));
     }
@@ -306,7 +318,8 @@ public sealed partial class CombatSystem
         {
             if (!combat._combatants.TryGetValue(target, out var t) || t.Entity.Dead) return 0;
             combat._combatants.TryGetValue(caster.Id, out var source);
-            return combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus);
+            var skill = caster.Id == combat._runningCaster ? combat._runningSkill : null;   // T-1092
+            return combat.Land(combat._context!, new EntityId(caster.Id), source, t, result, fromStatus, skill: skill);
         }
 
         /// <summary>T-1019. A dead player of this instance lives again where it lies; anything else (alive, a monster, gone) is left alone.</summary>

@@ -15,4 +15,4 @@ on_tick:
     leech_hp: "0.5"
     leech_sp: "0.1"
 icon_asset_key: icon.status.garnished
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.drain

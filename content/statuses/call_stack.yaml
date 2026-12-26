@@ -9,4 +9,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: matk, op: percent, value: 1 + level }
 icon_asset_key: icon.status.call_stack
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.buff.power

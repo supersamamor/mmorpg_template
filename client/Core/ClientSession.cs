@@ -695,6 +695,7 @@ public sealed class ClientSession
                     Ui.OnHits(hits, World, viewNow); // before the deltas: a target that died here is still named
                     World.ApplyHits(hits, viewNow, delta.Tick);
                 }
+                if (delta.Uses is { Count: > 0 } uses) World.ApplyUses(uses, viewNow, delta.Tick);   // T-1092
                 World.ApplyDelta(delta, viewNow);
                 if (World.Own is { Speed: > 0 } walker) _ownWalkSpeed = walker.Speed;   // T-1063: the speed a predicted walk starts at
                 if (delta.Appeared.Count > 0) Ui.OnAppeared(delta.Appeared, viewNow);

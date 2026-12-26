@@ -16,3 +16,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: def, op: percent, value: "-2" }
 icon_asset_key: icon.status.burnout
+vfx_asset_key: vfx.status.debuff.burnout

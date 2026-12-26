@@ -12,6 +12,7 @@ namespace Game.ThemeGen;
 internal sealed class Palette
 {
     private readonly Dictionary<string, Vector4> _colors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _hex = new(StringComparer.Ordinal);   // T-1092: the colours as written, for pictures (sRGB)
     private readonly Dictionary<string, ModelPalette> _models = new(StringComparer.Ordinal);
     private readonly List<string> _creatures = new();
     private readonly List<string> _gear = new();
@@ -29,7 +30,11 @@ internal sealed class Palette
         if (!File.Exists(path)) return Empty;
         var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         var palette = new Palette();
-        foreach (var (name, value) in root["colors"]!.AsObject()) palette._colors[name] = Hex(value!.GetValue<string>(), name);
+        foreach (var (name, value) in root["colors"]!.AsObject())
+        {
+            palette._colors[name] = Hex(value!.GetValue<string>(), name);
+            palette._hex[name] = value!.GetValue<string>();
+        }
         Names(root, "creatures", palette._creatures, palette);
         Names(root, "gear", palette._gear, palette);
         Names(root, "hair", palette._hair, palette);
@@ -57,6 +62,9 @@ internal sealed class Palette
             into.Add(text);
         }
     }
+
+    /// <summary>T-1092: a named colour as the palette writes it (<c>#rrggbb</c>, sRGB), or null when the palette has no such name.</summary>
+    public string? HexOf(string name) => _hex.GetValueOrDefault(name);
 
     /// <summary>True when the theme has a palette file.</summary>
     public bool Any => _colors.Count > 0;

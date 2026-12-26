@@ -10,4 +10,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: move_speed, op: percent, value: "-10" }
 icon_asset_key: icon.status.iron_skin
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.buff.speed

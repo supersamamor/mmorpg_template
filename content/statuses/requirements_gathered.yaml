@@ -10,4 +10,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: damage_taken, op: flat, value: level * 4 }
 icon_asset_key: icon.status.requirements_gathered
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.debuff.mark

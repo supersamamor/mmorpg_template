@@ -14,5 +14,5 @@ effects:
     status_id: status.packet_loss
     duration_ms: "2500"
 animation_id: attack
-vfx_asset_key: vfx.skill.sting
+vfx_asset_key: vfx.skill.strike.neutral
 sfx_asset_key: sfx.skill.slash

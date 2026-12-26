@@ -177,6 +177,44 @@ public sealed class ThemeCatalog
     }
 
     /// <summary>
+    /// T-1092: the effect recipe of an effect key (docs/THEMES.md "Effect recipes"): the first theme layer that lists the key decides; a recipe there is found, a scene
+    /// file that is there is not (the caller plays the scene through <see cref="TryFind"/>), and a layer whose entry is neither is passed over. A malformed recipe is
+    /// warned once and not found.
+    /// </summary>
+    public bool TryFindRecipe(string key, out Game.Content.Themes.EffectRecipe recipe)
+    {
+        for (var i = 0; i < _layers.Count; i++)
+        {
+            if (!_layers[i].TryGet(key, out var found)) continue;
+            if (found.Recipe is { } own)
+            {
+                recipe = own;
+                return true;
+            }
+            if (found.RecipeError is { } error)
+            {
+                Warn(key, "its effect recipe is wrong (" + error + ")");
+                break;
+            }
+            if (found.File is not null && _exists(PathOf(_layers[i].Theme, found.File))) break;
+        }
+        recipe = null!;
+        return false;
+    }
+
+    /// <summary>T-1092: the recipe of an effect name (<see cref="EffectNames"/>, e.g. <c>effect.death</c>): the first layer that tags an entry with it, when that entry is a recipe.</summary>
+    public bool ResolveEffectRecipe(string name, out Game.Content.Themes.EffectRecipe recipe)
+    {
+        for (var i = 0; i < _layers.Count; i++)
+        {
+            if (!_layers[i].TryGetEffect(name, out var key)) continue;
+            return TryFindRecipe(key, out recipe);
+        }
+        recipe = null!;
+        return false;
+    }
+
+    /// <summary>
     /// The model for an entity: <paramref name="key"/> is the asset key content gave it (null if content named none) and <paramref name="kind"/> an
     /// <c>EntityKinds</c> term. Cached, so asking again allocates nothing.
     /// </summary>

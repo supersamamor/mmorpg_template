@@ -15,5 +15,5 @@ effects:
       - type: taunt
         duration_ms: "3000"
 animation_id: attack
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.debuff.wave
 sfx_asset_key: sfx.skill.buff

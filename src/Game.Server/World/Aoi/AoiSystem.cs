@@ -42,7 +42,8 @@ public sealed record AttachView(EntityId Entity, IViewSink? Sink) : IIntent;
 /// and at what speed (<c>MovementStarted</c>, <c>CellReached</c>, <c>MovementStopped</c>), same-map warps (<c>EntityEnteredMap</c>),
 /// which give the warper a fresh snapshot, a monster's phase (<c>BossPhaseChanged</c> sets it, <c>MonsterReturned</c> with <c>ai.heal_on_return</c>
 /// clears it, as the AI starts the fight over then; T-1046), and the tick's attacks (<c>DamageDealt</c>), which go into the <c>hits</c> of every observer that
-/// sees the attacker or the target. HP is read from <see cref="Entity.Vitals"/> as a percentage (a change only when the percentage moves),
+/// sees the attacker or the target, with the skill that dealt them (T-1092), and the tick's skills used (<c>SkillUsed</c>) whose caster dealt no hit with them, which
+/// go into the <c>uses</c> of every observer that sees the caster or the target (T-1092). HP is read from <see cref="Entity.Vitals"/> as a percentage (a change only when the percentage moves),
 /// so others never learn exact HP; the observer's own exact vitals ride along when they change.</para>
 /// <para>Per observer, the window's buckets are checked for a change this tick; only then is the window gathered, cut to the crowd cap
 /// (<see cref="VisibleCap"/>), sorted by id and merged with the last visible set, so the cost is a few reads for a quiet view and
@@ -74,6 +75,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
     private readonly List<CastView> _castStarts = new();         // this tick's SkillCastStarted
     private readonly List<CastView> _castEnds = new();           // this tick's SkillCastEnded
     private readonly List<HitView> _hits = new();           // this tick's DamageDealt, in raise order
+    private readonly List<UseView> _uses = new();           // T-1092: this tick's SkillUsed, in raise order (those that hit nothing are told)
     private readonly List<long> _relinked = new();          // entities whose attack link changed this tick
     private readonly VisibleCap _cap;
     private readonly List<AoiZone> _zones = new();          // T-1081: ground zones that may be shown, by zone id
@@ -178,6 +180,12 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
             if (_byId.TryGetValue(hit.Attacker.Value, out var attacker)) _grid.Touch(attacker.Bucket, tick);
             if (_byId.TryGetValue(hit.Target.Value, out var target)) _grid.Touch(target.Bucket, tick);
         }
+        DropUsesThatHit();
+        foreach (var use in _uses)
+        {
+            if (_byId.TryGetValue(use.Caster.Value, out var user)) _grid.Touch(user.Bucket, tick);
+            if (use.Target is { } on && _byId.TryGetValue(on.Value, out var onEntry)) _grid.Touch(onEntry.Bucket, tick);
+        }
         foreach (var cast in _castStarts)
             if (_byId.TryGetValue(cast.Caster.Value, out var caster)) _grid.Touch(caster.Bucket, tick);
         foreach (var cast in _castEnds)
@@ -200,6 +208,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
         }
         ObserverCount = observers;
         _hits.Clear();
+        _uses.Clear();
         _castStarts.Clear();
         _castEnds.Clear();
     }
@@ -219,6 +228,7 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
             if (e.Guard is { } guard) _hits.Add(new HitView(guard, e.Monster, e.Hp, Game.Shared.Vocabulary.HitResults.Hit));
         });
         _subscribed.Subscribe<SkillCastStarted>(e => _castStarts.Add(new CastView(e.Caster, e.SkillId, e.CastMs, null)));
+        _subscribed.Subscribe<Effects.SkillUsed>(OnSkillUsed);   // T-1092
         _subscribed.Subscribe<SkillCastEnded>(e => _castEnds.Add(new CastView(e.Caster, e.SkillId, 0, e.Result)));
         _subscribed.Subscribe<AttackStarted>(e => SetAttacking(e.Attacker, e.Target));
         _subscribed.Subscribe<AttackStopped>(e => ClearAttacking(e.Attacker, e.Target));
@@ -306,9 +316,40 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
         _relinked.Add(target.Value);
     }
 
+    /// <summary>
+    /// T-1092: a skill resolved. Its cell is the ground cell, else its target's (the caster's for a self skill) as the AOI knows it; whether it hit anyone is
+    /// known once the tick's events are in (<see cref="DropUsesThatHit"/>).
+    /// </summary>
+    private void OnSkillUsed(Effects.SkillUsed e)
+    {
+        var target = e.Cell is null ? e.Target : null;
+        GridCell cell;
+        if (e.Cell is { } ground) cell = ground;
+        else if (target is { } id && _byId.TryGetValue(id.Value, out var on)) cell = on.Entity.Cell;
+        else if (_byId.TryGetValue(e.Caster.Value, out var by)) cell = by.Entity.Cell;
+        else return;
+        _uses.Add(new UseView(e.Caster, e.SkillId, target, cell));
+    }
+
+    /// <summary>T-1092: a use whose caster dealt a hit with the same skill this tick is told by that hit (<c>hits</c> carry the skill), not again as a use.</summary>
+    private void DropUsesThatHit()
+    {
+        if (_uses.Count == 0 || _hits.Count == 0) return;
+        var kept = 0;
+        for (var i = 0; i < _uses.Count; i++)
+        {
+            var use = _uses[i];
+            var hit = false;
+            for (var j = 0; j < _hits.Count && !hit; j++)
+                hit = _hits[j].Attacker == use.Caster && string.Equals(_hits[j].Skill, use.Skill, StringComparison.Ordinal);
+            if (!hit) _uses[kept++] = use;
+        }
+        _uses.RemoveRange(kept, _uses.Count - kept);
+    }
+
     private void OnDamageDealt(DamageDealt e)
     {
-        _hits.Add(new HitView(e.Source, e.Target, e.Amount, e.Result));
+        _hits.Add(new HitView(e.Source, e.Target, e.Amount, e.Result, e.Skill));
         SetAttacking(e.Source, e.Target);
     }
 
@@ -559,6 +600,8 @@ public sealed class AoiSystem : ITickSystem, IOutboundPhase, Reload.IContentRelo
         }
         foreach (var hit in _hits)
             if (Sees(visible, hit.Attacker.Value) || Sees(visible, hit.Target.Value)) delta.HitList.Add(hit);
+        foreach (var use in _uses)
+            if (Sees(visible, use.Caster.Value) || (use.Target is { } on && Sees(visible, on.Value))) delta.UseList.Add(use);
         foreach (var cast in _castStarts)
             if (Sees(visible, cast.Caster.Value)) delta.StartList.Add(cast);
         foreach (var cast in _castEnds)

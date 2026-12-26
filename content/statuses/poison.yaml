@@ -14,4 +14,4 @@ on_tick:
     multiplier: "0.15"
     element: poison
 icon_asset_key: icon.status.poison
-vfx_asset_key: vfx.status.poison
+vfx_asset_key: vfx.status.debuff.poison

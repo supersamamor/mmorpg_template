@@ -15,5 +15,5 @@ effects:
     ignore_def: 0.3 + level * 0.1
 animation_id: attack
 icon_asset_key: icon.skill.zero_tolerance_shot
-vfx_asset_key: vfx.skill.sting
+vfx_asset_key: vfx.skill.bolt.neutral
 sfx_asset_key: sfx.skill.slash

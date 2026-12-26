@@ -17,6 +17,8 @@
     <Compile Include="../src/Game.Server/Net/ProtocolJson.cs" Link="Linked/ProtocolJson.cs" />
     <!-- The minimap picture's asset key (T-812): validate and the HUD name the same key. -->
     <Compile Include="../src/Game.Content/Maps/MinimapKeys.cs" Link="Linked/MinimapKeys.cs" />
+    <!-- T-1092: the effect recipe of a theme manifest entry: validate and the client read it the same way. -->
+    <Compile Include="../src/Game.Content/Themes/EffectRecipe.cs" Link="Linked/EffectRecipe.cs" />
   </ItemGroup>
   <!-- The map authoring plugin and its exporter (T-208) are editor tools: no export configuration compiles them, so none of it reaches a phone. Debug is what the editor and the headless export run. -->
   <ItemGroup Condition=" '$(Configuration)' == 'Debug' ">

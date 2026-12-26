@@ -28,5 +28,5 @@ effects:
           - { type: apply_status, status_id: status.dented, duration_ms: "8000" }
 animation_id: cast
 icon_asset_key: icon.skill.canvass_and_bid
-vfx_asset_key: vfx.skill.sting
+vfx_asset_key: vfx.skill.bolt.neutral
 sfx_asset_key: sfx.skill.slash

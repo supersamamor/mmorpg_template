@@ -12,4 +12,4 @@ triggers:
       - type: restore_sp
         amount: event_sp_cost
 icon_asset_key: icon.status.zero_variance
-vfx_asset_key: vfx.status.swift
+vfx_asset_key: vfx.status.buff.plain

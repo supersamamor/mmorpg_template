@@ -673,7 +673,8 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
     /// earns it on the monster that took it. Allocates nothing for a target without such statuses.
     /// </remarks>
     /// <returns>The HP the target lost to it (T-1003: what a leech takes its share of, and what breaks a <c>breaks_on_damage</c> status when above 0).</returns>
-    private int Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus, bool redirected = false)
+    /// <param name="skill">T-1092: the skill whose effects dealt it (told with the hit, for the client's effect), or null.</param>
+    private int Land(TickContext context, EntityId attackerId, Combatant? attacker, Combatant target, AttackResult result, bool fromStatus, bool redirected = false, string? skill = null)
     {
         if (!redirected) Resolved++;
         var resume = _nowMs + _content.Balance.Regen.OutOfCombatDelayMs;   // any resolved attack, a miss too, is combat for both
@@ -709,7 +710,7 @@ public sealed partial class CombatSystem : ITickSystem, Reload.IContentReloadabl
         var lost = Math.Max(0, before - vitals.Hp);
         // T-1006: an attack (not a tick, not a redirected share) that took HP with an element multiplier above 1 is a hit on a weakness.
         var weakness = lost > 0 && !fromStatus && !redirected && result.Hit && result.Multiplier > 1;
-        context.Publish(new DamageDealt(attackerId, targetId, intake.Damage, outcome, vitals.Hp, weakness));
+        context.Publish(new DamageDealt(attackerId, targetId, intake.Damage, outcome, vitals.Hp, weakness, fromStatus || redirected ? null : skill));
         // T-1003: a status with breaks_on_damage (a sleep) ends when its bearer really lost HP; death ends every status anyway.
         if (lost > 0 && vitals.Hp > 0 && target.Entity.Statuses is { BreaksOnDamage: true }) _runner!.BreakOnDamage(targetId.Value);
         if (intake.Prevented is { } saved) _runner!.RunLethal(attackerId.Value, targetId.Value, saved);   // at 1 HP: its on_lethal runs now

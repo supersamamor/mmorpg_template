@@ -154,9 +154,9 @@ public partial class Main : Node3D
         };
         _hud.IconLoader = key => catalog.TryFind(key, out var path, out _) && ResourceLoader.Exists("res://" + path) ? ResourceLoader.Load<Texture2D>("res://" + path) : null;
         _session.World.Combat.ImpactDelay = _entities.ImpactDelayOf;
-        _fx = new CombatFx(this, _config, _session, _camera, _hud, catalog);
+        _fx = new CombatFx(this, _config, _session, _camera, _hud, catalog, _bundle);
         _presenter.DeathShown += _fx.OnDeath;
-        _presenter.StatusStarted += (status, x, y, z, own) => _fx.OnStatusStarted(_bundle?.Status(status)?.VfxKey, x, y, z, own);
+        _presenter.StatusStarted += (status, id, x, y, z, own) => _fx.OnStatusStarted(_bundle?.Status(status)?.VfxKey, id, x, y, z, own);
         _zoneDecals.Shown += _fx.OnZoneShown;   // T-1081: a zone's vfx plays once where it lies
         _input = new InputRouter(_config, _session, _bundle!, _camera, _hud, () => _mapData, _map.Ground);
 

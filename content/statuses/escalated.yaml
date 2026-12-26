@@ -10,5 +10,5 @@ on_struck:
   - type: damage
     amount: 6 + level * 2
 struck_range: 1
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.buff.plain
 icon_asset_key: icon.status.escalated

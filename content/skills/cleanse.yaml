@@ -13,5 +13,5 @@ effects:
     tags: [poison]
 animation_id: cast
 icon_asset_key: icon.skill.cleanse
-vfx_asset_key: vfx.skill.heal
+vfx_asset_key: vfx.skill.heal.cleanse
 sfx_asset_key: sfx.skill.heal

@@ -72,8 +72,8 @@ public sealed class WorldPresenter
     /// <summary>A death became visible (after its killing blow landed): world x, ground height, world z. The combat effects play there.</summary>
     public event Action<float, float, float>? DeathShown;
 
-    /// <summary>A status started on an entity (T-501): status id, world x, ground height, world z, and whether it is the own character. Its vfx plays there.</summary>
-    public event Action<string, float, float, float, bool>? StatusStarted;
+    /// <summary>A status started on an entity (T-501): status id, the entity (T-1092), world x, ground height, world z, and whether it is the own character. Its vfx plays there.</summary>
+    public event Action<string, long, float, float, float, bool>? StatusStarted;
 
     /// <summary>Cast bars drawn above casters this frame (for the scripted run and measuring).</summary>
     public int CastBarCount => _castBars.VisibleInstanceCount;
@@ -427,7 +427,7 @@ public sealed class WorldPresenter
             if (entity.StartedStatuses.Count > 0)
             {
                 foreach (var status in entity.StartedStatuses)
-                    StatusStarted?.Invoke(status, (float)entity.X, _ground.At(entity.X, entity.Z), (float)entity.Z, entity.Id == ownId);
+                    StatusStarted?.Invoke(status, entity.Id, (float)entity.X, _ground.At(entity.X, entity.Z), (float)entity.Z, entity.Id == ownId);
                 entity.StartedStatuses.Clear();
             }
             if (entity.DeathFxPending)

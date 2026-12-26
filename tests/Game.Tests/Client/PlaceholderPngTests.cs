@@ -26,7 +26,9 @@ public class PlaceholderPngTests
 
     public PlaceholderPngTests(ITestOutputHelper output) => _output = output;
 
-    private static IEnumerable<KeyValuePair<string, byte[]>> PlaceholderPngs() => Generated.Value.Where(f => f.Key.EndsWith(".png", StringComparison.Ordinal));
+    // T-1092: the effect sprite sheet is no placeholder picture; EffectRecipeTests and themegen --check have it.
+    private static IEnumerable<KeyValuePair<string, byte[]>> PlaceholderPngs() =>
+        Generated.Value.Where(f => f.Key.EndsWith(".png", StringComparison.Ordinal) && !f.Key.EndsWith("/" + Game.ThemeGen.FxSheet.File, StringComparison.Ordinal));
 
     /// <summary>The chunks of a PNG by type (IDATs joined), checked for a correct CRC each.</summary>
     private static Dictionary<string, byte[]> Chunks(byte[] png)

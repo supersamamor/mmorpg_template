@@ -64,7 +64,12 @@ public class OfficeThemePackTests
     /// </summary>
     private const string CharacterFolder = Game.Content.Themes.ThemeContract.CharacterFolder + "/";
 
-    private static readonly string[] OtherTools = { AudioFolder, ModelsFolder, AssetPlanFile, CharacterFolder };
+    /// <summary>The effect sprite sheet (T-1092), which themegen draws and checks with its own numbers (<see cref="Game.Tests.Validation.EffectRecipeTests"/>).</summary>
+    private const string EffectsFolder = "vfx/";
+
+    private static readonly string[] OtherTools = { AudioFolder, ModelsFolder, AssetPlanFile, CharacterFolder, EffectsFolder };
+
+    private const string EffectPrefix = "vfx.";
 
     private const string ModelPrefix = "model.";
 
@@ -118,9 +123,9 @@ public class OfficeThemePackTests
     {
         var manifest = Manifest(UiPack.Theme);
         // T-1061: besides the UI pieces the manifest holds the game's icons (icon.*), checked by OfficeIconTests; T-1049: and its music (music.*), checked by MusicTrackTests.
-        // T-1036: and the generated models (model.*), checked by MeshGenTests.
+        // T-1036: and the generated models (model.*), checked by MeshGenTests. T-1092: and the effect recipes and sheet (vfx.*), checked by EffectRecipeTests.
         var uiKeys = manifest.Keys.Where(k => !k.StartsWith(IconPack.KeyPrefix, StringComparison.Ordinal) && !k.StartsWith(MusicPrefix, StringComparison.Ordinal)
-            && !k.StartsWith(ModelPrefix, StringComparison.Ordinal)).ToList();
+            && !k.StartsWith(ModelPrefix, StringComparison.Ordinal) && !k.StartsWith(EffectPrefix, StringComparison.Ordinal)).ToList();
         uiKeys.OrderBy(k => k, StringComparer.Ordinal).ShouldBe(UiKeys.All.OrderBy(k => k, StringComparer.Ordinal),
             "a piece nobody draws is dead weight in the atlas, and a key the kit draws must be there: the two lists are the same");
         var pieces = uiKeys.Select(k => { manifest.TryGet(k, out var a); return (Key: k, R: a.Region!); }).ToList();
@@ -139,7 +144,12 @@ public class OfficeThemePackTests
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(Office, "asset-manifest.json")));
         foreach (var entry in document.RootElement.EnumerateObject())
         {
-            var file = entry.Value.GetProperty("file").GetString()!;
+            if (!entry.Value.TryGetProperty("file", out var named))
+            {
+                Game.Content.Themes.EffectRecipe.Has(entry.Value).ShouldBeTrue($"{entry.Name}: names no file and is no effect recipe");   // T-1092
+                continue;
+            }
+            var file = named.GetString()!;
             Path.IsPathRooted(file).ShouldBeFalse($"{entry.Name}: {file}");
             file.ShouldNotContain("..", customMessage: $"{entry.Name}: {file}");
             file.ShouldNotContain("\\", customMessage: $"{entry.Name}: {file}");

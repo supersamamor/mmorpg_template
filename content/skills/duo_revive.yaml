@@ -14,5 +14,5 @@ effects:
     hp_percent: 30
 animation_id: cast
 icon_asset_key: icon.skill.duo_revive
-vfx_asset_key: vfx.skill.heal
+vfx_asset_key: vfx.skill.heal.revive
 sfx_asset_key: sfx.skill.heal

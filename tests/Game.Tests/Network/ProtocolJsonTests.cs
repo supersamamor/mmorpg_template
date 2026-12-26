@@ -188,6 +188,13 @@ public class ProtocolJsonTests
         },
         { "delta, only hits", new DeltaMessage(6, [], [], [], [new HitRecord(3, 4, 5, "hit")]), """{"type":"delta","tick":6,"hits":[[3,4,5,"hit"]]}""" },
         {
+            // T-1092 (D-1091 choice 1 A): a skill's hit names the skill; skills that hit nothing (a heal on someone, a ground skill) come as uses.
+            "delta with a skill hit and two uses",
+            new DeltaMessage(8, [], [], [], [new HitRecord(3, 4, 5, "crit", "skill.ember_bolt"), new HitRecord(4, 3, 2, "hit")],
+                Uses: [new UseRecord(3, "skill.heal", 9, new GridCell(12, 7)), new UseRecord(3, "skill.firewall", null, new GridCell(15, 3))]),
+            """{"type":"delta","tick":8,"hits":[[3,4,5,"crit","skill.ember_bolt"],[4,3,2,"hit"]],"uses":[[3,"skill.heal",9,12,7],[3,"skill.firewall",null,15,3]]}"""
+        },
+        {
             "autopilot running", new AutopilotMessage("running", "quest.first_hunt", "hunting", null),
             """{"type":"autopilot","mode":"running","quest":"quest.first_hunt","doing":"hunting"}"""
         },
@@ -576,6 +583,17 @@ public class ProtocolJsonTests
     public void A_ground_zone_of_the_wrong_shape_is_malformed(string json) =>
         ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
 
+    [Theory]   // T-1092: a skill use or a hit's skill of the wrong shape is malformed
+    [InlineData("""{"type":"delta","tick":1,"uses":7}""")]
+    [InlineData("""{"type":"delta","tick":1,"uses":[[1,"skill.a",null,2]]}""")]                // no y
+    [InlineData("""{"type":"delta","tick":1,"uses":[[1,"skill.a",null,2,3,4]]}""")]            // one too many
+    [InlineData("""{"type":"delta","tick":1,"uses":[[1,7,null,2,3]]}""")]                      // the skill is an id
+    [InlineData("""{"type":"delta","tick":1,"uses":[[1,"skill.a","x",2,3]]}""")]               // the target is an entity id or null
+    [InlineData("""{"type":"delta","tick":1,"hits":[[1,2,3,"hit","skill.a","more"]]}""")]      // one too many
+    [InlineData("""{"type":"delta","tick":1,"hits":[[1,2,3,"hit",7]]}""")]                     // the skill is an id
+    public void A_skill_use_of_the_wrong_shape_is_malformed(string json) =>
+        ProtocolJson.ReadServer(Encoding.UTF8.GetBytes(json)).Error.ShouldBe(ByeReasons.Malformed);
+
     [Theory]   // T-1025: a channels message without its data, and a switch that does not say where to, are malformed
     [InlineData("""{"type":"channels"}""", true)]
     [InlineData("""{"type":"channels","channels":7}""", true)]
@@ -867,8 +885,9 @@ public class ProtocolJsonTests
                 delta.Changed.Select(c => new ChangeRecord(c.View.Id.Value, ViewMessageWriter.FieldsOf(c.Fields), c.View.Cell, c.View.Facing, c.View.Next,
                     c.View.Speed, c.View.DisplayKey, ViewMessageWriter.HpFraction(c.View) ?? 0, c.View.Dead, ViewMessageWriter.Mine(c.View, delta.Observer) ?? false)).ToList(),
                 delta.Disappeared.Select(id => id.Value).ToList(),
-                delta.Hits.Select(h => new HitRecord(h.Attacker.Value, h.Target.Value, h.Amount, h.Result)).ToList(), Vitals(delta.Vitals),
-                Zones: delta.Zones.Select(Zone).ToList(), ZonesGone: delta.ZonesGone.ToList());
+                delta.Hits.Select(h => new HitRecord(h.Attacker.Value, h.Target.Value, h.Amount, h.Result, h.Skill)).ToList(), Vitals(delta.Vitals),
+                Zones: delta.Zones.Select(Zone).ToList(), ZonesGone: delta.ZonesGone.ToList(),
+                Uses: delta.Uses.Select(u => new UseRecord(u.Caster.Value, u.Skill, u.Target?.Value, u.Cell)).ToList());
             Pairs.Add((Encoding.UTF8.GetString(_writer.Write(delta)), Encoding.UTF8.GetString(ProtocolJson.ToBytes(message))));
         }
 

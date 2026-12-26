@@ -1158,7 +1158,10 @@ A player's record in a snapshot or an `appeared` entry also has `appearance` (T-
 `stall` (T-1024): a player with an open vending stall: its sign, a "Stall signs" term; left out of a record when it has none, and `null` in a change when it closed. Looks only.
 `phase` (T-1046): a monster only: how many of its phases have begun in this fight (1 for the first), left out of a record while none has; a change sends the number (0: the fight started over). Never a threshold or how many are to come.
 `outfit` (T-708): a player's shown outfits by slot, `{"head":"outfit.x"}` ("Outfit slots" terms to outfit ids), left out of a record when none shows; a change sends all of them (`{}`: none). Looks only.
-A delta may also carry `hits` (this tick's attacks the client can see: `[attacker, target, amount, result]` with a "Hit results" term) and
+A delta may also carry `hits` (this tick's attacks the client can see: `[attacker, target, amount, result]` with a "Hit results" term, and as a fifth element the
+skill id when a skill's effects dealt it, T-1092: `[attacker, target, amount, result, "skill.x"]`; never for an auto-attack, a status tick, a redirected share or a
+zone), `uses` (T-1092: skills used this tick that hit nothing, whose caster or target the client sees: `[caster, "skill", target|null, x, y]`, the target the
+caster for a self skill and null for a ground skill, `x, y` the ground cell or the target's cell; never effects or numbers) and
 `vitals` (the client's own `hp`, `max_hp`, `sp`, `max_sp`, when they changed; also in every snapshot).
 
 ## Movement reasons
@@ -1224,6 +1227,20 @@ What a failed refine does, per step of `refine.yaml` (`failure`): `keep` (the le
 ## Refine results
 In `ItemRefined` and the owner's `refine_result` (`result`): `success` (one level up), then the failure terms `keep`, `down`, `break`.
 
+## Effect families (client, T-1092)
+`strike`, `bolt`, `chain`, `burst`, `zone`, `aura`, `buff`, `debuff`, `heal`, `shield`, `control`, `summon`, `warp`, `displace`, `death` — the `family` of an effect
+recipe (`fx` on a `vfx.*` manifest entry, THEMES.md §9, D-1091): how the effect moves and where it plays. Theme data, not content. Keys are named
+`vfx.<skill|status>.<family>.<variant>` (`vfx.skill.bolt.fire`). Played by the client's effect batch since T-1092 batch a: `strike` (a blow on the target),
+`bolt` (flies from the caster on the hit's swing and lands with it), `burst` (an area's edge grows to its real square, once per use; a small star on each body hit),
+`heal` (hearts rise), `buff` (a ring at the feet, motifs rise), `debuff` (a blot over the head, drips sink to a splat), `death` (a soot puff, stars rise); the
+others show a plain pop of their motif until batches b and c.
+Lasting places (`lasting`): `head`, `body`, `ground` — where a status's look stays while it lasts (batch c; batch a plays every recipe once).
+
+## Effect motifs (client, T-1092)
+`dot` (soft, no outline), `spark`, `star`, `heart`, `drop`, `chevron`, `flame`, `feather`, `swirl`, `ring`, `shard`, `bubble`, `coil`, `puff`, `slip` (blank),
+`snowflake` — the 16 cells of the effect sprite sheet, in this order row by row (4 x 4 cells of 64 px, white with an outline in the theme's darkest colour, tinted by
+each sprite's colour), named by a recipe's `motif`. Nothing readable on any of them (ADR-006 point 8).
+
 ## Hit results
 In `DamageDealt` (and the wire's `hits`): `hit`, `crit`, `miss`, `status` (damage from a status's `on_tick`, e.g. poison: not an attack, so it always lands, never
 crits and shows no swing; its source is the status's applier; the damage of an `on_struck` list too, its source the status's bearer; and the damage of a
@@ -1243,6 +1260,7 @@ A model or animation-library entry may carry `impact_delay` (seconds from the st
 ## Render roles (client)
 `toon`, `outline`, `environment` — what a theme manifest entry is for in the storybook toon look (ADR-003, T-222), named with a `"render"` field: `mat.toon` -> `toon`
 (the cel-shaded material), `mat.outline` -> `outline` (the near-only outline overlay), `scene.environment` -> `environment` (sky, ambient, haze and key light).
+`fx_sheet` (T-1092): the effect sprite sheet (`vfx.fx_sheet` -> `vfx/fx_sheet.png`, 256x256, drawn by `tools/themegen`), the one picture of every recipe effect.
 Theme data, not content and not asset keys. A theme chain that leaves a role out draws that part as before T-222, with one warning. A vertex with colour alpha 0
 is a glowing part, drawn unlit by the toon material.
 

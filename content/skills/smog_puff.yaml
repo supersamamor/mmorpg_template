@@ -17,5 +17,5 @@ effects:
     chance: "0.6"
     duration_ms: "6000"
 animation_id: attack
-vfx_asset_key: vfx.skill.ember_bolt
+vfx_asset_key: vfx.skill.bolt.fire
 sfx_asset_key: sfx.skill.fire

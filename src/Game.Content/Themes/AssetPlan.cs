@@ -197,6 +197,7 @@ public sealed class ThemeChain
     public string Now(string key)
     {
         if (Find(key) is not { } found) return "missing";
+        if (EffectRecipe.Read(found.Entry, out _) is { } recipe) return $"{found.Theme}: {recipe.Family} recipe";   // T-1092: played by the effect batch
         if (Text(found.Entry, "file") is { } file)
             return ThemeContract.IsPlaceholderCopy(file) ? $"{found.Theme}: {file} (default's placeholder on the character image)" : $"{found.Theme}: {file}";
         if (found.Entry.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array && files.GetArrayLength() > 0)

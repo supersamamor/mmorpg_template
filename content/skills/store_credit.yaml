@@ -16,5 +16,5 @@ effects:
       - type: heal
         amount: "70"
 animation_id: cast
-vfx_asset_key: vfx.skill.heal
+vfx_asset_key: vfx.skill.heal.hp
 sfx_asset_key: sfx.skill.heal

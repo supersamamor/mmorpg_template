@@ -16,5 +16,5 @@ effects:
         duration_ms: "10000"
 animation_id: cast
 icon_asset_key: icon.skill.audit_trail
-vfx_asset_key: vfx.skill.shockwave
+vfx_asset_key: vfx.skill.debuff.wave
 sfx_asset_key: sfx.skill.slam
