@@ -12,8 +12,9 @@ namespace Game.MeshGen;
 /// <item>Each vertex's weights on the service's bones are added up on the humanoid bone each maps to (<see cref="ServiceSettings.RigBones"/>); the four largest
 /// are kept and normalised. A service bone the map does not name is an error.</item>
 /// <item>Each humanoid bone is put where its <b>anchor</b> is (the first of its service bones whose parent maps to another humanoid bone: the shoulder for an arm,
-/// the hip for a leg), except the root, which stays where the library has it (the clips move it to absolute heights), and the head, which is put
-/// <see cref="AssetSpec.HeadTop"/> under the top of the head (it never turns, so its place only matters for head pieces).</item>
+/// the hip for a leg), except the root, which stays where the library has it (the clips move it to absolute heights), and the head, which is put and scaled
+/// so <see cref="AssetSpec.HeadBox"/> (the head the head pieces are placed for) becomes the generated head's box (it never turns, so its place only matters for
+/// head pieces).</item>
 /// <item>The rest pose has no turns, as the library's: an arm hangs straight down from its shoulder. A limb generated at an angle (the A-pose's arms) is bound
 /// turned along its own direction (the anchor to the next bone's anchor, or to its farthest service joint), so at rest and in every clip it hangs and swings
 /// as the library's straight limb does; its children inherit the turn.</item>
@@ -192,24 +193,33 @@ public static class HumanoidBinder
             else if (anchors[g] is { } a) world[g] = a;
             else throw new MeshGenException($"no service bone maps to {rig[g].Name}");
         }
-        var headScale = 1f;
+        const float HeadSlice = 0.025f;
+        var headScale = Vector3.One;
         var headIndex = gameIndex.GetValueOrDefault("head", -1);
-        if (spec.HeadTop is { } headTop && gameIndex.TryGetValue("head", out var head))
+        if (spec.HeadBox is { } box && gameIndex.TryGetValue("head", out var head))
         {
             var headVertices = Enumerable.Range(0, positions.Length).Where(v => joints[v * Influences] == head && weights[v * Influences] >= 0.5f).Select(v => positions[v]).ToList();
             if (headVertices.Count > 0)
             {
-                var top = headVertices.Max(p => p.Y);
+                // The skull: from the height where the head is widest up to its top (a chin or a neck under it would stretch the box, and pieces sit on the skull).
+                var widest = headVertices.GroupBy(p => MathF.Round(p.Y / HeadSlice)).OrderByDescending(slice => slice.Max(p => MathF.Abs(p.X))).First().Key * HeadSlice;
+                headVertices = headVertices.Where(p => p.Y >= widest).ToList();
                 var low = headVertices.Aggregate(new Vector3(float.MaxValue), Vector3.Min);
                 var high = headVertices.Aggregate(new Vector3(float.MinValue), Vector3.Max);
+                var placedMin = new Vector3((float)box.Min[0], (float)box.Min[1], (float)box.Min[2]);
+                var placedMax = new Vector3((float)box.Max[0], (float)box.Max[1], (float)box.Max[2]);
+                // One scale, the largest of the three, so the pieces keep their shape and close round the skull on every side; the skull's top meets the
+                // box's top (a cap sits on it, not in it) and the two are centred across and front to back.
+                var placed = placedMax - placedMin;
+                var size = high - low;
+                var fit = Round(Math.Max(size.X / placed.X, Math.Max(size.Y / placed.Y, size.Z / placed.Z)));
+                headScale = new Vector3(fit);
                 var middle = (low + high) / 2;
-                if (spec.HeadWidth is { } placedFor)
-                {
-                    headScale = (high.X - low.X) / (float)placedFor;
-                    notes.Add($"head {high.X - low.X:0.00} wide, the head pieces are placed for {placedFor:0.00}: the head bone is scaled {headScale:0.00}, so they grow with it");
-                }
-                world[head] = new Vector3(middle.X, top - (float)headTop * headScale, middle.Z);
-                notes.Add($"head bone {headTop * headScale:0.00} under the top of the head ({top:0.00}), centred over the head");
+                var placedMiddle = (placedMin + placedMax) / 2;
+                world[head] = new Vector3(middle.X - fit * placedMiddle.X, high.Y - fit * placedMax.Y, middle.Z - fit * placedMiddle.Z);
+                notes.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "skull {0:0.00} wide, {1:0.00} high (widest to top), {2:0.00} deep; the head pieces are placed for {3:0.00} x {4:0.00} x {5:0.00}: the head bone is scaled {6:0.00} and put {7:0.00} under the top, so they close round it",
+                    size.X, size.Y, size.Z, placed.X, placed.Y, placed.Z, fit, high.Y - world[head].Y));
             }
         }
         for (var g = 0; g < rig.Count; g++)
@@ -245,7 +255,7 @@ public static class HumanoidBinder
         {
             var local = rig[g].Parent < 0 ? restWorld[g] : restWorld[g] - restWorld[rig[g].Parent];
             var node = new JsonObject { ["name"] = rig[g].Name, ["translation"] = new JsonArray(Round(local.X), Round(local.Y), Round(local.Z)) };
-            if (g == headIndex && headScale != 1f) node["scale"] = new JsonArray(Round(headScale), Round(headScale), Round(headScale));
+            if (g == headIndex && headScale != Vector3.One) node["scale"] = new JsonArray(headScale.X, headScale.Y, headScale.Z);
             var children = rig.Select((b, j) => (b, j)).Where(x => x.b.Parent == g).Select(x => (JsonNode)(x.j + 1)).ToArray();
             if (children.Length > 0) node["children"] = new JsonArray(children);
             nodes.Add(node);
@@ -253,7 +263,7 @@ public static class HumanoidBinder
         var inverse = new float[rig.Count * 16];
         for (var g = 0; g < rig.Count; g++)
         {
-            var bind = (g == headIndex ? Matrix4x4.CreateScale(Round(headScale)) : Matrix4x4.Identity) * Matrix4x4.CreateFromQuaternion(turns[g]) * Matrix4x4.CreateTranslation(world[g]);
+            var bind = (g == headIndex ? Matrix4x4.CreateScale(headScale) : Matrix4x4.Identity) * Matrix4x4.CreateFromQuaternion(turns[g]) * Matrix4x4.CreateTranslation(world[g]);
             if (!Matrix4x4.Invert(bind, out var m)) throw new MeshGenException($"bone {rig[g].Name} cannot be inverted");
             new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 }.CopyTo(inverse, g * 16);
         }

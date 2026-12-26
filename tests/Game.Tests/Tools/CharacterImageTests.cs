@@ -25,6 +25,10 @@ public class CharacterImageTests
 
     private static JsonObject Manifest(string theme) => JsonNode.Parse(File.ReadAllText(Path.Combine(Themes, theme, "asset-manifest.json")))!.AsObject();
 
+    /// <summary>T-1103: a generated base body or hairstyle (a <c>char</c> part, docs/THEMES.md §7), packed on its own region and not a worn piece.</summary>
+    private static bool IsGeneratedPart(string key) =>
+        key.StartsWith(AssetSpec.BodyKeyPrefix, StringComparison.Ordinal) || key.StartsWith(AssetSpec.HairKeyPrefix, StringComparison.Ordinal);
+
     private static ModelFacts Facts(string relative) => ModelFacts.Of(GltfFile.Load(Path.Combine(Office, relative.Replace('/', Path.DirectorySeparatorChar))));
 
     [Fact]
@@ -40,8 +44,8 @@ public class CharacterImageTests
     public void The_pieces_switched_on_are_the_level_10_and_tier_gear_and_the_job_pieces_wait()
     {
         var plan = Plan();
-        var packed = Packed.Value.Regions.Select(r => r.Key).Where(k => !PilotPack.IsPilot(k)).ToList();
-        packed.Count.ShouldBe(43, "D-1040's 19 and D-1072's 24 generated pieces (T-1098's pilot parts aside)");
+        var packed = Packed.Value.Regions.Select(r => r.Key).Where(k => !IsGeneratedPart(k)).ToList();
+        packed.Count.ShouldBe(43, "D-1040's 19 and D-1072's 24 generated pieces (T-1103's base bodies aside)");
         foreach (var row in plan.Assets.Where(r => r.Source?.Contains("D-1038", StringComparison.Ordinal) == true && r.PlannedFor is not null))
         {
             packed.ShouldNotContain(row.Key, "a job piece no job wears yet keeps its own image");
@@ -100,7 +104,7 @@ public class CharacterImageTests
         for (var y = white.Y; y < white.Y + CharacterImage.Cell; y++)
             for (var x = white.X; x < white.X + CharacterImage.Cell; x++)
                 page.Rgba.AsSpan((y * page.Width + x) * 4, 3).ToArray().ShouldBe(new byte[] { 255, 255, 255 });
-        Packed.Value.Placeholders.Count.ShouldBe(28, "2 bodies, 6 faces, 8 hairstyles, 7 outfit pieces and 5 worn pieces with no art yet");
+        Packed.Value.Placeholders.Count.ShouldBe(26, "6 faces, 8 hairstyles, 7 outfit pieces and 5 worn pieces with no art yet (T-1103: the bodies are generated)");
         foreach (var key in Packed.Value.Placeholders)
         {
             var file = GltfFile.FromGlb(Packed.Value.Files[Manifest("office")[key]!["file"]!.GetValue<string>()]);
@@ -145,7 +149,7 @@ public class CharacterImageTests
     {
         var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
         var placeholders = Manifest("default");
-        foreach (var region in Packed.Value.Regions.Where(r => !PilotPack.IsPilot(r.Key)))
+        foreach (var region in Packed.Value.Regions.Where(r => !IsGeneratedPart(r.Key)))
         {
             var entry = Packed.Value.Entries[region.Key];
             var spec = list.Asset(region.Key);
@@ -174,6 +178,55 @@ public class CharacterImageTests
     }
 
     [Fact]
+    public void A_character_wearing_the_largest_piece_of_every_slot_stays_inside_the_far_budget()
+    {
+        // ARCHITECTURE §9: LOD1 at most 2,000 triangles (T-1103: the pilot's dressed character drew about 2,400 far away). Far away the merge takes each part's
+        // Body_LOD1 where it has one: the bodies have the service's, and meshgen pack gives every rigid worn piece and placeholder copy one of at most a third.
+        var database = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!;
+        var office = Manifest("office");
+        int Far(string key)
+        {
+            var facts = Facts(office[key]!["file"]!.GetValue<string>());
+            return (facts.Body1 ?? facts.Body0)!.Triangles;
+        }
+        var appearance = database.Appearance.Genders.Values.Max(g => Far(g.BodyModelAssetKey) + g.Faces.Max(f => Far(f.ModelAssetKey)) + g.Hairstyles.Max(h => Far(h.ModelAssetKey)));
+        var gear = database.Items.All.Where(i => i.Equip?.VisualAssetKey is not null)
+            .SelectMany(i => i.Equip!.Slots.Select(s => (Slot: s, Triangles: Far(i.Equip.VisualAssetKey!))))
+            .GroupBy(p => p.Slot).Sum(g => g.Max(p => p.Triangles));
+        (appearance + gear).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles);
+    }
+
+    [Fact]
+    public void Every_job_in_its_level_10_and_its_tier_gear_is_one_surface_inside_both_budgets()
+    {
+        // T-1103: each job, either gender, in the best piece of each slot it may wear at base level 10 and in the best of all (its tier gear); its first face and
+        // hairstyle unless a piece hides the hair. Every part is on the one image in one material group (so the merge makes one surface), and the sums stay inside
+        // ARCHITECTURE §9's near and far budgets.
+        var database = ContentLoader.Load(Path.Combine(RepoRoot, "content")).Database!;
+        var office = Manifest("office");
+        var gearItems = database.Items.All.Where(i => i.Equip?.VisualAssetKey is not null).ToList();
+        foreach (var job in database.Jobs.All)
+            foreach (var level in new[] { 10, int.MaxValue })
+            {
+                var worn = gearItems.Where(i => (i.Equip!.JobIds.Count == 0 || i.Equip.JobIds.Contains(job.Id)) && i.Equip.MinBaseLevel <= level)
+                    .GroupBy(i => i.Equip!.Slots[0])
+                    .Select(g => g.OrderByDescending(i => i.Equip!.MinBaseLevel).ThenByDescending(i => i.Equip!.JobIds.Count > 0).ThenBy(i => i.Id, StringComparer.Ordinal).First())
+                    .Select(i => i.Equip!.VisualAssetKey!).ToList();
+                worn.ShouldNotBeEmpty($"{job.Id} at level {level}");
+                foreach (var gender in database.Appearance.Genders.Values)
+                {
+                    var hidesHair = worn.Any(k => office[k]!["hides_hair"]?.GetValue<bool>() == true);
+                    var keys = new[] { gender.BodyModelAssetKey, gender.Faces[0].ModelAssetKey }
+                        .Concat(hidesHair ? [] : new[] { gender.Hairstyles[0].ModelAssetKey }).Concat(worn).ToList();
+                    var facts = keys.Select(k => Facts(office[k]!["file"]!.GetValue<string>())).ToList();
+                    facts.SelectMany(f => f.MaterialGroups.Values).Distinct().ShouldHaveSingleItem($"{job.Id} at level {level}: one surface");
+                    facts.Sum(f => f.Body0!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod0Triangles, $"{job.Id} at level {level}, near");
+                    facts.Sum(f => (f.Body1 ?? f.Body0)!.Triangles).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, $"{job.Id} at level {level}, far");
+                }
+            }
+    }
+
+    [Fact]
     public void The_image_is_imported_with_mipmaps_and_stays_as_set()
     {
         // The engine's import settings for the one image are committed (the other .import files of a theme are not): mipmaps on, so the image reads at a
@@ -188,8 +241,9 @@ public class CharacterImageTests
     public void A_placeholder_copy_is_not_the_games_art_for_the_asset_plan()
     {
         var chain = ThemeChain.Load(Themes, "office");
-        chain.InGameTheme("model.char.body_male").ShouldBeFalse("default's placeholder body on the character image is still the placeholder");
-        chain.Now("model.char.body_male").ShouldContain("default's placeholder on the character image");
+        chain.InGameTheme("model.char.face_male_calm").ShouldBeFalse("default's placeholder face on the character image is still the placeholder");
+        chain.Now("model.char.face_male_calm").ShouldContain("default's placeholder on the character image");
+        chain.InGameTheme("model.char.body_male").ShouldBeTrue("T-1103: the generated base body is the game's art");
         chain.InGameTheme(Packed.Value.Regions[0].Key).ShouldBeTrue("a packed generated piece is the game's art");
         ThemeContract.IsPlaceholderCopy("character/placeholder/x.glb").ShouldBeTrue();
         ThemeContract.IsPlaceholderCopy("character/worn/x.glb").ShouldBeFalse();

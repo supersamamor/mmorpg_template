@@ -694,7 +694,7 @@ dotnet run --project tools/meshgen -- pack                                      
 dotnet run --project tools/meshgen -- check                                          # the theme's generated models against the list and records, and the pack
 godot --script tools/meshgen/contact_sheet.gd -- <out.png> <model.glb>=<label> ...    # a contact sheet: each model from the front and at 3/4 (needs a display)
 . ~/.config/meshy/env && dotnet run --project tools/meshgen -- process --key <body> --task <id> --credit-cap N   # T-1098: rig a kept body generation (a rig costs)
-cd client && godot --path . --script ../tools/meshgen/pilot_preview.gd -- <out.png> <humanoid.glb> "label|body.glb|piece.glb@bone,shell.glb"   # T-1098 poses
+cd client && godot --path . --script ../tools/meshgen/character_preview.gd -- <out.png> <humanoid.glb> "label|body.glb|face.glb|piece.glb@bone,...|#cloth,#skin,#hair"   # T-1103 dressed, posed, game camera
 ```
 
 - **The list** is `tools/meshgen/assets.yaml`: the service's settings as read from its documentation (model, texture model, price a generation, the licence line
@@ -753,33 +753,39 @@ cd client && godot --path . --script ../tools/meshgen/pilot_preview.gd -- <out.p
   **Why meshgen and not themegen:** meshgen owns the worn pieces (their cards, records and plan rows) and reads their PNGs; the pack is the last step of their
   route. `meshgen check` (and `CharacterImageTests`) compare the theme with a fresh pack byte for byte (the image is written with the canonical deflate), so a
   regenerated piece or a changed placeholder in `default` fails until `meshgen pack` is run again. The job pieces of D-1038 keep their own image until a job
-  wears them; 20 cells are left (the second jobs will need a second page or smaller cells, D-1072's finding).
-- **The T-1098 pilot: generated player characters** (the owner, 2026-12-26: "for item 3, can we just generate it in meshy?"; ADR-006 point 6 keeps
-  hand-built bodies, so this is a trial beside it, not a change of it). Keys `model.char.pilot_*` (kind `char`) and the shells' `model.outfit.pilot_*` /
-  `model.equip.pilot_*`: no content names them, `appearance.yaml` keeps the placeholders, their plan rows carry `planned_for`. Everything lives in
-  `character/pilot/` (and the generated originals in `models/char/`), so removing the pilot is removing those files, their list entries and rows.
-  - **Body** (`auto_rig: true`): image to 3D in a pose (`pose: a-pose`, Meshy's `pose_mode`), then Meshy's automatic rig (`POST /openapi/v1/rigging`, the
-    generated model sent as a data URI, biped, the default `meshyrig` skeleton of 24 bones, 5 credits, docs.meshy.ai/en/api/rigging-and-animation and
-    /en/api/pricing). The rig counts against the cap and the account's balance like a generation, as `<key>#rig` in the ledger, not as a try. The rigged
-    mesh is then **bound to the theme's `humanoid` rig** (`HumanoidBinder`), not retargeted: the theme's clips stay as they are. Each vertex's Meshy weights
-    are summed onto the humanoid bone each Meshy bone maps to (`rig_bones` in the list's service section; an unlisted bone is an error); each humanoid bone
-    sits at its Meshy anchor (shoulder, hip, spine base), except `hips`, which stays at the library's 0.9 because the clips move it to absolute heights, and
-    `head`, which goes `head_top` under the top of the head and is scaled by the head's width over `head_width` so today's head pieces (placed for the
-    placeholder head) grow with it. A limb generated at an angle (the A-pose's arms, about 30 to 40 degrees; the legs about 24) is bound turned along its
-    own direction, so at rest it hangs straight as the library's limb and every clip swings it from there. The humanoid rig has no elbows, knees or
-    collarbones, so a Meshy forearm follows its arm and a foot its leg.
+  wears them; 2 cells are left after the base bodies (T-1103; the second jobs will need a second page or smaller cells, D-1072's finding).
+- **Generated base bodies** (T-1103, after the T-1098 pilot; ADR-006 point 6, amendment 1). `model.char.body_male` and `model.char.body_female` (kind `char`,
+  `auto_rig: true`) are made from `tools/meshgen/base/base_bodies.html`: a head about 40 % of the height, bald and faceless (the face part draws the face,
+  a hairstyle covers the head), minimal base clothing (a tee in the cloth paint, knee shorts, sneakers). Only `office` points the keys at them
+  (`character/parts/`); `default` keeps its placeholder bodies (its 3 MB test budget). A `char` entry is a base body (`model.char.body_<gender>`) or a
+  hairstyle (`model.char.hair_<name>`, a rigid piece on `head`); garments are made by hand or painted, so the pilot's shells are gone.
+  - **Body:** image to 3D in a pose (`pose: a-pose`, Meshy's `pose_mode`), then Meshy's automatic rig (`POST /openapi/v1/rigging`, the generated model sent
+    as a data URI, biped, the default `meshyrig` skeleton of 24 bones, 5 credits, docs.meshy.ai/en/api/rigging-and-animation and /en/api/pricing). The rig
+    counts against the cap and the account's balance like a generation, as `<key>#rig` in the ledger, not as a try. The rigged mesh is then **bound to the
+    theme's `humanoid` rig** (`HumanoidBinder`), not retargeted: the theme's clips stay as they are. Each vertex's Meshy weights are summed onto the humanoid
+    bone each Meshy bone maps to (`rig_bones` in the list's service section; an unlisted bone is an error); each humanoid bone sits at its Meshy anchor
+    (shoulder, hip, spine base), except `hips`, which stays at the library's 0.9 because the clips move it to absolute heights. A limb generated at an angle
+    (the A-pose's arms, about 30 degrees; the legs about 15) is bound turned along its own direction, so at rest it hangs straight as the library's limb and
+    every clip swings it from there. The humanoid rig has no elbows, knees or collarbones, so a Meshy forearm follows its arm and a foot its leg.
+  - **The head bone** (`head_box`): today's faces, hairstyles and caps are placed for the placeholder head. `head_box` is that head's skull (from the height
+    where it is widest up to its top) in the head bone's space, declared a little inside it for room. The binder measures the generated skull the same way
+    (the vertices that follow the head, from their widest height up), scales the head bone by **one** factor, the largest that takes the box to the skull on
+    any axis, and puts it so their tops meet and their middles line up. One factor keeps a piece's shape; the pilot's width scale counted the ears and kept
+    the placeholder's height, so its caps sat low. Measured: male skull 0.89 x 0.40 x 0.77, scale 1.48; female 0.87 x 0.42 x 0.67, scale 1.36. The head bone
+    never turns and has no child, so its scale moves only what hangs on it.
   - **Colour roles** (`paint`): the texture's colours are listed with a role (`skin`, `cloth`, `keep`); each triangle takes the role of the nearest one,
     vertices where roles meet are split, `skin` and `cloth` triangles get the contract's paint by vertex colour (§1.7) and their texels are divided by the
-    role's brightest colour, so the client's skin tone and job colour apply. The eyes' surroundings keep their painted skin.
-  - **Hairstyles**: rigid pieces on `head` (kind `char` with `attach`), placed for the placeholder head like today's hairstyles.
-  - **Shells** (the list's `shells`, made by `meshgen pack`, no credits): an outfit's uniform or a garment as an over-layer: the body's triangles on the
-    listed bones (and paint roles), welded, pushed out along their normals by `offset`, each vertex following the bones of the nearest body vertex, painted
-    by vertex colour per bone on the white cell. The Trainee uniform paints its polo with the cloth paint (an outfit with `takes_colors: [cloth]` shows the
-    job's colour; through an equipment slot it shows the paint).
-  - **On the character image**: the bodies on 256 x 256 regions and the hairstyles on cells, taken from the end of the page (`PilotPack.Layout`), so the
-    worn pieces keep their cells; an empty face part (`model.char.pilot_face_none`, the face is painted on the body). One surface a character, as §1.9.
-  - **Seen in the client** by a temporary manifest swap (the appearance keys pointed at the pilot files for the run, then put back);
-    `tools/meshgen/pilot_preview.gd` poses the parts with the library's clips beside the placeholder at the game camera and closer.
+    role's brightest colour, so the client's skin tone and job colour apply.
+  - **On the character image:** each body on a 384 x 384 region (3 x 3 cells; the pilot's 256 was soft up close), taken from the end of the page
+    (`CharacterParts.Layout`); the worn pieces fill the cells left, in order from cell 1. **Not a second page:** a second image is one more draw call for every
+    character (§1.9, ADR-006 "the squeeze"). The page now holds the white cell, 43 worn pieces and 18 body cells; 2 cells are free, so the job pieces of
+    D-1038 and generated hairstyles need smaller cells for small pieces or the second-image decision first.
+  - **Far meshes:** a body keeps the service's own lower level (`lod1`); `meshgen pack` gives every rigid worn piece and every attached placeholder copy a
+    `Body_LOD1` of at most a third of its triangles (`CharacterImage.FarDivisor`, colours and outline directions carried from the nearest near vertex), so a
+    dressed character far away stays inside ARCHITECTURE §9's 2,000 (the pilot's was about 2,400). Skinned parts (faces) keep one level.
+  - **Seen** with `tools/meshgen/character_preview.gd`: the parts put together as the client's merge does (the face on the body's skeleton with its own
+    binds, rigid pieces on their bones, the paint turned into skin tone and job colour, the far meshes hidden), standing, walking and attacking, at the game
+    camera (pitch 50 degrees, fov 30, distance 15, the middle of the frame enlarged) and at 5 cells.
 - **The plan follows:** when a model is written, its row in `asset-plan.yaml` moves from `designed` to `in_game`, or to `generated` for a row planned ahead of its
   content (`planned_for`, §8) or a worn piece.
 - **Retries** are for a model that fails a check, the theme's contract included: a word or a mark on a model (ADR-005 point 4) is a failure even when the

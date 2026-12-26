@@ -9,23 +9,23 @@ using Game.Shared.Vocabulary;
 namespace Game.Tests.Tools;
 
 /// <summary>
-/// T-1098: the generated player characters pilot in <c>tools/meshgen</c> (docs/THEMES.md §7, "The T-1098 pilot"): a body generated in a pose, rigged by the
-/// service and bound to the theme's humanoid rig (<see cref="HumanoidBinder"/>), its colour roles painted (<see cref="HumanoidBinder.Paint"/>), hairstyles as
-/// rigid pieces, the over-layer shells and the pilot's place on the character image (<see cref="PilotPack"/>). Recorded answers only: no network, no key.
+/// T-1098 and T-1103: the generated base bodies in <c>tools/meshgen</c> (docs/THEMES.md §7, "Generated base bodies"): a body generated in a pose, rigged by the
+/// service and bound to the theme's humanoid rig (<see cref="HumanoidBinder"/>), its colour roles painted (<see cref="HumanoidBinder.Paint"/>), and the bodies'
+/// place on the character image (<see cref="CharacterParts"/>). Recorded answers only: no network, no key.
 /// </summary>
-public sealed class PilotCharacterTests : IDisposable
+public sealed class GeneratedBodyTests : IDisposable
 {
     private const string Secret = "msy_TEST_SENTINEL_pilot_0123456789";
-    private const string BodyKey = "model.char.pilot_test_body";
+    private const string BodyKey = "model.char.body_test";
     private const string GenerationId = "0193b7e2-0000-7000-9000-00000000a001";
     private const string RigId = "0193b7e2-0000-7000-9000-00000000b002";
     private const string AssetsUrl = "https://assets.meshy.ai/abc/tasks/";
     private static readonly string RepoRoot = Game.Tests.World.TestGrids.RepoRoot();
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "meshgen-pilot-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "meshgen-body-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _log = new();
 
-    public PilotCharacterTests()
+    public GeneratedBodyTests()
     {
         foreach (var file in new[] { "office/asset-manifest.json", "default/asset-manifest.json", "default/palette.json", "default/anims/humanoid.glb" })
         {
@@ -74,13 +74,6 @@ public sealed class PilotCharacterTests : IDisposable
           credits_per_rig: 5
           rig_height_meters: 1.7
           rig_bones: { {{string.Join(", ", Map.Select(p => $"{p.Key}: {p.Value}"))}} }
-        shells:
-          - key: model.outfit.pilot_test_uniform
-            source: test card
-            body: {{BodyKey}}
-            offset: 0.03
-            above: 0.1
-            paint: { spine: "#efe3c8", hips: "#c9b58a" }
         assets:
           - key: {{BodyKey}}
             source: test card
@@ -100,7 +93,7 @@ public sealed class PilotCharacterTests : IDisposable
             auto_rig: true
             rig: humanoid
             anims: anim.humanoid
-            head_top: 0.55
+            head_box: { min: [-0.3, 0.2, -0.3], max: [0.3, 0.55, 0.3] }
             max_file_kb: 900
         {{bodyExtra ?? ""}}
         """;
@@ -245,36 +238,35 @@ public sealed class PilotCharacterTests : IDisposable
     // ---------------- the list ----------------
 
     [Fact]
-    public void The_repository_list_names_the_pilot_bodies_hairstyles_and_shells_and_maps_every_service_bone()
+    public void The_repository_list_names_one_base_body_per_gender_and_maps_every_service_bone()
     {
         var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
         list.Service.CreditsPerRig.ShouldBe(5, "docs.meshy.ai/en/api/pricing: Automatic rigging, 5 per request");
         var humanoid = ModelBuilder.RigOf(Library()).Select(b => b.Name).ToHashSet();
         foreach (var (from, to) in list.Service.RigBones) humanoid.ShouldContain(to, $"rig_bones maps {from}");
         var bodies = list.Assets.Where(a => a.Body).ToList();
-        bodies.Select(b => b.Key).ShouldBe(new[] { "model.char.pilot_trainee_male", "model.char.pilot_trainee_female" }, ignoreOrder: true);
+        bodies.Select(b => b.Key).ShouldBe(new[] { "model.char.body_male", "model.char.body_female" }, ignoreOrder: true, "the keys appearance.yaml names");
         foreach (var body in bodies)
         {
             (body.AutoRig, body.Pose, body.Rig, body.Anims, body.Packed).ShouldBe((true, "a-pose", "humanoid", "anim.humanoid", true), body.Key);
             body.Paint.Select(p => p.Role).ShouldContain(AppearanceColorRoles.Skin, body.Key);
             body.Paint.Select(p => p.Role).ShouldContain(AppearanceColorRoles.Cloth, body.Key);
-            (body.Lod1 ?? 0).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, body.Key);
+            (body.Lod1 ?? int.MaxValue).ShouldBeLessThanOrEqualTo(ThemeContract.CharacterLod1Triangles, body.Key);
+            body.Texture.ShouldBeGreaterThanOrEqualTo(CharacterParts.BodySide, $"{body.Key}: the generated texture is at least as fine as its region on the character image");
         }
+        list.Assets.Where(a => a.Key.Contains(".pilot_", StringComparison.Ordinal)).ShouldBeEmpty("the T-1098 pilot's parts were retired by T-1103");
         foreach (var hair in list.Assets.Where(a => a.Kind == AssetSpec.CharKind && !a.Body)) (hair.Worn, hair.Attach).ShouldBe((true, "head"), hair.Key);
-        list.Shells.Count.ShouldBe(4);
-        foreach (var shell in list.Shells) list.Asset(shell.Body).Body.ShouldBeTrue(shell.Key);
     }
 
     [Theory]
     [InlineData("    auto_rig: true\n", "", "a generated body is rigged by the service: auto_rig: true")]
     [InlineData("pose: a-pose", "pose: x-pose", "pose is for a generated body")]
-    [InlineData("key: model.char.pilot_test_body", "key: model.char.test_body", "key model.char.pilot_<name>")]
+    [InlineData("key: model.char.body_test", "key: model.char.test_body", "a generated player part is a base body (model.char.body_<gender>)")]
     [InlineData("    anims: anim.humanoid\n", "", "names the rig and anims it is bound to")]
     [InlineData("credits_per_rig: 5", "credits_per_rig: 0", "needs credits_per_rig")]
-    [InlineData("    body: model.char.pilot_test_body\n", "    body: model.char.pilot_nobody\n", "is not a generated body of the list")]
-    [InlineData("offset: 0.03", "offset: 0.5", "offset must be above 0 and at most 0.2")]
-    [InlineData("head_top: 0.55", "head_top: 2", "head_top is for a generated body")]
-    public void A_pilot_entry_with_a_mistake_is_refused_with_the_reason(string from, string to, string message)
+    [InlineData("max: [0.3, 0.55, 0.3]", "max: [0.3, 0.55]", "head_box is min and max as x, y, z")]
+    [InlineData("max: [0.3, 0.55, 0.3]", "max: [0.3, 0.1, 0.3]", "each side above 0")]
+    public void A_body_entry_with_a_mistake_is_refused_with_the_reason(string from, string to, string message)
     {
         var yaml = ListYaml().ReplaceLineEndings("\n");
         yaml.ShouldContain(from);
@@ -284,7 +276,7 @@ public sealed class PilotCharacterTests : IDisposable
     [Fact]
     public void A_paint_role_outside_the_colour_roles_is_refused()
     {
-        var yaml = ListYaml().Replace("    head_top: 0.55\n", "    head_top: 0.55\n    paint:\n      - { color: \"#e3a47d\", role: freckles }\n");
+        var yaml = ListYaml().Replace("    head_box: { min: [-0.3, 0.2, -0.3], max: [0.3, 0.55, 0.3] }\n", "    head_box: { min: [-0.3, 0.2, -0.3], max: [0.3, 0.55, 0.3] }\n    paint:\n      - { color: \"#e3a47d\", role: freckles }\n");
         Should.Throw<MeshGenException>(() => AssetList.Parse(yaml)).Message.ShouldContain("paint role 'freckles' must be one of skin, cloth, keep");
     }
 
@@ -358,7 +350,7 @@ public sealed class PilotCharacterTests : IDisposable
         ledger.Spent.ShouldBe(20);
         var record = ThemeWriter.Load(Office).ShouldHaveSingleItem();
         (record.Credits, record.HandWork).ShouldBe((20, ThemeWriter.HandWorkBody));
-        File.Exists(Path.Combine(Office, "models", "char", "pilot_test_body.glb")).ShouldBeTrue();
+        File.Exists(Path.Combine(Office, "models", "char", "body_test.glb")).ShouldBeTrue();
         JsonNode.Parse(File.ReadAllText(Path.Combine(Office, "asset-manifest.json")))![BodyKey].ShouldBeNull("a body merges into its character: meshgen pack names it");
         foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)) File.ReadAllText(file).ShouldNotContain(Secret, customMessage: file);
         Log.ShouldNotContain(Secret);
@@ -378,7 +370,7 @@ public sealed class PilotCharacterTests : IDisposable
         Log.ShouldContain("would pass the cap of 18");
         http.Sent.ShouldNotContain(s => s.Url.EndsWith("/openapi/v1/rigging", StringComparison.Ordinal));
         Ledger.Load(LedgerPath).Generations.ShouldHaveSingleItem().Key.ShouldBe(BodyKey);
-        File.Exists(Path.Combine(Office, "models", "char", "pilot_test_body.glb")).ShouldBeFalse();
+        File.Exists(Path.Combine(Office, "models", "char", "body_test.glb")).ShouldBeFalse();
 
         // Later, with room: process rigs the kept generation (a rig, no new generation) and needs the cap to say so.
         _log.Clear();
@@ -437,14 +429,21 @@ public sealed class PilotCharacterTests : IDisposable
     }
 
     [Fact]
-    public void The_head_bone_sits_under_the_top_of_the_head_and_grows_with_a_wider_head()
+    public void The_head_bone_is_scaled_by_one_factor_so_the_pieces_skull_takes_in_the_generated_one()
     {
-        var plain = GltfFile.FromGlb(Bind(Spec()).Glb);
-        var head = plain.Nodes.Single(x => x!["name"]!.GetValue<string>() == "head")!;
-        head["scale"].ShouldBeNull();
-        var scaled = GltfFile.FromGlb(Bind(Spec(s => s.HeadWidth = 0.35)).Glb).Nodes.Single(x => x!["name"]!.GetValue<string>() == "head")!;
-        var factor = scaled["scale"]!.AsArray()[0]!.GetValue<double>();
-        factor.ShouldBeGreaterThan(1, "the synthetic head is wider than 0.35");
+        var plain = GltfFile.FromGlb(Bind(Spec(s => s.HeadBox = null)).Glb);
+        plain.Nodes.Single(x => x!["name"]!.GetValue<string>() == "head")!["scale"].ShouldBeNull("no head_box: the service's neck joint, unscaled");
+        double[] Scale(double half)
+        {
+            var bound = Bind(Spec(s => s.HeadBox = new HeadBoxSpec { Min = [-half, 0, -half], Max = [half, half, half] }));
+            bound.Notes.ShouldContain(n => n.StartsWith("skull ", StringComparison.Ordinal));
+            var head = GltfFile.FromGlb(bound.Glb).Nodes.Single(x => x!["name"]!.GetValue<string>() == "head")!;
+            return head["scale"]!.AsArray().Select(v => v!.GetValue<double>()).ToArray();
+        }
+        var small = Scale(0.05);
+        small.Distinct().ShouldHaveSingleItem("one factor on every axis, so a hairstyle or cap keeps its shape");
+        var large = Scale(0.1);
+        (small[0] / large[0]).ShouldBe(2, 0.02, "pieces placed for a skull half the size are scaled twice as much");
     }
 
     [Fact]
@@ -469,58 +468,79 @@ public sealed class PilotCharacterTests : IDisposable
         image.Rgba.Where((_, i) => i % 4 != 3).ShouldContain((byte)255);
     }
 
-    // ---------------- the character image and the shells ----------------
+    // ---------------- the character image ----------------
 
     [Fact]
-    public void The_pilot_parts_take_cells_from_the_end_of_the_page_and_the_worn_pieces_keep_theirs()
+    public void The_bodies_take_three_by_three_blocks_from_the_end_of_the_page_and_the_worn_pieces_fill_the_cells_left_in_order()
     {
         var list = AssetList.Load(Path.Combine(RepoRoot, "tools", "meshgen", "assets.yaml"));
-        var pilot = list.Assets.Where(a => a.Kind == AssetSpec.CharKind).OrderBy(a => a.Body ? 0 : 1).ThenBy(a => a.Key, StringComparer.Ordinal).ToList();
-        var layout = PilotPack.Layout(43, pilot);
-        layout.Pieces.ShouldBe(Enumerable.Range(1, 43).Select(CharacterImage.CellAt).ToList(), "the worn pieces keep the cells they had before the pilot");
-        foreach (var (spec, region) in layout.Pilot)
+        var parts = list.Assets.Where(a => a.Kind == AssetSpec.CharKind).OrderBy(a => a.Body ? 0 : 1).ThenBy(a => a.Key, StringComparer.Ordinal).ToList();
+        parts.Count(p => p.Body).ShouldBe(2);
+        var layout = CharacterParts.Layout(43, parts);
+        var bodyCells = layout.Parts.SelectMany(p => Enumerable.Range(0, p.Region.Size / CharacterImage.Cell).SelectMany(dy => Enumerable.Range(0, p.Region.Size / CharacterImage.Cell)
+            .Select(dx => (p.Region.Y / CharacterImage.Cell + dy) * 8 + p.Region.X / CharacterImage.Cell + dx))).ToHashSet();
+        bodyCells.Count.ShouldBe(18);
+        layout.Pieces.ShouldBe(Enumerable.Range(1, 63).Where(c => !bodyCells.Contains(c)).Take(43).Select(CharacterImage.CellAt).ToList(),
+            "the worn pieces fill the cells left, in order from cell 1 (two 3 x 3 blocks in the last three rows take cells 42 and 43)");
+        CharacterParts.BodySide.ShouldBe(3 * CharacterImage.Cell, "2.25 times the pilot's 256 x 256 region");
+        foreach (var (spec, region) in layout.Parts)
         {
-            region.Size.ShouldBe(spec.Body ? PilotPack.BodySide : CharacterImage.Cell, spec.Key);
-            (region.X % region.Size, region.Y % region.Size).ShouldBe((0, 0), $"{spec.Key}: aligned");
-            (region.Y / CharacterImage.Cell * 8 + region.X / CharacterImage.Cell).ShouldBeGreaterThan(43, spec.Key);
+            region.Size.ShouldBe(spec.Body ? CharacterParts.BodySide : CharacterImage.Cell, spec.Key);
+            (region.X % CharacterImage.Cell, region.Y % CharacterImage.Cell).ShouldBe((0, 0), $"{spec.Key}: on whole cells");
+            (region.X + region.Size, region.Y + region.Size).ShouldBe((Math.Min(region.X + region.Size, CharacterImage.Side), CharacterImage.Side), $"{spec.Key}: on the page, on its last rows");
+            (region.Y / CharacterImage.Cell).ShouldBeGreaterThanOrEqualTo(5, $"{spec.Key}: in the last rows");
         }
-        Should.Throw<MeshGenException>(() => PilotPack.Layout(60, pilot)).Message.ShouldContain("do not fit");
-        PilotPack.Layout(63, Array.Empty<AssetSpec>()).Pieces.Count.ShouldBe(63, "without the pilot the page is as before");
+        Should.Throw<MeshGenException>(() => CharacterParts.Layout(46, parts)).Message.ShouldContain("do not fit");
+        CharacterParts.Layout(45, parts).Pieces.Count.ShouldBe(45, "two cells are left beside today's 43 pieces and the two bodies");
+        CharacterParts.Layout(63, Array.Empty<AssetSpec>()).Pieces.Count.ShouldBe(63, "without generated parts the page is as before");
     }
 
     [Fact]
-    public void A_shell_covers_only_its_bones_outside_the_body_and_bends_with_the_nearest_body_vertex()
+    public void A_rigid_part_gets_a_far_mesh_of_at_most_a_third_of_its_triangles_with_its_colours_and_its_place()
     {
-        var list = AssetList.Parse(ListYaml());
-        var shell = list.Shells.Single();
-        var body = GltfFile.FromGlb(Bind(list.Asset(BodyKey)).Glb);
-        var made = GltfFile.FromGlb(PilotPack.Shell(body, shell, new Vector2(0.06f, 0.06f)));
-        var facts = ModelFacts.Of(made);
-        facts.Body0!.Triangles.ShouldBeInRange(1, shell.Triangles);
-        facts.Bones.ShouldBe(ModelFacts.Of(body).Bones, "the body's own rig");
-        var a = made.Json["meshes"]![0]!["primitives"]![0]!["attributes"]!;
-        var joints = made.ReadFloats(a["JOINTS_0"]!.GetValue<int>());
-        var weights = made.ReadFloats(a["WEIGHTS_0"]!.GetValue<int>());
-        var names = facts.Bones;
-        for (var v = 0; v < joints.Length / 4; v++)
+        // A rigid piece as default's hairstyles are: a vertex-coloured mesh on a node with an offset (a 12 x 12 grid, 288 triangles).
+        var file = GltfFile.FromJson("{\"asset\":{\"version\":\"2.0\"}}", Array.Empty<byte>());
+        const int side = 13;
+        var positions = new List<Vector3>();
+        for (var y = 0; y < side; y++) for (var x = 0; x < side; x++) positions.Add(new Vector3(x / 12f, y / 12f, MathF.Sin(x * 0.5f) * 0.1f));
+        var triangles = new List<int>();
+        for (var y = 0; y < side - 1; y++)
+            for (var x = 0; x < side - 1; x++)
+            {
+                var at = y * side + x;
+                triangles.AddRange(new[] { at, at + 1, at + side, at + 1, at + side + 1, at + side });
+            }
+        var colors = positions.SelectMany(p => new byte[] { (byte)(p.X * 255), 40, 200, 255 }).ToArray();
+        var attributes = new JsonObject
         {
-            var main = Enumerable.Range(0, 4).OrderByDescending(k => weights[v * 4 + k]).First();
-            new[] { "spine", "hips", "arm_l", "arm_r", "leg_l", "leg_r", "head", "hand_l", "hand_r" }.ShouldContain(names[(int)joints[v * 4 + main]]);
-        }
-        var uvs = made.ReadFloats(a["TEXCOORD_0"]!.GetValue<int>());
-        uvs.Distinct().ShouldBe(new[] { 0.06f }, "on the white cell");
-        made.Json["meshes"]![0]!["primitives"]![0]!["attributes"]!["COLOR_0"].ShouldNotBeNull();
-        Should.Throw<MeshGenException>(() => PilotPack.Shell(body, new ShellSpec { Key = "model.outfit.pilot_x", Body = BodyKey, Offset = 0.02, Paint = new() { ["tail"] = "#ffffff" } }, Vector2.Zero))
-            .Message.ShouldContain("no bone tail");
-    }
+            ["POSITION"] = file.AddFloatAccessor(ModelBuilder.Flat(positions.ToArray()), "VEC3", minMax: true),
+            ["NORMAL"] = file.AddFloatAccessor(ModelBuilder.Flat(positions.Select(_ => Vector3.UnitZ).ToArray()), "VEC3"),
+            ["TEXCOORD_0"] = file.AddFloatAccessor(positions.SelectMany(_ => new[] { 0.06f, 0.06f }).ToArray(), "VEC2"),
+            ["COLOR_0"] = ModelBuilder.Accessor(file, colors, 5121, positions.Count, "VEC4", 34962),
+        };
+        file.Array("accessors")[attributes["COLOR_0"]!.GetValue<int>()]!["normalized"] = true;
+        var indices = ModelBuilder.Accessor(file, triangles.SelectMany(i => BitConverter.GetBytes((ushort)i)).ToArray(), 5123, triangles.Count, "SCALAR", 34963);
+        file.Array("materials").Add(new JsonObject { ["name"] = "m" });
+        file.Array("meshes").Add(new JsonObject { ["name"] = ModelFacts.Lod0, ["primitives"] = new JsonArray(new JsonObject { ["attributes"] = attributes, ["indices"] = indices, ["material"] = 0 }) });
+        file.Nodes.Add(new JsonObject { ["name"] = ModelFacts.Lod0, ["mesh"] = 0, ["translation"] = new JsonArray(0, 0.3, 0.05) });
+        file.Json["scenes"] = new JsonArray(new JsonObject { ["nodes"] = new JsonArray(0) });
 
-    [Fact]
-    public void The_empty_face_is_one_tiny_triangle_on_the_head_bone_of_the_bodys_rig()
-    {
-        var body = GltfFile.FromGlb(Bind(Spec()).Glb);
-        var face = ModelFacts.Of(GltfFile.FromGlb(PilotPack.NoFace(body, Vector2.Zero)));
-        face.Body0!.Triangles.ShouldBe(1);
-        face.Bones.ShouldBe(ModelFacts.Of(body).Bones);
-        (face.Body0.Max - face.Body0.Min).Length().ShouldBeLessThan(0.02f);
+        CharacterImage.AddFar(file);
+        var facts = ModelFacts.Of(GltfFile.FromGlb(file.ToGlb()));
+
+        facts.Body0!.Triangles.ShouldBe(288);
+        facts.Body1.ShouldNotBeNull("a far mesh beside the near one");
+        facts.Body1!.Triangles.ShouldBeInRange(1, 288 / CharacterImage.FarDivisor);
+        var farNode = file.Nodes.OfType<JsonObject>().Single(n => n["name"]!.GetValue<string>() == ModelFacts.Lod1);
+        farNode["translation"]!.ToJsonString().ShouldBe(new JsonArray(0, 0.3, 0.05).ToJsonString(), "where the near mesh sits on its bone");
+        file.Json["scenes"]![0]!["nodes"]!.AsArray().Select(n => n!.GetValue<int>()).ShouldContain(file.Nodes.IndexOf(farNode));
+        var far = file.Json["meshes"]![1]!["primitives"]![0]!;
+        far["material"]!.GetValue<int>().ShouldBe(0);
+        var farColors = file.ReadFloats(far["attributes"]!["COLOR_0"]!.GetValue<int>());
+        farColors.Where((_, i) => i % 4 == 2).ShouldAllBe(b => Math.Abs(b - 200 / 255f) < 1e-3, "colours come from the nearest near vertex");
+        file.ReadFloats(far["attributes"]!["TEXCOORD_0"]!.GetValue<int>()).ShouldAllBe(u => Math.Abs(u - 0.06f) < 1e-5);
+
+        CharacterImage.AddFar(file);
+        file.Json["meshes"]!.AsArray().Count.ShouldBe(2, "a part that has a far mesh keeps it");
     }
 }

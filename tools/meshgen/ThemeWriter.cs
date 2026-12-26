@@ -49,7 +49,7 @@ public static class ThemeWriter
     /// <summary>A worn piece once <c>meshgen pack</c> has put it on the character image (T-1089): what is still left for a person.</summary>
     public const string HandWorkPacked = "packed onto the character image by meshgen pack (T-1089: its texture scaled into a 128 cell of character/character.png); still to do: small details by hand (ADR-006 point 7) and its placement checked on the hand-built chibi bodies";
 
-    public const string HandWorkBody = "not done: a T-1098 pilot body, bound to the humanoid rig by the service's rig weights; packed onto the character image by meshgen pack; the face and small details are to be painted by hand (ADR-006 point 7)";
+    public const string HandWorkBody = "a generated base body (T-1103), bound to the humanoid rig by the service's rig weights and packed onto the character image by meshgen pack; no face painted (the face part draws it); still to do: small details by hand (ADR-006 point 7)";
 
     public const string HandWorkPending = "not done: the face and small details are to be painted by hand (ADR-006 point 7); the tool does not paint";
 

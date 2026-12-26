@@ -79,8 +79,8 @@ public static class CharacterImage
         var defaults = JsonNode.Parse(File.ReadAllText(Path.Combine(themesDir, DefaultTheme, "asset-manifest.json")))!.AsObject();
         var records = ThemeWriter.Load(themeDir);
         var pieces = Pieces(list, records, defaults, plan);
-        var pilot = PilotPack.Parts(list, records);
-        var layout = PilotPack.Layout(pieces.Count, pilot);
+        var parts = CharacterParts.Parts(list, records);
+        var layout = CharacterParts.Layout(pieces.Count, parts);
 
         var material = Settings(defaults, themesDir);
         var page = new Picture(Side, Side);
@@ -99,6 +99,7 @@ public static class CharacterImage
             var texture = Png.Read(file.ImageBytes(0) ?? throw new MeshGenException($"{spec.Key}: {spec.File} has no embedded image to pack"));
             Blit(Scale(texture, Cell), page, at.X, at.Y);
             MoveUvs(file, region);
+            AddFar(file);
             var name = WornFolder + Path.GetFileName(spec.File);
             files[name] = Finish(file, material);
             var entry = new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
@@ -106,40 +107,23 @@ public static class CharacterImage
             entries[spec.Key] = entry;
         }
 
-        var white = CellAt(WhiteCell);
-        // T-1098: the pilot's generated body parts, on cells of their own, and the over-layer shells made from the bodies, on the white cell.
-        foreach (var (spec, region) in layout.Pilot)
+        // T-1103: the generated base bodies (and hairstyles) on regions of their own, from the end of the page.
+        foreach (var (spec, region) in layout.Parts)
         {
             regions.Add(region);
             var file = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, spec.File.Replace('/', Path.DirectorySeparatorChar))), spec.Key);
             var texture = Png.Read(file.ImageBytes(0) ?? throw new MeshGenException($"{spec.Key}: {spec.File} has no embedded image to pack"));
             Blit(Scale(texture, region.Size), page, region.X, region.Y);
             MoveUvs(file, region);
-            var name = PilotPack.Folder + Path.GetFileName(spec.File);
+            if (!spec.Body) AddFar(file);
+            var name = CharacterParts.Folder + Path.GetFileName(spec.File);
             files[name] = Finish(file, material);
             entries[spec.Key] = spec.Body ? new JsonObject { ["file"] = name, ["rig"] = spec.Rig, ["anims"] = spec.Anims } : new JsonObject { ["file"] = name, ["attach"] = spec.Attach };
         }
-        var whitePoint = new System.Numerics.Vector2((white.X + Cell / 2f) / Side, (white.Y + Cell / 2f) / Side);
-        foreach (var shell in list.Shells.OrderBy(s => s.Key, StringComparer.Ordinal))
-        {
-            var body = list.Asset(shell.Body);
-            if (layout.Pilot.All(p => p.Spec.Key != body.Key)) continue; // the body is not generated yet
-            var bodyFile = GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, body.File.Replace('/', Path.DirectorySeparatorChar))), body.Key);
-            var made = GltfFile.FromGlb(PilotPack.Shell(bodyFile, shell, whitePoint), shell.Key);
-            var name = PilotPack.Folder + shell.Key[(shell.Key.LastIndexOf('.') + 1)..] + ".glb";
-            files[name] = Finish(made, material);
-            entries[shell.Key] = new JsonObject { ["file"] = name, ["skinned"] = body.Rig };
-        }
-        if (layout.Pilot.Any(p => p.Spec.Body))
-        {
-            var first = layout.Pilot.First(p => p.Spec.Body).Spec;
-            var face = GltfFile.FromGlb(PilotPack.NoFace(GltfFile.FromGlb(File.ReadAllBytes(Path.Combine(themeDir, first.File.Replace('/', Path.DirectorySeparatorChar))), first.Key), whitePoint), PilotPack.NoFaceKey);
-            files[PilotPack.NoFaceFile] = Finish(face, material);
-            entries[PilotPack.NoFaceKey] = new JsonObject { ["file"] = PilotPack.NoFaceFile, ["rig"] = layout.Pilot.First(p => p.Spec.Body).Spec.Rig };
-        }
 
-        var packed = pieces.Select(p => p.Key).Concat(layout.Pilot.Select(p => p.Spec.Key)).ToHashSet(StringComparer.Ordinal);
+        var packed = pieces.Select(p => p.Key).Concat(layout.Parts.Select(p => p.Spec.Key)).ToHashSet(StringComparer.Ordinal);
         var placeholders = new List<string>();
+        var white = CellAt(WhiteCell);
         var point = new[] { (white.X + Cell / 2f) / Side, (white.Y + Cell / 2f) / Side };
         foreach (var (key, node) in defaults)
         {
@@ -156,6 +140,7 @@ public static class CharacterImage
                 for (var v = 0; v < count; v++) (uvs[v * 2], uvs[v * 2 + 1]) = (point[0], point[1]);
                 attributes["TEXCOORD_0"] = file.AddFloatAccessor(uvs, "VEC2");
             }
+            if (entry["attach"] is not null) AddFar(file);
             files[name] = Finish(file, material);
             var copy = entry.DeepClone().AsObject();
             copy["file"] = name;
@@ -181,6 +166,84 @@ public static class CharacterImage
 
     private static IEnumerable<JsonObject> Primitives(GltfFile file) =>
         (file.Json["meshes"] as JsonArray ?? new JsonArray()).SelectMany(m => m?["primitives"] as JsonArray ?? new JsonArray()).OfType<JsonObject>();
+
+    /// <summary>A rigid part's far mesh has at most this share of its near mesh's triangles (T-1103: a dressed far character stays inside 2,000, ARCHITECTURE §9).</summary>
+    public const int FarDivisor = 3;
+
+    /// <summary>
+    /// T-1103: gives a rigid part (a worn piece, a hairstyle) a far mesh (<see cref="ModelFacts.Lod1"/>) beside its near one, so a far character draws it cheaply:
+    /// <see cref="ModelBuilder.Simplify"/> to at most a <see cref="FarDivisor"/>th of the near triangles; texture coordinates are averaged with the positions,
+    /// and every other attribute (vertex colours) is taken from the nearest near vertex. The node has the near node's place. A part that already has one, or a
+    /// skinned part, is left as it is.
+    /// </summary>
+    internal static void AddFar(GltfFile file)
+    {
+        var meshes = file.Json["meshes"] as JsonArray ?? new JsonArray();
+        if (meshes.OfType<JsonObject>().Any(m => m["name"]?.GetValue<string>() == ModelFacts.Lod1)) return;
+        var nodes = file.Nodes;
+        var nearNode = nodes.OfType<JsonObject>().FirstOrDefault(n => n["name"]?.GetValue<string>() == ModelFacts.Lod0 && n["mesh"] is not null);
+        if (nearNode is null || nearNode["skin"] is not null) return;
+        var near = meshes[nearNode["mesh"]!.GetValue<int>()]!.AsObject();
+        var primitives = (near["primitives"] as JsonArray)!.OfType<JsonObject>().ToList();
+        if (primitives.Count != 1 || primitives[0]["indices"] is null) return;
+        var primitive = primitives[0];
+        var a = (JsonObject)primitive["attributes"]!;
+        var p = file.ReadFloats(a["POSITION"]!.GetValue<int>());
+        var count = p.Length / 3;
+        var positions = Enumerable.Range(0, count).Select(i => new System.Numerics.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])).ToArray();
+        var n = a["NORMAL"]?.GetValue<int>() is { } na ? file.ReadFloats(na) : new float[count * 3];
+        var normals = Enumerable.Range(0, count).Select(i => new System.Numerics.Vector3(n[i * 3], n[i * 3 + 1], n[i * 3 + 2])).ToArray();
+        var t = a["TEXCOORD_0"]?.GetValue<int>() is { } ta ? file.ReadFloats(ta) : new float[count * 2];
+        var uvs = Enumerable.Range(0, count).Select(i => new System.Numerics.Vector2(t[i * 2], t[i * 2 + 1])).ToArray();
+        var indices = file.ReadFloats(primitive["indices"]!.GetValue<int>()).Select(x => (int)x).ToArray();
+        var target = Math.Max(1, indices.Length / 3 / FarDivisor);
+        var far = ModelBuilder.Simplify(positions, normals, uvs, indices, target);
+        if (far.Indices.Length == 0 || far.Indices.Length >= indices.Length) return;
+
+        var attributes = new JsonObject
+        {
+            ["POSITION"] = file.AddFloatAccessor(ModelBuilder.Flat(far.Positions), "VEC3", minMax: true),
+            ["NORMAL"] = file.AddFloatAccessor(ModelBuilder.Flat(far.Normals), "VEC3"),
+        };
+        if (a["TANGENT"] is not null) attributes["TANGENT"] = file.AddFloatAccessor(ModelBuilder.OutlineDirections(far.Positions, far.Normals), "VEC4");
+        if (a["TEXCOORD_0"] is not null) attributes["TEXCOORD_0"] = file.AddFloatAccessor(far.Uvs.SelectMany(u => new[] { u.X, u.Y }).ToArray(), "VEC2");
+        var nearest = far.Positions.Select(q => HumanoidBinder.Nearest(positions, q)).ToArray();
+        var accessors = file.Array("accessors");
+        foreach (var (name, node) in a.ToList())
+        {
+            if (attributes.ContainsKey(name)) continue;
+            var source = accessors[node!.GetValue<int>()]!.AsObject();
+            var type = source["type"]!.GetValue<string>();
+            var component = source["componentType"]!.GetValue<int>();
+            var normalized = source["normalized"]?.GetValue<bool>() ?? false;
+            var width = GltfFile.Width(type);
+            var values = file.ReadFloats(node.GetValue<int>());
+            var picked = nearest.SelectMany(v => values.Skip(v * width).Take(width)).ToArray();
+            if (component == 5126) { attributes[name] = file.AddFloatAccessor(picked, type); continue; }
+            var bytes = component switch
+            {
+                5121 => picked.Select(x => (byte)(normalized ? MathF.Round(x * 255) : x)).ToArray(),
+                5123 => picked.SelectMany(x => BitConverter.GetBytes((ushort)(normalized ? MathF.Round(x * 65535) : x))).ToArray(),
+                _ => throw new MeshGenException($"{name}: component type {component} is not carried to a far mesh"),
+            };
+            var at = ModelBuilder.Accessor(file, bytes, component, far.Positions.Length, type, 34962);
+            if (normalized) accessors[at]!["normalized"] = true;
+            attributes[name] = at;
+        }
+        var triangles = ModelBuilder.Accessor(file, far.Indices.SelectMany(i => BitConverter.GetBytes((ushort)i)).ToArray(), 5123, far.Indices.Length, "SCALAR", 34963);
+        var farPrimitive = new JsonObject { ["attributes"] = attributes, ["indices"] = triangles, ["mode"] = 4 };
+        if (primitive["material"] is { } material) farPrimitive["material"] = material.DeepClone();
+        meshes.Add(new JsonObject { ["name"] = ModelFacts.Lod1, ["primitives"] = new JsonArray(farPrimitive) });
+        var farNode = new JsonObject { ["name"] = ModelFacts.Lod1, ["mesh"] = meshes.Count - 1 };
+        foreach (var field in new[] { "translation", "rotation", "scale", "matrix" })
+            if (nearNode[field] is { } value) farNode[field] = value.DeepClone();
+        nodes.Add(farNode);
+        var nearIndex = nodes.IndexOf(nearNode);
+        var parent = nodes.OfType<JsonObject>().FirstOrDefault(x => x["children"] is JsonArray c && c.Any(i => i!.GetValue<int>() == nearIndex));
+        if (parent is not null) ((JsonArray)parent["children"]!).Add(nodes.Count - 1);
+        else foreach (var scene in file.Json["scenes"] as JsonArray ?? new JsonArray())
+                if (scene?["nodes"] is JsonArray roots && roots.Any(i => i!.GetValue<int>() == nearIndex)) roots.Add(nodes.Count - 1);
+    }
 
     /// <summary>Moves every texture coordinate into the piece's cell, half a texel inside its edge so filtering does not reach the neighbour.</summary>
     private static void MoveUvs(GltfFile file, Region region)
@@ -370,7 +433,7 @@ public static class CharacterImage
         var packed = pack.Regions.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
         var records = ThemeWriter.Load(themeDir);
         ThemeWriter.SaveRecords(themeDir, records.Select(r => packed.Contains(r.Key) && r.HandWork == ThemeWriter.HandWorkWorn ? r with { HandWork = ThemeWriter.HandWorkPacked } : r));
-        foreach (var key in packed.Where(k => !PilotPack.IsPilot(k))) ThemeWriter.MarkInGame(themeDir, key);
+        foreach (var key in packed) ThemeWriter.MarkInGame(themeDir, key);
         return changed;
     }
 
@@ -401,7 +464,7 @@ public static class CharacterImage
             if (!pack.Entries.ContainsKey(key) && node?["file"]?.GetValue<string>() is { } f && f.StartsWith(ThemeContract.CharacterFolder + "/", StringComparison.Ordinal))
                 problems.Add($"the manifest's {key} points into {ThemeContract.CharacterFolder}/ but the pack makes no such entry: run meshgen pack");
         if (plan is not null)
-            foreach (var region in pack.Regions.Where(r => !PilotPack.IsPilot(r.Key)))
+            foreach (var region in pack.Regions)
                 if (plan.Assets.FirstOrDefault(r => r.Key == region.Key) is { } row && row.Status != Game.Shared.Vocabulary.AssetPlanStatuses.InGame)
                     problems.Add($"{region.Key} is packed onto the character image, but its plan row says {row.Status}: run meshgen pack");
         return problems;

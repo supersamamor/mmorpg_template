@@ -52,37 +52,6 @@ service:
     Assets Commercially"); no attribution required on a paid plan
   licence_read: 2026-12-25, https://docs.meshy.ai/en/webapp/pricing and https://help.meshy.ai/en/articles/9992001-can-i-use-my-generated-assets-for-commercial-projects
 
-# T-1098 pilot: over-layer shells made by meshgen pack from the generated bodies (no generation, no credits). The uniform is the Trainee's look as an outfit
-# (the owner, 2026-12-26: job looks come as starter outfits, #1099): the polo painted with the contract's cloth paint so it takes the job's colour, khaki
-# trousers that stop above the shoes. The Aircon Jacket (D-1040, item.padded_vest, a body garment) tests armour as an over-layer, a little farther out.
-shells:
-  - key: model.outfit.pilot_trainee_uniform_male
-    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), card 1 Trainee, uniform (approved): polo #6f8f4e (job colour), khaki trousers #c9b58a"
-    body: model.char.pilot_trainee_male
-    offset: 0.025
-    above: 0.16
-    roles: [cloth, keep]
-    paint: { spine: "#efe3c8", arm_l: "#efe3c8", arm_r: "#efe3c8", hips: "#c9b58a", leg_l: "#c9b58a", leg_r: "#c9b58a" }
-  - key: model.outfit.pilot_trainee_uniform_female
-    source: "D-1038 round 2 (.task-queue/designs/1038/jobs-1.html), card 1 Trainee, uniform (approved): polo #6f8f4e (job colour), khaki trousers #c9b58a"
-    body: model.char.pilot_trainee_female
-    offset: 0.025
-    above: 0.16
-    roles: [cloth, keep]
-    paint: { spine: "#efe3c8", arm_l: "#efe3c8", arm_r: "#efe3c8", hips: "#c9b58a", leg_l: "#c9b58a", leg_r: "#c9b58a" }
-  - key: model.equip.pilot_aircon_jacket_male
-    source: "D-1040 (.task-queue/designs/1040/worn.html), Aircon Jacket, item.padded_vest (approved): pale steel-blue quilt #c9d1dd"
-    body: model.char.pilot_trainee_male
-    offset: 0.06
-    above: 0.3
-    paint: { spine: "#c9d1dd", arm_l: "#c9d1dd", arm_r: "#c9d1dd", hips: "#b4bccb" }
-  - key: model.equip.pilot_aircon_jacket_female
-    source: "D-1040 (.task-queue/designs/1040/worn.html), Aircon Jacket, item.padded_vest (approved): pale steel-blue quilt #c9d1dd"
-    body: model.char.pilot_trainee_female
-    offset: 0.06
-    above: 0.3
-    paint: { spine: "#c9d1dd", arm_l: "#c9d1dd", arm_r: "#c9d1dd", hips: "#b4bccb" }
-
 assets:
   # D-1035 round 2, card 2, option A (approved): the trial of the whole route (ADR-006, "Not decided": a trial on one monster first).
   - key: model.monster.exhaust_cloud
@@ -3471,139 +3440,101 @@ assets:
     max_file_kb: 320
     outline: false
 
-  # ---------------- T-1098 pilot: generated player characters (the Trainee, male and female) ----------------
-  # The owner (2026-12-26): "for item 3, can we just generate it in meshy?" and "the baked clothes in characters should be small". A pilot of ADR-006 point 6's
-  # alternative: a generated base body in minimal clothes, rigged by Meshy and bound to the humanoid rig; hair as rigid pieces on the head bone. Keys
-  # model.char.pilot_* are the pilot's own: no content names them, appearance.yaml keeps the placeholders (docs/THEMES.md §7, "The T-1098 pilot").
-  - key: model.char.pilot_trainee_male
-    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), from D-1038 round 2 card 1 Trainee (approved), minimal clothes (owner, 2026-12-26)"
+  # ---------------- T-1103: the base bodies, round 2 (one generated base body per gender) ----------------
+  # The owner (2026-12-26, "pilot reco ok" after the T-1098 pilot): keep the pipeline for one base body per gender after one more iteration, with a smaller head
+  # (about 40 % of the height; the pilot's half-height head hid the body at the 50 degree game camera) and a bigger region on the character image. ADR-006
+  # point 6 as amended: base bodies are generated; garments are made by hand or as painted garments. Minimal baked clothes ("the baked clothes in characters
+  # should be small"): a close-fitting tee in the cloth colour (it takes the job's colour), fitted shorts, sneakers. No face and no hair on the body: the
+  # chosen face part and hairstyle sit on the plain head (docs/THEMES.md §7, "Generated base bodies").
+  - key: model.char.body_male
+    source: "T-1103 concept (tools/meshgen/base/base_bodies.html), from D-1038 round 2 card 1 (approved) with the head at about 40 % of the height, minimal clothes (owner, 2026-12-26)"
     kind: char
     concept:
-      sheet: tools/meshgen/pilot/trainee_pilot.html
-      symbol: pilot_trainee_male
+      sheet: tools/meshgen/base/base_bodies.html
+      symbol: base_body_male
       view_box: [-60, -114, 120, 120]
-      image: tools/meshgen/concepts/pilot_trainee_male.png
+      image: tools/meshgen/concepts/body_male.png
       pixels: 1024
     prompt: >-
-      A cute chibi super-deformed office trainee, male, standing: a very big round head (about half the height) with a smooth bald scalp and no hair, a flat
-      painted anime face with big oval dark eyes, small brows and a small smile; a short body in a thin close-fitting moss-green short-sleeve shirt and fitted
-      khaki trousers, white sneakers, mitten hands. Hand-painted texture, soft painted shading, pastel colours, low poly game model, one single solid
-      character, no text, no logos, no hair, no hat, no backpack, no straps.
+      A cute chibi office worker base body, male, standing in an A-pose: a big round bald head (about 40 percent of the height) with a plain smooth face and no
+      features, small ears; a short sturdy body in a thin close-fitting moss-green short-sleeve tee and fitted khaki knee shorts, bare lower legs, white
+      sneakers, mitten hands. Hand-painted texture, soft painted shading, pastel colours, low poly game model, one single solid character, no text, no logos.
     negative_prompt: >-
-      hair, hat, cap, backpack, bag, straps, lanyard, badge, collar, pockets, text, letters, logo, realistic proportions, photorealistic, PBR, weapon, props, base
+      hair, eyes, mouth, nose, eyebrows, hat, cap, backpack, bag, straps, lanyard, badge, collar, pockets, belt, text, letters, logo, realistic proportions,
+      photorealistic, PBR, weapon, props, base
     triangles: 2400
     triangle_limit: 5000
-    lod1: 900
-    texture: 256
-    height: 1.7
+    lod1: 800
+    texture: 512
+    height: 1.75
     facing: +z
     pose: a-pose
     auto_rig: true
-    # The head bone 0.55 under the top of the head, as on the placeholder body, so today's head pieces (placed for it) sit on the generated head.
-    head_top: 0.55
-    head_width: 0.7
+    # Today's face parts, hairstyles and caps are placed for the placeholder head: its skull in the head bone's space (themes/default body_male.glb, from
+    # its widest height up, without the bun), a little inside it for room. The head bone is scaled so that box takes in this skull and put so their tops
+    # meet (T-1103; the pilot's caps sat low).
+    head_box: { min: [-0.30, 0.196, -0.28], max: [0.30, 0.52, 0.28] }
     rig: humanoid
     anims: anim.humanoid
-    # The generated texture's colours (read from the first generation's texture) and their roles: skin takes the skin tone, cloth the job's colour (THEMES 1.7).
+    # The generated texture's colours (read from try 1's texture) and their roles: skin takes the skin tone, cloth the job's colour (THEMES 1.7).
     paint:
-      - { color: "#e3a47d", role: skin }
-      - { color: "#f0c8a8", role: skin }
-      - { color: "#91996b", role: cloth }
-      - { color: "#6f8f4e", role: cloth }
-      - { color: "#9d8d66", role: keep }
-      - { color: "#c9b58a", role: keep }
-      - { color: "#e3dcd7", role: keep }
-      - { color: "#2a2020", role: keep }
-      - { color: "#7a5a4a", role: keep }
-    max_file_kb: 900
+      - { color: "#d08d63", role: skin }
+      - { color: "#d49368", role: skin }
+      - { color: "#d89c72", role: skin }
+      - { color: "#deaa82", role: skin }
+      - { color: "#c8845b", role: skin }
+      - { color: "#b97d5b", role: skin }
+      - { color: "#b27655", role: skin }
+      - { color: "#737b54", role: cloth }
+      - { color: "#506434", role: cloth }
+      - { color: "#a19275", role: keep }
+      - { color: "#c5cbd5", role: keep }
+      - { color: "#67748b", role: keep }
+    max_file_kb: 1200
 
-  - key: model.char.pilot_trainee_female
-    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), from D-1038 round 2 card 1 Trainee (approved), minimal clothes (owner, 2026-12-26)"
+  - key: model.char.body_female
+    source: "T-1103 concept (tools/meshgen/base/base_bodies.html), from D-1038 round 2 card 1 (approved) with the head at about 40 % of the height, minimal clothes (owner, 2026-12-26)"
     kind: char
     concept:
-      sheet: tools/meshgen/pilot/trainee_pilot.html
-      symbol: pilot_trainee_female
+      sheet: tools/meshgen/base/base_bodies.html
+      symbol: base_body_female
       view_box: [-60, -114, 120, 120]
-      image: tools/meshgen/concepts/pilot_trainee_female.png
+      image: tools/meshgen/concepts/body_female.png
       pixels: 1024
     prompt: >-
-      A cute chibi super-deformed office trainee, female, standing: a very big round head (about half the height) with a smooth bald scalp and no hair, a flat
-      painted anime face with big oval dark eyes with lashes, pink blush and a small smile; a short body in a thin close-fitting moss-green short-sleeve shirt and
-      fitted khaki trousers, white sneakers, mitten hands. Hand-painted texture, soft painted shading, pastel colours, low poly game model, one single solid
-      character, no text, no logos, no hair, no hat, no backpack, no straps.
+      A cute chibi office worker base body, female, standing in an A-pose: a big round bald head (about 40 percent of the height) with a plain smooth face and no
+      features, small ears; a short slim body in a thin close-fitting moss-green short-sleeve tee and fitted khaki knee shorts, bare lower legs, white
+      sneakers, mitten hands. Hand-painted texture, soft painted shading, pastel colours, low poly game model, one single solid character, no text, no logos.
     negative_prompt: >-
-      hair, hat, cap, backpack, bag, straps, lanyard, badge, collar, pockets, text, letters, logo, realistic proportions, photorealistic, PBR, weapon, props, base
+      hair, eyes, mouth, nose, eyebrows, lashes, hat, cap, backpack, bag, straps, lanyard, badge, collar, pockets, belt, text, letters, logo, realistic
+      proportions, photorealistic, PBR, weapon, props, base
     triangles: 2400
     triangle_limit: 5000
-    lod1: 900
-    texture: 256
-    height: 1.7
+    lod1: 800
+    texture: 512
+    height: 1.75
     facing: +z
     pose: a-pose
     auto_rig: true
-    # The head bone 0.55 under the top of the head, as on the placeholder body, so today's head pieces (placed for it) sit on the generated head.
-    head_top: 0.55
-    head_width: 0.7
+    # Today's face parts, hairstyles and caps are placed for the placeholder head: its skull in the head bone's space (themes/default body_female.glb, from
+    # its widest height up), a little inside it for room. The head bone is scaled so that box takes in this skull and put so their tops meet (T-1103).
+    head_box: { min: [-0.32, 0.196, -0.30], max: [0.32, 0.546, 0.30] }
     rig: humanoid
     anims: anim.humanoid
     paint:
-      - { color: "#eecdb4", role: skin }
-      - { color: "#f5dccb", role: skin }
-      - { color: "#7b8966", role: cloth }
-      - { color: "#8ea38c", role: cloth }
-      - { color: "#37362f", role: keep }
-      - { color: "#7a5a4a", role: keep }
-      - { color: "#9fb0c8", role: keep }
-      - { color: "#c9b58a", role: keep }
-      - { color: "#ffffff", role: keep }
-    max_file_kb: 900
-
-  # The card's hair, alone: rigid pieces on the head bone (ADR-006 point 6: "a piece attached to head"), placed for the pilot bodies' heads (meshgen pack puts
-  # the head bone so a head piece's top sits as on the placeholder head).
-  - key: model.char.pilot_hair_male_crop
-    source: "T-1098 pilot concept (tools/meshgen/pilot/trainee_pilot.html), the hair of D-1038 round 2's male body (approved)"
-    kind: char
-    concept:
-      sheet: tools/meshgen/pilot/trainee_pilot.html
-      symbol: pilot_hair_male_crop
-      view_box: [-36, -114, 72, 72]
-      image: tools/meshgen/concepts/pilot_hair_male_crop.png
-      pixels: 1024
-    prompt: >-
-      A chibi cartoon short boy haircut as a separate game piece: a dark brown rounded hair cap with a spiky fringe and short sideburns, hollow underneath where
-      the head goes, hand-painted texture, low poly, no face, no head, no text.
-    negative_prompt: face, head, skin, eyes, hat, text, base
-    triangles: 600
-    triangle_limit: 1000
-    texture: 128
-    # Placed for the placeholder head (0.7 wide, its top 0.55 over the head bone), like today's hairstyles; the pilot bodies scale their head bone to their head.
-    height: 0.56
-    facing: +z
-    attach: head
-    axis: +y
-    center: [0, 0.33, 0.03]
-    max_file_kb: 400
-
-  # Try 1 (image to 3D from the front drawing, the face cut out) came back as a flat facade 0.26 deep: a band from above. Try 2 by text to 3D from the
-  # card's words (no drawing sent), so the service builds the dome all round.
-  - key: model.char.pilot_hair_female_bob
-    source: "T-1098 pilot, the hair of D-1038 round 2's female body (approved), by text to 3D (the front drawing tools/meshgen/pilot/trainee_pilot.html#pilot_hair_female_bob made a flat piece)"
-    kind: char
-    prompt: >-
-      A hair piece alone for a cute chibi game character: a short rounded bob haircut, dark plum purple hair, a full round dome that covers the top, sides and
-      back of a big round head, a zigzag fringe across the forehead and two locks down to the chin at the sides, open at the front for the face and hollow
-      inside where the head goes. Hand-painted texture with soft painted strands and a light shine band, low poly game asset, one single piece, no face, no
-      head, no skin, no eyes, no hat, no text.
-    negative_prompt: face, head, skin, eyes, hat, text, base
-    triangles: 600
-    triangle_limit: 1000
-    texture: 128
-    height: 0.8
-    facing: +z
-    attach: head
-    axis: +y
-    center: [0, 0.26, 0.05]
-    max_file_kb: 400
+      - { color: "#cba994", role: skin }
+      - { color: "#c9a590", role: skin }
+      - { color: "#cdac98", role: skin }
+      - { color: "#cfb09e", role: skin }
+      - { color: "#bc9c8b", role: skin }
+      - { color: "#b39483", role: skin }
+      - { color: "#6d7753", role: cloth }
+      - { color: "#4f6137", role: cloth }
+      - { color: "#9a876c", role: keep }
+      - { color: "#596076", role: keep }
+      - { color: "#cccdd1", role: keep }
+      - { color: "#827c82", role: keep }
+    max_file_kb: 1200
 
   # ---- D-1070 (T-1036 batch 9, 2026-12-26): the station map's nine monsters, two elites and five hero props (#1069 builds the map: planned_for rows) ----
 

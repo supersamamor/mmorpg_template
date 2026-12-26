@@ -60,8 +60,13 @@ The game uses a **chibi, hand-painted** style (option B).
      call (THEMES §1.9). A part on an image of its own costs one more draw call for every character that wears it.
    - A generated whole character (one fused mesh with its own texture layout) is a **reference** to rebuild from. It is never dropped in as the player: it cannot keep
      a chosen face, skin or hair.
+   - **Amendment 1 (T-1103, the owner on 2026-12-26 after the T-1098 pilot: "pilot reco ok", then "go 1103"):** the **base bodies are generated**. One body per
+     gender is made by image to 3D from a base concept (bald, faceless, minimal base clothing), rigged by the service and bound to the `humanoid` rig with its
+     paint roles, so it still takes the skin tone and the job's colour and still keeps a chosen face and hair: it is not a whole character, so the line above
+     stands. **Garments are made by hand, or painted** onto the body's cloth (an outfit's colours), never generated as over-layer shells. Hairstyles may be
+     generated as rigid pieces on `head`. Faces stay parts showing a painted cell. THEMES §7 "Generated base bodies" has the route.
 7. **Generators** (image-to-3D or text-to-3D services) may be used for **monsters, props, weapons and NPCs**, whose output is one whole model. Their faces and small
-   painted detail are cleaned up by hand. For player parts they give a reference only (point 6).
+   painted detail are cleaned up by hand. For player parts they give a reference only (point 6), except the base bodies and hairstyles (point 6, amendment 1).
 8. **Nothing readable on a model.** No words, letters, numbers, logos, real brands or protected emblems on any model or texture (ADR-005 point 4: original names
    only, no real brand, company, product or agency). The sheets follow it: the nurse has no red cross, the floor sign no warning words and no pictogram of a person,
    the clock's dial no numerals and no maker's name. Only the style of the reference picture is used, never its characters, costumes or names.

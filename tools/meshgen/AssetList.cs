@@ -25,9 +25,6 @@ public sealed class AssetList
     public ServiceSettings Service { get; set; } = new();
     public List<AssetSpec> Assets { get; set; } = new();
 
-    /// <summary>T-1098: over-layer shells made by <c>meshgen pack</c> from a generated body (an outfit's uniform, a garment), no generation, no credits.</summary>
-    public List<ShellSpec> Shells { get; set; } = new();
-
     /// <summary>The entry for <paramref name="key"/>, or a readable error naming the keys there are.</summary>
     public AssetSpec Asset(string key) =>
         Assets.FirstOrDefault(a => a.Key == key) ?? throw new MeshGenException($"'{key}' is not in the asset list; it has: {string.Join(", ", Assets.Select(a => a.Key))}");
@@ -63,9 +60,6 @@ public sealed class AssetList
         foreach (var group in Assets.GroupBy(a => a.Key).Where(g => g.Count() > 1)) yield return $"assets: '{group.Key}' is listed {group.Count()} times";
         foreach (var asset in Assets)
             foreach (var p in asset.Problems(Service)) yield return $"{asset.Key ?? "(an asset without a key)"}: {p}";
-        foreach (var shell in Shells)
-            foreach (var p in shell.Problems(Assets)) yield return $"shells: {shell.Key ?? "(a shell without a key)"}: {p}";
-        foreach (var group in Shells.GroupBy(s => s.Key).Where(g => g.Count() > 1 || Assets.Any(a => a.Key == g.Key))) yield return $"shells: '{group.Key}' is listed twice";
         if (Assets.Any(a => a.AutoRig) && (Service.CreditsPerRig <= 0 || Service.RigBones.Count == 0))
             yield return "service: an auto-rigged body needs credits_per_rig (the price of a rig) and rig_bones (the service's bones mapped onto the rig's)";
     }
@@ -175,9 +169,9 @@ public sealed class AssetSpec
     public string Source { get; set; } = "";
 
     /// <summary>
-    /// <c>monster</c>, <c>npc</c> or <c>prop</c>: a whole model; <c>equip</c>: a rigid worn piece (a weapon, a shield, a head piece) on one bone. Garments, bodies
-    /// and other player parts are built by hand (ADR-006 point 6), except the T-1098 pilot's <c>char</c> parts: a generated player body (<see cref="AutoRig"/>:
-    /// rigged by the service, then bound to the theme's humanoid rig, <see cref="HumanoidBinder"/>) or a generated hairstyle (<see cref="Attach"/>: a rigid piece).
+    /// <c>monster</c>, <c>npc</c> or <c>prop</c>: a whole model; <c>equip</c>: a rigid worn piece (a weapon, a shield, a head piece) on one bone; <c>char</c>: a
+    /// generated player part (ADR-006 point 6 as amended by T-1103): a base body (<see cref="AutoRig"/>: rigged by the service, then bound to the theme's humanoid
+    /// rig, <see cref="HumanoidBinder"/>) or a hairstyle (<see cref="Attach"/>: a rigid piece). Garments are made by hand or as painted garments, not here.
     /// </summary>
     public string Kind { get; set; } = "";
 
@@ -257,18 +251,15 @@ public sealed class AssetSpec
     public List<PaintSpec> Paint { get; set; } = new();
 
     /// <summary>
-    /// T-1098 (a <c>char</c> body): how far under the top of the head the head bone is put, in cells. The head bone does not turn in any clip, so where it sits only
-    /// matters for what is attached to it: the head pieces and hairstyles are placed in its space, and today's are placed for the placeholder head, whose head bone
-    /// is 0.55 under its top. Null: at the service's neck joint.
+    /// T-1103 (a <c>char</c> body): the skull today's head pieces are placed for, as a box in the head bone's space (cells): the placeholder head's from the
+    /// height where it is widest up to its top, where its face part, hairstyles and caps sit. The head bone is scaled by one factor, the largest that takes this
+    /// box to the generated skull's box (its vertices that follow the head, from their widest height up) on any axis, and put so their tops meet and their
+    /// middles line up across and front to back: a hairstyle or cap keeps its shape and closes round the head and over its top, and the face part comes with it.
+    /// Declare the box a little inside the placeholder's skull to give the pieces room. The head bone never turns in a clip and has no child,
+    /// so its scale moves only what hangs on it; the head's own vertices are bound with it and do not change. (The pilot's one scale from the width counted the
+    /// ears and kept the placeholder's height, so its caps sat low.) Null: the head bone at the service's neck joint, unscaled.
     /// </summary>
-    public double? HeadTop { get; set; }
-
-    /// <summary>
-    /// T-1098 (a <c>char</c> body with <see cref="HeadTop"/>): the width of the head today's head pieces are placed for (the placeholder head: 0.7). A generated head
-    /// of another width gets a head bone scaled by its width over this one, so every head piece and hairstyle on the bone grows with the head; the head's own
-    /// vertices are bound with the same scale and do not change. Null: no scale.
-    /// </summary>
-    public double? HeadWidth { get; set; }
+    public HeadBoxSpec? HeadBox { get; set; }
 
     /// <summary>
     /// T-1104: a prop's size class (THEMES 1.1, the manifest's <c>size_class</c>): <c>large</c> for big scenery, with its own limits (up to 16 cells long and 4
@@ -288,15 +279,18 @@ public sealed class AssetSpec
     internal static readonly string[] Kinds = { "monster", "npc", "prop", "equip", CharKind };
     internal static readonly string[] Poses = { "a-pose", "t-pose" };
 
-    /// <summary>T-1098: a generated player part (pilot): a body, or a hairstyle when it names <see cref="Attach"/>.</summary>
+    /// <summary>A generated player part (T-1098, T-1103): a base body, or a hairstyle when it names <see cref="Attach"/>.</summary>
     public const string CharKind = "char";
+
+    /// <summary>T-1103: the key of a generated base body (one per gender, the keys <c>appearance.yaml</c> names) and of a generated hairstyle.</summary>
+    public const string BodyKeyPrefix = "model.char.body_", HairKeyPrefix = "model.char.hair_";
     internal static readonly string[] Facings = { "-z", "+z", "-x", "+x" };
     internal static readonly string[] Axes = { "-z", "+z", "-x", "+x", "+y", "-y" };
 
     /// <summary>True for a rigid worn piece: equipment, or a generated hairstyle (a <c>char</c> part on a bone).</summary>
     public bool Worn => Kind == "equip" || (Kind == CharKind && Attach is not null);
 
-    /// <summary>T-1098: a generated player body (a <c>char</c> part that is not on a bone).</summary>
+    /// <summary>A generated player base body (a <c>char</c> part that is not on a bone).</summary>
     public bool Body => Kind == CharKind && Attach is null;
 
     /// <summary>
@@ -366,11 +360,15 @@ public sealed class AssetSpec
             if (paint.Color is not { Length: 7 } c || c[0] != '#' || !int.TryParse(c.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)) yield return $"paint colour '{paint.Color}' must be #rrggbb";
             if (!PaintSpec.Roles.Contains(paint.Role)) yield return $"paint role '{paint.Role}' must be one of {string.Join(", ", PaintSpec.Roles)}";
         }
-        if (HeadWidth is { } width && (!Body || HeadTop is null || width <= 0 || width > 4)) yield return "head_width is for a generated body with head_top: above 0, at most 4";
-        if (HeadTop is { } top && (!Body || top <= 0 || top >= Height)) yield return "head_top is for a generated body: above 0 and below its height";
+        if (HeadBox is { } box)
+        {
+            if (!Body) yield return "head_box is for a generated body";
+            if (box.Min.Count != 3 || box.Max.Count != 3 || Enumerable.Range(0, 3).Any(i => box.Max[i] - box.Min[i] <= 0 || box.Max[i] - box.Min[i] > Height))
+                yield return "head_box is min and max as x, y, z in the head bone's space, each side above 0 and at most the height";
+        }
         if (Pose is not null && (!Body || !Poses.Contains(Pose))) yield return $"pose is for a generated body: one of {string.Join(", ", Poses)}";
-        if (Kind == CharKind && Key is not null && !Key.StartsWith("model.char.pilot_", StringComparison.Ordinal))
-            yield return "a generated player part is a T-1098 pilot part for now: key model.char.pilot_<name> (ADR-006 point 6 keeps the game's own parts by hand)";
+        if (Kind == CharKind && Key is not null && !Key.StartsWith(Body ? BodyKeyPrefix : HairKeyPrefix, StringComparison.Ordinal))
+            yield return $"a generated player part is a base body ({BodyKeyPrefix}<gender>) or a hairstyle on head ({HairKeyPrefix}<name>); garments are made by hand or painted (ADR-006 point 6)";
         if (Kind is "monster" or "npc" && !living) yield return $"a {Kind} moves: name its rig, anims and bind_bone";
         if (Worn)
         {
@@ -393,6 +391,13 @@ public sealed class AssetSpec
         Lod1 is { } far ? $", far mesh {far}" : "", FromText ? ", from the card's words (text to 3D)" : "");
 }
 
+/// <summary>T-1103: a box in a bone's space (<see cref="AssetSpec.HeadBox"/>).</summary>
+public sealed class HeadBoxSpec
+{
+    public List<double> Min { get; set; } = new();
+    public List<double> Max { get; set; } = new();
+}
+
 /// <summary>T-1098: a colour of a generated body's texture and the appearance colour role it stands for (<see cref="AssetSpec.Paint"/>).</summary>
 public sealed class PaintSpec
 {
@@ -402,51 +407,4 @@ public sealed class PaintSpec
 
     public string Color { get; set; } = "";
     public string Role { get; set; } = "";
-}
-
-/// <summary>
-/// T-1098: an over-layer shell over a generated body (an outfit's uniform, a garment such as the Aircon Jacket): the body's far mesh where the listed bones carry
-/// it, pushed out along its averaged normals by <see cref="Offset"/>, each vertex keeping the bones and weights of the body vertex it was made from (so it bends
-/// with the body exactly), painted by vertex colour per bone, on the character image's white cell. Made by <c>meshgen pack</c>.
-/// </summary>
-public sealed class ShellSpec
-{
-    public string Key { get; set; } = null!;
-
-    /// <summary>The design it follows.</summary>
-    public string Source { get; set; } = "";
-
-    /// <summary>The generated body (an asset of the list, <see cref="AssetSpec.Body"/>) it is made from.</summary>
-    public string Body { get; set; } = "";
-
-    /// <summary>How far outside the body, in cells.</summary>
-    public double Offset { get; set; }
-
-    /// <summary>Only triangles with a vertex above this height (cells): leaves the shoes out of trousers.</summary>
-    public double Above { get; set; }
-
-    /// <summary>Only triangles the body paints with one of these roles (<see cref="AssetSpec.Paint"/>: skin, cloth, keep); empty: any.</summary>
-    public List<string> Roles { get; set; } = new();
-
-    /// <summary>At most this many triangles (a worn piece's limit is 1,000, THEMES 1.8); more are reduced by vertex clustering.</summary>
-    public int Triangles { get; set; } = 800;
-
-    /// <summary>The humanoid bones it covers and the colour of each (sRGB <c>#rrggbb</c>); the contract's cloth paint takes the job's colour.</summary>
-    public Dictionary<string, string> Paint { get; set; } = new(StringComparer.Ordinal);
-
-    internal IEnumerable<string> Problems(IReadOnlyList<AssetSpec> assets)
-    {
-        if (string.IsNullOrWhiteSpace(Key) || !(Key.StartsWith("model.outfit.pilot_", StringComparison.Ordinal) || Key.StartsWith("model.equip.pilot_", StringComparison.Ordinal)))
-            yield return "a pilot shell has a key model.outfit.pilot_<name> or model.equip.pilot_<name>";
-        if (string.IsNullOrWhiteSpace(Source)) yield return "source (the design) is required";
-        if (assets.FirstOrDefault(a => a.Key == Body) is not { Body: true }) yield return $"body '{Body}' is not a generated body of the list";
-        if (Offset is <= 0 or > 0.2) yield return "offset must be above 0 and at most 0.2 cells";
-        if (Above < 0) yield return "above cannot be below 0";
-        if (Paint.Count == 0) yield return "paint names the bones it covers and their colours";
-        if (Triangles is < 12 or > Game.Content.Themes.ThemeContract.PieceTriangles) yield return $"triangles must be 12 to {Game.Content.Themes.ThemeContract.PieceTriangles} (a worn piece, THEMES 1.8)";
-        foreach (var role in Roles.Where(r => !PaintSpec.Roles.Contains(r))) yield return $"role '{role}' must be one of {string.Join(", ", PaintSpec.Roles)}";
-        foreach (var (bone, color) in Paint)
-            if (color is not { Length: 7 } c || c[0] != '#' || !int.TryParse(c.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
-                yield return $"paint of {bone}: '{color}' must be #rrggbb";
-    }
 }

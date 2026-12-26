@@ -176,6 +176,10 @@
     {"key":"model.equip.npc_thermos","task_id":"01a2aed4-aed1-764b-8f4d-668690686bf0","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
     {"key":"model.equip.npc_magnifier","task_id":"01a2aed5-a834-73c8-ac3a-5cd999371c63","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
     {"key":"model.equip.npc_multi_tool","task_id":"01a2aed5-aefb-7183-a24d-4854769cd6cb","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
-    {"key":"model.equip.npc_flashlight","task_id":"01a2aed5-b521-71de-aa5b-d934c6a399e1","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"}
+    {"key":"model.equip.npc_flashlight","task_id":"01a2aed5-b521-71de-aa5b-d934c6a399e1","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.char.body_male","task_id":"01a2af95-74ff-7545-b700-07e8f89cddd3","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.char.body_female","task_id":"01a2af95-7b81-7467-9b8f-be221a919915","date":"2026-12-26","ai_model":"meshy-t2.5","texture_model":"meshy-n1","estimate":15,"credits":15,"status":"SUCCEEDED","outcome":"in theme office"},
+    {"key":"model.char.body_male#rig","task_id":"01a2af96-3d80-779c-ae2c-6e7e5cb7f631","date":"2026-12-26","ai_model":"rigging","texture_model":"meshyrig","estimate":5,"credits":5,"status":"SUCCEEDED","outcome":"rigged: meshgen-out/model.char.body_male/01a2af95-74ff-7545-b700-07e8f89cddd3/rigged.glb"},
+    {"key":"model.char.body_female#rig","task_id":"01a2af96-ae78-74b7-9274-a21f3dae2026","date":"2026-12-26","ai_model":"rigging","texture_model":"meshyrig","estimate":5,"credits":5,"status":"SUCCEEDED","outcome":"rigged: meshgen-out/model.char.body_female/01a2af95-7b81-7467-9b8f-be221a919915/rigged.glb"}
   ]
 }
