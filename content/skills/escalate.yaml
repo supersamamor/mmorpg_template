@@ -12,5 +12,4 @@ effects:
     status_id: status.escalated
     duration_ms: "8000"
 animation_id: cast
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

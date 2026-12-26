@@ -634,6 +634,87 @@ public static class FxFamilies
             e.Billboard(p.ToX + 0.3f, p.ToY + p.Height * (overHead ? 1.1f : 0.8f), p.ToZ, k * 0.7f, Spark, look.Edge, (float)Math.Sin(Math.PI * (t - 0.3f) / 0.25f));
     }
 
+    // ---- batch c: lasting loops ----
+
+    /// <summary>The most sprites one lasting look shows in a frame.</summary>
+    public const int MaxLoopSprites = 4;
+
+    /// <summary>T-1092 batch c: how long after a lasting look begins its loop fades in (the status's start plays first and hands over), in seconds.</summary>
+    public const double LoopDelaySeconds = 0.6;
+
+    /// <summary>How long a lasting loop takes to fade in, in seconds.</summary>
+    public const double LoopFadeSeconds = 0.4;
+
+    /// <summary>How many turns a second a control's motifs make over the head (slower than 3 a second, D-1091 "Small and short").</summary>
+    public const float LoopTurnsPerSecond = 0.6f;
+
+    /// <summary>How many times a second a shield's bubble breathes.</summary>
+    public const float LoopBreathsPerSecond = 0.5f;
+
+    /// <summary>How often a shield's glint shows, in seconds.</summary>
+    public const float GlintEverySeconds = 2.5f;
+
+    /// <summary>
+    /// T-1092 batch c (D-1091 status rule 2): writes the sprites of a <b>lasting look</b> <paramref name="seconds"/> after it began on its bearer at
+    /// <paramref name="place"/> (the bearer's spot), at most <see cref="MaxLoopSprites"/>. It fades in after <see cref="LoopDelaySeconds"/>, while the status's start
+    /// plays. A control circles three motifs over the head (a root, lasting <c>ground</c>, a slow coil at the feet); a shield keeps a faint bubble round the body (a
+    /// cheat-death ring, lasting <c>head</c>, over the head) with a glint now and then; any other family a single motif bobbing over the head. Nothing moves faster
+    /// than 3 times a second.
+    /// </summary>
+    public static void EmitLoop(FxLook look, in FxPlace place, float seconds, int seed, FxSprite[] into, ref int count)
+    {
+        var fade = seconds <= LoopDelaySeconds ? 0f : (float)Math.Min(1, (seconds - LoopDelaySeconds) / LoopFadeSeconds);
+        if (fade <= 0) return;
+        var limit = Math.Min(into.Length, count + MaxLoopSprites);
+        var e = new Emitter(into, count, limit);
+        var p = place;
+        var k = BaseSize * look.Size;
+        var phase = seconds + (seed % 7) * 0.37f;   // two bearers of one status do not move alike
+        switch (look.Family)
+        {
+            case FxFamily.Control when look.Lasting == EffectRecipe.LastingGround:
+            {
+                var breath = 1f + 0.06f * (float)Math.Sin(phase * Math.PI * 2 * LoopBreathsPerSecond);
+                e.Flat(p.ToX, p.ToY + FlatLift, p.ToZ, RingSize * breath, RingSize * breath, 1, 0, Ring, look.Edge, 0.55f * fade);
+                for (var i = 0; i < 2; i++)
+                {
+                    var a = phase * Math.PI * 2 * LoopTurnsPerSecond * 0.5 + i * Math.PI;
+                    e.Billboard(p.ToX + (float)Math.Cos(a) * 0.45f, p.ToY + 0.2f, p.ToZ + (float)Math.Sin(a) * 0.3f, k * 0.6f, look.Cell, look.Core, 0.9f * fade);
+                }
+                break;
+            }
+            case FxFamily.Control:
+            {
+                var y = p.ToY + p.Height + 0.25f;
+                for (var i = 0; i < 3; i++)
+                {
+                    var a = phase * Math.PI * 2 * LoopTurnsPerSecond + i * Math.PI * 2 / 3;
+                    e.Billboard(p.ToX + (float)Math.Cos(a) * 0.32f, y + (float)Math.Sin(a) * 0.08f, p.ToZ + (float)Math.Sin(a) * 0.16f, k * 0.7f, look.Cell, look.Core, 0.9f * fade);
+                }
+                break;
+            }
+            case FxFamily.Shield:
+            {
+                var breath = (float)Math.Sin(phase * Math.PI * 2 * LoopBreathsPerSecond);
+                var overHead = look.Lasting == EffectRecipe.LastingHead;
+                if (overHead) e.Billboard(p.ToX, p.ToY + p.Height + 0.3f + 0.04f * breath, p.ToZ, k * 1.1f, look.Cell, look.Core, 0.8f * fade);
+                else
+                {
+                    var side = Math.Max(p.Height * 1.15f, 1f);
+                    e.Billboard(p.ToX, p.ToY + side * 0.5f, p.ToZ, side, look.Cell, look.Core, (0.24f + 0.06f * breath) * fade);
+                }
+                var glint = phase % GlintEverySeconds;
+                if (glint < 0.3f)
+                    e.Billboard(p.ToX + 0.3f, p.ToY + p.Height * (overHead ? 1.1f : 0.8f), p.ToZ, k * 0.6f, Spark, look.Edge, (float)Math.Sin(Math.PI * glint / 0.3f) * fade);
+                break;
+            }
+            default:
+                e.Billboard(p.ToX, p.ToY + p.Height + 0.25f + 0.05f * (float)Math.Sin(phase * Math.PI * 2 * LoopBreathsPerSecond), p.ToZ, k * 0.8f, look.Cell, look.Core, 0.85f * fade);
+                break;
+        }
+        count = e.Count;
+    }
+
     /// <summary>A family this build does not know (a newer theme): a plain pop of the motif where it lands.</summary>
     private static void Pop(FxLook look, in FxPlace p, float t, ref Emitter e)
     {

@@ -1244,9 +1244,27 @@ batch b: `chain` (a zig-zag line from the caster to the target, then one hop per
 two are within 8 cells; a dash plays on its hit's swing), `summon` (a circle in the summoner's side colour, a column and a puff), `zone` (motifs drop onto a ground
 zone's decal once, when it shows; never on the skill's hit or use), `aura` (its edge grows to the server's square at the bearer's feet; while the status lasts its
 ring stays on the ground in the decal multimesh), and the starts of `control` (a ring tightens, three motifs circle over the head) and `shield` (a bubble grows round
-the body); their lasting loops are batch c.
-Lasting places (`lasting`): `head`, `body`, `ground` — where a status's look stays while it lasts (batch c loops it; batches a and b play every recipe once). Batch b
-already reads it for where a start plays: a control with `ground` (a root) circles at the feet, a shield with `head` (a cheat-death ring) sits over the head.
+the body); since batch c their lasting loops (below).
+Lasting places (`lasting`): `head`, `body`, `ground` — where a status's look stays while it lasts. Batch b reads it for where a start plays (a control with `ground`, a
+root, circles at the feet; a shield with `head`, a cheat-death ring, sits over the head); batch c loops it while the status lasts.
+**Lasting look** (client, T-1092 batch c, D-1091 status rules 2, 3 and 6): the loop a status with a `lasting` recipe keeps on its bearer while it lasts, after its
+start: a `control`'s three motifs circle over the head (0.6 turns a second; a root's coil at the feet), a `shield`'s faint bubble round the body (a cheat-death ring
+over the head) with a glint every 2.5 s; an `aura`'s is its ring on the ground (batch b). **One per place:** at most one look over the head or round the body (a
+control before a shield; of equals the first applied) and one at the feet per character. **The cap:** at most 8 on screen, the own character's first, then the
+target's, the party's and the nearest (`LastingLooks`); a look kept off for under 1 s (the cap, the screen's edge) goes on where it was. Drawn in the one effect
+batch. Aura rings are not under the cap (all shown), but a character whose feet a root holds shows no ring.
+**One start per body** (T-1092 batch c, the rule for a skill's look and the status it gives): a skill's look of a status kind (`buff`, `debuff`, `heal`,
+`control`, `shield`) on one body and a status's start on that body within 1 s of each other never both play when both say the same (both good: buff, heal,
+shield; both bad: debuff, control); the first to come plays (on the wire the status comes first: it arrives with the delta, the skill's use a render delay later).
+A heal on a body a foe's poison just started on plays. A look that shows an area's reach always plays; the status's lasting look, pips
+and icons always show.
+**Status pips** (T-1092 batch c, D-1091 status rule 4): the marks over every other character's head that replace T-501's single dot, one per kind of status it
+has, in this order: `control` (a diamond, cream: its status's look is of the control family), `debuff` (a triangle pointing down, violet), `buff` (a triangle
+pointing up, gold); a kind whose status stacks shows one pip per stack, up to 5; at most 7 over a head, every kind keeping one. Shape and colour, never colour alone.
+**Reduced effects** (client, T-1092 batch c, D-1091 choice 7): the Options switch "Effects full / Effects reduced", kept in the device's preferences
+(`reduced_effects`, off by default): reduced, only the own character's lasting looks and aura ring show and the ground zones' accents do not play (the decals
+still show).
+A look on this device only: it changes nothing the server decides.
 
 ## Effect motifs (client, T-1092)
 `dot` (soft, no outline), `spark`, `star`, `heart`, `drop`, `chevron`, `flame`, `feather`, `swirl`, `ring`, `shard`, `bubble`, `coil`, `puff`, `slip` (blank),

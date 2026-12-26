@@ -9,4 +9,4 @@ max_stacks: 1
 redirect: 0.3 + level * 0.1
 redirect_range: 6
 icon_asset_key: icon.status.sup_call
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.guard

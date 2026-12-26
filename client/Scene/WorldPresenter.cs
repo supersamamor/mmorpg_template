@@ -17,7 +17,9 @@ public sealed class WorldPresenter
 {
     private const int MaxBars = 256;
     private const float BarHeight = (float)EntitySizing.DefaultBarHeight;   // an NPC's quest mark and a stall's sign: over a character-sized model
-    private const float StatusMarkAbove = 0.22f;   // the status dot sits just above the HP bar
+    private const float StatusMarkAbove = 0.22f;   // the status pips sit just above the HP bar
+    private const float PipStep = 0.13f;           // T-1092 batch c: the distance between two pips in a row
+    private const int MaxPipMarks = MaxBars * 2;   // T-1092 batch c: pips in view at once (up to StatusPips.MaxPips a head; a row is drawn whole or not at all)
     private const float CastBarAbove = 0.14f;      // the cast bar (T-502) sits just above the HP bar, filling left to right as the cast runs
     private const float QuestMarkAbove = 0.45f;    // the quest "!" (T-602) floats above an NPC, where an HP bar would be
     private const int MaxStalls = 12;              // T-1024: stalls drawn at once (a prop and a sign each); a plaza's stall zone holds fewer
@@ -89,6 +91,25 @@ public sealed class WorldPresenter
 
     /// <summary>Status markers drawn above other characters this frame (for the scripted run and measuring).</summary>
     public int StatusMarkCount => _statusMarks.VisibleInstanceCount;
+
+    /// <summary>
+    /// T-1092 batch c: says whether a status's theme look is a control (its pip is a diamond); null: none is. Set once the theme is loaded; asked once per status id.
+    /// </summary>
+    public Func<string, bool>? IsControlStatus { get; set; }
+
+    private readonly Dictionary<string, bool> _controlStatuses = new(StringComparer.Ordinal);
+    private readonly PipKind[] _pips = new PipKind[StatusPips.MaxPips];
+    private Func<string, bool>? _isControlCached;
+
+    /// <summary>Whether a status's look is a control, asked of <see cref="IsControlStatus"/> once per status id.</summary>
+    private bool IsControl(string status)
+    {
+        if (_controlStatuses.TryGetValue(status, out var known)) return known;
+        if (IsControlStatus is null) return false;   // not set yet: asked again once it is
+        var control = IsControlStatus(status);
+        _controlStatuses[status] = control;
+        return control;
+    }
 
     private IReadOnlyList<string>? _dressOverride;
     private int _dressEpoch;
@@ -205,20 +226,30 @@ public sealed class WorldPresenter
             CustomAabb = new Aabb(new Vector3(-4096, -8, -4096), new Vector3(8192, 16, 8192)),
         });
 
-        // Status markers (T-501): one small dot above every other character with a status, coloured debuff or buff. One multimesh, so one draw call for
-        // the whole crowd (ADR-002 row 164). The own character's statuses are icons in the HUD instead.
+        // Status markers (T-501): above every other character with a status. One multimesh, so one draw call for the whole crowd (ADR-002 row 164). The own
+        // character's statuses are icons in the HUD instead. T-1092 batch c (D-1091 status rule 4): the single dot became up to 7 pips in a row, one per kind
+        // (StatusPips): a diamond for a control, a triangle down for a debuff, up for a buff, each in its colour with a dark rim, so shape and colour both tell them.
         var dotShader = new Shader
         {
             Code = """
                 shader_type spatial;
                 render_mode unshaded, cull_disabled, shadows_disabled;
+                varying float v_kind;
                 void vertex() {
-                    vec3 center = MODEL_MATRIX[3].xyz;
+                    v_kind = INSTANCE_CUSTOM.r;
+                    vec3 center = MODEL_MATRIX[3].xyz + INV_VIEW_MATRIX[0].xyz * INSTANCE_CUSTOM.g;   // its place in the row, sideways on the screen
                     MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(center, 1.0));
                 }
+                // 0 a diamond, 1 a triangle pointing down, 2 one pointing up: the distance outside the shape (below 0 inside), in quad units.
+                float shape(vec2 p, float kind) {
+                    if (kind < 0.5) return abs(p.x) + abs(p.y) - 0.46;
+                    float y = kind < 1.5 ? -p.y : p.y;   // UV.y grows downwards: a debuff's point is at the bottom
+                    return max(abs(p.x) * 1.73 - y - 0.26, y - 0.36);
+                }
                 void fragment() {
-                    if (distance(UV, vec2(0.5)) > 0.5) discard;
-                    ALBEDO = COLOR.rgb;
+                    float d = shape(UV - vec2(0.5), v_kind);
+                    if (d > 0.0) discard;
+                    ALBEDO = d > -0.09 ? vec3(0.16, 0.1, 0.18) : COLOR.rgb;
                 }
                 """,
         };
@@ -226,8 +257,9 @@ public sealed class WorldPresenter
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
-            Mesh = new QuadMesh { Size = new Vector2(0.22f, 0.22f) },
-            InstanceCount = MaxBars,
+            UseCustomData = true,
+            Mesh = new QuadMesh { Size = new Vector2(0.17f, 0.17f) },
+            InstanceCount = MaxPipMarks,
             VisibleInstanceCount = 0,
         };
         parent.AddChild(new MultiMeshInstance3D
@@ -733,14 +765,24 @@ public sealed class WorldPresenter
         _rings.VisibleInstanceCount = rings;
 
         var marks = 0;
-        for (var i = 0; i < entities.Count && marks < MaxBars; i++)
+        var isControl = _isControlCached ??= IsControl;
+        for (var i = 0; i < entities.Count && marks < MaxPipMarks; i++)
         {
             var entity = entities[i];
             if (entity.Statuses.Count == 0 || entity.Dead || entity.Id == ownId) continue;
-            _statusMarks.SetInstanceTransform(marks, new Transform3D(Basis.Identity,
-                new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarTop(entity) + StatusMarkAbove, (float)entity.Z)));
-            _statusMarks.SetInstanceColor(marks, entity.HasDebuff ? PlaceholderColors.StatusDebuff : PlaceholderColors.StatusBuff);
-            marks++;
+            // T-1092 batch c: a row of pips centred over the head, sideways on the screen (the billboard's right is the camera's).
+            var pips = StatusPips.Of(entity.Statuses, isControl, _pips);
+            if (marks + pips > MaxPipMarks) break;   // no half rows
+            var centre = new Vector3((float)entity.X, _ground.At(entity.X, entity.Z) + BarTop(entity) + StatusMarkAbove, (float)entity.Z);
+            var transform = new Transform3D(Basis.Identity, centre);
+            for (var p = 0; p < pips && marks < MaxPipMarks; p++)
+            {
+                var kind = _pips[p];
+                _statusMarks.SetInstanceTransform(marks, transform);
+                _statusMarks.SetInstanceColor(marks, kind == PipKind.Control ? PlaceholderColors.StatusControl : kind == PipKind.Debuff ? PlaceholderColors.StatusDebuff : PlaceholderColors.StatusBuff);
+                _statusMarks.SetInstanceCustomData(marks, new Color((int)kind, (p - (pips - 1) * 0.5f) * PipStep, 0, 0));
+                marks++;
+            }
         }
         _statusMarks.VisibleInstanceCount = marks;
     }

@@ -3016,8 +3016,17 @@ side), so a modified client cannot draw the trap either: a skill whose effects p
 combat from the zone's `hidden` flag) is no `uses` entry, and its hits that tick keep their damage but name no skill), and the start of an **aura** (its edge grows to the square of the status's `aura_radius`), a **control** and a
 **shield**. An aura status whose recipe is of the aura family keeps its **ring** on the ground while its bearer has it: the rim of the server's square in the
 bearer's side look, one more instance of the ground-zone multimesh (`GroundZoneDecals`, `AuraRings`: one ring per character, the widest, at most 16), so no draw
-call of its own. Lines (a chain's zig-zag, a pull's cable, a dash's streak) are **beams** in the effect batch, so they need no ribbon pass. Lasting looks, pips,
-the cap of 8 and Reduced effects are batch c.
+call of its own. Lines (a chain's zig-zag, a pull's cable, a dash's streak) are **beams** in the effect batch, so they need no ribbon pass. Batch c: a status whose
+recipe has a `lasting` place keeps its **lasting look** on its bearer while it lasts, after its start (VOCABULARY "Lasting look": a control's motifs circle over the
+head, a root's coil at the feet, a shield's faint bubble round the body, a cheat-death ring over the head), drawn in the same batch behind the one-shots (room for
+8 more looks of at most 4 sprites, so still one draw call). `LastingLooks` picks them in one pass over the entities a frame: **one per place** per character (a
+control before a shield) and **at most 8 on screen**, the own first, then the target, the party and the nearest; nothing is drawn while no lasting status is in
+view; a look kept off for under 1 s goes on where it was. Aura rings stay outside the cap (D-1091 rule 6) but a rooted bearer shows its root, not its ring.
+**One start per body:** a skill's look of a status kind on a body and the start of a status on it within 1 s never both play when both are good or both bad
+(`FxDirector`; the status comes first on the wire); an area's reach always plays. The single status dot of T-501 became **pips** (`StatusPips`, still one multimesh and one draw call): a
+diamond for a control, a triangle down for a debuff, up for a buff, one per stack up to 5, at most 7 a head. **Reduced effects** (Options, kept on the device,
+`UserPreferences.ReducedEffects`): only the own character's lasting looks and aura ring, and no zone accents. All of it is display: the server decides every status and sends no
+more for it (no `Net/**` change).
 
 ### 7.7 Theme mounting
 `themes/<theme>` is mounted into the Godot project at `res://themes/<theme>` (a directory junction in dev, made by `client/mount-themes.ps1`; copied and packed at export).
@@ -3745,6 +3754,30 @@ between runs):
 Every run stays under the budget of 100. The fight on the starter map has no aura monster, so its rings were measured in the `--measure-fx` gallery: the aura frame
 with its ring on the ground draws 46 calls at 1280x720 and 68 at 844x390, the same spread as the frames before and after it. Screenshots:
 `meshgen-out/screenshots/fx-b-*.png` (`fx-b-fx-<resolution>-fx-<family>.png` one per family). Not measured on a phone (ADR-002 row 112).
+
+**Recipe effects, batch c (T-1092, desktop, not a phone).** Lasting looks are drawn in the same one multimesh as the one-shots (room for 8 more looks of at most 4
+sprites, 32 quads), and the pips replaced the status dots in their multimesh, so batch c adds **no draw call**. **There is no phone on this machine**: the closest
+desktop stand-in is the same laptop as batches a and b (Intel UHD Graphics CML GT2, Linux, Godot 4.7.2 Mobile renderer, a window of the phone's 844x390 at the
+default zoom, 30 fps cap). Measured with `tools/loadtest --bots 30 --fighters 0.7 --spare-slots 2 --port 7791` and the client's `--measure 20 --fight` (15 s
+sampled), on top `--measure-fx` (every family fired every 0.3 s) or the new `--measure-lasting` (measuring only: every living entity in view is given a lasting
+control and a lasting shield status, picked from the bundle by their recipes, through the delta path, re-sent every 20 frames, so the crowd wants far more lasting
+looks than the cap):
+
+| Run | Resolution | fps | Draw calls avg / max | Entities on screen avg | Recipe effects at once | Lasting looks shown / wanted (max) |
+|---|---|---|---|---|---|---|
+| fight | 1280x720 | 29.9 | 55.6 / 63 | 16.0 | 4 playing, 12 sprites | 0 / 0 |
+| fight | 844x390 | 30.0 | 65.7 / 79 | 13.5 | 5 playing, 17 sprites | 0 / 0 |
+| `--measure-fx` | 1280x720 | 30.0 | 62.5 / 74 | 16.9 | 7 playing, 42 sprites | 0 / 0 (3 starts merged) |
+| `--measure-fx` | 844x390 | 30.0 | 82.0 / 92 | 25.0 | 7 playing, 38 sprites | 0 / 0 (3 starts merged) |
+| `--measure-lasting` (crowd) | 1280x720 | 30.0 | 55.3 / 74 | 12.7 | 6 playing, 37 sprites | **8 / 36** (38 statused, 68 pips) |
+| `--measure-lasting` (crowd) | 844x390 | 30.0 | 51.3 / 61 | 12.1 | 8 playing, 43 sprites | **8 / 42** (44 statused, 80 pips) |
+
+The cap holds: never more than 8 lasting looks however many want to show (36 and 42). The crowded fight's draw calls match the plain fight's (the looks and pips
+add instances, not calls). The `--measure-fx` run at 844x390 had the most entities on screen of any run (25 on average, peak 28), which explains its 82 / 92: still
+under the budget of 100. (`--measure-fx` starts statuses directly, so its lasting column is 0; its 3 merged starts are the one-start-per-body rule at work.) The
+frame path allocated 27 to 100 KB over 300 frames with no message in these runs, the same range as batch b; `LastingLookTests` checks that collecting the looks,
+drawing the loops and the pips allocate nothing a frame. Screenshots: `meshgen-out/screenshots/fx-c-<run>-<resolution>.png`, `fx-c-lasting-<resolution>-lasting.png`
+(the crowd with its loops faded in and its pips) and `fx-c-fx-<resolution>-fx-<family>.png`. Not measured on a phone (ADR-002 row 112).
 
 ## 10. Networking on mobile
 

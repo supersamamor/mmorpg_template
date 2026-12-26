@@ -10,7 +10,7 @@ namespace Game.Client.Core.Ui;
 /// <summary>
 /// What the player chooses on this device (T-211, T-305): kept in the engine's per-user storage, never in <c>client_settings.json</c> (which ships with the build)
 /// and never on the server. The UI scale, the sound volumes per bus with the mute switch, whether the corner minimap shows (T-812), and each character's skill bar
-/// order (T-815), and each account's last world (T-820).
+/// order (T-815), and each account's last world (T-820), and Reduced effects (T-1092).
 /// </summary>
 public sealed class UserPreferences
 {
@@ -22,6 +22,12 @@ public sealed class UserPreferences
 
     /// <summary>T-812: the corner minimap shows (the default); off, the full map is still the chat panel's Map button.</summary>
     public bool Minimap { get; set; } = true;
+
+    /// <summary>
+    /// T-1092 batch c (D-1091 choice 7): the player chose "Reduced effects" in Options: others' lasting looks and the zones' accents do not play. Off by default. A look
+    /// on this device only: it changes nothing the server decides.
+    /// </summary>
+    public bool ReducedEffects { get; set; }
 
     /// <summary>T-1064: the player turned the floating stick on (true) or off (false); null: not chosen, <c>joystick_enabled</c> applies.</summary>
     public bool? Joystick { get; set; }
@@ -131,6 +137,11 @@ public sealed class UserPreferences
                     result.Minimap = reader.TokenType == JsonTokenType.True;
                     continue;
                 }
+                if (key == "reduced_effects" && reader.TokenType is JsonTokenType.True or JsonTokenType.False)
+                {
+                    result.ReducedEffects = reader.TokenType == JsonTokenType.True;
+                    continue;
+                }
                 if (key == "joystick" && reader.TokenType is JsonTokenType.True or JsonTokenType.False)
                 {
                     result.Joystick = reader.TokenType == JsonTokenType.True;
@@ -164,6 +175,7 @@ public sealed class UserPreferences
             writer.WriteNumber("ui_scale", Math.Round(UiScale, 3));
             writer.WriteBoolean("sound_muted", Muted);
             writer.WriteBoolean("minimap", Minimap);
+            if (ReducedEffects) writer.WriteBoolean("reduced_effects", true);
             if (Joystick is { } joystick) writer.WriteBoolean("joystick", joystick);
             if (StickRight is { } right) writer.WriteBoolean("stick_right", right);
             for (var i = 0; i < BusMixer.Buses.Length; i++) writer.WriteNumber("volume_" + BusMixer.Buses[i], Math.Round(Volumes[i], 3));

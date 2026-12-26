@@ -15,5 +15,4 @@ effects:
     status_id: status.left_on_read
     duration_ms: 3000 + level * 1000
 animation_id: cast
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

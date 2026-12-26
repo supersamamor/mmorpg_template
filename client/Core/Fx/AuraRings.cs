@@ -37,7 +37,9 @@ public readonly struct AuraRing
 /// T-1092 batch b (D-1091 status rule 2, "Aura"): which aura rings lie on the ground this frame. A status that reaches everyone round its bearer (an aura, with its
 /// radius in the bundle) and whose theme recipe is of the aura family shows, while its bearer has it, the edge of the server's square at the bearer's feet in the
 /// bearer's side look, like the T-1081 floor decals, and drawn in their multimesh (no draw call of its own). At most one ring per character (the widest) and
-/// <see cref="MaxRings"/> in all. Pure: one pass over the entities a frame, a cached lookup per status id, no allocation after the first sight of each status.
+/// <see cref="MaxRings"/> in all. T-1092 batch c: with Reduced effects only the own character's ring shows (D-1091 choice 7: others' lasting looks off), and a
+/// character whose feet a lasting control look holds (a root's coil, <see cref="LastingLooks"/>) shows no ring (rule 3: one look at the feet, a control before an
+/// aura). Ground rings are not under the cap of 8 (rule 6: all shown). Pure: one pass over the entities a frame, a cached lookup per status id, no allocation after the first sight of each status.
 /// </summary>
 public sealed class AuraRings
 {
@@ -46,7 +48,9 @@ public sealed class AuraRings
 
     private readonly Func<string, int> _radiusOf;
     private readonly Func<long, bool> _isFriend;
+    private readonly Func<string, bool>? _holdsFeet;
     private readonly Dictionary<string, int> _radii = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _feet = new(StringComparer.Ordinal);
     private readonly AuraRing[] _rings = new AuraRing[MaxRings];
     private long _previewBearer = -1;
     private int _previewRadius;
@@ -55,11 +59,16 @@ public sealed class AuraRings
     /// <paramref name="radiusOf"/> gives a status's ring radius in cells (0: it shows none; asked once per status id), <paramref name="isFriend"/> whether an entity
     /// is on this client's side (D-1091 "Friend is from the viewer").
     /// </summary>
-    public AuraRings(Func<string, int> radiusOf, Func<long, bool> isFriend)
+    /// <param name="holdsFeet">T-1092 batch c: whether a status's lasting look holds the feet (a root's coil; asked once per status id); null: none does.</param>
+    public AuraRings(Func<string, int> radiusOf, Func<long, bool> isFriend, Func<string, bool>? holdsFeet = null)
     {
         _radiusOf = radiusOf;
         _isFriend = isFriend;
+        _holdsFeet = holdsFeet;
     }
+
+    /// <summary>T-1092 batch c: Reduced effects (Options): only the own character's ring shows.</summary>
+    public bool Reduced { get; set; }
 
     /// <summary>Rings found by the last <see cref="Collect"/>.</summary>
     public int Count { get; private set; }
@@ -68,17 +77,25 @@ public sealed class AuraRings
     public AuraRing this[int index] => _rings[index];
 
     /// <summary>Finds the rings of <paramref name="entities"/> (the living ones with an aura status). Returns how many.</summary>
-    public int Collect(IReadOnlyList<EntityView> entities)
+    /// <param name="ownId">This client's character (T-1092 batch c: the one ring Reduced effects keeps).</param>
+    public int Collect(IReadOnlyList<EntityView> entities, long ownId = 0)
     {
         var count = 0;
         for (var i = 0; i < entities.Count && count < MaxRings; i++)
         {
             var entity = entities[i];
             if (entity.Dead) continue;
-            var radius = entity.Id == _previewBearer ? _previewRadius : 0;
+            var previewed = entity.Id == _previewBearer;
+            if (Reduced && entity.Id != ownId && !previewed) continue;
+            var radius = previewed ? _previewRadius : 0;
             var statuses = entity.Statuses;
-            for (var s = 0; s < statuses.Count; s++) radius = Math.Max(radius, RadiusOf(statuses[s].Id));
-            if (radius <= 0) continue;
+            var feetHeld = false;
+            for (var s = 0; s < statuses.Count; s++)
+            {
+                radius = Math.Max(radius, RadiusOf(statuses[s].Id));
+                feetHeld |= HoldsFeet(statuses[s].Id);
+            }
+            if (radius <= 0 || (feetHeld && !previewed)) continue;
             _rings[count++] = new AuraRing(entity.Id, (float)entity.X, (float)entity.Z, radius, _isFriend(entity.Id));
         }
         Count = count;
@@ -94,6 +111,15 @@ public sealed class AuraRings
 
     /// <summary>Ends <see cref="Preview"/>.</summary>
     public void EndPreview() => _previewBearer = -1;
+
+    private bool HoldsFeet(string status)
+    {
+        if (_holdsFeet is null) return false;
+        if (_feet.TryGetValue(status, out var known)) return known;
+        var holds = _holdsFeet(status);
+        _feet[status] = holds;
+        return holds;
+    }
 
     private int RadiusOf(string status)
     {

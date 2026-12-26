@@ -13,5 +13,4 @@ effects:
     duration_ms: 1500 + level * 300
 animation_id: cast
 icon_asset_key: icon.skill.hold_please
-vfx_asset_key: vfx.skill.sting
 sfx_asset_key: sfx.skill.buff

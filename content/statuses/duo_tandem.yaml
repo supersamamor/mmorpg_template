@@ -10,4 +10,3 @@ on_apply:
   - type: modify_stat
     modifier: { stat: exp_gain, op: flat, value: "5" }
 icon_asset_key: icon.status.duo_tandem
-vfx_asset_key: vfx.status.swift

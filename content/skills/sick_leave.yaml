@@ -13,5 +13,4 @@ effects:
     duration_ms: "3000"
 animation_id: cast
 icon_asset_key: icon.skill.sick_leave
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

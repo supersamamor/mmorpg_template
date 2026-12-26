@@ -13,11 +13,14 @@ public sealed class FxBatchModel
     private int _count;
     private int _serial;
 
-    /// <summary>A pool of at most <paramref name="maxShots"/> effects at once.</summary>
-    public FxBatchModel(int maxShots)
+    /// <summary>
+    /// A pool of at most <paramref name="maxShots"/> effects at once, and room in the frame's sprites for <paramref name="loops"/> lasting looks (T-1092 batch c,
+    /// <see cref="Loop"/>).
+    /// </summary>
+    public FxBatchModel(int maxShots, int loops = 0)
     {
         _shots = new Shot[Math.Max(1, maxShots)];
-        Sprites = new FxSprite[_shots.Length * FxFamilies.MaxSprites];
+        Sprites = new FxSprite[_shots.Length * FxFamilies.MaxSprites + Math.Max(0, loops) * FxFamilies.MaxLoopSprites];
     }
 
     /// <summary>The most effects at once.</summary>
@@ -95,6 +98,18 @@ public sealed class FxBatchModel
         _count = kept;
         SpriteCount = sprites;
         return sprites;
+    }
+
+    /// <summary>
+    /// T-1092 batch c: after <see cref="Update"/>, adds this frame's sprites of a lasting look <paramref name="seconds"/> after it began, at its bearer's
+    /// <paramref name="place"/> (<see cref="FxFamilies.EmitLoop"/>), behind the one-shots in the same buffer, so it draws in the same one call. Nothing past the room
+    /// the pool was made with.
+    /// </summary>
+    public void Loop(FxLook look, in FxPlace place, double seconds, int seed)
+    {
+        var sprites = SpriteCount;
+        FxFamilies.EmitLoop(look, place, (float)seconds, seed, Sprites, ref sprites);
+        SpriteCount = sprites;
     }
 
     /// <summary>The look of the effect at <paramref name="index"/> (0 the oldest), for tests and the scripted run's log.</summary>

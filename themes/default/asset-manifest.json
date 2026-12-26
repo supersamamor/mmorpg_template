@@ -1691,35 +1691,11 @@
       "motif": "swirl"
     }
   },
-  "vfx.skill.ember_bolt": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.heal": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.mana_font": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.shockwave": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.slash": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.sting": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.skill.summon": {
-    "file": "vfx/placeholder.tscn"
-  },
   "vfx.skill.summon.summon": {
     "fx": {
       "family": "summon",
       "motif": "star"
     }
-  },
-  "vfx.skill.warp": {
-    "file": "vfx/placeholder.tscn"
   },
   "vfx.skill.warp.dash": {
     "fx": {
@@ -1809,6 +1785,13 @@
       "lasting": "ground"
     }
   },
+  "vfx.status.control.blind": {
+    "fx": {
+      "family": "control",
+      "motif": "puff",
+      "lasting": "head"
+    }
+  },
   "vfx.status.control.freeze": {
     "fx": {
       "family": "control",
@@ -1823,11 +1806,26 @@
       "lasting": "ground"
     }
   },
-  "vfx.status.iron_skin": {
-    "file": "vfx/placeholder.tscn"
+  "vfx.status.control.silence": {
+    "fx": {
+      "family": "control",
+      "motif": "slip",
+      "lasting": "head"
+    }
   },
-  "vfx.status.poison": {
-    "file": "vfx/placeholder.tscn"
+  "vfx.status.control.sleep": {
+    "fx": {
+      "family": "control",
+      "motif": "bubble",
+      "lasting": "head"
+    }
+  },
+  "vfx.status.control.stun": {
+    "fx": {
+      "family": "control",
+      "motif": "star",
+      "lasting": "head"
+    }
   },
   "vfx.status.shield.bubble": {
     "fx": {
@@ -1843,18 +1841,26 @@
       "lasting": "body"
     }
   },
+  "vfx.status.shield.guard": {
+    "fx": {
+      "family": "shield",
+      "motif": "chevron",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.immune": {
+    "fx": {
+      "family": "shield",
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
   "vfx.status.shield.spare": {
     "fx": {
       "family": "shield",
       "motif": "ring",
       "lasting": "head"
     }
-  },
-  "vfx.status.stun": {
-    "file": "vfx/placeholder.tscn"
-  },
-  "vfx.status.swift": {
-    "file": "vfx/placeholder.tscn"
   },
   "vfx.fx_sheet": {
     "file": "vfx/fx_sheet.png",

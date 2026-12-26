@@ -13,5 +13,4 @@ effects:
     duration_ms: 15000 + level * 5000
 animation_id: cast
 icon_asset_key: icon.skill.iron_guard
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

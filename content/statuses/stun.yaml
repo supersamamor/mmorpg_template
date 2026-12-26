@@ -8,4 +8,4 @@ prevents_move: true
 prevents_attack: true
 prevents_skills: true
 icon_asset_key: icon.status.stun
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.control.stun

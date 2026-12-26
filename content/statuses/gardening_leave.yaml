@@ -10,4 +10,4 @@ tags: [buff]
 max_stacks: 1
 immune: true
 icon_asset_key: icon.status.sick_leave
-vfx_asset_key: vfx.status.iron_skin
+vfx_asset_key: vfx.status.shield.immune

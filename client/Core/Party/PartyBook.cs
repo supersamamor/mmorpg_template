@@ -50,6 +50,14 @@ public sealed class PartyBook
     /// <summary>Moves when <see cref="Notice"/> is new.</summary>
     public int NoticeVersion { get; private set; }
 
+    /// <summary>T-1092 batch c: true when <paramref name="id"/> is a member of this character's party (itself included). No allocation, for a per-frame check.</summary>
+    public bool IsMember(long id)
+    {
+        for (var i = 0; i < _members.Count; i++)
+            if (_members[i].Id == id) return true;
+        return false;
+    }
+
     /// <summary>The members in party order, this character included.</summary>
     public IReadOnlyList<PartyMemberView> Members
     {

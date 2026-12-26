@@ -19,6 +19,8 @@ namespace Game.Client.Scene;
 /// <para>T-1092 (D-1091): an effect key whose theme entry is a <b>recipe</b> plays in the one effect batch (<see cref="FxBatch"/>, one draw call): a skill's hits
 /// (the wire names the skill), a skill used that hit nothing (<c>uses</c>), a status that starts and a death; a key with a scene plays its scene as before.
 /// <see cref="FxDirector"/> decides what plays (a bolt sets off on the swing, an area once per use); the half-pool rule counts the batch and the scenes together.</para>
+/// <para>T-1092 batch c: a status whose recipe lasts keeps its look on its bearer while it lasts (<see cref="LastingLooks"/>: one per place, at most 8 on screen,
+/// the own first), drawn in the same batch; Reduced effects (Options) keeps only the own character's lasting looks and drops the zones' accents.</para>
 /// </summary>
 public sealed partial class CombatFx
 {
@@ -54,6 +56,8 @@ public sealed partial class CombatFx
     private readonly FxLook? _deathLook;
     private GroundHeights? _ground;
     private string? _fxMap;   // T-1092: the map the playing recipe effects belong to
+    private readonly LastingLooks _lasting;   // T-1092 batch c
+    private readonly System.Func<long, bool> _isParty;
 
     /// <summary>Builds the pools and listens for impacts. Call after the HUD exists so the numbers draw above it.</summary>
     public CombatFx(Node3D parent, ClientConfig config, ClientSession session, FollowCamera camera, Hud hud, ThemeCatalog catalog, DisplayBundle? bundle = null)
@@ -72,7 +76,9 @@ public sealed partial class CombatFx
         _levelUpSerial = session.Ui.LevelUpSerial;
         session.World.Combat.Impact += OnImpact;
         // T-1092: the recipe effects: one pool as large as the scenes' (max_effects), one multimesh, the half rule counted over both.
-        _fxModel = new FxBatchModel(config.MaxEffects);
+        _fxModel = new FxBatchModel(config.MaxEffects, LastingLooks.MaxShown);
+        _lasting = new LastingLooks(status => _bundle?.Status(status)?.VfxKey is { } vfx ? LookOf(vfx) : null);
+        _isParty = id => _session.Party.IsMember(id);
         _director = new FxDirector(_fxModel, config.MaxEffects, () => _active.Count);
         _batch = new FxBatch(parent, catalog, _fxModel.Sprites.Length);
         _deathLook = catalog.ResolveEffectRecipe(EffectNames.Death, out var death) ? FxLook.From(death) : null;
@@ -107,6 +113,9 @@ public sealed partial class CombatFx
     /// <summary>T-1092: recipe effects playing now, the sprites they draw this frame, and those started in all (for measuring and the scripted run).</summary>
     public (int Playing, int Sprites, long Started) Recipes => (_fxModel.Count, _batch.Count, _fxModel.Started);
 
+    /// <summary>T-1092 batch c: lasting looks shown this frame, those that wanted to show before the cap, and starts merged into a skill's look (for measuring).</summary>
+    public (int Shown, int Wanted, long Merged) Lasting => (_lasting.Count, _lasting.Wanted, _director.Merged);
+
     private long _started;
 
     /// <summary>Where the first drawn number is and what it looks like (for the scripted run's log).</summary>
@@ -130,7 +139,7 @@ public sealed partial class CombatFx
             var caster = _session.World.Find(impact.Attacker);
             var target = Place(impact.Target, impact.X, impact.Z, impact.Attacker, skill.AreaRadius, caster);   // batch b: from the attacker (a chain, a pull)
             var centre = skill.OnSelf && caster is not null ? Place(impact.Attacker, caster.X, caster.Z, impact.Attacker, skill.AreaRadius) : target;
-            _director.Hit(look, impact.Attacker, skillId, centre, target, impact.At, own);
+            _director.Hit(look, impact.Attacker, skillId, centre, target, impact.At, own, impact.Target);
             return;
         }
         if (impact.Kind == HitKind.Miss) return;
@@ -149,7 +158,7 @@ public sealed partial class CombatFx
         if (vfxKey is not null && LookOf(vfxKey) is { } look)   // T-1092: a recipe plays on the bearer, in its side's colour where it touches the ground
         {
             var entity = _session.World.Find(bearer);
-            _director.Status(look, FxPlace.At(x, y, z, HeightOf(entity), auraRadius, IsFriend(bearer)), Clocks.View(), own);
+            _director.Status(look, FxPlace.At(x, y, z, HeightOf(entity), auraRadius, IsFriend(bearer)), Clocks.View(), own, bearer);
             return;
         }
         if (vfxKey is null || !_catalog.TryFind(vfxKey, out var path, out _)) return;
@@ -203,7 +212,7 @@ public sealed partial class CombatFx
         var (toX, toZ) = skill.OnSelf && skill.AreaRadius > 0 ? (use.FromX, use.FromZ) : look.Family == FxFamily.Warp ? (use.CellX, use.CellZ) : (use.X, use.Z);
         var place = new FxPlace((float)use.FromX, GroundAt(use.FromX, use.FromZ), (float)use.FromZ, (float)toX, GroundAt(toX, toZ), (float)toZ, HeightOf(target),
             skill.AreaRadius, IsFriend(use.Caster));
-        _director.Use(look, place, use.At, use.Side != HitSide.Other);
+        _director.Use(look, place, use.At, use.Side != HitSide.Other, use.Target ?? 0);
     }
 
     /// <summary>
@@ -257,6 +266,9 @@ public sealed partial class CombatFx
     /// <summary>T-1092: the family of an effect key's recipe, or null for a scene (for the scripted run's measuring).</summary>
     public FxFamily? FamilyOf(string vfxKey) => LookOf(vfxKey)?.Family;
 
+    /// <summary>T-1092 batch c: where an effect key's recipe lasts (<c>head</c>, <c>body</c>, <c>ground</c>), or null for a one-shot or a scene (for the scripted run).</summary>
+    public string? LastingOf(string vfxKey) => LookOf(vfxKey)?.Lasting;
+
     /// <summary>The recipe look of an effect key, made once; null for a key whose theme entry is a scene (or missing).</summary>
     private FxLook? LookOf(string key)
     {
@@ -302,12 +314,28 @@ public sealed partial class CombatFx
         UpdateEffects(now);
         if (!ReferenceEquals(_fxMap, _session.World.MapId))
         {
-            if (_fxMap is not null && !string.Equals(_fxMap, _session.World.MapId, System.StringComparison.Ordinal)) _fxModel.Clear();   // T-1092: a warp ends the old map's effects
+            if (_fxMap is not null && !string.Equals(_fxMap, _session.World.MapId, System.StringComparison.Ordinal))
+            {
+                _fxModel.Clear();   // T-1092: a warp ends the old map's effects
+                _director.Clear();
+            }
             _fxMap = _session.World.MapId;
         }
-        if (_fxModel.Count > 0 || _batch.Count > 0)   // T-1092: nothing to do while no recipe effect plays (§9 battery)
+        // T-1092 batch c: the lasting looks (a pass over the entities: one comparison for one with no status), Reduced effects from Options.
+        var reduced = _hud.ReducedEffects;
+        _lasting.Reduced = reduced;
+        _director.Reduced = reduced;
+        var lasting = _lasting.Collect(_session.World.Entities, _session.World.OwnId, _session.Ui.Target, _isParty, now, _hud.InView);
+        if (_fxModel.Count > 0 || lasting > 0 || _batch.Count > 0)   // T-1092: nothing to do while no recipe effect plays (§9 battery)
         {
             _fxModel.Update(_holdAt ?? now);
+            for (var i = 0; i < lasting; i++)
+            {
+                var shown = _lasting[i];
+                var bearer = shown.Bearer;
+                _fxModel.Loop(shown.Look, FxPlace.At((float)bearer.X, GroundAt(bearer.X, bearer.Z), (float)bearer.Z, HeightOf(bearer), 0, IsFriend(bearer.Id)), now - shown.Since,
+                    (int)bearer.Id);
+            }
             _batch.Sync(_fxModel);
         }
         UpdateNumbers(now);

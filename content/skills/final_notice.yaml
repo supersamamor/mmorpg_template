@@ -13,5 +13,4 @@ effects:
     status_id: status.deadline_fury
     duration_ms: "600000"
 animation_id: cast
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

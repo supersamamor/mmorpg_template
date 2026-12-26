@@ -118,7 +118,7 @@ public sealed class GroundZoneDecals
     public void Sync(double now)
     {
         var zones = _world.Zones;
-        var rings = Auras?.Collect(_world.Entities) ?? 0;
+        var rings = Auras?.Collect(_world.Entities, _world.OwnId) ?? 0;   // T-1092 batch c: the own ring is the one Reduced effects keeps
         if (zones.Count == 0 && rings == 0 && !_drawn) return;
         var count = 0;
         for (var i = 0; i < zones.Count && count < MaxZones; i++)

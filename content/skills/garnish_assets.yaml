@@ -14,5 +14,4 @@ effects:
     duration_ms: "6000"
 animation_id: cast
 icon_asset_key: icon.skill.garnish_assets
-vfx_asset_key: vfx.skill.sting
 sfx_asset_key: sfx.skill.buff

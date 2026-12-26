@@ -9,4 +9,4 @@ on_apply:
   - type: modify_stat
     modifier: { stat: hit, op: flat, value: -(5 + level * 3) }
 icon_asset_key: icon.status.ad_fatigue
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.control.blind

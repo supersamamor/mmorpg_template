@@ -1369,42 +1369,6 @@ assets:
     notes: "loops while the monster's cast bar runs (client/Core/Animation/AnimationDriver.cs, T-1090)"
 
   # ---- Effects (vfx.*) ----
-  - key: vfx.skill.buff
-    kind: vfx
-    route: hand
-    status: needs_design
-    generic: true
-    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
-  - key: vfx.skill.heal
-    kind: vfx
-    route: hand
-    status: needs_design
-    generic: true
-    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
-  - key: vfx.skill.sting
-    kind: vfx
-    route: hand
-    status: needs_design
-    borrowed_by: [skill.defect_spotter, skill.garnish_assets, skill.hold_please, skill.notice_to_explain, skill.performance_improvement_plan, skill.requirement_gathering, skill.thirty_day_past_due]
-    notes: "the template placeholder scene today; D-1066 describes the rooftop monster skills' own effects (monsters.html, \"Effect visuals its skills need\")"
-  - key: vfx.status.iron_skin
-    kind: vfx
-    route: hand
-    status: needs_design
-    borrowed_by: [status.gardening_leave, status.left_on_read, status.sick_leave, status.sup_call]
-    notes: "the template placeholder scene today; no effect design yet"
-  - key: vfx.status.stun
-    kind: vfx
-    route: hand
-    status: needs_design
-    generic: true
-    notes: "a category effect any skill or status of its kind may show; the template placeholder scene today"
-  - key: vfx.status.swift
-    kind: vfx
-    route: hand
-    status: needs_design
-    borrowed_by: [status.duo_tandem]
-    notes: "the template placeholder scene today; no effect design yet"
   - key: vfx.skill.bolt.fire
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Projectile, variant fire (approved)"
@@ -1488,7 +1452,7 @@ assets:
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (a ring tightens, the motif circles); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b): a skill's look plays once (a ring tightens, the motif circles); the status it gives keeps its own lasting look (batch c)"
   - key: vfx.skill.debuff.wave
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant wave (approved)"
@@ -1727,20 +1691,48 @@ assets:
     status: in_game
     generic: true
     notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch a)"
+  - key: vfx.status.control.blind
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant blind (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (a ring tightens, the motif circles), then its lasting loop over the head while the status lasts"
   - key: vfx.status.control.freeze
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant freeze (approved)"
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (a ring tightens, the motif circles); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch: its start (batch b: a ring tightens, the motif circles), then its lasting loop while the status lasts (batch c: the motifs circle over the head, a root's coil at the feet)"
   - key: vfx.status.control.root
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant root (approved)"
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (a ring tightens, the motif circles); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch: its start (batch b: a ring tightens, the motif circles), then its lasting loop while the status lasts (batch c: the motifs circle over the head, a root's coil at the feet)"
+  - key: vfx.status.control.silence
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant silence (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (a ring tightens, the motif circles), then its lasting loop over the head while the status lasts"
+  - key: vfx.status.control.sleep
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant sleep (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (a ring tightens, the motif circles), then its lasting loop over the head while the status lasts"
+  - key: vfx.status.control.stun
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Stun and control, variant stun (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (a ring tightens, the motif circles), then its lasting loop over the head while the status lasts"
   - key: vfx.status.debuff.bleed
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Debuff, variant bleed (approved)"
@@ -1824,21 +1816,35 @@ assets:
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (the bubble grows and glints); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch: its start (batch b: the bubble grows and glints), then its lasting loop while the status lasts (batch c: a faint bubble round the body, a cheat-death ring over the head, a glint now and then)"
   - key: vfx.status.shield.charge
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Shield, variant charge (approved)"
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (the bubble grows and glints); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch: its start (batch b: the bubble grows and glints), then its lasting loop while the status lasts (batch c: a faint bubble round the body, a cheat-death ring over the head, a glint now and then)"
+  - key: vfx.status.shield.guard
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Shield, variant guard (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (the bubble grows and glints), then its lasting loop round the body while the status lasts; D-1091's guard line to the ally who takes the hits needs that ally on the wire, so it is a look round the body for now"
+  - key: vfx.status.shield.immune
+    kind: vfx
+    source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Shield, variant immune (approved)"
+    route: code
+    status: in_game
+    generic: true
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch c): its start (the bubble grows and glints), then its lasting loop round the body while the status lasts"
   - key: vfx.status.shield.spare
     kind: vfx
     source: "D-1091 round 1 (.task-queue/designs/1091/index.html), family Shield, variant spare (approved)"
     route: code
     status: in_game
     generic: true
-    notes: "a recipe in the theme manifest (fx), played by the client's effect batch (T-1092 batch b); its start only in batch b (the bubble grows and glints); the lasting loop is batch c"
+    notes: "a recipe in the theme manifest (fx), played by the client's effect batch: its start (batch b: the bubble grows and glints), then its lasting loop while the status lasts (batch c: a faint bubble round the body, a cheat-death ring over the head, a glint now and then)"
 
   # ---- Sound effects (sfx.*), with the sound sheet's keys the client plays ----
   - key: sfx.event.item_acquired

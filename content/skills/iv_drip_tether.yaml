@@ -13,5 +13,4 @@ effects:
     duration_ms: "10000"
 animation_id: cast
 icon_asset_key: icon.skill.iv_drip_tether
-vfx_asset_key: vfx.skill.heal
 sfx_asset_key: sfx.skill.heal

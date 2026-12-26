@@ -103,8 +103,11 @@ public interface IEntityVisualSource
 /// <summary>Colours of the placeholder world. Not content: T-208 replaces these with the theme's art.</summary>
 internal static class PlaceholderColors
 {
-    /// <summary>The dot above a character with a debuff (T-501).</summary>
-    public static readonly Color StatusDebuff = new(0.75f, 0.35f, 0.95f);
+    /// <summary>The pip above a character with a debuff (T-501; T-1092 batch c: a triangle pointing down, D-1091's debuff violet).</summary>
+    public static readonly Color StatusDebuff = new(0.56f, 0.42f, 0.75f);
+
+    /// <summary>T-1092 batch c: the pip above a character that cannot act (a diamond in cream, D-1091 neutral).</summary>
+    public static readonly Color StatusControl = new(1.00f, 0.98f, 0.94f);
 
     /// <summary>The "!" above an NPC with a quest to offer (T-602).</summary>
     public static readonly Color QuestOffer = new(1.00f, 0.82f, 0.15f);
@@ -112,8 +115,8 @@ internal static class PlaceholderColors
     /// <summary>The "!" above an NPC that a talk would turn a quest step in to (T-602).</summary>
     public static readonly Color QuestTurnIn = new(0.35f, 0.95f, 0.45f);
 
-    /// <summary>The dot above a character with only buffs (T-501).</summary>
-    public static readonly Color StatusBuff = new(0.35f, 0.85f, 0.95f);
+    /// <summary>The pip above a character with a buff (T-501; T-1092 batch c: a triangle pointing up, D-1091's buff gold).</summary>
+    public static readonly Color StatusBuff = new(0.97f, 0.73f, 0.19f);
 
     public static readonly Color GroundA = new(0.36f, 0.52f, 0.31f);
     public static readonly Color GroundB = new(0.33f, 0.48f, 0.29f);

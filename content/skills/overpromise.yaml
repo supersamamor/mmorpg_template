@@ -17,5 +17,4 @@ effects:
     duration_ms: "10000"
 animation_id: cast
 icon_asset_key: icon.skill.overpromise
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

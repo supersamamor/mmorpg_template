@@ -14,5 +14,4 @@ effects:
     service: vending
 animation_id: cast
 icon_asset_key: icon.skill.plaza_vending_stall
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff

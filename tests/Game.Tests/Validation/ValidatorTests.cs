@@ -1306,7 +1306,7 @@ public class ValidatorTests : IDisposable
         var after = Game.Content.ClientExport.ClientBundleExporter.Export(load.Database!);
 
         var json = System.Text.Encoding.UTF8.GetString(after.FileBytes);
-        const string Stun = "\"vfx\":\"vfx.status.stun\"";
+        const string Stun = "\"vfx\":\"vfx.status.control.stun\"";   // T-1092 batch c: the stun status shows the control family's stun look
         json.ShouldContain(Stun + ",\"aura_radius\":2", Case.Sensitive, "the stun status now holds an aura of radius 2");
         static string Body(string bundle) => bundle.Substring(bundle.IndexOf("\"currency_name\"", StringComparison.Ordinal));   // past the content hash
         Body(json.Replace(Stun + ",\"aura_radius\":2", Stun)).ShouldBe(Body(System.Text.Encoding.UTF8.GetString(before.FileBytes)), "nothing else of an aura reaches the client");

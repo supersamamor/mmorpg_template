@@ -10,4 +10,4 @@ prevents_attack: true
 prevents_skills: true
 breaks_on_damage: true
 icon_asset_key: icon.status.seminar_doze
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.control.sleep

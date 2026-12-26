@@ -2092,6 +2092,9 @@ public static class UiText
     /// <summary>T-812: the settings switch of the corner minimap.</summary>
     public static string MinimapSetting(bool on) => on ? "Minimap on" : "Minimap off";
 
+    /// <summary>T-1092 batch c (D-1091 choice 7): the Options switch of the effects: full, or reduced (others' lasting looks and the zones' accents off).</summary>
+    public static string EffectsSetting(bool reduced) => reduced ? "Effects reduced" : "Effects full";
+
     /// <summary>T-1064: the Options switch of the floating stick.</summary>
     public static string StickSetting(bool on) => on ? "Stick on" : "Stick off";
 

@@ -2666,6 +2666,14 @@
       "motif": "feather"
     }
   },
+  "vfx.status.control.blind": {
+    "fx": {
+      "family": "control",
+      "colors": ["#4a3a5c", "#9b7fd1"],
+      "motif": "puff",
+      "lasting": "head"
+    }
+  },
   "vfx.status.control.freeze": {
     "fx": {
       "family": "control",
@@ -2680,6 +2688,30 @@
       "colors": ["#aab4c6", "#4a3a5c"],
       "motif": "coil",
       "lasting": "ground"
+    }
+  },
+  "vfx.status.control.silence": {
+    "fx": {
+      "family": "control",
+      "colors": ["#8e6bbf", "#4a3a5c", "#fffaf0"],
+      "motif": "slip",
+      "lasting": "head"
+    }
+  },
+  "vfx.status.control.sleep": {
+    "fx": {
+      "family": "control",
+      "colors": ["#d9f0fb", "#5fb9ea"],
+      "motif": "bubble",
+      "lasting": "head"
+    }
+  },
+  "vfx.status.control.stun": {
+    "fx": {
+      "family": "control",
+      "colors": ["#f7bb30", "#fffaf0", "#ff7f8c"],
+      "motif": "star",
+      "lasting": "head"
     }
   },
   "vfx.status.debuff.bleed": {
@@ -2771,6 +2803,22 @@
     "fx": {
       "family": "shield",
       "colors": ["#cfe6f7", "#8fe3bf"],
+      "motif": "bubble",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.guard": {
+    "fx": {
+      "family": "shield",
+      "colors": ["#29b8ad", "#fffaf0"],
+      "motif": "chevron",
+      "lasting": "body"
+    }
+  },
+  "vfx.status.shield.immune": {
+    "fx": {
+      "family": "shield",
+      "colors": ["#ffe9a8", "#fffaf0"],
       "motif": "bubble",
       "lasting": "body"
     }

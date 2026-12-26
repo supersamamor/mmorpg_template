@@ -117,6 +117,7 @@ public sealed partial class Hud
     private readonly Button _minimapSwitch = new();   // T-812: the corner map on or off, in the options panel
     private readonly Button _stickSwitch = new();     // T-1064: the floating stick on or off
     private readonly Button _stickSideSwitch = new(); // T-1064: the stick on the left or the right (the HUD mirrored)
+    private readonly Button _effectsSwitch = new();   // T-1092 batch c: effects full or reduced
     private Func<long, bool>? _onCornerMap;
     private WardrobePanel? _wardrobe;   // T-708
     private int _questVersion = -1;
@@ -673,6 +674,22 @@ public sealed partial class Hud
         _layoutDirty = true;
     }
 
+    /// <summary>T-1092 batch c: the options panel's effects switch (full or reduced).</summary>
+    public Button EffectsSwitch => _effectsSwitch;
+
+    /// <summary>T-1092 batch c (D-1091 choice 7): the player chose Reduced effects (others' lasting looks and the zones' accents off), kept on the device.</summary>
+    public bool ReducedEffects => _prefs.ReducedEffects;
+
+    /// <summary>Turns Reduced effects on or off and stores the choice on the device, as the other preferences. A look only: nothing is sent to the server.</summary>
+    public void SetReducedEffects(bool reduced)
+    {
+        _prefs.ReducedEffects = reduced;
+        var stored = UserPrefsStore.Load();   // the sound settings keep their own copy: write only this choice over what is stored
+        stored.ReducedEffects = reduced;
+        UserPrefsStore.Save(stored);
+        _effectsSwitch.Text = UiText.EffectsSetting(reduced);
+    }
+
     /// <summary>Finds an item icon texture by asset key (set once the theme is loaded).</summary>
     public Func<string, Texture2D?>? IconLoader
     {
@@ -765,6 +782,10 @@ public sealed partial class Hud
         {
             _soundGrid.AddChild(_minimapSwitch);   // T-812: the options panel's last row
             _interactive.Add(_minimapSwitch);
+            _effectsSwitch.Text = UiText.EffectsSetting(_prefs.ReducedEffects);   // T-1092 batch c
+            _effectsSwitch.Pressed += () => { Tap(); SetReducedEffects(!_prefs.ReducedEffects); };
+            _soundGrid.AddChild(_effectsSwitch);
+            _interactive.Add(_effectsSwitch);
             BuildStickSwitches();   // T-1064
         }
         _soundGrid.AddChild(_uiSize);   // T-1046: the UI size lives in Options (it was a button of the HUD's top right)

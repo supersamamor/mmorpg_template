@@ -2458,6 +2458,10 @@ public sealed partial class AutoRun
         // family, never named here), shown through the real path (the timeline's hits and uses, the status start), so all families are measured together.
         var synthFx = Array.IndexOf(_args, "--measure-fx") >= 0 ? FxSamples() : null;
         int maxRecipes = 0, maxSprites = 0, fxRound = 0, maxRings = 0;
+        // T-1092 batch c, measuring only: every living entity in view is given a control and a shield status whose theme looks last (picked from the bundle by their
+        // recipe, never named here) on top of its own, through the delta path, so a crowd with more lasting looks than the cap of 8 is measured.
+        var synthLasting = Array.IndexOf(_args, "--measure-lasting") >= 0 ? LastingSamples() : null;
+        int maxLasting = 0, maxLastingWanted = 0;
         var nextFx = 0.0;
         double calmDraws = 0, fxDraws = 0, maxShown = 0;
         _main.CountAllocations = true;
@@ -2494,10 +2498,13 @@ public sealed partial class AutoRun
                     var open = World.Entities.Where(e => !e.Dead).Select(e => new CastRecord(e.Id, "measure", 1500)).ToList();
                     World.ApplyDelta(new DeltaMessage(World.Tick, [], [], [], null, null, open), Clocks.View());
                 }
+                if (synthLasting is { Count: > 0 } && frames % 20 == 0) GiveLastingStatuses(synthLasting);
             }
             if (_main.Fx is { } fx)
             {
                 maxRecipes = Math.Max(maxRecipes, fx.Recipes.Playing);
+                maxLasting = Math.Max(maxLasting, fx.Lasting.Shown);   // T-1092 batch c
+                maxLastingWanted = Math.Max(maxLastingWanted, fx.Lasting.Wanted);
                 maxRings = Math.Max(maxRings, _main.ZoneDecals?.RingCount ?? 0);   // T-1092 batch b
                 maxSprites = Math.Max(maxSprites, fx.Recipes.Sprites);
                 var (numbers, effects) = fx.Active;
@@ -2547,14 +2554,54 @@ public sealed partial class AutoRun
         Print($"measure: recipe effects (T-1092): at most {maxRecipes} playing and {maxSprites} sprites drawn at once, {_main.Fx?.Recipes.Started ?? 0} started" +
               (synthFx is not null ? $" (synthetic: {string.Join(", ", synthFx.Select(f => f.Family))})" : string.Empty) +
               $"; at most {maxRings} aura rings on the ground");
+        Print($"measure: lasting looks (T-1092 batch c): at most {maxLasting} shown at once (cap {Game.Client.Core.Fx.LastingLooks.MaxShown}) of at most {maxLastingWanted} wanted, " +
+              $"{_main.Fx?.Lasting.Merged ?? 0} starts merged into a skill's look; reduced effects {(_main.Hud?.ReducedEffects == true ? "on" : "off")}" +
+              (synthLasting is not null ? $" (synthetic: {string.Join(", ", synthLasting)} on every entity in view)" : string.Empty));
         Print($"measure: statuses (T-501): at most {maxStatused} entities in view with statuses ({maxDebuffed} with a debuff) and {maxMarks} markers at once; at the end " +
               $"{World.Entities.Count(e => e.Statuses.Count > 0)} with statuses, own [{string.Join(", ", World.Own?.Statuses.Select(st => st.Id) ?? [])}]");
         Print($"measure: static memory {OS.GetStaticMemoryUsage() / (1024 * 1024)} MB; video {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / (1024 * 1024):0} MB; adapter {RenderingServer.GetVideoAdapterName()}");
         if (!shot) await ShotAsync();
+        if (synthLasting is { Count: > 0 } && _screenshot is not null)
+        {
+            // T-1092 batch c: the crowd with its lasting looks and pips, held one more moment so every loop has faded in.
+            GiveLastingStatuses(synthLasting);
+            await SecondsAsync(1.5);
+            Print($"lasting: {_main.Fx!.Lasting.Shown} lasting looks shown of {_main.Fx.Lasting.Wanted} wanted, {_main.Presenter?.StatusMarkCount ?? 0} pips, {_main.Fx.Recipes.Sprites} sprites, draw calls {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):0}");
+            await ShotAsync("-lasting");
+        }
         if (synthFx is not null) await FxGalleryAsync(synthFx);
 
         Session.Logout(Clocks.Wall());
         await UntilAsync(() => Session.Connection.Phase == ConnectionPhase.LoginScreen, 10, "bye logout");
+    }
+
+    /// <summary>T-1092 batch c, measuring only: a status whose theme look is a lasting control over the head, and one that is a lasting shield, from the bundle.</summary>
+    private List<string> LastingSamples()
+    {
+        var picked = new List<string>();
+        var bundle = _main.Bundle!;
+        foreach (var wanted in new[] { Game.Client.Core.Fx.FxFamily.Control, Game.Client.Core.Fx.FxFamily.Shield })
+            foreach (var id in bundle.StatusIds)
+                if (bundle.Status(id) is { VfxKey: { } key } && _main.Fx?.FamilyOf(key) == wanted && _main.Fx.LastingOf(key) is { } place
+                    && place != Game.Content.Themes.EffectRecipe.LastingGround)
+                {
+                    picked.Add(id);
+                    break;
+                }
+        return picked;
+    }
+
+    /// <summary>T-1092 batch c, measuring only: every living entity in view gets <paramref name="statuses"/> on top of its own, as the server would send them.</summary>
+    private void GiveLastingStatuses(List<string> statuses)
+    {
+        var changes = new List<ChangeRecord>();
+        foreach (var entity in World.Entities.Where(e => !e.Dead))
+        {
+            var records = entity.Statuses.Where(st => !statuses.Contains(st.Id)).Select(st => new StatusRecord(st.Id, st.Stacks, 30_000, st.Debuff)).ToList();
+            records.AddRange(statuses.Select((id, i) => new StatusRecord(id, 1, 30_000, i == 0)));
+            changes.Add(new ChangeRecord(entity.Id, ChangedFields.Statuses, entity.Cell, null, null, 0, null, Statuses: records));
+        }
+        World.ApplyDelta(new DeltaMessage(World.Tick, [], changes, []), Clocks.View());
     }
 
     /// <summary>T-1092, measuring only: one sample of a recipe family: the skill (or the status's vfx key) that plays it, whether it comes as a use, an aura's reach.</summary>

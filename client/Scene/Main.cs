@@ -162,7 +162,13 @@ public partial class Main : Node3D
         _zoneDecals.Shown += _fx.OnZoneShown;   // T-1081: a zone's vfx plays once where it lies
         // T-1092 batch b: an aura status whose theme recipe is of the aura family keeps its ring on the ground round its bearer, in the decals' multimesh.
         _zoneDecals.Auras = new AuraRings(status => _bundle?.Status(status) is { AuraRadius: > 0 } shown && shown.VfxKey is { } vfx
-            && catalog.TryFindRecipe(vfx, out var recipe) && recipe.Family == Game.Content.Themes.EffectRecipe.Aura ? shown.AuraRadius : 0, _fx.IsFriend);
+            && catalog.TryFindRecipe(vfx, out var recipe) && recipe.Family == Game.Content.Themes.EffectRecipe.Aura ? shown.AuraRadius : 0, _fx.IsFriend,
+            // T-1092 batch c: a lasting control at the feet (a root's coil) holds them: its bearer shows no aura ring (one look at the feet, a control first).
+            status => _bundle?.Status(status)?.VfxKey is { } vfx && catalog.TryFindRecipe(vfx, out var recipe)
+                && recipe.Family == Game.Content.Themes.EffectRecipe.Control && recipe.Lasting == Game.Content.Themes.EffectRecipe.LastingGround);
+        // T-1092 batch c: a status whose theme look is of the control family shows a diamond pip over its bearer's head.
+        _presenter.IsControlStatus = status => _bundle?.Status(status)?.VfxKey is { } vfx && catalog.TryFindRecipe(vfx, out var recipe)
+            && recipe.Family == Game.Content.Themes.EffectRecipe.Control;
         _input = new InputRouter(_config, _session, _bundle!, _camera, _hud, () => _mapData, _map.Ground);
 
         GD.Print($"[client] bundle format {_bundle!.FormatVersion}, hash {_bundle.ContentHash}; server {_config.ServerUrl}; {(OS.IsDebugBuild() ? "debug" : "release")} build, cleartext {(_config.AllowCleartext ? "allowed" : "refused")}; renderer {RenderingServer.GetCurrentRenderingMethod()}");
@@ -183,6 +189,7 @@ public partial class Main : Node3D
         if (_loadedMap != world.MapId) LoadMap(world.MapId);
         _presenter!.Sync(delta);
         _warMarks?.Sync();   // T-1026: after the presenter, whose sizes it reads
+        if (_zoneDecals?.Auras is { } auras) auras.Reduced = _hud!.ReducedEffects;   // T-1092 batch c: Options, Reduced effects
         _zoneDecals?.Sync(Clocks.View());   // T-1081
         _entities!.WatchGear(world, _session.Inventory);
         _fx!.Update(Clocks.View(), _map!.Ground);

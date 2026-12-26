@@ -7,4 +7,4 @@ tags: [control, silence]
 max_stacks: 1
 prevents_skills: true
 icon_asset_key: icon.status.notice_served
-vfx_asset_key: vfx.status.stun
+vfx_asset_key: vfx.status.control.silence

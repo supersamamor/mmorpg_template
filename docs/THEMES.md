@@ -923,14 +923,16 @@ hand-made scene keeps a `file` instead; an entry has one or the other.
   dashed for a foe, as the floor decals (T-1081); no recipe names them.
 - **`motif`**: one of VOCABULARY "Effect motifs", a cell of the sheet; the family's own when left out.
 - **`size`**: 0.25 to 3, a scale on the family's own size (1).
-- **`lasting`**: `head`, `body` or `ground` for a status look that stays while the status lasts (looped from batch c; until then once, and batch b places the start
-  of a control or shield by it: a root's coil at the feet, a cheat-death ring over the head). An `aura` recipe's status keeps its **ring** on the ground while its
+- **`lasting`**: `head`, `body` or `ground` for a status look that stays while the status lasts: its start plays once, then its loop (T-1092 batch c, VOCABULARY
+  "Lasting look": one per place per character, at most 8 on screen, the own first; Reduced effects keeps only the own); the place also puts the start (a root's coil
+  at the feet, a cheat-death ring over the head). A `control` recipe also makes its status's pip over other heads a diamond (VOCABULARY "Status pips"). An `aura` recipe's status keeps its **ring** on the ground while its
   bearer has it, drawn with the floor decals in the bearer's side look, its reach the status's `aura_radius` from the display bundle (T-1092 batch b).
 - **The sheet:** one 256x256 PNG of 4 x 4 cells of 64 px, every motif white with a 2 px outline in the theme's darkest colour (plum for `office`, `ink` from the
   palette for `default`), tinted by each sprite's colour. `tools/themegen` draws it (`tools/themegen/FxSheet.cs`) and writes its entry, tagged with the render
   role `fx_sheet`; `themegen --check` compares it. The first theme layer with the role gives the sheet.
 - **Where they come from:** `office`'s recipes are written by hand in its manifest (themegen keeps them when it rewrites the manifest); `default` gives each key a
-  plain fallback recipe (family and motif, white) so the content validates against the template's theme too, and keeps its placeholder scenes for the old keys.
+  plain fallback recipe (family and motif, white) so the content validates against the template's theme too. T-1092 batch c retired the 13 placeholder effect
+  keys (`vfx.skill.buff`, `vfx.status.stun`, ...): no content names them, `office`'s plan has no row for them, and `default` lists none (its `vfx/placeholder.tscn` went with them).
 - **The first layer that lists a key decides** (the client's `ThemeCatalog.TryFindRecipe`): a recipe there plays in the batch; a scene file there plays as a scene.
 - **`validate` checks** (`EffectRecipeCheck`, code `theme.effect`): an `fx` only on a `vfx.*` key and never beside a `file`; every field (family, 1 to 3 colours,
   motif, size, lasting; no unknown field); a chain with recipes has a sheet that is there and 256x256; every vfx key the content names plays something (a valid

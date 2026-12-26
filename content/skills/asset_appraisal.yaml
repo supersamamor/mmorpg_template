@@ -18,5 +18,4 @@ passive_modifiers:
     value: 2 * level
 animation_id: cast
 icon_asset_key: icon.skill.asset_appraisal
-vfx_asset_key: vfx.skill.buff
 sfx_asset_key: sfx.skill.buff
